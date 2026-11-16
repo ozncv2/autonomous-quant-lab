@@ -45,8 +45,17 @@ def test_runner_parses_last_json_ignores_warnings_and_passes_prompt_via_stdin(da
     assert saved["stdin"] == call(data_root).prompt and call(data_root).prompt not in saved["args"]
     assert saved["args"] == ["-p", "--agent", "analyst", "--model", "test-model", "--effort", "high",
                              "--output-format", "json", "--permission-mode", "dontAsk",
-                             "--allowedTools", "Read", "--disallowedTools", "WebFetch"]
+                             "--allowedTools", "Read", "--disallowedTools", "WebFetch",
+                             "--settings", str(data_root / "config" / "agent_settings.json")]
     assert result.raw_stdout_path.with_suffix(".stderr.txt").read_text().strip().startswith("[claude-code:")
+
+
+def test_agent_settings_flag_is_omitted_without_the_file(data_root):
+    (data_root / "config" / "agent_settings.json").unlink()
+    command = executable(data_root, {"type": "result", "is_error": False, "result": "ok"})
+    result = run_claude(call(data_root), claude_exe=command)
+    saved = json.loads(result.raw_stdout_path.read_text(encoding="utf-8").splitlines()[-1])
+    assert "--settings" not in saved["args"]
 
 
 @pytest.mark.parametrize("is_error,exit_code", [(True, 0), (False, 7), (True, 7)])

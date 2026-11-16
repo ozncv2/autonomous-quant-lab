@@ -164,18 +164,39 @@ def test_leakcheck_oracle_is_read_only(harness_root, draft, spec):
     assert state_files(harness_root) == before
 
 
-@pytest.mark.parametrize("body,status", [
-    ("return ctx.close * 0 + 100", "invalid"),
-    ("raise RuntimeError('synthetic crash')", "crash"),
+@pytest.mark.parametrize("body,expected", [
+    ("return ctx.close * 0 + 100", "exceeds spec.leverage"),
+    ("raise RuntimeError('synthetic crash')", "full context raised RuntimeError"),
 ])
-def test_invalid_weights_and_runtime_crashes_are_recorded(harness_root, draft, spec, body, status):
+def test_invalid_weights_and_crashes_go_back_to_developer_without_trials(
+    harness_root, draft, spec, body, expected,
+):
     source = 'TIMEFRAME="1h"\ndef target_weights(ctx, params):\n    ' + body + '\n'
     hid = implemented(harness_root, draft, spec, source)
     outcome = runner.run_backtest(harness_root, hid)
-    rows = [RunRecord.model_validate(row) for row in read_jsonl(paths_for(harness_root).ledger)]
-    assert len(rows) == 2 and all(row.status == status and row.error and row.metrics is None for row in rows)
-    assert all(row.returns_path is None for row in rows)
-    assert outcome.errors and outcome.results == [] and load_card(harness_root, hid).status == "gate_failed"
+    assert outcome.exit_code == 2 and expected in outcome.violations["runtime"][0]
+    assert read_jsonl(paths_for(harness_root).ledger) == []
+    assert load_card(harness_root, hid).status == "spec_ready"
+    report = read_json(paths_for(harness_root).hypothesis_dir(hid) / "leak_v1.json")
+    assert expected in report["runtime"][0]
+
+
+def test_leakcheck_runs_in_spec_ready_and_reports_crashes(harness_root, draft, spec):
+    source = 'TIMEFRAME="1h"\ndef target_weights(ctx, params):\n    raise RuntimeError("boom")\n'
+    hid = implemented(harness_root, draft, spec, source)
+    transition(harness_root, hid, "spec_ready", "test: back to developer", "cli")
+    before = state_files(harness_root)
+    outcome = runner.leakcheck(harness_root, hid)
+    assert outcome.exit_code == 2
+    assert "full context raised RuntimeError: boom" in outcome.violations["runtime"][0]
+    assert state_files(harness_root) == before
+
+
+def test_backtest_still_requires_implemented(harness_root, draft, spec):
+    hid = implemented(harness_root, draft, spec, ZERO)
+    transition(harness_root, hid, "spec_ready", "test: back to developer", "cli")
+    with pytest.raises(ValueError, match="must be in status implemented"):
+        runner.run_backtest(harness_root, hid)
 
 
 def test_only_first_and_last_grid_variants_get_truncation_checks(harness_root, draft, spec, monkeypatch):

@@ -11,6 +11,7 @@ import subprocess
 import sys
 from uuid import uuid4
 
+import numpy as np
 import pandas as pd
 
 from lab.config import load_gate_profile, load_system_config, load_universe
@@ -22,7 +23,7 @@ from lab.harness.bars import build_bars
 from lab.harness.dsr import deflated_sharpe
 from lab.harness.leak import static_check, truncation_check
 from lab.harness.metrics import daily_returns, zone_metrics
-from lab.harness.simulate import InvalidWeights, load_brackets, simulate
+from lab.harness.simulate import InvalidWeights, align_weights, load_brackets, simulate
 from lab.ids import next_id
 from lab.paths import paths_for
 from lab.registry import load_card, transition
@@ -36,14 +37,19 @@ from lab.timeutil import utcnow
 class BacktestOutcome:
     exit_code: int
     results: list[ResultCard] = field(default_factory=list)
-    violations: dict[str, list[str]] = field(default_factory=lambda: {"static": [], "truncation": []})
+    violations: dict[str, list[str]] = field(
+        default_factory=lambda: {"static": [], "runtime": [], "truncation": []})
     errors: dict[str, str] = field(default_factory=dict)
 
 
-def _inputs(root, hid):
+# Order in which violation kinds are reported (the first non-empty kind names the failure).
+VIOLATION_KINDS = ("static", "runtime", "truncation")
+
+
+def _inputs(root, hid, allowed=("implemented",)):
     card = load_card(root, hid)
-    if card.status != "implemented":
-        raise ValueError(f"{hid} must be implemented (current status: {card.status})")
+    if card.status not in allowed:
+        raise ValueError(f"{hid} must be in status {' or '.join(allowed)} (current status: {card.status})")
     version = card.current_spec_version
     if version is None:
         raise ValueError(f"{hid} has no current spec version")
@@ -94,16 +100,42 @@ def _context(root, spec, strategy):
     return build_bars(data, symbols, strategy.TIMEFRAME, start, end), datasets
 
 
-def _checks(root, hid):
-    spec, path, source = _inputs(root, hid)
+def _runtime_check(strategy, ctx, params, leverage) -> list[str]:
+    """Run the strategy once on the full context and report crashes or contract violations."""
+    try:
+        weights, _ = align_weights(strategy.target_weights(ctx.copy(), deepcopy(params)),
+                                   ctx.index, ctx.symbols)
+    except Exception as error:
+        return [f"full context raised {type(error).__name__}: {error}"]
+    values = weights.to_numpy()
+    if not np.isfinite(values).all():
+        return ["weights contain infinite values"]
+    gross = np.abs(values).sum(axis=1)
+    if (gross > leverage + 1e-9).any():
+        worst = int(np.argmax(gross))
+        return [f"account leverage {gross[worst]:.4f} exceeds spec.leverage={leverage} "
+                f"at bar {int(ctx.index[worst])}"]
+    return []
+
+
+def _checks(root, hid, allowed=("implemented",)):
+    spec, path, source = _inputs(root, hid, allowed)
     config = load_system_config(root)
-    violations = {"static": static_check(source, config.harness.timeframes), "truncation": []}
+    violations = {"static": static_check(source, config.harness.timeframes),
+                  "runtime": [], "truncation": []}
     if violations["static"]:
         return spec, None, None, [], violations
     strategy = _import_strategy(path)
     try:
         bars, datasets = _context(root, spec, strategy)
         variants = _variants(spec)
+        for variant_id, params in variants:
+            violations["runtime"].extend(
+                f"{variant_id}: {message}"
+                for message in _runtime_check(strategy, bars.ctx, params, spec.leverage)
+            )
+        if violations["runtime"]:
+            return spec, strategy, bars, datasets, violations
         for variant_id, params in (variants[:1] + variants[-1:] if len(variants) > 1 else variants):
             violations["truncation"].extend(
                 f"{variant_id}: {message}" for message in truncation_check(
@@ -117,7 +149,8 @@ def _checks(root, hid):
 
 
 def leakcheck(root: Path, hid: str) -> BacktestOutcome:
-    _, strategy, _, _, violations = _checks(root, hid)
+    # The developer runs this before marking the work done, so spec_ready is allowed too.
+    _, strategy, _, _, violations = _checks(root, hid, allowed=("spec_ready", "implemented"))
     if strategy is not None:
         sys.modules.pop(strategy.__name__, None)
     for messages in violations.values():
@@ -231,7 +264,7 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
         if any(violations.values()):
             paths = paths_for(root)
             atomic_write_json(paths.hypothesis_dir(hid) / f"leak_v{spec.version}.json", violations)
-            kind = "static" if violations["static"] else "truncation"
+            kind = next(name for name in VIOLATION_KINDS if violations.get(name))
             reason = f"{kind} check failed: {violations[kind][0]}"
             transition(root, hid, "spec_ready", reason, "harness")
             _event(root, hid, "harness_run", reason)

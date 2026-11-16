@@ -95,6 +95,11 @@ def run_claude(
         "--output-format", "json", "--permission-mode", config.agents.permission_mode,
         "--allowedTools", *call.allowed_tools, "--disallowedTools", *call.disallowed_tools,
     ])
+    # Headless agents must not inherit the human's interactive output style (for example
+    # "Explanatory", which adds insight blocks to every report and wastes tokens).
+    agent_settings = Path(call.cwd) / "config" / "agent_settings.json"
+    if agent_settings.is_file():
+        command.extend(["--settings", str(agent_settings)])
     run_dir = paths_for(call.cwd).data_dir / "agent_runs"
     run_dir.mkdir(parents=True, exist_ok=True)
     stem = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ") + f"-{call.agent}"
