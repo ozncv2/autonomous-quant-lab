@@ -110,23 +110,31 @@ def transition(
     config = load_system_config(root)
     paths = paths_for(root)
     with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
-        card = load_card(root, hid)
-        old_status = card.status
-        assert_transition(old_status, new_status)
-        now = utcnow()
-        card = card.model_copy(update={"status": new_status, "updated": now})
-        event = Event(
-            ts=now, type="status_change", actor=actor, hypothesis_id=hid,
-            message=f"{old_status} -> {new_status}: {reason}",
+        return _transition_locked(root, hid, new_status, reason, actor)
+
+
+def _transition_locked(
+    root: Path, hid: str, new_status: HypothesisStatus, reason: str, actor: Actor,
+) -> HypothesisCard:
+    """Apply a transition while the caller holds the shared state lock."""
+    paths = paths_for(root)
+    card = load_card(root, hid)
+    old_status = card.status
+    assert_transition(old_status, new_status)
+    now = utcnow()
+    card = card.model_copy(update={"status": new_status, "updated": now})
+    event = Event(
+        ts=now, type="status_change", actor=actor, hypothesis_id=hid,
+        message=f"{old_status} -> {new_status}: {reason}",
+    )
+    grave = None
+    if new_status == "killed":
+        grave = GraveyardEntry(
+            hypothesis_id=hid, ts=now, fingerprint=card.fingerprint or fingerprint(card),
+            tokens=similarity_tokens(card), title=card.title, cause_of_death=reason,
         )
-        grave = None
-        if new_status == "killed":
-            grave = GraveyardEntry(
-                hypothesis_id=hid, ts=now, fingerprint=card.fingerprint or fingerprint(card),
-                tokens=similarity_tokens(card), title=card.title, cause_of_death=reason,
-            )
-        atomic_write_json(paths.card_path(hid), card)
-        append_jsonl(paths.events, event)
-        if grave is not None:
-            append_jsonl(paths.graveyard, grave)
-        return card
+    atomic_write_json(paths.card_path(hid), card)
+    append_jsonl(paths.events, event)
+    if grave is not None:
+        append_jsonl(paths.graveyard, grave)
+    return card

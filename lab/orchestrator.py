@@ -1,0 +1,308 @@
+"""Execute one deterministic research step with replaceable external calls."""
+
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from pathlib import Path
+import re
+
+from lab.agents import AgentCall, run_claude
+from lab.config import load_system_config
+from lab.context import build_context
+from lab.gitops import git_commit_push
+from lab.harness.runner import run_backtest
+from lab.paths import paths_for
+from lab.registry import _transition_locked, load_card, load_cards
+from lab.schemas import Decision, Event, Outcome, ResultCard, Spec
+from lab.state import TRANSITIONS, pick_next
+from lab.status import write_status
+from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
+from lab.timeutil import as_utc, to_iso, utcnow
+
+
+SITUATIONS = {
+    "draft": "analyst_spec", "needs_clarification": "analyst_answer",
+    "gate_failed": "analyst_review", "audit_failed": "analyst_audit_failed",
+    "audit_passed": "analyst_promote", "spec_ready": "developer_implement",
+    "gate_passed": "auditor_review", "implemented": "harness",
+}
+
+
+@dataclass(frozen=True)
+class CycleResult:
+    action: str
+    hid: str | None = None
+    ok: bool = True
+    message: str = ""
+
+
+def _event(root: Path, kind: str, message: str, hid: str | None = None, **extra) -> None:
+    config = load_system_config(root)
+    paths = paths_for(root)
+    with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
+        append_jsonl(paths.events, Event(
+            ts=extra.pop("ts", utcnow()), type=kind, actor=extra.pop("actor", "orchestrator"),
+            hypothesis_id=hid, message=message, **extra,
+        ))
+
+
+def _question(root: Path, hid: str) -> str:
+    rows = read_jsonl(paths_for(root).questions_path(hid))
+    answered = {row["question_id"] for row in rows if row.get("type") == "answer"}
+    questions = [row for row in rows if row.get("type") == "question"
+                 and row["question_id"] not in answered]
+    if not questions:
+        return ""
+    row = min(questions, key=lambda item: (as_utc(datetime.fromisoformat(item["ts"])),
+                                           item["question_id"]))
+    return f"{row['question_id']}: {row['text']}" + "".join(
+        f"\n- {option}" for option in row.get("options", [])
+    )
+
+
+def _prompt(root: Path, actor: str, hid: str | None, version: int | None, situation: str) -> str:
+    source = (root / "prompts" / f"{situation}.md").read_text(encoding="utf-8")
+    values = {
+        "hid": hid or "", "version": str(version) if version is not None else "",
+        "question": _question(root, hid) if situation == "analyst_answer" else "",
+        "context": build_context(root, actor, hid),
+    }
+    return re.sub(r"\{\{(hid|version|question|context)\}\}", lambda match: values[match[1]], source)
+
+
+def _postcondition(root: Path, situation: str, hid: str | None, before) -> bool:
+    cards = {card.id: card for card in load_cards(root)}
+    if situation == "analyst_new":
+        return bool(cards.keys() - {card.id for card in before})
+    card = cards.get(hid)
+    if card is None:
+        return False
+    if situation == "developer_implement":
+        return card.status in {"implemented", "needs_clarification"}
+    if situation == "auditor_review":
+        return card.status in {"audit_passed", "audit_failed"}
+    old = next(item for item in before if item.id == hid)
+    return card.status != old.status
+
+
+def _failure(root: Path, situation: str, hid: str | None, failed: bool, at: datetime) -> None:
+    paths = paths_for(root)
+    config = load_system_config(root)
+    key = f"{situation}|{hid or 'new'}"
+    target = paths.state / "failures.json"
+    with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
+        counts = read_json(target) if target.is_file() else {}
+        counts[key] = counts.get(key, 0) + 1 if failed else 0
+        count = counts[key]
+        if failed and count >= config.agents.max_consecutive_failures:
+            reason = f"orchestrator: {count} consecutive failures in {situation}"
+            if hid is None:
+                atomic_write_json(paths.state / "pause.json", {
+                    "until": to_iso(at + timedelta(minutes=config.agents.failure_pause_minutes)),
+                    "reason": reason,
+                })
+            else:
+                card = next((card for card in load_cards(root) if card.id == hid), None)
+                if card is not None:
+                    allowed = TRANSITIONS[card.status]
+                    status = "parked" if "parked" in allowed else "spec_ready" if "spec_ready" in allowed else None
+                    if status is not None:
+                        _transition_locked(root, hid, status, reason, "orchestrator")
+            counts[key] = 0
+        atomic_write_json(target, counts)
+
+
+def _outcomes(root: Path, hid: str, version: int, started: datetime, previous_ids: set[str]) -> None:
+    paths = paths_for(root)
+    results = [result for path in sorted(paths.results_dir(hid).glob("RC-*.json"))
+               if (result := ResultCard.model_validate(read_json(path))).spec_version == version
+               and result.result_id not in previous_ids]
+    for result in results:
+        _event(root, "gate_run", f"{result.result_id}: passed={result.gate.passed}; "
+               f"failed checks={', '.join(result.gate.failed) or 'none'}", hid, ref=result.result_id)
+    if not results:
+        return
+    decisions = [item for row in read_jsonl(paths.decisions)
+                 if (item := Decision.model_validate(row)).hypothesis_id == hid
+                 and item.kind in {"new_hypothesis", "write_spec", "revise", "answer_question"}
+                 and item.ts < started]
+    if not decisions:
+        return
+    decision = max(enumerate(decisions), key=lambda pair: (pair[1].ts, pair[0]))[1]
+    spec = Spec.model_validate(read_json(paths.spec_path(hid, version)))
+    best = max(results, key=lambda result: result.validation.sharpe)
+    metrics = {
+        "validation_sharpe": best.validation.sharpe,
+        "validation_net_return": best.validation.net_return,
+        "validation_max_drawdown": best.validation.max_drawdown,
+        "validation_trades": best.validation.trades,
+        "research_sharpe": best.research.sharpe,
+        "research_net_return": best.research.net_return,
+    }
+    actual, hits, unknown = {}, [], []
+    for prediction in spec.prediction:
+        if prediction.metric in metrics:
+            value = metrics[prediction.metric]
+            actual[prediction.metric] = value
+            hits.append(prediction.low <= value <= prediction.high)
+        else:
+            unknown.append(prediction.metric)
+    outcome = Outcome(
+        decision_id=decision.decision_id, ts=utcnow(), result_id=best.result_id, actual=actual,
+        prediction_hit=all(hits) if hits else None,
+        note="Unknown metrics: " + ", ".join(unknown) if unknown else "",
+    )
+    with FileLock(paths.lock, stale_seconds=load_system_config(root).loop.lock_stale_seconds):
+        append_jsonl(paths.outcomes, outcome)
+
+
+def _existing_ids(root: Path) -> set[str]:
+    paths = paths_for(root)
+    ids = {card.id for card in load_cards(root)}
+    for path, key in ((paths.decisions, "decision_id"), (paths.lessons, "lesson_id")):
+        ids.update(row[key] for row in read_jsonl(path))
+    for path in paths.research.glob("H-*/questions.jsonl"):
+        ids.update(row["question_id"] for row in read_jsonl(path))
+    ids.update(path.stem for path in paths.research.glob("H-*/results/RC-*.json"))
+    return ids
+
+
+def _commit_message(root: Path, situation: str, hid: str | None, ok: bool, message: str,
+                    start: datetime, offset: int, previous_ids: set[str], before) -> str:
+    events = [event for row in read_jsonl(paths_for(root).events)[offset:]
+              if (event := Event.model_validate(row)).ts >= start]
+    old = {card.id: card.status for card in before}
+    changes = [f"{card.id} {old.get(card.id, 'new')} -> {card.status}" for card in load_cards(root)
+               if old.get(card.id) != card.status]
+    changes.extend(f"{event.hypothesis_id} {event.message.split(':', 1)[0]}" for event in events
+                   if event.type == "status_change")
+    changes = list(dict.fromkeys(changes))
+    ids = set()
+    for event in events:
+        ids.update(re.findall(r"\b(?:H-\d{4}|D-\d{6}|Q-\d{4}|L-\d{4}|RC-\d{4})\b",
+                              f"{event.ref or ''} {event.hypothesis_id or ''} {event.message}"))
+    lines = ["Status changes: " + ("; ".join(changes) or "none"),
+             "New ids: " + (", ".join(sorted(ids & (_existing_ids(root) - previous_ids))) or "none")]
+    gates = [event.message for event in events if event.type == "gate_run"]
+    if gates:
+        lines.append("Gate: " + "; ".join(gates))
+    for event in events:
+        if event.type == "agent_end":
+            lines.append(f"Agent {event.actor}: cost_usd={event.cost_usd}, duration_s={event.duration_s}")
+    if not ok:
+        lines.append("Error: " + message)
+    title = f"cycle {situation} {hid or 'new'}: {'ok' if ok else 'failed'}"[:72]
+    return title + "\n\n" + "\n".join(line.replace("\n", " ")[:1_000] for line in lines[:8]) + "\n"
+
+
+def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
+                dry_run: bool) -> CycleResult:
+    paths = paths_for(root)
+    config = load_system_config(root)
+    start = as_utc(now())
+    pause = paths.state / "pause.json"
+    if pause.is_file():
+        data = read_json(pause)
+        until = as_utc(datetime.fromisoformat(data["until"]))
+        if start < until:
+            return CycleResult("paused", message=f"Until {to_iso(until)}: {data['reason']}")
+        if not dry_run:
+            pause.unlink()
+    before = load_cards(root)
+    actor, hid = pick_next(before)
+    card = next((card for card in before if card.id == hid), None)
+    version = card.current_spec_version if card is not None else None
+    situation = SITUATIONS[card.status] if card is not None else "analyst_new"
+    if dry_run:
+        try:
+            prompt = _prompt(root, actor, hid, version, situation) if actor != "harness" else "run_backtest(root, hid)"
+        except (OSError, ValueError, KeyError) as error:
+            return CycleResult("error", hid, False, f"{situation}: {error}")
+        return CycleResult(situation, hid, message=prompt)
+    offset = len(read_jsonl(paths.events))
+    previous_ids = _existing_ids(root)
+    _event(root, "cycle_start", situation, hid, ts=start)
+    ok, message, rate_limited = False, "", False
+    action = situation
+    preparing = True
+    try:
+        if actor == "harness":
+            preparing = False
+            started = as_utc(now())
+            _event(root, "harness_run", "Starting backtest", hid, actor="harness")
+            run_backtest(root, hid)
+            _outcomes(root, hid, version, started, previous_ids)
+            ok, message = True, "Harness completed"
+        else:
+            prompt = _prompt(root, actor, hid, version, situation)
+            preparing = False
+            _event(root, "agent_start", situation, hid, actor=actor)
+            result = runner(AgentCall(
+                agent=actor, prompt=prompt, model=getattr(config.models, actor),
+                effort=getattr(config.models, f"{actor}_effort"),
+                allowed_tools=tuple(getattr(config.agents, f"{actor}_tools")),
+                disallowed_tools=tuple(config.agents.disallowed_tools),
+                timeout_s=getattr(config.agents, f"timeout_minutes_{actor}") * 60, cwd=root,
+            ))
+            _event(root, "agent_end", result.text[:300], hid, actor=actor,
+                   cost_usd=result.cost_usd, duration_s=result.duration_s)
+            rate_limited = result.rate_limited
+            if rate_limited:
+                until = result.resume_at or as_utc(now()) + timedelta(minutes=config.agents.rate_limit_pause_minutes)
+                message = f"Agent rate/usage limit; resume at {to_iso(until)}"
+                with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
+                    atomic_write_json(pause, {"until": to_iso(until), "reason": message})
+                _event(root, "brake", message, hid)
+            elif result.timed_out:
+                message = "Agent timed out"
+            elif not result.ok or result.exit_code != 0:
+                message = f"Agent failed (exit {result.exit_code}): {result.text}"
+            elif not _postcondition(root, situation, hid, before):
+                message = f"Post-condition failed for {situation}"
+            else:
+                ok, message = True, result.text
+    except Exception as error:
+        message = f"{type(error).__name__}: {error}"
+        if preparing:
+            action = "error"
+    if not rate_limited:
+        if not ok:
+            _event(root, "error", message, hid)
+        _failure(root, situation, hid, not ok, as_utc(now()))
+    _event(root, "cycle_end", f"{situation}: {'ok' if ok else 'failed'}; {message[:300]}", hid)
+    write_status(root)
+    if config.loop.git_commit_each_cycle:
+        commit_message = _commit_message(root, situation, hid, ok, message, start, offset, previous_ids, before)
+        try:
+            git_result = git(root, commit_message)
+            if getattr(git_result, "error", ""):
+                message += f"; git push: {git_result.error}"
+                write_status(root)
+        except Exception as error:
+            ok = False
+            message += f"; git failed: {error}"
+            _event(root, "error", f"Git step failed: {error}", hid)
+            write_status(root)
+    return CycleResult(action, hid, ok, message)
+
+
+def run_cycle(root: Path, *, runner: Callable = run_claude, git: Callable = git_commit_push,
+              now: Callable = utcnow, dry_run: bool = False) -> CycleResult:
+    paths = paths_for(root)
+    if paths.stop.exists():
+        if not dry_run:
+            write_status(root)
+        return CycleResult("stopped")
+    lock = FileLock(paths.state / "orchestrator.lock", stale_seconds=3 * 3600, timeout=0)
+    if dry_run:
+        if lock.path.exists() and not lock._is_stale():
+            return CycleResult("busy")
+        return _run_locked(root, runner=runner, git=git, now=now, dry_run=True)
+    try:
+        lock.acquire()
+    except TimeoutError:
+        return CycleResult("busy")
+    try:
+        return _run_locked(root, runner=runner, git=git, now=now, dry_run=False)
+    finally:
+        lock.release()

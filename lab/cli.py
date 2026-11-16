@@ -13,6 +13,7 @@ from lab.config import load_system_config
 from lab.fingerprint import find_similar
 from lab.ids import next_hypothesis_id, next_id
 from lab.paths import paths_for, repo_root
+from lab.records import RecordRejected
 from lab.registry import (
     RegistrationRejected, SpecRejected, add_spec, load_cards, load_graveyard,
     register_hypothesis, transition,
@@ -56,6 +57,34 @@ def _parser() -> argparse.ArgumentParser:
     for name in ("backtest", "leakcheck"):
         harness = commands.add_parser(name, exit_on_error=False)
         harness.add_argument("hid")
+    decide = commands.add_parser("decide", exit_on_error=False)
+    decide.add_argument("file", type=Path)
+    ask = commands.add_parser("ask", exit_on_error=False)
+    ask.add_argument("hid")
+    ask.add_argument("--text", required=True)
+    ask.add_argument("--option", action="append", default=[])
+    answer = commands.add_parser("answer", exit_on_error=False)
+    answer.add_argument("qid")
+    answer.add_argument("--text", required=True)
+    answer.add_argument("--new-spec-version", type=int)
+    lesson = commands.add_parser("lesson", exit_on_error=False)
+    lesson.add_argument("--text", required=True)
+    lesson.add_argument("--scope", nargs="+", required=True)
+    lesson.add_argument("--evidence", nargs="+", required=True)
+    lesson.add_argument("--strength", choices=("single_run", "multiple_runs", "forward"), required=True)
+    lesson.add_argument("--id")
+    lesson.add_argument("--retire", action="store_true")
+    audit = commands.add_parser("audit", exit_on_error=False)
+    audit.add_argument("hid")
+    audit.add_argument("--verdict", choices=("pass", "fail"), required=True)
+    audit.add_argument("--findings-file", type=Path, required=True)
+    context = commands.add_parser("context", exit_on_error=False)
+    context.add_argument("actor", choices=("analyst", "developer", "auditor"))
+    context.add_argument("--hid")
+    cycle = commands.add_parser("cycle", exit_on_error=False)
+    cycle.add_argument("--dry-run", action="store_true")
+    schedule = commands.add_parser("schedule", exit_on_error=False)
+    schedule.add_subparsers(dest="schedule_command", required=True).add_parser("print")
     return parser
 
 
@@ -138,6 +167,8 @@ def _data_command(root: Path, args: argparse.Namespace) -> int:
 
 def main(argv: list[str] | None = None) -> int:
     try:
+        if hasattr(sys.stdout, "reconfigure"):
+            sys.stdout.reconfigure(encoding="utf-8")
         args = _parser().parse_args(argv)
         root = repo_root()
         if args.command == "export-schemas":
@@ -178,8 +209,38 @@ def main(argv: list[str] | None = None) -> int:
 
             run = run_backtest if args.command == "backtest" else leakcheck
             return run(root, args.hid).exit_code
+        elif args.command in {"decide", "ask", "answer", "lesson", "audit"}:
+            from lab import records
+
+            if args.command == "decide":
+                print(records.decide(root, read_json(root / args.file)).decision_id)
+            elif args.command == "ask":
+                print(records.ask(root, args.hid, args.text, args.option).question_id)
+            elif args.command == "answer":
+                print(records.answer(root, args.qid, args.text, args.new_spec_version).question_id)
+            elif args.command == "lesson":
+                print(records.lesson(root, args.text, args.scope, args.evidence, args.strength,
+                                     args.id, args.retire).lesson_id)
+            else:
+                print(records.audit(root, args.hid, args.verdict, read_json(root / args.findings_file)))
+        elif args.command == "context":
+            from lab.context import build_context
+
+            print(build_context(root, args.actor, args.hid), end="")
+        elif args.command == "cycle":
+            from lab.orchestrator import run_cycle
+
+            result = run_cycle(root, dry_run=args.dry_run)
+            print(f"{result.action} {result.hid or 'new'}")
+            if result.message:
+                print(result.message)
+            return 0 if result.ok else 1
+        elif args.command == "schedule":
+            from lab.schedule import print_schedule
+
+            print_schedule(root)
         return 0
-    except (RegistrationRejected, SpecRejected, IllegalTransition) as error:
+    except (RegistrationRejected, SpecRejected, IllegalTransition, RecordRejected) as error:
         print(f"Rejected: {error}", file=sys.stderr)
         return 2
     except ValidationError as error:

@@ -31,6 +31,22 @@ class ModelConfig:
 
 
 @dataclass(frozen=True)
+class AgentConfig:
+    claude_command: str
+    permission_mode: str
+    timeout_minutes_analyst: int
+    timeout_minutes_developer: int
+    timeout_minutes_auditor: int
+    max_consecutive_failures: int
+    failure_pause_minutes: int
+    rate_limit_pause_minutes: int
+    analyst_tools: list[str]
+    developer_tools: list[str]
+    auditor_tools: list[str]
+    disallowed_tools: list[str]
+
+
+@dataclass(frozen=True)
 class LoopConfig:
     status_interval_minutes: int
     git_commit_each_cycle: bool
@@ -70,6 +86,7 @@ class UniverseConfig:
 class SystemConfig:
     paths: PathConfig
     models: ModelConfig
+    agents: AgentConfig
     loop: LoopConfig
     trading: TradingConfig
     universe: UniverseConfig
@@ -120,6 +137,7 @@ def load_system_config(root: Path) -> SystemConfig:
     return SystemConfig(
         paths=_section(data, "paths", PathConfig),
         models=_section(data, "models", ModelConfig),
+        agents=_section(data, "agents", AgentConfig),
         loop=_section(data, "loop", LoopConfig),
         trading=_section(data, "trading", TradingConfig),
         universe=_section(data, "universe", UniverseConfig),
