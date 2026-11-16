@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0001",
+  "spec_version": 1,
+  "created": "2026-11-16T20:05:00Z",
+  "files": ["research/H-0001/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "ctx.metric('global_account_ls_ratio') ve ctx.close, ctx.index ve ctx.symbols ile yeniden indekslenir (reindex); harness zaten hizalı verdiğinden değerleri değiştirmez, yalnızca sütun sırasını sabitler.",
+    "Sonsuz (inf) x veya z değerleri 'sonlu değil' sayılır: rolling pencerede inf varsa m/sd NaN olur, z sıralamaya girmez.",
+    "Sepet doldurma adımında 'len(sepet) == n olana kadar' koşulu, sepet n'e ulaşınca döngüden çıkılarak uygulanır; tutulan semboller önceki sepetin alt kümesi olduğundan sepet hiçbir zaman n'i aşmaz.",
+    "k < MIN_VALID olan barlarda (z penceresinin dolmadığı başlangıç dahil) tüm ağırlıklar 0 ve iki sepet boşaltılır."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Statik kontrol: negatif shift, bfill, center=True, negatif iloc ve izin dışı import kullanılmadı; z penceresi rolling(W, min_periods=W).mean()/std(ddof=1) sonrası shift(1) ile mevcut barı hariç tutar.",
+    "Kod içi assert: her geçerli barda iki sepet de tam n semboldür ve kesişmez.",
+    "Satır başına brüt mutlak ağırlık 2n * 0.6/(2n) = 0.6 <= leverage 1.0; net ağırlık 0.",
+    "lab leakcheck H-0001 (statik + kesilmiş veriyle önek eşitliği) çalıştırıldı."
+  ]
+}

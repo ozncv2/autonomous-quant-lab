@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-16 19:52 UTC (22:52 İstanbul)
+Son güncelleme: 2026-11-16 19:55 UTC (22:55 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -18,11 +18,11 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0001 |
+| implemented | 1 | H-0001 |
 
 ## Sıradaki iş
 
-developer → H-0001
+harness → H-0001
 
 ## Kapıyı geçen adaylar
 
@@ -34,6 +34,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-16 19:55 · developer · agent_end · H-0001 · I implemented spec v1 of H-0001 and the leak check passed (`H-0001: leak checks passed`), but the strategy hasn't been run on data outside that check.  **What was written** - `research/H-0001/strategy_v1.py`: daily bars using the global account long/short ratio, no fixed symbol list. For each symbol
+- 2026-11-16 19:55 · orchestrator · cycle_end · H-0001 · developer_implement: ok; I implemented spec v1 of H-0001 and the leak check passed (`H-0001: leak checks passed`), but the strategy hasn't been run on data outside that check.  **What was written** - `research/H-0001/strategy_v1.py`: daily bars using the global account long/short ratio, no fixed symbol list. For each symbol
+- 2026-11-16 19:53 · developer · status_change · H-0001 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-16 19:52 · orchestrator · cycle_start · H-0001 · developer_implement
+- 2026-11-16 19:52 · developer · agent_start · H-0001 · developer_implement
 - 2026-11-16 19:52 · orchestrator · cycle_end · - · analyst_new: ok; I registered the first hypothesis, **H-0001**, with spec v1 (status `spec_ready`), decision D-000001, two lessons (L-0001, L-0002) and an updated `state/summary.md` (339 words).  **The idea:** a daily, dollar-neutral long/short basket that trades against retail crowding. It ranks the 20 symbols by t
 - 2026-11-16 19:52 · analyst · agent_end · - · I registered the first hypothesis, **H-0001**, with spec v1 (status `spec_ready`), decision D-000001, two lessons (L-0001, L-0002) and an updated `state/summary.md` (339 words).  **The idea:** a daily, dollar-neutral long/short basket that trades against retail crowding. It ranks the 20 symbols by t
 - 2026-11-16 19:51 · analyst · info · - · Lesson L-0001 (active): Keşif (araştırma bölgesi, harness dışı): 20 sembolde günlük kesitsel yalnızca-fiyat sepetleri maliyeti karşılamıyor; 5'e 5 sepette 7 günlük momentum net Sharpe 0,44 (gecikmeyle -0,72), 1 günlük geri dönüş -2,29. Fiyat dışı bilgi kaynağı olmadan başlama.
