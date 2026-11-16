@@ -1,0 +1,91 @@
+from datetime import date, timedelta
+from importlib import import_module
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from lab.data.catalog import DATASETS
+from lab.data.convert import midnight_ms
+from lab.data.load import HoldoutAccessError, load, zone_range
+from lab.paths import paths_for
+
+
+@pytest.mark.parametrize(("zone", "start", "stop"), [
+    ("research", date(2026, 5, 30), date(2026, 6, 1)),
+    ("validation", date(2026, 6, 1), date(2026, 7, 1)),
+    ("holdout", date(2026, 7, 1), date(2026, 7, 3)),
+    ("all_open", date(2026, 5, 30), date(2026, 7, 1)),
+])
+def test_zone_inclusive_boundaries(data_root: Path, zone: str, start: date, stop: date) -> None:
+    assert zone_range(data_root, zone) == (midnight_ms(start), midnight_ms(stop) - 1)
+
+
+def test_loader_sorts_symbols_times_and_reads_only_overlapping_months(
+    data_root: Path, candle_row, write_month, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first = midnight_ms(date(2026, 6, 1))
+    expected_paths = set()
+    for symbol in ("ETHUSDT", "BTCUSDT"):
+        for month, ts in (("2026-05", first - 60_000), ("2026-06", first), ("2026-07", midnight_ms(date(2026, 7, 1)))):
+            frame = DATASETS["klines_1m"].parse(candle_row(ts + 60_000) + candle_row(ts))
+            path = write_month("klines_1m", symbol, month, frame.iloc[::-1])
+            if month == "2026-06":
+                expected_paths.add(path)
+    opened = []
+    read_parquet = pd.read_parquet
+
+    def read(path, **kwargs):
+        opened.append(path)
+        return read_parquet(path, **kwargs)
+
+    monkeypatch.setattr(import_module("lab.data.load").pd, "read_parquet", read)
+    frame = load(data_root, "klines_1m", ["ETHUSDT", "BTCUSDT"], first, first + 60_000)
+    assert list(zip(frame["symbol"], frame["ts"])) == [
+        ("BTCUSDT", first), ("BTCUSDT", first + 60_000),
+        ("ETHUSDT", first), ("ETHUSDT", first + 60_000),
+    ]
+    assert set(opened) == expected_paths and len(opened) == 2
+    assert str(frame["symbol"].dtype) == "string"
+    sliced = load(data_root, "klines_1m", ["BTCUSDT"], first + 1, first + 60_000)
+    assert sliced["ts"].tolist() == [first + 60_000]
+
+
+def test_holdout_rejected_even_when_locked_directory_is_missing(data_root: Path) -> None:
+    boundary = midnight_ms(date(2026, 7, 1))
+    assert not paths_for(data_root).locked_dir.exists()
+    with pytest.raises(HoldoutAccessError, match="allow_holdout=True"):
+        load(data_root, "mark_1m", ["BTCUSDT"], boundary - 1, boundary)
+    assert load(data_root, "mark_1m", ["BTCUSDT"], boundary - 1, boundary - 1).empty
+    with pytest.raises(HoldoutAccessError):
+        load(data_root, "mark_1m", [], boundary, boundary)
+
+
+def test_allow_holdout_loads_locked_files(data_root: Path, candle_row, write_month) -> None:
+    boundary = midnight_ms(date(2026, 7, 1))
+    write_month("mark_1m", "BTCUSDT", "2026-06", DATASETS["mark_1m"].parse(candle_row(boundary - 60_000)))
+    write_month("mark_1m", "BTCUSDT", "2026-07", DATASETS["mark_1m"].parse(candle_row(boundary)))
+    result = load(data_root, "mark_1m", ["BTCUSDT"], boundary - 60_000, boundary, allow_holdout=True)
+    assert result["ts"].tolist() == [boundary - 60_000, boundary]
+    assert result["symbol"].tolist() == ["BTCUSDT", "BTCUSDT"]
+
+
+def test_empty_load_has_typed_columns_and_does_not_create_directories(data_root: Path) -> None:
+    frame = load(data_root, "funding", ["BTCUSDT"], *zone_range(data_root, "research"))
+    assert frame.empty and list(frame) == ["ts", "funding_interval_hours", "funding_rate", "source", "symbol"]
+    assert str(frame["ts"].dtype) == "int64" and str(frame["symbol"].dtype) == "string"
+    assert not paths_for(data_root).data_dir.exists()
+
+
+@pytest.mark.parametrize(("dataset", "symbols", "start", "end"), [
+    ("unknown", ["BTCUSDT"], 0, 1), ("funding", ["UNKNOWNUSDT"], 0, 1),
+    ("funding", ["BTCUSDT"], 2, 1),
+])
+def test_invalid_load_arguments(data_root: Path, dataset, symbols, start, end) -> None:
+    with pytest.raises(ValueError):
+        load(data_root, dataset, symbols, start, end)
+
+
+def test_unknown_zone(data_root: Path) -> None:
+    with pytest.raises(ValueError, match="Unknown zone"):
+        zone_range(data_root, "unknown")

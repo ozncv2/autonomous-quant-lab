@@ -45,6 +45,14 @@ def _parser() -> argparse.ArgumentParser:
     commands.add_parser("status")
     new_id = commands.add_parser("new-id", exit_on_error=False)
     new_id.add_argument("kind", choices=("H", "D", "R", "Q", "L", "RC"))
+    data = commands.add_parser("data", exit_on_error=False)
+    data_commands = data.add_subparsers(dest="data_command", required=True)
+    download = data_commands.add_parser("download", exit_on_error=False)
+    download.add_argument("--datasets", nargs="+")
+    download.add_argument("--symbols", nargs="+")
+    download.add_argument("--force", action="store_true")
+    for name in ("check", "snapshot", "summary"):
+        data_commands.add_parser(name, exit_on_error=False)
     return parser
 
 
@@ -100,6 +108,31 @@ def _validate_file(root: Path, path: Path, name: str | None) -> None:
         _validate_record(read_json(path), name)
 
 
+def _data_command(root: Path, args: argparse.Namespace) -> int:
+    if args.data_command == "summary":
+        from lab.data.manifest import print_summary
+
+        print_summary(root)
+    elif args.data_command == "check":
+        from lab.data.quality import run_checks
+
+        run_checks(root)
+        print(paths_for(root).data_quality_report)
+    else:
+        from lab.config import load_data_config
+        from lab.data.download import download, http_fetch, retrying
+
+        config = load_data_config(root)
+        fetch = http_fetch(config.timeout_seconds)
+        if args.data_command == "download":
+            totals = download(root, fetch, datasets=args.datasets, symbols=args.symbols, force=args.force)
+            return 1 if totals["error"] else 0
+        from lab.data.snapshot import snapshot_exchange_info
+
+        print(snapshot_exchange_info(root, retrying(fetch, config.retries)))
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     try:
         args = _parser().parse_args(argv)
@@ -135,6 +168,8 @@ def main(argv: list[str] | None = None) -> int:
             print(write_status(root))
         elif args.command == "new-id":
             print(next_hypothesis_id(root) if args.kind == "H" else next_id(root, args.kind))
+        elif args.command == "data":
+            return _data_command(root, args)
         return 0
     except (RegistrationRejected, SpecRejected, IllegalTransition) as error:
         print(f"Rejected: {error}", file=sys.stderr)

@@ -1,6 +1,6 @@
 # Algoritmic Hyblock
 
-Binance USDT-M vadeli işlemleri için sürekli strateji araştırmasının temel sözleşme katmanı. Phase 0; hipotez ve spesifikasyon kayıtlarını, dosya güvenliğini, benzerlik denetimini, yaşam döngüsünü ve deterministik kabul kapısını sağlar. Backtest motoru, veri indirme ve LLM çağrıları sonraki aşamalardadır.
+Binance USDT-M vadeli işlemleri için sürekli strateji araştırmasının temel sözleşme katmanı. Phase 0; hipotez ve spesifikasyon kayıtlarını, dosya güvenliğini, benzerlik denetimini, yaşam döngüsünü ve deterministik kabul kapısını sağlar. Phase 1a piyasa verilerini indirme, doğrulama ve yükleme katmanını ekler. Backtest motoru ve LLM çağrıları sonraki aşamalardadır.
 
 | Yol | Amaç |
 |---|---|
@@ -42,3 +42,18 @@ Komutları depo kökünde mevcut sanal ortamın Python'u ile çalıştırın; pa
 ```
 
 Zamanlar UTC ve `Z` son ekiyle saklanır. Durum raporu İstanbul saatini de gösterir. Çıkış kodları: `0` başarı, `1` doğrulama/kullanım hatası, `2` kural nedeniyle ret.
+
+## Veri
+
+Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `config/data.toml` içindedir. Binance arşivleri SHA-256 ile doğrulanır; aylık dosya yoksa mumlar günlük arşivlerden, fonlama REST API'den alınır. Veriler veri seti/sembol/ay başına Parquet olarak `G:/algoritmic_hyblock_data/parquet/` altında tutulur. Manifest, metadata ve tam kalite raporu aynı veri dizinindedir; kısa rapor `state/data_quality.md` dosyasına yazılır.
+
+```powershell
+.\.venv\Scripts\python -m lab data download
+.\.venv\Scripts\python -m lab data check
+.\.venv\Scripts\python -m lab data snapshot
+.\.venv\Scripts\python -m lab data summary
+```
+
+İndirmeyi sınırlamak için `--datasets klines_1m funding`, `--symbols BTCUSDT ETHUSDT`; mevcut ayları yenilemek için `--force` kullanılır. Testlerde `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` ortam değişkenleri sistemdeki veri yollarını geçersiz kılar.
+
+2026-07-01 ve sonrası kilitli holdout olarak `G:/algoritmic_hyblock_locked/parquet/` dizinine yazılır. Kilitli veri yalnızca kapı tarafından okunur; yükleyici bu aralığa erişimi `allow_holdout=True` verilmedikçe reddeder. Kalite denetimi kilitli dosyaları da inceler. Verideki `ts` UTC milisaniyedir; stratejiler `metrics_5m` satırlarını yalnızca `available_ts` anından itibaren kullanmalıdır.

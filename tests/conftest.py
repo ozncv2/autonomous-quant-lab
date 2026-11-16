@@ -1,9 +1,12 @@
 from collections.abc import Iterator
 from datetime import UTC, datetime
+import hashlib
+from io import BytesIO
 from pathlib import Path
 import shutil
 from typing import Any
 from uuid import uuid4
+from zipfile import ZipFile
 
 import pytest
 
@@ -101,3 +104,84 @@ def result_card(
         gate=evaluate(research_metrics, validation_metrics, stress_metrics, gate_profile, "default"),
         trials_at_time=2,
     )
+
+
+@pytest.fixture
+def data_root(tmp_root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    monkeypatch.setenv("LAB_DATA_DIR", str(tmp_root / "market"))
+    monkeypatch.setenv("LAB_LOCKED_DIR", str(tmp_root / "locked"))
+    (tmp_root / "config" / "universe.toml").write_text(
+        'selected_on = "2026-11-16"\nsymbols = ["BTCUSDT", "ETHUSDT"]\n', encoding="utf-8",
+    )
+    (tmp_root / "config" / "data.toml").write_text('''
+[window]
+start = "2026-05-30"
+end = "2026-07-02"
+[zones]
+research_end = "2026-05-31"
+validation_end = "2026-06-30"
+holdout_start = "2026-07-01"
+[datasets]
+enabled = ["klines_1m", "mark_1m", "funding", "metrics_5m"]
+[download]
+archive_url = "https://archive.invalid/um"
+rest_url = "https://rest.invalid"
+workers = 3
+timeout_seconds = 60
+retries = 0
+'''.lstrip(), encoding="utf-8")
+    return tmp_root
+
+
+class FakeFetch:
+    def __init__(self) -> None:
+        self.files: dict[str, bytes] = {}
+        self.calls: list[str] = []
+
+    def __call__(self, url: str) -> bytes:
+        from lab.data.download import NotFound
+
+        self.calls.append(url)
+        if url not in self.files:
+            raise NotFound(url)
+        return self.files[url]
+
+    def add_zip(self, url: str, csv: str) -> None:
+        filename = url.rsplit("/", 1)[-1]
+        buffer = BytesIO()
+        with ZipFile(buffer, "w") as archive:
+            archive.writestr(filename.removesuffix(".zip") + ".csv", csv)
+        payload = buffer.getvalue()
+        self.files[url] = payload
+        self.files[url + ".CHECKSUM"] = f"{hashlib.sha256(payload).hexdigest()}  {filename}\n".encode()
+
+
+@pytest.fixture
+def fake_fetch() -> FakeFetch:
+    return FakeFetch()
+
+
+@pytest.fixture
+def candle_row():
+    def row(ts: int, close: float = 100, high: float = 101, low: float = 99, volume: float = 1) -> str:
+        return f"{ts},100,{high},{low},{close},{volume},{ts + 59_999},1000,10,0.5,500,0\n"
+
+    return row
+
+
+@pytest.fixture
+def write_month(data_root: Path):
+    from datetime import date
+
+    from lab.config import load_data_config
+    from lab.data.convert import write_parquet
+    from lab.paths import paths_for
+
+    def write(dataset, symbol, month, frame):
+        paths = paths_for(data_root)
+        base = paths.locked_dir if date.fromisoformat(month + "-01") >= load_data_config(data_root).holdout_start else paths.data_dir
+        path = base / "parquet" / dataset / symbol / f"{month}.parquet"
+        write_parquet(frame, path)
+        return path
+
+    return write

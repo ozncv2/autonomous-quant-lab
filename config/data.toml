@@ -1,0 +1,23 @@
+# Market data settings. Dates are UTC calendar days, inclusive.
+
+[window]
+start = "2023-11-01"
+end = "2026-11-15"
+
+[zones]
+# research:   window.start .. research_end
+# validation: research_end + 1 day .. validation_end
+# holdout:    holdout_start .. window.end  (stored in paths.locked_dir, read only by the gate)
+research_end = "2025-08-31"
+validation_end = "2026-06-30"
+holdout_start = "2026-07-01"
+
+[datasets]
+enabled = ["klines_1m", "mark_1m", "funding", "metrics_5m"]
+
+[download]
+archive_url = "https://data.binance.vision/data/futures/um"
+rest_url = "https://fapi.binance.com"
+workers = 8
+timeout_seconds = 60
+retries = 3

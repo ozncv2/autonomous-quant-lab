@@ -1,6 +1,7 @@
 """Resolve repository paths without depending on the working directory."""
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
+import os
 from pathlib import Path
 
 from lab.config import PathConfig, load_system_config
@@ -45,6 +46,18 @@ class Paths:
     @property
     def stop(self) -> Path:
         return self.resolve(self.config.stop_file)
+
+    @property
+    def data_dir(self) -> Path:
+        return self.resolve(self.config.data_dir)
+
+    @property
+    def locked_dir(self) -> Path:
+        return self.resolve(self.config.locked_dir)
+
+    @property
+    def data_quality_report(self) -> Path:
+        return self.state / "data_quality.md"
 
     def hypothesis_dir(self, hid: str) -> Path:
         return self.research / hid
@@ -98,4 +111,11 @@ class Paths:
 
 
 def paths_for(root: Path) -> Paths:
-    return Paths(root.resolve(), load_system_config(root).paths)
+    """Resolve paths; LAB_DATA_DIR and LAB_LOCKED_DIR override the TOML values."""
+    config = load_system_config(root).paths
+    overrides = {
+        field: os.environ[variable]
+        for field, variable in (("data_dir", "LAB_DATA_DIR"), ("locked_dir", "LAB_LOCKED_DIR"))
+        if variable in os.environ
+    }
+    return Paths(root.resolve(), replace(config, **overrides))

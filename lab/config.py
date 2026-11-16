@@ -1,7 +1,9 @@
 """Load the human-owned TOML configuration."""
 
 from dataclasses import dataclass, fields
+from datetime import date, timedelta
 from pathlib import Path
+import re
 import tomllib
 from typing import Any, TypeVar
 
@@ -121,3 +123,78 @@ def load_gate_profile(root: Path, name: str = "default") -> GateProfile:
         raise KeyError(f"Unknown gate profile: {name}")
     duration = _required(_required(data, "forward"), "duration_days", "forward.")
     return _section(profiles, name, GateProfile, forward_duration_days=duration)
+
+
+@dataclass(frozen=True)
+class DataConfig:
+    window_start: date
+    window_end: date
+    research_end: date
+    validation_end: date
+    holdout_start: date
+    datasets: tuple[str, ...]
+    archive_url: str
+    rest_url: str
+    workers: int
+    timeout_seconds: int
+    retries: int
+
+
+@dataclass(frozen=True)
+class UniverseFile:
+    selected_on: date
+    symbols: tuple[str, ...]
+
+
+def _date(value: Any, key: str) -> date:
+    try:
+        return date.fromisoformat(str(value))
+    except ValueError as error:
+        raise ValueError(f"{key} must be an ISO calendar date") from error
+
+
+def load_data_config(root: Path) -> DataConfig:
+    from lab.data.catalog import DATASETS
+
+    with (root / "config" / "data.toml").open("rb") as handle:
+        data = tomllib.load(handle)
+    window = _required(data, "window")
+    zones = _required(data, "zones")
+    download = _required(data, "download")
+    config = DataConfig(
+        window_start=_date(_required(window, "start"), "window.start"),
+        window_end=_date(_required(window, "end"), "window.end"),
+        research_end=_date(_required(zones, "research_end"), "zones.research_end"),
+        validation_end=_date(_required(zones, "validation_end"), "zones.validation_end"),
+        holdout_start=_date(_required(zones, "holdout_start"), "zones.holdout_start"),
+        datasets=tuple(_required(_required(data, "datasets"), "enabled")),
+        **{key: _required(download, key, "download.") for key in (
+            "archive_url", "rest_url", "workers", "timeout_seconds", "retries",
+        )},
+    )
+    if not config.window_start <= config.research_end < config.validation_end < config.window_end:
+        raise ValueError("Zones must satisfy start <= research_end < validation_end < end")
+    if config.holdout_start != config.validation_end + timedelta(days=1):
+        raise ValueError("holdout_start must be the day after validation_end")
+    if config.holdout_start.day != 1:
+        raise ValueError("holdout_start must be the first day of a month")
+    if config.workers < 1:
+        raise ValueError("download.workers must be >= 1")
+    if config.timeout_seconds <= 0 or config.retries < 0:
+        raise ValueError("download.timeout_seconds must be > 0 and retries must be >= 0")
+    unknown = set(config.datasets) - DATASETS.keys()
+    if unknown:
+        raise ValueError(f"Unknown dataset names: {', '.join(sorted(unknown))}")
+    return config
+
+
+def load_universe(root: Path) -> UniverseFile:
+    with (root / "config" / "universe.toml").open("rb") as handle:
+        data = tomllib.load(handle)
+    symbols = tuple(_required(data, "symbols"))
+    if any(not isinstance(symbol, str) or not re.fullmatch(r"[0-9A-Z]+USDT", symbol)
+           for symbol in symbols):
+        raise ValueError("Universe symbols must match ^[0-9A-Z]+USDT$")
+    if len(set(symbols)) != len(symbols):
+        raise ValueError("Universe symbols must be unique")
+    return UniverseFile(_date(_required(data, "selected_on"), "selected_on"), symbols)
