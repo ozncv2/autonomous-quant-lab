@@ -1,0 +1,46 @@
+{
+  "id": "H-0001",
+  "title": "Perakende hesap kalabalığına karşı kesitsel long/short (global hesap L/S oranı z-skoru)",
+  "created": "2026-11-16T19:50:12Z",
+  "updated": "2026-11-16T19:50:58Z",
+  "status": "spec_ready",
+  "family": "positioning",
+  "mechanism": "Bir perp sözleşmesinde long ve short kontrat sayısı eşittir; bu yüzden global_account_ls_ratio (long hesap sayısı / short hesap sayısı) kendi geçmişine göre olağandışı yükseldiğinde çok sayıda küçük hesap long, az sayıda büyük hesap short demektir. Küçük hesaplar düşen fiyatta maliyet düşürür (dip alma, kaybedeni tutma), zayıf sermayeli ve yüksek kaldıraçlıdır; zararına kapanışları ve tasfiyeleri fiyatı aynı yönde itmeye devam eder. Karşı tarafta daha büyük ve daha bilgili hesaplar vardır. Parayı kaybeden: kalabalık tarafta kalan perakende hesaplar. Etki kalıcı olabilir çünkü perakende davranışı yapısaldır, sinyal fiyat verisinden türetilemez ve günlük yeniden dengelemede tampon bandı ile devir düşük tutulduğundan gidiş-dönüş maliyetini (yaklaşık %0,14) aşan bir getiri farkı kalır. Araştırma bölgesinde ön kontrol: 30 komşu ayarın 29'unda maliyet sonrası pozitif; 7 günlük momentum ve 1 günlük geri dönüş sepetleri aynı testte maliyet sonrası başarısız.",
+  "data_inputs": [
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "timeframes": [
+    "1d"
+  ],
+  "universe": "config/universe.toml içindeki 20 sabit Binance USDT-M perp; o gün geçerli z-skoru olan semboller (en az 16 sembol).",
+  "direction": "both",
+  "signal_components": [
+    "cross_sectional_rank",
+    "global_account_ls_ratio_log_zscore",
+    "rank_hysteresis_band"
+  ],
+  "entry_logic": [
+    "daily_rebalance_at_utc_midnight",
+    "long_least_crowded_n_by_zscore_rank",
+    "short_most_crowded_n_by_zscore_rank"
+  ],
+  "exit_logic": [
+    "exit_when_rank_leaves_hysteresis_band",
+    "flat_when_fewer_than_16_valid_symbols"
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "878b8e3716a1fd16",
+  "similar_to": [],
+  "novelty_note": null,
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "cross_sectional",
+    "long_short_ratio",
+    "market_neutral",
+    "positioning",
+    "retail_crowding"
+  ]
+}

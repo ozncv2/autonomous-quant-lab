@@ -1,0 +1,105 @@
+{
+  "hypothesis_id": "H-0001",
+  "version": 1,
+  "created": "2026-11-16T20:20:00Z",
+  "author_model": "claude-fable-5-2",
+  "summary": "Günlük barlarda, global hesap long/short oranının kendi geçmişine göre z-skoruna göre kesitsel sıralama: en az kalabalık n sembol long, en kalabalık n sembol short; tampon bandı ile düşük devir, dolar-nötr, brüt 0,6 kaldıraç.",
+  "universe": "config/universe.toml içindeki 20 sabit sembolün tamamı; her gün yalnızca geçerli z-skoru olan semboller sıralamaya girer.",
+  "symbols": null,
+  "timeframe": "1d",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "signal": "Her 1d barı t ve her sembol s için: ratio[s,t] = ctx.metric('global_account_ls_ratio') değeri (harness bu değeri bar kapanışında bilinen son 5 dakikalık kayıt olarak verir; ek doldurma yapma). x[s,t] = ln(ratio[s,t]); ratio > 0 değilse veya ctx.close[s,t] NaN ise x = NaN. z[s,t] = (x[s,t] - m[s,t]) / sd[s,t]; burada m ve sd, x'in t barı HARİÇ önceki W barının (t-W ... t-1) ortalaması ve örneklem standart sapmasıdır (ddof=1), W = z_window_days. Önceki W değerin tamamı sonlu değilse veya sd <= 0 ise z = NaN. Yüksek z = hesap sayısı bakımından olağandışı long kalabalığı (short adayı); düşük z = olağandışı short kalabalığı (long adayı). Sabitler: BUFFER = 3, GROSS = 0.6, MIN_VALID = 16.",
+  "pseudocode": "x = log(ratio.where(ratio > 0)).where(close.notna()); m = x.rolling(W, min_periods=W).mean().shift(1); sd = x.rolling(W, min_periods=W).std(ddof=1).shift(1); z = (x - m) / sd.where(sd > 0). longs = set(); shorts = set(). For each bar t in ctx.index order: V = symbols with finite z[t]; k = len(V). If k < MIN_VALID: weights[t] = 0 for all symbols; longs = shorts = empty; continue. Sort V ascending by (z[t], symbol name); rank r(s) in 0..k-1 (0 = lowest z). longs = {s in longs : s in V and r(s) < n + BUFFER}; then, going through V in ascending rank order, add symbols not already in longs until len(longs) == n. shorts = {s in shorts : s in V and r(s) >= k - n - BUFFER}; then, going through V in descending rank order, add symbols not already in shorts until len(shorts) == n. weights[t, s] = +GROSS / (2 * n) for s in longs, -GROSS / (2 * n) for s in shorts, 0 otherwise. Return weights (the harness executes row t at the open of bar t+1).",
+  "entry_rules": [
+    "Karar her 1d barının kapanışında (00:00 UTC) verilir ve harness tarafından bir sonraki barın açılışında uygulanır.",
+    "Geçerli z-skoru olan sembol sayısı k >= 16 ise: z'ye göre artan sıralamada (eşitlikte sembol adı alfabetik) en düşük n sembol long adayıdır, en yüksek n sembol short adayıdır (n = basket_size).",
+    "Long sepetinde n'den az sembol varsa, eksik yerler en düşük sıradan başlayarak sepette olmayan sembollerle doldurulur; short sepeti aynı şekilde en yüksek sıradan başlayarak doldurulur.",
+    "Her long pozisyonun ağırlığı +0.6 / (2 * n), her short pozisyonun ağırlığı -0.6 / (2 * n) olur; iki sepet her zaman n'er semboldür, toplam mutlak ağırlık 0,6'dır."
+  ],
+  "exit_rules": [
+    "Long sepetindeki bir sembol, sırası r(s) >= n + 3 olduğunda veya z-skoru NaN olduğunda sepetten çıkar (ağırlık 0 ya da yeni rolüne göre); r(s) < n + 3 olduğu sürece ilk n içinde olmasa da tutulur.",
+    "Short sepetindeki bir sembol, sırası r(s) < k - n - 3 olduğunda veya z-skoru NaN olduğunda sepetten çıkar; r(s) >= k - n - 3 olduğu sürece tutulur.",
+    "Geçerli sembol sayısı k < 16 ise o bar için tüm ağırlıklar 0'dır ve iki sepet de boşaltılır (sonraki geçerli barda sepetler sıfırdan kurulur).",
+    "Zaman durdurması, kâr alma veya fiyat tabanlı stop yoktur; çıkış yalnızca sıralamaya bağlıdır."
+  ],
+  "position_sizing": "Eşit ağırlık: her long +0.6/(2n), her short -0.6/(2n) özkaynak kesri. Brüt maruziyet 0,6 (0,3 long + 0,3 short), net dolar maruziyeti 0. Ağırlıklar volatiliteye göre ölçeklenmez.",
+  "leverage": 1.0,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "z_window_days",
+      "values": [
+        21,
+        30,
+        45
+      ]
+    },
+    {
+      "name": "basket_size",
+      "values": [
+        3,
+        5
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "research_sharpe",
+      "low": 1.0,
+      "high": 1.9,
+      "note": "Keşif betiğinde (brüt 1,0, tampon 3) bu altı ayar 1,00–1,78 verdi; harness fonlama ve işlem ayrıntılarında küçük fark bekliyorum."
+    },
+    {
+      "metric": "research_net_return",
+      "low": 0.25,
+      "high": 0.85,
+      "note": "22 ay, brüt 0,6."
+    },
+    {
+      "metric": "validation_sharpe",
+      "low": 0.2,
+      "high": 1.6,
+      "note": "Örneklem dışı zayıflama bekliyorum; merkez tahmin 0,8. Kapıyı geçme olasılığı yaklaşık %30."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.03,
+      "high": 0.18,
+      "note": "10 ay, brüt 0,6."
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.04,
+      "high": 0.18,
+      "note": "Araştırma bölgesinde brüt 0,6 ile en kötü komşu yaklaşık 0,17."
+    },
+    {
+      "metric": "validation_trades",
+      "low": 250.0,
+      "high": 900.0,
+      "note": "Araştırmada n=5 için ayda yaklaşık 64, n=3 için ayda yaklaşık 45 pozisyon dönemi."
+    }
+  ],
+  "kill_criteria": [
+    "Altı varyantın çoğunda araştırma bölgesi Sharpe < 0,7 ise keşif bulgusu harness'ta tekrarlanmamıştır: önce uygulama/varsayım farkını soruştur, sayı ayarlama.",
+    "Tüm varyantlarda doğrulama Sharpe < 0,5 ise hipotezi öldür: etki örneklem dışında kalıcı değil.",
+    "Yalnızca maliyet stresi veya gecikme testi başarısızsa tek bir revizyon serbest: devri düşüren yapısal değişiklik (daha geniş tampon veya daha seyrek yeniden dengeleme). Pencere uzunluğu ve sepet boyutu doğrulama sonucuna göre ayarlanmaz."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME = '1d', DATASETS = ['metrics_5m'], SYMBOLS = None. Fonlama sinyalde kullanılmaz; harness zaten tahsil eder.",
+    "ctx.metric('global_account_ls_ratio') ctx.index ile hizalı gelir ve her bar için kapanışta bilinen son değeri içerir; shift(-1), bfill veya tüm seriyle normalizasyon kullanma. Ek ffill gerekmez.",
+    "z-skoru penceresi mevcut barı içermez: rolling(W, min_periods=W) sonucu shift(1) ile kaydırılır. W bar sayısıdır (1d barlarda gün).",
+    "Sepet seçimi yol bağımlıdır; barlar üzerinde sıralı bir Python döngüsü yeterlidir (yaklaşık 1.100 bar x 20 sembol). longs ve shorts kümeleri bir sonraki bara taşınır.",
+    "Sıralama deterministik olmalı: önce z artan, eşitlikte sembol adı artan (ör. sorted(V, key=lambda s: (z[s], s))).",
+    "k >= 16 ve n <= 5 iken long tutma bölgesi (r < n+3 <= 8) ile short tutma bölgesi (r >= k-n-3 >= 8) kesişmez; bir sembol aynı barda iki sepette birden olamaz. Yine de bunu assert ile doğrula.",
+    "ENAUSDT ve TAOUSDT Nisan 2024'te başlar; öncesinde z NaN olur ve sıralamaya girmezler. Bu dönemde k en fazla 18'dir.",
+    "Sabitler BUFFER = 3, GROSS = 0.6, MIN_VALID = 16 modül düzeyinde tanımlanır; parametre değildir.",
+    "Doldurma adımında 'sepette olmayan' koşulu yalnızca ilgili sepete bakar; karşı sepette olma durumu yukarıdaki kesişmezlik nedeniyle oluşmaz."
+  ]
+}
