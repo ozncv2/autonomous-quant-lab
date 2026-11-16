@@ -1,0 +1,330 @@
+{
+  "$defs": {
+    "Metrics": {
+      "additionalProperties": false,
+      "properties": {
+        "net_return": {
+          "title": "Net Return",
+          "type": "number"
+        },
+        "cagr": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Cagr"
+        },
+        "sharpe": {
+          "title": "Sharpe",
+          "type": "number"
+        },
+        "sortino": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Sortino"
+        },
+        "max_drawdown": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Max Drawdown",
+          "type": "number"
+        },
+        "trades": {
+          "minimum": 0,
+          "title": "Trades",
+          "type": "integer"
+        },
+        "win_rate": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Win Rate"
+        },
+        "profit_factor": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Profit Factor"
+        },
+        "exposure": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Exposure"
+        },
+        "turnover": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Turnover"
+        },
+        "fees_paid": {
+          "default": 0.0,
+          "title": "Fees Paid",
+          "type": "number"
+        },
+        "funding_paid": {
+          "default": 0.0,
+          "title": "Funding Paid",
+          "type": "number"
+        },
+        "liquidations": {
+          "default": 0,
+          "title": "Liquidations",
+          "type": "integer"
+        },
+        "ex_best_month_net_return": {
+          "anyOf": [
+            {
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Ex Best Month Net Return"
+        }
+      },
+      "required": [
+        "net_return",
+        "sharpe",
+        "max_drawdown",
+        "trades"
+      ],
+      "title": "Metrics",
+      "type": "object"
+    },
+    "StressMetrics": {
+      "additionalProperties": false,
+      "properties": {
+        "cost_stress_net_return": {
+          "title": "Cost Stress Net Return",
+          "type": "number"
+        },
+        "delay_net_return": {
+          "title": "Delay Net Return",
+          "type": "number"
+        }
+      },
+      "required": [
+        "cost_stress_net_return",
+        "delay_net_return"
+      ],
+      "title": "StressMetrics",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "run_id": {
+      "pattern": "^R-\\d{6}$",
+      "title": "Run Id",
+      "type": "string"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    },
+    "hypothesis_id": {
+      "title": "Hypothesis Id",
+      "type": "string"
+    },
+    "spec_version": {
+      "title": "Spec Version",
+      "type": "integer"
+    },
+    "variant_id": {
+      "title": "Variant Id",
+      "type": "string"
+    },
+    "params": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "integer"
+          },
+          {
+            "type": "string"
+          },
+          {
+            "type": "boolean"
+          }
+        ]
+      },
+      "title": "Params",
+      "type": "object"
+    },
+    "zone": {
+      "enum": [
+        "research",
+        "validation",
+        "holdout",
+        "forward"
+      ],
+      "title": "Zone",
+      "type": "string"
+    },
+    "symbols": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Symbols",
+      "type": "array"
+    },
+    "timeframe": {
+      "title": "Timeframe",
+      "type": "string"
+    },
+    "period_start": {
+      "format": "date-time",
+      "title": "Period Start",
+      "type": "string"
+    },
+    "period_end": {
+      "format": "date-time",
+      "title": "Period End",
+      "type": "string"
+    },
+    "code_commit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Code Commit"
+    },
+    "harness_hash": {
+      "title": "Harness Hash",
+      "type": "string"
+    },
+    "data_snapshot": {
+      "title": "Data Snapshot",
+      "type": "string"
+    },
+    "status": {
+      "enum": [
+        "ok",
+        "crash",
+        "invalid"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "error": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Error"
+    },
+    "metrics": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Metrics"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "stress": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StressMetrics"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
+    },
+    "returns_path": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Returns Path"
+    },
+    "trial_number": {
+      "minimum": 1,
+      "title": "Trial Number",
+      "type": "integer"
+    }
+  },
+  "required": [
+    "run_id",
+    "ts",
+    "hypothesis_id",
+    "spec_version",
+    "variant_id",
+    "zone",
+    "symbols",
+    "timeframe",
+    "period_start",
+    "period_end",
+    "harness_hash",
+    "data_snapshot",
+    "status",
+    "trial_number"
+  ],
+  "title": "RunRecord",
+  "type": "object"
+}

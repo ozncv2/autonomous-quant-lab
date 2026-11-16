@@ -1,0 +1,16 @@
+{
+  "title": "Aşırı pozitif funding sonrası kısa vadeli geri dönüş",
+  "created": "2026-11-16T12:00:00Z",
+  "updated": "2026-11-16T12:00:00Z",
+  "family": "carry_funding",
+  "mechanism": "Aşırı pozitif funding, kaldıraçlı uzun pozisyonların aynı yönde biriktiğini gösterir. Bu yatırımcıların taşıma maliyeti ve pozisyon kapatma baskısı, ödeme sonrası kısa vadeli geri dönüşü sürdürebilir.",
+  "data_inputs": ["binance_um_klines_1m", "binance_um_funding"],
+  "timeframes": ["1h"],
+  "universe": "Son 30 günde medyan günlük kotasyon hacmi 10 milyon USDT üzerinde olan USDT-M sürekli vadeli sözleşmeler.",
+  "direction": "short",
+  "signal_components": ["funding_zscore", "price_extension"],
+  "entry_logic": ["funding_above_threshold", "closed_bar_confirmation"],
+  "exit_logic": ["time_stop", "price_mean_reversion"],
+  "mode": "explore",
+  "tags": ["funding", "crowded_longs"]
+}

@@ -1,0 +1,35 @@
+{
+  "hypothesis_id": "H-0001",
+  "version": 1,
+  "created": "2026-11-16T12:00:00Z",
+  "author_model": "claude-fable-5-2",
+  "summary": "Aşırı pozitif funding ödemesinden sonra teyit edilen fiyat uzamasını kısa pozisyonla değerlendir.",
+  "universe": "Son 30 günde medyan günlük kotasyon hacmi 10 milyon USDT üzerinde olan USDT-M sürekli vadeli sözleşmeler.",
+  "symbols": null,
+  "timeframe": "1h",
+  "data_inputs": ["binance_um_klines_1m", "binance_um_funding"],
+  "signal": "Yalnızca gerçekleşmiş funding ödemelerini kullan. Son 30 ödemenin ortalama ve standart sapmasıyla mevcut ödemenin z skorunu hesapla; mevcut ödemeyi referans pencereye dahil etme. Pozitif z skoru eşiği aşılmışsa ve son kapanış 24 kapanışlık ortalamanın üzerindeyse sinyal üret.",
+  "pseudocode": "On each closed hourly bar: load settled funding; calculate trailing zscore; if zscore >= funding_z and close > sma24 and flat, enter short at next bar open; exit after hold_bars or close <= sma24.",
+  "entry_rules": [
+    "En az 30 önceki funding ödemesi ve 24 kapanmış saatlik bar bulunmalı; sıfır standart sapmada işlem açma.",
+    "İlk ödeme sonrası kapanmış barda funding_z eşiği aşılmış ve kapanış SMA24 üzerinde olmalı; aynı ödeme için yalnızca bir giriş yap.",
+    "Sinyal barını izleyen barın açılışında kısa pozisyon aç; aynı sembolde açık pozisyon varken yeni giriş yapma."
+  ],
+  "exit_rules": [
+    "hold_bars tamamlandığında veya kapanış SMA24 seviyesine indiğinde sonraki bar açılışında kapat.",
+    "Koruyucu stop giriş fiyatının yüzde 3 üzerindedir; bar içinde stopa dokunulduğunda stop fiyatında kapat."
+  ],
+  "position_sizing": "Her girişte toplam özkaynağın yüzde 2'sini teminat ayır; toplam açık teminat özkaynağın yüzde 20'sini aşmasın.",
+  "leverage": 3.0,
+  "stop_loss": "Giriş fiyatının yüzde 3 üzerinde koruyucu stop.",
+  "parameters": [
+    {"name": "funding_z", "values": [1.5, 2.0, 2.5]},
+    {"name": "hold_bars", "values": [3, 6, 12]}
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": 1.0, "high": 1.8, "note": "Ücret, funding ve kayma sonrası beklenti."}
+  ],
+  "kill_criteria": ["Doğrulama net getirisi pozitif değilse veya maliyet stresinde kayboluyorsa hipotezi yeniden değerlendir."],
+  "gate_profile": "default",
+  "notes_for_developer": ["Funding zamanlarını UTC tut ve gelecekteki ödemeleri sinyale dahil etme."]
+}

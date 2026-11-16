@@ -1,0 +1,101 @@
+"""Resolve repository paths without depending on the working directory."""
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from lab.config import PathConfig, load_system_config
+
+
+def repo_root() -> Path:
+    current = Path.cwd().resolve()
+    for candidate in (current, *current.parents):
+        if (candidate / "config" / "system.toml").is_file():
+            return candidate
+    raise FileNotFoundError("Repository root not found: config/system.toml is missing")
+
+
+@dataclass(frozen=True)
+class Paths:
+    root: Path
+    config: PathConfig
+
+    def resolve(self, value: str) -> Path:
+        return (self.root / value).resolve()
+
+    @property
+    def research(self) -> Path:
+        return self.resolve(self.config.research_dir)
+
+    @property
+    def state(self) -> Path:
+        return self.resolve(self.config.state_dir)
+
+    @property
+    def schemas(self) -> Path:
+        return self.resolve(self.config.schemas_dir)
+
+    @property
+    def status(self) -> Path:
+        return self.resolve(self.config.status_file)
+
+    @property
+    def notes(self) -> Path:
+        return self.resolve(self.config.notes_file)
+
+    @property
+    def stop(self) -> Path:
+        return self.resolve(self.config.stop_file)
+
+    def hypothesis_dir(self, hid: str) -> Path:
+        return self.research / hid
+
+    def card_path(self, hid: str) -> Path:
+        return self.hypothesis_dir(hid) / "card.json"
+
+    def spec_path(self, hid: str, version: int) -> Path:
+        return self.hypothesis_dir(hid) / f"spec_v{version}.json"
+
+    def impl_note_path(self, hid: str, version: int) -> Path:
+        return self.hypothesis_dir(hid) / f"impl_v{version}.json"
+
+    def questions_path(self, hid: str) -> Path:
+        return self.hypothesis_dir(hid) / "questions.jsonl"
+
+    def results_dir(self, hid: str) -> Path:
+        return self.hypothesis_dir(hid) / "results"
+
+    @property
+    def ledger(self) -> Path:
+        return self.state / "ledger.jsonl"
+
+    @property
+    def decisions(self) -> Path:
+        return self.state / "decisions.jsonl"
+
+    @property
+    def outcomes(self) -> Path:
+        return self.state / "outcomes.jsonl"
+
+    @property
+    def events(self) -> Path:
+        return self.state / "events.jsonl"
+
+    @property
+    def lessons(self) -> Path:
+        return self.state / "lessons.jsonl"
+
+    @property
+    def graveyard(self) -> Path:
+        return self.state / "graveyard.jsonl"
+
+    @property
+    def summary(self) -> Path:
+        return self.state / "summary.md"
+
+    @property
+    def lock(self) -> Path:
+        return self.state / ".lock"
+
+
+def paths_for(root: Path) -> Paths:
+    return Paths(root.resolve(), load_system_config(root).paths)

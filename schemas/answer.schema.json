@@ -1,0 +1,44 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "const": "answer",
+      "default": "answer",
+      "title": "Type",
+      "type": "string"
+    },
+    "question_id": {
+      "title": "Question Id",
+      "type": "string"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    },
+    "text": {
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "new_spec_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "New Spec Version"
+    }
+  },
+  "required": [
+    "question_id",
+    "ts",
+    "text"
+  ],
+  "title": "Answer",
+  "type": "object"
+}

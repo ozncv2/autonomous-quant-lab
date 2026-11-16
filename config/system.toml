@@ -1,0 +1,40 @@
+# System settings. Paths are relative to the repository root unless absolute.
+
+[paths]
+research_dir = "research"
+state_dir = "state"
+schemas_dir = "schemas"
+status_file = "STATUS.md"
+notes_file = "NOTLAR.md"
+stop_file = "STOP"
+# Market data and the locked holdout live outside the repository (too large / must stay out of agents' reach).
+data_dir = "G:/algoritmic_hyblock_data"
+locked_dir = "G:/algoritmic_hyblock_locked"
+
+[models]
+analyst = "claude-fable-5-2"
+analyst_effort = "high"
+developer = "claude-opus-5-5"
+developer_effort = "high"
+auditor = "claude-opus-5-5"
+auditor_effort = "high"
+
+[loop]
+status_interval_minutes = 60
+git_commit_each_cycle = true
+git_push_each_cycle = true
+max_revisions_per_hypothesis = 3
+similarity_threshold = 0.6
+max_param_combos_per_spec = 30
+lock_stale_seconds = 21600
+
+[trading]
+exchange = "binance_usdm"
+initial_capital_usdt = 10000.0
+max_leverage = 100.0
+taker_fee = 0.0005
+maker_fee = 0.0002
+
+[universe]
+min_median_daily_quote_volume_usdt = 10000000.0
+liquidity_lookback_days = 30

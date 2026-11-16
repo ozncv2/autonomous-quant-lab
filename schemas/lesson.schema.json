@@ -1,0 +1,65 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "lesson_id": {
+      "pattern": "^L-\\d{4}$",
+      "title": "Lesson Id",
+      "type": "string"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    },
+    "text": {
+      "maxLength": 300,
+      "minLength": 1,
+      "title": "Text",
+      "type": "string"
+    },
+    "scope": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Scope",
+      "type": "array"
+    },
+    "evidence_refs": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Evidence Refs",
+      "type": "array"
+    },
+    "evidence_strength": {
+      "enum": [
+        "single_run",
+        "multiple_runs",
+        "forward"
+      ],
+      "title": "Evidence Strength",
+      "type": "string"
+    },
+    "status": {
+      "default": "active",
+      "enum": [
+        "active",
+        "retired"
+      ],
+      "title": "Status",
+      "type": "string"
+    }
+  },
+  "required": [
+    "lesson_id",
+    "ts",
+    "text",
+    "scope",
+    "evidence_refs",
+    "evidence_strength"
+  ],
+  "title": "Lesson",
+  "type": "object"
+}

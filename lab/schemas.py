@@ -1,0 +1,361 @@
+"""Version-zero data contracts shared by all future research actors."""
+
+from datetime import datetime
+from math import prod
+import re
+from typing import Annotated, Any, Literal, Self
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+
+from lab.timeutil import as_utc
+
+
+Family = Literal[
+    "trend", "mean_reversion", "breakout", "carry_funding", "basis", "liquidation",
+    "open_interest", "positioning", "order_flow", "volatility", "cross_sectional",
+    "seasonality", "pairs", "event", "other",
+]
+HypothesisStatus = Literal[
+    "draft", "spec_ready", "needs_clarification", "implemented", "gate_failed",
+    "gate_passed", "audit_passed", "audit_failed", "forward_test", "accepted",
+    "rejected", "killed", "parked",
+]
+Zone = Literal["research", "validation", "holdout", "forward"]
+Mode = Literal["explore", "exploit"]
+Direction = Literal["long", "short", "both"]
+Actor = Literal["orchestrator", "analyst", "developer", "auditor", "harness", "gate", "human", "cli"]
+Timeframe = Annotated[str, Field(pattern=r"^\d+(m|h|d)$")]
+HypothesisId = Annotated[str, Field(pattern=r"^H-\d{4}$")]
+ParameterValue = float | int | str | bool
+
+
+def normalize_tokens(values: list[str]) -> list[str]:
+    if not isinstance(values, list) or any(not isinstance(value, str) for value in values):
+        raise ValueError("Tokens must be a list of strings")
+    return sorted({
+        normalized
+        for value in values
+        if (normalized := re.sub(r"[\s-]+", "_", value.strip().lower()))
+    })
+
+
+class Contract(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+    @field_validator("*")
+    @classmethod
+    def aware_timestamps(cls, value: Any) -> Any:
+        return as_utc(value) if isinstance(value, datetime) else value
+
+
+class Prediction(Contract):
+    metric: str
+    low: float
+    high: float
+    note: str = ""
+
+    @model_validator(mode="after")
+    def ordered_bounds(self) -> Self:
+        if self.low > self.high:
+            raise ValueError("Prediction.low must be <= high")
+        return self
+
+
+class SimilarRef(Contract):
+    id: str
+    similarity: float = Field(ge=0, le=1)
+    source: Literal["registry", "graveyard"]
+
+
+class HypothesisCard(Contract):
+    id: HypothesisId | None = None
+    title: str = Field(min_length=1, max_length=120)
+    created: datetime
+    updated: datetime
+    status: HypothesisStatus = "draft"
+    family: Family
+    mechanism: str = Field(min_length=40)
+    data_inputs: list[str] = Field(min_length=1)
+    timeframes: list[Timeframe] = Field(min_length=1)
+    universe: str = Field(min_length=5)
+    direction: Direction
+    signal_components: list[str] = Field(min_length=1)
+    entry_logic: list[str] = Field(min_length=1)
+    exit_logic: list[str] = Field(min_length=1)
+    mode: Mode
+    parent_id: str | None = None
+    fingerprint: str | None = None
+    similar_to: list[SimilarRef] = Field(default_factory=list)
+    novelty_note: str | None = None
+    revision_count: int = Field(default=0, ge=0)
+    current_spec_version: int | None = None
+    tags: list[str] = Field(default_factory=list)
+
+    @field_validator(
+        "data_inputs", "timeframes", "signal_components", "entry_logic", "exit_logic", "tags",
+        mode="before",
+    )
+    @classmethod
+    def tokens(cls, values: list[str]) -> list[str]:
+        return normalize_tokens(values)
+
+
+class Parameter(Contract):
+    name: str = Field(pattern=r"^[a-z][a-z0-9_]*$")
+    values: list[ParameterValue] = Field(min_length=1)
+
+    @field_validator("values")
+    @classmethod
+    def unique_values(cls, values: list[ParameterValue]) -> list[ParameterValue]:
+        if len(set(values)) != len(values):
+            raise ValueError("Parameter values must be unique")
+        return values
+
+
+class Spec(Contract):
+    hypothesis_id: HypothesisId
+    version: int = Field(ge=1)
+    created: datetime
+    author_model: str
+    summary: str = Field(min_length=20)
+    universe: str = Field(min_length=5)
+    symbols: list[str] | None = None
+    timeframe: Timeframe
+    extra_timeframes: list[Timeframe] = Field(default_factory=list)
+    data_inputs: list[str] = Field(min_length=1)
+    signal: str = Field(min_length=40)
+    pseudocode: str = Field(min_length=20)
+    entry_rules: list[str] = Field(min_length=1)
+    exit_rules: list[str] = Field(min_length=1)
+    position_sizing: str = Field(min_length=10)
+    leverage: float = Field(gt=0)
+    stop_loss: str | None = None
+    take_profit: str | None = None
+    parameters: list[Parameter] = Field(default_factory=list)
+    prediction: list[Prediction] = Field(min_length=1)
+    kill_criteria: list[str] = Field(default_factory=list)
+    gate_profile: str = "default"
+    notes_for_developer: list[str] = Field(default_factory=list)
+
+    @field_validator("data_inputs", mode="before")
+    @classmethod
+    def tokens(cls, values: list[str]) -> list[str]:
+        return normalize_tokens(values)
+
+    @field_validator("symbols")
+    @classmethod
+    def uppercase_symbols(cls, values: list[str] | None) -> list[str] | None:
+        return [value.upper() for value in values] if values is not None else None
+
+    @field_validator("parameters")
+    @classmethod
+    def unique_names(cls, values: list[Parameter]) -> list[Parameter]:
+        if len({parameter.name for parameter in values}) != len(values):
+            raise ValueError("Parameter names must be unique")
+        return values
+
+    @property
+    def spec_id(self) -> str:
+        return f"{self.hypothesis_id}-v{self.version}"
+
+    def param_combinations(self) -> int:
+        return prod(len(parameter.values) for parameter in self.parameters)
+
+
+class ImplementationNote(Contract):
+    hypothesis_id: str
+    spec_version: int
+    created: datetime
+    files: list[str] = Field(min_length=1)
+    deviations: list[str] = Field(default_factory=list)
+    assumptions: list[str] = Field(default_factory=list)
+    data_anomalies: list[str] = Field(default_factory=list)
+    tests: list[str] = Field(default_factory=list)
+
+
+class Question(Contract):
+    type: Literal["question"] = "question"
+    question_id: str = Field(pattern=r"^Q-\d{4}$")
+    ts: datetime
+    hypothesis_id: str
+    spec_version: int
+    text: str = Field(min_length=10)
+    options: list[str] = Field(default_factory=list)
+    blocking: bool = True
+
+
+class Answer(Contract):
+    type: Literal["answer"] = "answer"
+    question_id: str
+    ts: datetime
+    text: str = Field(min_length=1)
+    new_spec_version: int | None = None
+
+
+class Metrics(Contract):
+    net_return: float
+    cagr: float | None = None
+    sharpe: float
+    sortino: float | None = None
+    max_drawdown: float = Field(ge=0, le=1)
+    trades: int = Field(ge=0)
+    win_rate: float | None = None
+    profit_factor: float | None = None
+    exposure: float | None = Field(default=None, ge=0, le=1)
+    turnover: float | None = None
+    fees_paid: float = 0.0
+    funding_paid: float = 0.0
+    liquidations: int = 0
+    ex_best_month_net_return: float | None = None
+
+
+class StressMetrics(Contract):
+    cost_stress_net_return: float
+    delay_net_return: float
+
+
+class RunRecord(Contract):
+    run_id: str = Field(pattern=r"^R-\d{6}$")
+    ts: datetime
+    hypothesis_id: str
+    spec_version: int
+    variant_id: str
+    params: dict[str, ParameterValue] = Field(default_factory=dict)
+    zone: Zone
+    symbols: list[str]
+    timeframe: str
+    period_start: datetime
+    period_end: datetime
+    code_commit: str | None = None
+    harness_hash: str
+    data_snapshot: str
+    status: Literal["ok", "crash", "invalid"]
+    error: str | None = None
+    metrics: Metrics | None = None
+    stress: StressMetrics | None = None
+    returns_path: str | None = None
+    trial_number: int = Field(ge=1)
+
+    @model_validator(mode="after")
+    def successful_run_has_metrics(self) -> Self:
+        if self.status == "ok" and self.metrics is None:
+            raise ValueError("metrics are required when status is ok")
+        return self
+
+
+class GateCheck(Contract):
+    name: str
+    value: float | None
+    threshold: float
+    op: Literal[">", ">=", "<="]
+    passed: bool
+
+
+class GateVerdict(Contract):
+    profile: str
+    passed: bool
+    checks: list[GateCheck]
+    failed: list[str]
+
+
+class ResultCard(Contract):
+    result_id: str = Field(pattern=r"^RC-\d{4}$")
+    created: datetime
+    hypothesis_id: str
+    spec_version: int
+    variant_id: str
+    run_ids: list[str] = Field(min_length=1)
+    research: Metrics
+    validation: Metrics
+    stress: StressMetrics
+    gate: GateVerdict
+    deflated_sharpe: float | None = None
+    trials_at_time: int = Field(ge=1)
+
+
+class Alternative(Contract):
+    option: str
+    why_not: str
+
+
+class Decision(Contract):
+    decision_id: str = Field(pattern=r"^D-\d{6}$")
+    ts: datetime
+    hypothesis_id: str | None = None
+    kind: Literal[
+        "new_hypothesis", "write_spec", "answer_question", "revise", "kill", "park",
+        "promote_forward", "accept", "reject", "direction_change", "retrospective",
+    ]
+    summary: str = Field(min_length=1, max_length=200)
+    rationale: str = Field(min_length=20)
+    alternatives: list[Alternative] = Field(default_factory=list)
+    prediction: list[Prediction] = Field(default_factory=list)
+    evidence_refs: list[str] = Field(default_factory=list)
+    model: str
+    prompt_version: str
+
+
+class Outcome(Contract):
+    decision_id: str
+    ts: datetime
+    result_id: str | None = None
+    actual: dict[str, float] = Field(default_factory=dict)
+    prediction_hit: bool | None = None
+    note: str = ""
+
+
+class Lesson(Contract):
+    lesson_id: str = Field(pattern=r"^L-\d{4}$")
+    ts: datetime
+    text: str = Field(min_length=1, max_length=300)
+    scope: list[str] = Field(min_length=1)
+    evidence_refs: list[str] = Field(min_length=1)
+    evidence_strength: Literal["single_run", "multiple_runs", "forward"]
+    status: Literal["active", "retired"] = "active"
+
+    @field_validator("scope", mode="before")
+    @classmethod
+    def tokens(cls, values: list[str]) -> list[str]:
+        return normalize_tokens(values)
+
+
+class GraveyardEntry(Contract):
+    hypothesis_id: str
+    ts: datetime
+    fingerprint: str
+    tokens: list[str]
+    title: str
+    cause_of_death: str = Field(min_length=10)
+    failed_checks: list[str] = Field(default_factory=list)
+    reopen_condition: str = ""
+    decision_id: str | None = None
+
+
+class Event(Contract):
+    ts: datetime
+    type: Literal[
+        "cycle_start", "cycle_end", "agent_start", "agent_end", "harness_run", "gate_run",
+        "status_change", "registered", "spec_added", "error", "brake", "commit", "info",
+    ]
+    actor: Actor
+    hypothesis_id: str | None = None
+    ref: str | None = None
+    message: str
+    cost_usd: float | None = None
+    duration_s: float | None = None
+
+
+MODEL_REGISTRY: dict[str, type[BaseModel]] = {
+    "hypothesis_card": HypothesisCard,
+    "spec": Spec,
+    "implementation_note": ImplementationNote,
+    "question": Question,
+    "answer": Answer,
+    "run_record": RunRecord,
+    "result_card": ResultCard,
+    "decision": Decision,
+    "outcome": Outcome,
+    "lesson": Lesson,
+    "graveyard_entry": GraveyardEntry,
+    "event": Event,
+}

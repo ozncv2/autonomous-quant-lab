@@ -1,0 +1,123 @@
+"""Load the human-owned TOML configuration."""
+
+from dataclasses import dataclass, fields
+from pathlib import Path
+import tomllib
+from typing import Any, TypeVar
+
+
+@dataclass(frozen=True)
+class PathConfig:
+    research_dir: str
+    state_dir: str
+    schemas_dir: str
+    status_file: str
+    notes_file: str
+    stop_file: str
+    data_dir: str
+    locked_dir: str
+
+
+@dataclass(frozen=True)
+class ModelConfig:
+    analyst: str
+    analyst_effort: str
+    developer: str
+    developer_effort: str
+    auditor: str
+    auditor_effort: str
+
+
+@dataclass(frozen=True)
+class LoopConfig:
+    status_interval_minutes: int
+    git_commit_each_cycle: bool
+    git_push_each_cycle: bool
+    max_revisions_per_hypothesis: int
+    similarity_threshold: float
+    max_param_combos_per_spec: int
+    lock_stale_seconds: int
+
+
+@dataclass(frozen=True)
+class TradingConfig:
+    exchange: str
+    initial_capital_usdt: float
+    max_leverage: float
+    taker_fee: float
+    maker_fee: float
+
+
+@dataclass(frozen=True)
+class UniverseConfig:
+    min_median_daily_quote_volume_usdt: float
+    liquidity_lookback_days: int
+
+
+@dataclass(frozen=True)
+class SystemConfig:
+    paths: PathConfig
+    models: ModelConfig
+    loop: LoopConfig
+    trading: TradingConfig
+    universe: UniverseConfig
+
+
+@dataclass(frozen=True)
+class GateProfile:
+    research_net_return_min: float
+    validation_net_return_min: float
+    validation_sharpe_min: float
+    validation_to_research_sharpe_ratio_min: float
+    max_drawdown_max: float
+    trades_total_min: int
+    trades_validation_min: int
+    cost_stress_net_return_min: float
+    cost_stress_multiplier: float
+    delay_profit_retained_min: float
+    delay_bars: int
+    ex_best_month_net_return_min: float
+    forward_duration_days: int
+
+
+T = TypeVar("T")
+
+
+def _required(data: dict[str, Any], key: str, prefix: str = "") -> Any:
+    if key not in data:
+        raise ValueError(f"Missing configuration key: {prefix}{key}")
+    return data[key]
+
+
+def _section(
+    data: dict[str, Any], name: str, cls: type[T], **extra: Any
+) -> T:
+    section = _required(data, name)
+    values = {
+        field.name: _required(section, field.name, f"{name}.")
+        for field in fields(cls)
+        if field.name not in extra
+    }
+    return cls(**values, **extra)
+
+
+def load_system_config(root: Path) -> SystemConfig:
+    with (root / "config" / "system.toml").open("rb") as handle:
+        data = tomllib.load(handle)
+    return SystemConfig(
+        paths=_section(data, "paths", PathConfig),
+        models=_section(data, "models", ModelConfig),
+        loop=_section(data, "loop", LoopConfig),
+        trading=_section(data, "trading", TradingConfig),
+        universe=_section(data, "universe", UniverseConfig),
+    )
+
+
+def load_gate_profile(root: Path, name: str = "default") -> GateProfile:
+    with (root / "config" / "gate.toml").open("rb") as handle:
+        data = tomllib.load(handle)
+    profiles = _required(data, "profiles")
+    if name not in profiles:
+        raise KeyError(f"Unknown gate profile: {name}")
+    duration = _required(_required(data, "forward"), "duration_days", "forward.")
+    return _section(profiles, name, GateProfile, forward_duration_days=duration)

@@ -1,0 +1,129 @@
+"""Render a Turkish status report using only repository records."""
+
+from pathlib import Path
+
+from lab.paths import paths_for
+from lab.registry import load_cards, load_graveyard
+from lab.schemas import Answer, Decision, Event, Lesson, Question, ResultCard, RunRecord
+from lab.state import TRANSITIONS, pick_next
+from lab.store import atomic_write_text, read_json, read_jsonl
+from lab.timeutil import to_istanbul, utcnow
+
+
+def _inline(text: str) -> str:
+    return text.replace("\r", " ").replace("\n", " ").replace("|", "\\|")
+
+
+def _percent(value: float) -> str:
+    return f"%{value * 100:.1f}".replace(".", ",")
+
+
+def render_status(root: Path) -> str:
+    paths = paths_for(root)
+    now = utcnow()
+    cards = load_cards(root)
+    ledger = [RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)]
+    decisions = [Decision.model_validate(row) for row in read_jsonl(paths.decisions)]
+    events = [Event.model_validate(row) for row in read_jsonl(paths.events)]
+    lessons = {}
+    for row in read_jsonl(paths.lessons):
+        lesson = Lesson.model_validate(row)
+        lessons[lesson.lesson_id] = lesson
+    results = [
+        ResultCard.model_validate(read_json(path))
+        for path in sorted(paths.research.glob("*/results/RC-*.json"))
+    ]
+    passed = sorted(
+        (result for result in results if result.gate.passed),
+        key=lambda result: (result.created, result.result_id), reverse=True,
+    )
+    state = "DURDURULDU (STOP dosyası var)" if paths.stop.exists() else "ÇALIŞIYOR"
+    lines = [
+        "# Sistem durumu", "",
+        f"Son güncelleme: {now:%Y-%m-%d %H:%M} UTC ({to_istanbul(now):%H:%M} İstanbul)",
+        f"Durum: {state}", "", "## Sayaçlar", "",
+        "| Gösterge | Değer |", "|---|---|",
+        f"| Toplam hipotez | {len(cards)} |",
+        f"| Toplam deneme (ledger satırı) | {len(ledger)} |",
+        f"| Kapıyı geçen sonuç | {len(passed)} |",
+        f"| Kilitli veri bakışı | {sum(row.zone == 'holdout' for row in ledger)} |",
+        f"| Mezarlıktaki fikir | {len(load_graveyard(root))} |",
+        f"| Aktif ders | {sum(lesson.status == 'active' for lesson in lessons.values())} |",
+        "", "## Hipotezler (duruma göre)", "",
+        "| Durum | Sayı | Kimlikler |", "|---|---|---|",
+    ]
+    for status in TRANSITIONS:
+        ids = sorted(card.id for card in cards if card.status == status and card.id is not None)
+        if ids:
+            shown = ", ".join(ids[:10]) + (", …" if len(ids) > 10 else "")
+            lines.append(f"| {status} | {len(ids)} | {shown} |")
+    actor, hid = pick_next(cards)
+    lines.extend([
+        "", "## Sıradaki iş", "", f"{actor} → {hid or 'yeni hipotez'}",
+        "", "## Kapıyı geçen adaylar", "",
+    ])
+    if passed:
+        lines.extend([
+            "| Sonuç | Hipotez | Doğrulama Sharpe | Doğrulama net getiri | En büyük düşüş | İşlem |",
+            "|---|---|---|---|---|---|",
+        ])
+        for result in passed[:10]:
+            sharpe = f"{result.validation.sharpe:.2f}".replace(".", ",")
+            drawdown = max(result.research.max_drawdown, result.validation.max_drawdown)
+            trades = result.research.trades + result.validation.trades
+            lines.append(
+                f"| {result.result_id} | {result.hypothesis_id} | {sharpe} | "
+                f"{_percent(result.validation.net_return)} | {_percent(drawdown)} | {trades} |"
+            )
+    else:
+        lines.append("Henüz yok.")
+    lines.extend(["", "## Son kararlar", ""])
+    for decision in sorted(decisions, key=lambda item: item.ts, reverse=True)[:10]:
+        lines.append(
+            f"- {decision.decision_id} · {decision.ts:%Y-%m-%d %H:%M} · "
+            f"{decision.hypothesis_id or '-'} · {decision.kind} · {_inline(decision.summary)}"
+        )
+    if not decisions:
+        lines.append("Henüz yok.")
+    lines.extend(["", "## Son olaylar", ""])
+    for event in sorted(events, key=lambda item: item.ts, reverse=True)[:15]:
+        lines.append(
+            f"- {event.ts:%Y-%m-%d %H:%M} · {event.actor} · {event.type} · "
+            f"{event.hypothesis_id or '-'} · {_inline(event.message)}"
+        )
+    if not events:
+        lines.append("Henüz yok.")
+    questions: list[Question] = []
+    answered: set[str] = set()
+    for path in sorted(paths.research.glob("*/questions.jsonl")):
+        for row in read_jsonl(path):
+            if row.get("type") == "answer":
+                answered.add(Answer.model_validate(row).question_id)
+            else:
+                questions.append(Question.model_validate(row))
+    open_questions = [question for question in questions if question.question_id not in answered]
+    lines.extend(["", "## Açık sorular", ""])
+    for question in open_questions:
+        lines.append(
+            f"- {question.question_id} · {question.hypothesis_id} v{question.spec_version} · "
+            f"{_inline(question.text[:120])}"
+        )
+    if not open_questions:
+        lines.append("Yok.")
+    alerts = []
+    if events and (now - max(event.ts for event in events)).total_seconds() > 3 * 3600:
+        alerts.append("Son olay 3 saatten eski")
+    crashes = sum(row.status == "crash" for row in ledger[-20:])
+    if crashes:
+        alerts.append(f"Son 20 denemenin {crashes}'i çöktü")
+    lines.extend(["", "## Uyarılar", ""])
+    lines.extend(f"- {alert}" for alert in alerts)
+    if not alerts:
+        lines.append("Yok.")
+    return "\n".join(lines) + "\n"
+
+
+def write_status(root: Path) -> Path:
+    target = paths_for(root).status
+    atomic_write_text(target, render_status(root))
+    return target

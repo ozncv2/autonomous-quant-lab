@@ -1,0 +1,55 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "type": {
+      "const": "question",
+      "default": "question",
+      "title": "Type",
+      "type": "string"
+    },
+    "question_id": {
+      "pattern": "^Q-\\d{4}$",
+      "title": "Question Id",
+      "type": "string"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    },
+    "hypothesis_id": {
+      "title": "Hypothesis Id",
+      "type": "string"
+    },
+    "spec_version": {
+      "title": "Spec Version",
+      "type": "integer"
+    },
+    "text": {
+      "minLength": 10,
+      "title": "Text",
+      "type": "string"
+    },
+    "options": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Options",
+      "type": "array"
+    },
+    "blocking": {
+      "default": true,
+      "title": "Blocking",
+      "type": "boolean"
+    }
+  },
+  "required": [
+    "question_id",
+    "ts",
+    "hypothesis_id",
+    "spec_version",
+    "text"
+  ],
+  "title": "Question",
+  "type": "object"
+}

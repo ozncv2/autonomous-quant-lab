@@ -1,0 +1,68 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "hypothesis_id": {
+      "title": "Hypothesis Id",
+      "type": "string"
+    },
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    },
+    "fingerprint": {
+      "title": "Fingerprint",
+      "type": "string"
+    },
+    "tokens": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tokens",
+      "type": "array"
+    },
+    "title": {
+      "title": "Title",
+      "type": "string"
+    },
+    "cause_of_death": {
+      "minLength": 10,
+      "title": "Cause Of Death",
+      "type": "string"
+    },
+    "failed_checks": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Failed Checks",
+      "type": "array"
+    },
+    "reopen_condition": {
+      "default": "",
+      "title": "Reopen Condition",
+      "type": "string"
+    },
+    "decision_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Decision Id"
+    }
+  },
+  "required": [
+    "hypothesis_id",
+    "ts",
+    "fingerprint",
+    "tokens",
+    "title",
+    "cause_of_death"
+  ],
+  "title": "GraveyardEntry",
+  "type": "object"
+}

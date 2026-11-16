@@ -1,0 +1,19 @@
+# Acceptance thresholds ("gate"). All checks use net results after fees, funding and slippage.
+# Owned by the human: agents must never edit this file.
+
+[profiles.default]
+research_net_return_min = 0.0          # research-zone net return must be > this
+validation_net_return_min = 0.0        # validation-zone net return must be > this
+validation_sharpe_min = 1.0            # validation Sharpe must be >= this
+validation_to_research_sharpe_ratio_min = 0.5   # validation Sharpe / research Sharpe must be >= this
+max_drawdown_max = 0.25                # max(research, validation) max drawdown must be <= this (fraction of equity)
+trades_total_min = 100                 # research + validation trades must be >= this
+trades_validation_min = 30             # validation trades must be >= this
+cost_stress_net_return_min = 0.0       # validation net return with costs x cost_stress_multiplier must be > this
+cost_stress_multiplier = 1.5           # informational for the harness; the gate only reads the stressed result
+delay_profit_retained_min = 0.5        # validation net return with 1-bar delay / validation net return must be >= this
+delay_bars = 1                         # informational for the harness
+ex_best_month_net_return_min = 0.0     # validation net return without its best calendar month must be > this
+
+[forward]
+duration_days = 14

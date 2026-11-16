@@ -1,0 +1,251 @@
+{
+  "$defs": {
+    "Parameter": {
+      "additionalProperties": false,
+      "properties": {
+        "name": {
+          "pattern": "^[a-z][a-z0-9_]*$",
+          "title": "Name",
+          "type": "string"
+        },
+        "values": {
+          "items": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "integer"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "boolean"
+              }
+            ]
+          },
+          "minItems": 1,
+          "title": "Values",
+          "type": "array"
+        }
+      },
+      "required": [
+        "name",
+        "values"
+      ],
+      "title": "Parameter",
+      "type": "object"
+    },
+    "Prediction": {
+      "additionalProperties": false,
+      "properties": {
+        "metric": {
+          "title": "Metric",
+          "type": "string"
+        },
+        "low": {
+          "title": "Low",
+          "type": "number"
+        },
+        "high": {
+          "title": "High",
+          "type": "number"
+        },
+        "note": {
+          "default": "",
+          "title": "Note",
+          "type": "string"
+        }
+      },
+      "required": [
+        "metric",
+        "low",
+        "high"
+      ],
+      "title": "Prediction",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "hypothesis_id": {
+      "pattern": "^H-\\d{4}$",
+      "title": "Hypothesis Id",
+      "type": "string"
+    },
+    "version": {
+      "minimum": 1,
+      "title": "Version",
+      "type": "integer"
+    },
+    "created": {
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+    },
+    "author_model": {
+      "title": "Author Model",
+      "type": "string"
+    },
+    "summary": {
+      "minLength": 20,
+      "title": "Summary",
+      "type": "string"
+    },
+    "universe": {
+      "minLength": 5,
+      "title": "Universe",
+      "type": "string"
+    },
+    "symbols": {
+      "anyOf": [
+        {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Symbols"
+    },
+    "timeframe": {
+      "pattern": "^\\d+(m|h|d)$",
+      "title": "Timeframe",
+      "type": "string"
+    },
+    "extra_timeframes": {
+      "items": {
+        "pattern": "^\\d+(m|h|d)$",
+        "type": "string"
+      },
+      "title": "Extra Timeframes",
+      "type": "array"
+    },
+    "data_inputs": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Data Inputs",
+      "type": "array"
+    },
+    "signal": {
+      "minLength": 40,
+      "title": "Signal",
+      "type": "string"
+    },
+    "pseudocode": {
+      "minLength": 20,
+      "title": "Pseudocode",
+      "type": "string"
+    },
+    "entry_rules": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Entry Rules",
+      "type": "array"
+    },
+    "exit_rules": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Exit Rules",
+      "type": "array"
+    },
+    "position_sizing": {
+      "minLength": 10,
+      "title": "Position Sizing",
+      "type": "string"
+    },
+    "leverage": {
+      "exclusiveMinimum": 0,
+      "title": "Leverage",
+      "type": "number"
+    },
+    "stop_loss": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Stop Loss"
+    },
+    "take_profit": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Take Profit"
+    },
+    "parameters": {
+      "items": {
+        "$ref": "#/$defs/Parameter"
+      },
+      "title": "Parameters",
+      "type": "array"
+    },
+    "prediction": {
+      "items": {
+        "$ref": "#/$defs/Prediction"
+      },
+      "minItems": 1,
+      "title": "Prediction",
+      "type": "array"
+    },
+    "kill_criteria": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Kill Criteria",
+      "type": "array"
+    },
+    "gate_profile": {
+      "default": "default",
+      "title": "Gate Profile",
+      "type": "string"
+    },
+    "notes_for_developer": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Notes For Developer",
+      "type": "array"
+    }
+  },
+  "required": [
+    "hypothesis_id",
+    "version",
+    "created",
+    "author_model",
+    "summary",
+    "universe",
+    "timeframe",
+    "data_inputs",
+    "signal",
+    "pseudocode",
+    "entry_rules",
+    "exit_rules",
+    "position_sizing",
+    "leverage",
+    "prediction"
+  ],
+  "title": "Spec",
+  "type": "object"
+}

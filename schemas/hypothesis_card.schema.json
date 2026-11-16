@@ -1,0 +1,260 @@
+{
+  "$defs": {
+    "SimilarRef": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "similarity": {
+          "maximum": 1,
+          "minimum": 0,
+          "title": "Similarity",
+          "type": "number"
+        },
+        "source": {
+          "enum": [
+            "registry",
+            "graveyard"
+          ],
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "id",
+        "similarity",
+        "source"
+      ],
+      "title": "SimilarRef",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "id": {
+      "anyOf": [
+        {
+          "pattern": "^H-\\d{4}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Id"
+    },
+    "title": {
+      "maxLength": 120,
+      "minLength": 1,
+      "title": "Title",
+      "type": "string"
+    },
+    "created": {
+      "format": "date-time",
+      "title": "Created",
+      "type": "string"
+    },
+    "updated": {
+      "format": "date-time",
+      "title": "Updated",
+      "type": "string"
+    },
+    "status": {
+      "default": "draft",
+      "enum": [
+        "draft",
+        "spec_ready",
+        "needs_clarification",
+        "implemented",
+        "gate_failed",
+        "gate_passed",
+        "audit_passed",
+        "audit_failed",
+        "forward_test",
+        "accepted",
+        "rejected",
+        "killed",
+        "parked"
+      ],
+      "title": "Status",
+      "type": "string"
+    },
+    "family": {
+      "enum": [
+        "trend",
+        "mean_reversion",
+        "breakout",
+        "carry_funding",
+        "basis",
+        "liquidation",
+        "open_interest",
+        "positioning",
+        "order_flow",
+        "volatility",
+        "cross_sectional",
+        "seasonality",
+        "pairs",
+        "event",
+        "other"
+      ],
+      "title": "Family",
+      "type": "string"
+    },
+    "mechanism": {
+      "minLength": 40,
+      "title": "Mechanism",
+      "type": "string"
+    },
+    "data_inputs": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Data Inputs",
+      "type": "array"
+    },
+    "timeframes": {
+      "items": {
+        "pattern": "^\\d+(m|h|d)$",
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Timeframes",
+      "type": "array"
+    },
+    "universe": {
+      "minLength": 5,
+      "title": "Universe",
+      "type": "string"
+    },
+    "direction": {
+      "enum": [
+        "long",
+        "short",
+        "both"
+      ],
+      "title": "Direction",
+      "type": "string"
+    },
+    "signal_components": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Signal Components",
+      "type": "array"
+    },
+    "entry_logic": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Entry Logic",
+      "type": "array"
+    },
+    "exit_logic": {
+      "items": {
+        "type": "string"
+      },
+      "minItems": 1,
+      "title": "Exit Logic",
+      "type": "array"
+    },
+    "mode": {
+      "enum": [
+        "explore",
+        "exploit"
+      ],
+      "title": "Mode",
+      "type": "string"
+    },
+    "parent_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Parent Id"
+    },
+    "fingerprint": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Fingerprint"
+    },
+    "similar_to": {
+      "items": {
+        "$ref": "#/$defs/SimilarRef"
+      },
+      "title": "Similar To",
+      "type": "array"
+    },
+    "novelty_note": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Novelty Note"
+    },
+    "revision_count": {
+      "default": 0,
+      "minimum": 0,
+      "title": "Revision Count",
+      "type": "integer"
+    },
+    "current_spec_version": {
+      "anyOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Current Spec Version"
+    },
+    "tags": {
+      "items": {
+        "type": "string"
+      },
+      "title": "Tags",
+      "type": "array"
+    }
+  },
+  "required": [
+    "title",
+    "created",
+    "updated",
+    "family",
+    "mechanism",
+    "data_inputs",
+    "timeframes",
+    "universe",
+    "direction",
+    "signal_components",
+    "entry_logic",
+    "exit_logic",
+    "mode"
+  ],
+  "title": "HypothesisCard",
+  "type": "object"
+}

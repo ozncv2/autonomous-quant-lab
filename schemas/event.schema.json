@@ -1,0 +1,103 @@
+{
+  "additionalProperties": false,
+  "properties": {
+    "ts": {
+      "format": "date-time",
+      "title": "Ts",
+      "type": "string"
+    },
+    "type": {
+      "enum": [
+        "cycle_start",
+        "cycle_end",
+        "agent_start",
+        "agent_end",
+        "harness_run",
+        "gate_run",
+        "status_change",
+        "registered",
+        "spec_added",
+        "error",
+        "brake",
+        "commit",
+        "info"
+      ],
+      "title": "Type",
+      "type": "string"
+    },
+    "actor": {
+      "enum": [
+        "orchestrator",
+        "analyst",
+        "developer",
+        "auditor",
+        "harness",
+        "gate",
+        "human",
+        "cli"
+      ],
+      "title": "Actor",
+      "type": "string"
+    },
+    "hypothesis_id": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Hypothesis Id"
+    },
+    "ref": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Ref"
+    },
+    "message": {
+      "title": "Message",
+      "type": "string"
+    },
+    "cost_usd": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Cost Usd"
+    },
+    "duration_s": {
+      "anyOf": [
+        {
+          "type": "number"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Duration S"
+    }
+  },
+  "required": [
+    "ts",
+    "type",
+    "actor",
+    "message"
+  ],
+  "title": "Event",
+  "type": "object"
+}
