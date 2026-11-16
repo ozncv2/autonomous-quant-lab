@@ -53,6 +53,9 @@ def _parser() -> argparse.ArgumentParser:
     download.add_argument("--force", action="store_true")
     for name in ("check", "snapshot", "summary"):
         data_commands.add_parser(name, exit_on_error=False)
+    for name in ("backtest", "leakcheck"):
+        harness = commands.add_parser(name, exit_on_error=False)
+        harness.add_argument("hid")
     return parser
 
 
@@ -170,6 +173,11 @@ def main(argv: list[str] | None = None) -> int:
             print(next_hypothesis_id(root) if args.kind == "H" else next_id(root, args.kind))
         elif args.command == "data":
             return _data_command(root, args)
+        elif args.command in {"backtest", "leakcheck"}:
+            from lab.harness.runner import leakcheck, run_backtest
+
+            run = run_backtest if args.command == "backtest" else leakcheck
+            return run(root, args.hid).exit_code
         return 0
     except (RegistrationRejected, SpecRejected, IllegalTransition) as error:
         print(f"Rejected: {error}", file=sys.stderr)

@@ -1,6 +1,6 @@
 # Algoritmic Hyblock
 
-Binance USDT-M vadeli işlemleri için sürekli strateji araştırmasının temel sözleşme katmanı. Phase 0; hipotez ve spesifikasyon kayıtlarını, dosya güvenliğini, benzerlik denetimini, yaşam döngüsünü ve deterministik kabul kapısını sağlar. Phase 1a piyasa verilerini indirme, doğrulama ve yükleme katmanını ekler. Backtest motoru ve LLM çağrıları sonraki aşamalardadır.
+Binance USDT-M vadeli işlemleri için sürekli strateji araştırmasının temel sözleşme katmanı. Phase 0; hipotez ve spesifikasyon kayıtlarını, dosya güvenliğini, benzerlik denetimini, yaşam döngüsünü ve deterministik kabul kapısını sağlar. Phase 1a piyasa verilerini indirme, doğrulama ve yükleme katmanını ekler. Phase 1b sızıntı kontrollerini ve backtest motorunu sağlar. LLM çağrıları sonraki aşamalardadır.
 
 | Yol | Amaç |
 |---|---|
@@ -57,3 +57,18 @@ Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `c
 İndirmeyi sınırlamak için `--datasets klines_1m funding`, `--symbols BTCUSDT ETHUSDT`; mevcut ayları yenilemek için `--force` kullanılır. Testlerde `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` ortam değişkenleri sistemdeki veri yollarını geçersiz kılar.
 
 2026-07-01 ve sonrası kilitli holdout olarak `G:/algoritmic_hyblock_locked/parquet/` dizinine yazılır. Kilitli veri yalnızca kapı tarafından okunur; yükleyici bu aralığa erişimi `allow_holdout=True` verilmedikçe reddeder. Kalite denetimi kilitli dosyaları da inceler. Verideki `ts` UTC milisaniyedir; stratejiler `metrics_5m` satırlarını yalnızca `available_ts` anından itibaren kullanmalıdır.
+
+## Backtest
+
+`implemented` durumundaki hipotezin geçerli spec, implementation note ve
+`strategy_v<N>.py` dosyalarıyla çalışır. Örnek sözleşme `templates/strategy.example.README.md` içindedir.
+
+```powershell
+.\.venv\Scripts\python -m lab leakcheck H-0001
+.\.venv\Scripts\python -m lab backtest H-0001
+```
+
+`leakcheck` statik ve kesilmiş veri kontrollerini yapar; araştırma kayıtlarını değiştirmez.
+`backtest`, araştırma ve doğrulama bölgelerinde ücret, kayma, funding ve likidasyonu
+hesaplar; maliyet/gecikme streslerini kapıya uygular ve sonuçları kaydeder.
+`backtest` kilitli holdout verisini hiçbir zaman okumaz.

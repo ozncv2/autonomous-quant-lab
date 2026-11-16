@@ -1,0 +1,219 @@
+from pathlib import Path
+
+import pandas as pd
+import pytest
+
+from lab.cli import main
+from lab.data.load import zone_range
+from lab.data.manifest import append_entry, read_latest
+from lab.harness import runner
+from lab.harness.leak import static_check
+from lab.paths import paths_for
+from lab.registry import add_spec, load_card, register_hypothesis, transition
+from lab.schemas import Event, ImplementationNote, Parameter, ResultCard, RunRecord
+from lab.store import atomic_write_json, read_json, read_jsonl
+from lab.timeutil import utcnow
+
+
+TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "strategy.example.py"
+ZERO = ('TIMEFRAME="1h"\nDATASETS=[]\nSYMBOLS=None\n'
+        'def target_weights(ctx, params):\n    return ctx.close * 0\n')
+RANDOM = ('import numpy as np\nimport pandas as pd\nTIMEFRAME="1h"\n'
+          'def target_weights(ctx, params):\n'
+          '    values = np.random.default_rng(123).choice([-0.1, 0.1], size=ctx.close.shape)\n'
+          '    return pd.DataFrame(values, index=ctx.index, columns=ctx.symbols)\n')
+ORACLE = ('import numpy as np\nimport pandas as pd\nTIMEFRAME="1h"\n'
+          'def target_weights(ctx, params):\n    shift = -1\n'
+          '    future = np.roll(ctx.close.to_numpy(), shift, axis=0)\n'
+          '    return pd.DataFrame(np.sign(future - ctx.close.to_numpy()) * 0.1, '
+          'index=ctx.index, columns=ctx.symbols)\n')
+
+
+def implemented(root, draft, spec, source=ZERO, parameters=None):
+    card = register_hypothesis(root, draft)
+    spec = spec.model_copy(update={"hypothesis_id": card.id, "parameters": parameters or []})
+    add_spec(root, spec)
+    paths = paths_for(root)
+    (paths.hypothesis_dir(card.id) / "strategy_v1.py").write_text(source, encoding="utf-8")
+    atomic_write_json(paths.impl_note_path(card.id, 1), ImplementationNote(
+        hypothesis_id=card.id, spec_version=1, created=utcnow(), files=["strategy_v1.py"],
+    ))
+    transition(root, card.id, "implemented", "Synthetic implementation ready", "developer")
+    return card.id
+
+
+def state_files(root):
+    paths = paths_for(root)
+    return {str(path.relative_to(root)): path.read_bytes()
+            for base in (paths.research, paths.state, paths.data_dir / "runs")
+            for path in base.rglob("*") if path.is_file()}
+
+
+def test_grid_end_to_end_persists_records_returns_and_stress_without_holdout(
+    harness_root, draft, spec, monkeypatch, capsys,
+):
+    root = harness_root
+    parameters = [Parameter(name="threshold", values=[0.00005, 0.0001]),
+                  Parameter(name="leverage_per_symbol", values=[0.1, 0.2])]
+    hid = implemented(root, draft, spec, TEMPLATE.read_text(encoding="utf-8"), parameters)
+    calls = []
+    loader = runner.load
+    simulator = runner.simulate
+    simulations = []
+    def guarded_load(*args, **kwargs):
+        calls.append((args, kwargs))
+        assert kwargs["allow_holdout"] is False
+        assert args[4] < zone_range(root, "holdout")[0]
+        return loader(*args, **kwargs)
+    def tracked_simulate(*args, **kwargs):
+        result = simulator(*args, **kwargs)
+        simulations.append((kwargs, result))
+        return result
+    monkeypatch.setattr(runner, "load", guarded_load)
+    monkeypatch.setattr(runner, "simulate", tracked_simulate)
+    before = state_files(root)
+    assert runner.leakcheck(root, hid).exit_code == 0
+    assert state_files(root) == before
+    outcome = runner.run_backtest(root, hid)
+    assert outcome.exit_code == 0 and outcome.errors == {} and len(outcome.results) == 4
+    paths = paths_for(root)
+    rows = [RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)]
+    assert len(rows) == 8 and [row.trial_number for row in rows] == [1, 1, 2, 2, 3, 3, 4, 4]
+    assert [row.run_id for row in rows] == [f"R-{i:06d}" for i in range(1, 9)]
+    assert [row.variant_id for row in rows] == ["p01", "p01", "p02", "p02", "p03", "p03", "p04", "p04"]
+    assert [row.params for row in rows[::2]] == [
+        {"threshold": threshold, "leverage_per_symbol": leverage}
+        for threshold in [0.00005, 0.0001] for leverage in [0.1, 0.2]
+    ]
+    assert all(row.status == "ok" and len(row.harness_hash) == len(row.data_snapshot) == 16 for row in rows)
+    assert len({row.harness_hash for row in rows}) == len({row.data_snapshot for row in rows}) == 1
+    cards = [ResultCard.model_validate(read_json(path)) for path in sorted(paths.results_dir(hid).glob("*.json"))]
+    assert len(cards) == 4 and cards[0].deflated_sharpe is None
+    assert all(card.deflated_sharpe is not None for card in cards[1:])
+    assert [card.trials_at_time for card in cards] == [1, 2, 3, 4]
+    bounds = zone_range(root, "validation")
+    from lab.harness.metrics import zone_metrics
+
+    # Twelve simulations: the three specified scenarios for each variant.
+    assert len(simulations) == 12
+    for i, card in enumerate(cards):
+        assert card.stress.cost_stress_net_return == pytest.approx(zone_metrics(simulations[i * 3 + 1][1], *bounds).net_return)
+        assert card.stress.delay_net_return == pytest.approx(zone_metrics(simulations[i * 3 + 2][1], *bounds).net_return)
+        assert rows[i * 2].returns_path == rows[i * 2 + 1].returns_path
+        returns = pd.read_parquet(rows[i * 2].returns_path)
+        assert list(returns.columns) == ["date", "zone", "ret"] and len(returns) == 69
+        assert set(returns.zone) == {"research", "validation"}
+        assert returns.date.max() < pd.Timestamp("2026-07-01", tz="UTC")
+    assert load_card(root, hid).status == ("gate_passed" if any(card.gate.passed for card in cards) else "gate_failed")
+    events = [Event.model_validate(row) for row in read_jsonl(paths.events)]
+    assert [event.type for event in events[-2:]] == ["harness_run", "gate_run"]
+    assert paths.status.is_file()
+    assert {args[1] for args, _ in calls} == {"klines_1m", "mark_1m", "funding"}
+    output = capsys.readouterr().out
+    assert all(text in output for text in ("p01", "p04", "Sharpe", "gate"))
+
+
+@pytest.mark.parametrize("source,expected", [(ZERO, "zero"), (RANDOM, "random"), (ORACLE, "oracle")])
+def test_known_bad_strategies_end_to_end(harness_root, draft, spec, source, expected):
+    root = harness_root
+    assert static_check(source) == []
+    hid = implemented(root, draft, spec, source)
+    outcome = runner.run_backtest(root, hid)
+    paths = paths_for(root)
+    if expected == "oracle":
+        assert outcome.exit_code == 2 and outcome.violations["truncation"]
+        assert load_card(root, hid).status == "spec_ready"
+        assert read_jsonl(paths.ledger) == []
+        assert list(paths.results_dir(hid).glob("*.json")) == []
+        assert read_json(paths.hypothesis_dir(hid) / "leak_v1.json")["truncation"]
+    else:
+        assert outcome.exit_code == 0 and outcome.errors == {}
+        assert load_card(root, hid).status == "gate_failed"
+        assert not outcome.results[0].gate.passed
+        if expected == "zero":
+            result = outcome.results[0]
+            assert result.research.trades == result.validation.trades == 0
+            assert "trades_total" in result.gate.failed
+
+
+def test_static_failure_cli_and_read_only_leakcheck(data_root, draft, spec, monkeypatch, capsys):
+    root = data_root
+    hid = implemented(root, draft, spec, ZERO + "import os\n")
+    monkeypatch.chdir(root)
+    def no_load(*args, **kwargs):
+        pytest.fail("Static rejection must happen before data loading")
+    monkeypatch.setattr(runner, "load", no_load)
+    before = state_files(root)
+    assert main(["leakcheck", hid]) == 2
+    assert state_files(root) == before and load_card(root, hid).status == "implemented"
+    assert main(["backtest", hid]) == 2
+    paths = paths_for(root)
+    assert load_card(root, hid).status == "spec_ready" and read_jsonl(paths.ledger) == []
+    report = read_json(paths.hypothesis_dir(hid) / "leak_v1.json")
+    assert report["static"] and report["truncation"] == []
+    events = [Event.model_validate(row) for row in read_jsonl(paths.events)]
+    assert events[-1].type == "harness_run" and "static check failed:" in events[-1].message
+    assert "Import is not allowed" in capsys.readouterr().out
+
+
+def test_leakcheck_oracle_is_read_only(harness_root, draft, spec):
+    hid = implemented(harness_root, draft, spec, ORACLE)
+    before = state_files(harness_root)
+    outcome = runner.leakcheck(harness_root, hid)
+    assert outcome.exit_code == 2 and outcome.violations["truncation"]
+    assert state_files(harness_root) == before
+
+
+@pytest.mark.parametrize("body,status", [
+    ("return ctx.close * 0 + 100", "invalid"),
+    ("raise RuntimeError('synthetic crash')", "crash"),
+])
+def test_invalid_weights_and_runtime_crashes_are_recorded(harness_root, draft, spec, body, status):
+    source = 'TIMEFRAME="1h"\ndef target_weights(ctx, params):\n    ' + body + '\n'
+    hid = implemented(harness_root, draft, spec, source)
+    outcome = runner.run_backtest(harness_root, hid)
+    rows = [RunRecord.model_validate(row) for row in read_jsonl(paths_for(harness_root).ledger)]
+    assert len(rows) == 2 and all(row.status == status and row.error and row.metrics is None for row in rows)
+    assert all(row.returns_path is None for row in rows)
+    assert outcome.errors and outcome.results == [] and load_card(harness_root, hid).status == "gate_failed"
+
+
+def test_only_first_and_last_grid_variants_get_truncation_checks(harness_root, draft, spec, monkeypatch):
+    hid = implemented(harness_root, draft, spec, ZERO, [Parameter(name="p", values=[1, 2, 3])])
+    calls = []
+    def check(strategy, ctx, params, fractions):
+        calls.append(params["p"])
+        return []
+    monkeypatch.setattr(runner, "truncation_check", check)
+    assert runner.leakcheck(harness_root, hid).exit_code == 0
+    assert calls == [1, 3] and read_jsonl(paths_for(harness_root).ledger) == []
+
+
+def test_cli_rejects_wrong_status_or_mismatched_implementation(data_root, draft, spec, monkeypatch, capsys):
+    monkeypatch.chdir(data_root)
+    card = register_hypothesis(data_root, draft)
+    assert main(["backtest", card.id]) == 1
+    assert main(["leakcheck", card.id]) == 1
+    add_spec(data_root, spec.model_copy(update={"hypothesis_id": card.id, "parameters": []}))
+    paths = paths_for(data_root)
+    atomic_write_json(paths.impl_note_path(card.id, 1), ImplementationNote(
+        hypothesis_id=card.id, spec_version=2, created=utcnow(), files=["strategy_v1.py"],
+    ))
+    transition(data_root, card.id, "implemented", "Synthetic implementation ready", "developer")
+    assert main(["backtest", card.id]) == 1
+    assert "does not match" in capsys.readouterr().err
+
+
+def test_data_snapshot_uses_latest_selected_open_months(harness_root):
+    paths = paths_for(harness_root)
+    manifest = paths.data_dir / "manifest.jsonl"
+    first = runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"])
+    latest = read_latest(manifest)
+    locked = latest[("klines_1m", "BTCUSDT", "2026-07")]
+    append_entry(manifest, locked.model_copy(update={"rows": 9999}))
+    unused = latest[("mark_1m", "BTCUSDT", "2026-05")]
+    append_entry(manifest, unused.model_copy(update={"rows": 9999}))
+    assert runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"]) == first
+    used = latest[("klines_1m", "BTCUSDT", "2026-05")]
+    append_entry(manifest, used.model_copy(update={"rows": used.rows + 1}))
+    assert runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"]) != first

@@ -1,0 +1,290 @@
+"""Run strategy grids, publish evidence, and apply the existing acceptance gate."""
+
+from copy import deepcopy
+from dataclasses import dataclass, field
+from datetime import UTC, datetime
+import hashlib
+import importlib.util
+from itertools import product
+from pathlib import Path
+import subprocess
+import sys
+from uuid import uuid4
+
+import pandas as pd
+
+from lab.config import load_gate_profile, load_system_config, load_universe
+from lab.data.convert import month_starts, write_parquet
+from lab.data.load import load, zone_range
+from lab.data.manifest import read_latest
+from lab.gate import evaluate
+from lab.harness.bars import build_bars
+from lab.harness.dsr import deflated_sharpe
+from lab.harness.leak import static_check, truncation_check
+from lab.harness.metrics import daily_returns, zone_metrics
+from lab.harness.simulate import InvalidWeights, load_brackets, simulate
+from lab.ids import next_id
+from lab.paths import paths_for
+from lab.registry import load_card, transition
+from lab.schemas import Event, ImplementationNote, ResultCard, RunRecord, Spec, StressMetrics
+from lab.status import write_status
+from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
+from lab.timeutil import utcnow
+
+
+@dataclass(frozen=True)
+class BacktestOutcome:
+    exit_code: int
+    results: list[ResultCard] = field(default_factory=list)
+    violations: dict[str, list[str]] = field(default_factory=lambda: {"static": [], "truncation": []})
+    errors: dict[str, str] = field(default_factory=dict)
+
+
+def _inputs(root, hid):
+    card = load_card(root, hid)
+    if card.status != "implemented":
+        raise ValueError(f"{hid} must be implemented (current status: {card.status})")
+    version = card.current_spec_version
+    if version is None:
+        raise ValueError(f"{hid} has no current spec version")
+    paths = paths_for(root)
+    spec = Spec.model_validate(read_json(paths.spec_path(hid, version)))
+    note = ImplementationNote.model_validate(read_json(paths.impl_note_path(hid, version)))
+    if (spec.hypothesis_id != hid or spec.version != version
+            or note.hypothesis_id != hid or note.spec_version != version):
+        raise ValueError("Spec/implementation note does not match the card's current version")
+    strategy_path = paths.hypothesis_dir(hid) / f"strategy_v{version}.py"
+    return spec, strategy_path, strategy_path.read_text(encoding="utf-8")
+
+
+def _import_strategy(path):
+    name = f"lab_strategy_{uuid4().hex}"
+    definition = importlib.util.spec_from_file_location(name, path)
+    module = importlib.util.module_from_spec(definition)
+    sys.modules[name] = module
+    previous_bytecode = sys.dont_write_bytecode
+    try:
+        # In particular, leakcheck must not create __pycache__ in research/.
+        sys.dont_write_bytecode = True
+        definition.loader.exec_module(module)
+    except BaseException:
+        sys.modules.pop(name, None)
+        raise
+    finally:
+        sys.dont_write_bytecode = previous_bytecode
+    return module
+
+
+def _variants(spec):
+    names = [parameter.name for parameter in spec.parameters]
+    return [(f"p{i:02d}", dict(zip(names, values)))
+            for i, values in enumerate(product(*(p.values for p in spec.parameters)), start=1)]
+
+
+def _context(root, spec, strategy):
+    symbols = getattr(strategy, "SYMBOLS", None)
+    if symbols is None:
+        symbols = spec.symbols if spec.symbols is not None else load_universe(root).symbols
+    symbols = tuple(symbols)
+    if not symbols or len(set(symbols)) != len(symbols):
+        raise ValueError("Strategy must select a nonempty, unique symbol list")
+    datasets = list(dict.fromkeys(["klines_1m", "mark_1m", *getattr(strategy, "DATASETS", [])]))
+    start, end = zone_range(root, "all_open")
+    data = {dataset: load(root, dataset, symbols, start, end, allow_holdout=False) for dataset in datasets}
+    return build_bars(data, symbols, strategy.TIMEFRAME, start, end), datasets
+
+
+def _checks(root, hid):
+    spec, path, source = _inputs(root, hid)
+    config = load_system_config(root)
+    violations = {"static": static_check(source, config.harness.timeframes), "truncation": []}
+    if violations["static"]:
+        return spec, None, None, [], violations
+    strategy = _import_strategy(path)
+    try:
+        bars, datasets = _context(root, spec, strategy)
+        variants = _variants(spec)
+        for variant_id, params in (variants[:1] + variants[-1:] if len(variants) > 1 else variants):
+            violations["truncation"].extend(
+                f"{variant_id}: {message}" for message in truncation_check(
+                    strategy, bars.ctx, params, config.harness.leak_cut_fractions,
+                )
+            )
+        return spec, strategy, bars, datasets, violations
+    except BaseException:
+        sys.modules.pop(strategy.__name__, None)
+        raise
+
+
+def leakcheck(root: Path, hid: str) -> BacktestOutcome:
+    _, strategy, _, _, violations = _checks(root, hid)
+    if strategy is not None:
+        sys.modules.pop(strategy.__name__, None)
+    for messages in violations.values():
+        for message in messages:
+            print(message)
+    clean = not any(violations.values())
+    if clean:
+        print(f"{hid}: leak checks passed")
+    return BacktestOutcome(0 if clean else 2, violations=violations)
+
+
+def harness_hash() -> str:
+    lab_dir = Path(__file__).resolve().parents[1]
+    files = [*lab_dir.glob("harness/*.py"), *lab_dir.glob("data/*.py"), lab_dir / "gate.py"]
+    digest = hashlib.sha256()
+    for path in sorted(files, key=lambda p: p.relative_to(lab_dir).as_posix()):
+        digest.update(path.read_bytes())
+    return digest.hexdigest()[:16]
+
+
+def data_snapshot(root, datasets, symbols) -> str:
+    paths = paths_for(root)
+    start, end = zone_range(root, "all_open")
+    months = {month.strftime("%Y-%m") for month in month_starts(
+        datetime.fromtimestamp(start / 1000, UTC).date(), datetime.fromtimestamp(end / 1000, UTC).date(),
+    )}
+    lines = []
+    for entry in read_latest(paths.data_dir / "manifest.jsonl").values():
+        if (entry.dataset in datasets and entry.symbol in symbols and entry.month in months
+                and entry.zone_dir == "data" and (paths.data_dir / "parquet" / entry.dataset
+                                                  / entry.symbol / f"{entry.month}.parquet").is_file()):
+            lines.append(f"{entry.dataset}|{entry.symbol}|{entry.month}|{entry.rows}|{entry.last_ts}")
+    return hashlib.sha256("\n".join(sorted(lines)).encode()).hexdigest()[:16]
+
+
+def _code_commit(root):
+    try:
+        return subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True,
+                              text=True, check=True, timeout=10).stdout.strip() or None
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
+def _event(root, hid, kind, message):
+    config = load_system_config(root)
+    paths = paths_for(root)
+    with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
+        append_jsonl(paths.events, Event(ts=utcnow(), type=kind, actor="harness",
+                                       hypothesis_id=hid, message=message))
+
+
+def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, stress, daily, status, error):
+    config = load_system_config(root)
+    paths = paths_for(root)
+    with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
+        ledger = [RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)]
+        trial = max((row.trial_number for row in ledger), default=0) + 1
+        first_id = next_id(root, "R")
+        run_ids = [first_id, f"R-{int(first_id[2:]) + 1:06d}"]
+        returns_path = None
+        if status == "ok":
+            target = paths.data_dir / config.harness.runs_dir / f"{first_id}.parquet"
+            daily_frame = pd.concat([series.reset_index().assign(zone=zone)
+                                     for zone, series in daily.items()], ignore_index=True)
+            write_parquet(daily_frame[["date", "zone", "ret"]], target)
+            returns_path = str(target)
+        for zone, run_id in zip(("research", "validation"), run_ids):
+            start, end = zone_range(root, zone)
+            row = RunRecord(
+                run_id=run_id, ts=utcnow(), hypothesis_id=spec.hypothesis_id,
+                spec_version=spec.version, variant_id=variant_id, params=params, zone=zone,
+                symbols=list(bars.ctx.symbols), timeframe=bars.ctx.timeframe,
+                period_start=datetime.fromtimestamp(start / 1000, UTC),
+                period_end=datetime.fromtimestamp(end / 1000, UTC), **metadata,
+                status=status, error=error, metrics=metrics.get(zone), stress=stress,
+                returns_path=returns_path, trial_number=trial,
+            )
+            append_jsonl(paths.ledger, row)
+            ledger.append(row)
+        if status != "ok":
+            # ResultCard requires actual metrics; invalid/crashed trials stay in the ledger.
+            return None
+        verdict = evaluate(metrics["research"], metrics["validation"], stress,
+                           load_gate_profile(root, spec.gate_profile), spec.gate_profile)
+        result = ResultCard(
+            result_id=next_id(root, "RC"), created=utcnow(), hypothesis_id=spec.hypothesis_id,
+            spec_version=spec.version, variant_id=variant_id, run_ids=run_ids,
+            research=metrics["research"], validation=metrics["validation"], stress=stress,
+            gate=verdict, deflated_sharpe=deflated_sharpe(daily["validation"], ledger),
+            trials_at_time=len({row.trial_number for row in ledger}),
+        )
+        atomic_write_json(paths.results_dir(spec.hypothesis_id) / f"{result.result_id}.json", result)
+        return result
+
+
+def _print_table(rows):
+    print("variant | params | research return | validation return | Sharpe | max drawdown | trades | gate")
+    for variant, params, result, error in rows:
+        if result is None:
+            print(f"{variant} | {params} | - | - | - | - | - | {error}")
+            continue
+        research, validation = result.research, result.validation
+        print(f"{variant} | {params} | {research.net_return:.4%} | {validation.net_return:.4%} | "
+              f"{validation.sharpe:.3f} | {validation.max_drawdown:.4%} | {validation.trades} | "
+              f"{'PASS' if result.gate.passed else 'FAIL'}")
+
+
+def run_backtest(root: Path, hid: str) -> BacktestOutcome:
+    spec, strategy, bars, datasets, violations = _checks(root, hid)
+    try:
+        if any(violations.values()):
+            paths = paths_for(root)
+            atomic_write_json(paths.hypothesis_dir(hid) / f"leak_v{spec.version}.json", violations)
+            kind = "static" if violations["static"] else "truncation"
+            reason = f"{kind} check failed: {violations[kind][0]}"
+            transition(root, hid, "spec_ready", reason, "harness")
+            _event(root, hid, "harness_run", reason)
+            for messages in violations.values():
+                for message in messages:
+                    print(message)
+            return BacktestOutcome(2, violations=violations)
+        config = load_system_config(root)
+        profile = load_gate_profile(root, spec.gate_profile)
+        brackets = load_brackets(paths_for(root).data_dir / config.trading.brackets_file, bars.ctx.symbols)
+        metadata = {"code_commit": _code_commit(root), "harness_hash": harness_hash(),
+                    "data_snapshot": data_snapshot(root, datasets, bars.ctx.symbols)}
+        results, errors, rows = [], {}, []
+        for variant_id, params in _variants(spec):
+            metrics, daily, stress, status, error = {}, {}, None, "ok", None
+            try:
+                weights = strategy.target_weights(bars.ctx.copy(), deepcopy(params))
+                base = simulate(bars, weights, brackets, config.trading, spec.leverage)
+                cost = simulate(bars, weights, brackets, config.trading, spec.leverage,
+                                cost_multiplier=profile.cost_stress_multiplier)
+                delay = simulate(bars, weights, brackets, config.trading, spec.leverage,
+                                 extra_delay=profile.delay_bars)
+                for zone in ("research", "validation"):
+                    bounds = zone_range(root, zone)
+                    metrics[zone] = zone_metrics(base, *bounds)
+                    daily[zone] = daily_returns(base, *bounds)
+                bounds = zone_range(root, "validation")
+                stress = StressMetrics(cost_stress_net_return=zone_metrics(cost, *bounds).net_return,
+                                       delay_net_return=zone_metrics(delay, *bounds).net_return)
+            except Exception as exception:
+                status = "invalid" if isinstance(exception, InvalidWeights) else "crash"
+                error = f"{type(exception).__name__}: {exception}"
+                errors[variant_id] = error
+                metrics, daily, stress = {}, {}, None
+            result = _record_variant(root, spec, variant_id, params, bars, metadata,
+                                     metrics, stress, daily, status, error)
+            if result is not None:
+                results.append(result)
+            rows.append((variant_id, params, result, error))
+        passing = [result.result_id for result in results if result.gate.passed]
+        if passing:
+            reason = "Passing results: " + ", ".join(passing)
+        elif results:
+            best = max(results, key=lambda result: result.validation.sharpe)
+            reason = f"Best variant {best.variant_id}: failed {', '.join(best.gate.failed)}"
+        else:
+            reason = "No valid variants: " + "; ".join(f"{key}: {value}" for key, value in errors.items())
+        transition(root, hid, "gate_passed" if passing else "gate_failed", reason, "harness")
+        _event(root, hid, "harness_run", f"Completed {len(rows)} variants; {len(errors)} errors")
+        _event(root, hid, "gate_run", reason)
+        write_status(root)
+        _print_table(rows)
+        return BacktestOutcome(0, results=results, errors=errors)
+    finally:
+        if strategy is not None:
+            sys.modules.pop(strategy.__name__, None)

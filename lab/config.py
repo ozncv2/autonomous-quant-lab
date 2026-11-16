@@ -48,6 +48,16 @@ class TradingConfig:
     max_leverage: float
     taker_fee: float
     maker_fee: float
+    slippage_bps: float
+    liquidation_fee: float
+    brackets_file: str
+
+
+@dataclass(frozen=True)
+class HarnessConfig:
+    timeframes: list[str]
+    leak_cut_fractions: list[float]
+    runs_dir: str
 
 
 @dataclass(frozen=True)
@@ -63,6 +73,7 @@ class SystemConfig:
     loop: LoopConfig
     trading: TradingConfig
     universe: UniverseConfig
+    harness: HarnessConfig
 
 
 @dataclass(frozen=True)
@@ -112,6 +123,7 @@ def load_system_config(root: Path) -> SystemConfig:
         loop=_section(data, "loop", LoopConfig),
         trading=_section(data, "trading", TradingConfig),
         universe=_section(data, "universe", UniverseConfig),
+        harness=_section(data, "harness", HarnessConfig),
     )
 
 

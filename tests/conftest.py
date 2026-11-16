@@ -185,3 +185,119 @@ def write_month(data_root: Path):
         return path
 
     return write
+
+
+@pytest.fixture
+def harness_root(data_root: Path) -> Path:
+    """Seventy synthetic days, including a locked month, with no real data access."""
+    from datetime import date
+
+    import numpy as np
+    import pandas as pd
+
+    from lab.data.convert import SCHEMAS, midnight_ms, month_starts, write_parquet
+    from lab.data.manifest import ManifestEntry, append_entry
+    from lab.paths import paths_for
+    from lab.store import atomic_write_json
+    from lab.timeutil import utcnow
+
+    config_path = data_root / "config" / "data.toml"
+    config_path.write_text(config_path.read_text(encoding="utf-8")
+                           .replace('start = "2026-05-30"', 'start = "2026-04-23"')
+                           .replace('research_end = "2026-05-31"', 'research_end = "2026-05-15"'),
+                           encoding="utf-8")
+    paths = paths_for(data_root)
+    rng = np.random.default_rng(1701)
+    times = np.arange(midnight_ms(date(2026, 4, 23)), midnight_ms(date(2026, 7, 2)), 60_000)
+    months = list(month_starts(date(2026, 4, 23), date(2026, 7, 1)))
+    for s, symbol in enumerate(("BTCUSDT", "ETHUSDT")):
+        prices = (100 + s * 100) * np.exp(np.cumsum(rng.normal(0, 0.00015, len(times) + 1)))
+        frame = pd.DataFrame({"ts": times, "open": prices[:-1], "close": prices[1:],
+                              "high": np.maximum(prices[:-1], prices[1:]) * 1.0001,
+                              "low": np.minimum(prices[:-1], prices[1:]) * 0.9999,
+                              "volume": 10.0, "quote_volume": 1000.0, "trades": 10,
+                              "taker_buy_volume": 5.0, "taker_buy_quote_volume": 500.0})
+        funding_ts = times[::480]
+        metric_ts = times[::5]
+        data = {
+            "klines_1m": frame,
+            "mark_1m": frame[["ts", "open", "high", "low", "close"]],
+            "funding": pd.DataFrame({"ts": funding_ts, "funding_interval_hours": 8,
+                                     "funding_rate": 0.0003 * np.sin(np.arange(len(funding_ts))),
+                                     "source": "synthetic"}),
+            "metrics_5m": pd.DataFrame({"ts": metric_ts, "available_ts": metric_ts + 300_000,
+                                        "oi": 100.0, "oi_value": 10000.0,
+                                        "top_account_ls_ratio": 1.0, "top_position_ls_ratio": 1.1,
+                                        "global_account_ls_ratio": 1.2, "taker_buy_sell_ratio": 1.3}),
+        }
+        for dataset, values in data.items():
+            values = values.astype(SCHEMAS[dataset])
+            for month in months:
+                month_name = month.strftime("%Y-%m")
+                selected = values.loc[pd.to_datetime(values.ts, unit="ms", utc=True).dt.strftime("%Y-%m") == month_name]
+                locked = month >= date(2026, 7, 1)
+                base = paths.locked_dir if locked else paths.data_dir
+                target = base / "parquet" / dataset / symbol / f"{month_name}.parquet"
+                write_parquet(selected, target)
+                append_entry(paths.data_dir / "manifest.jsonl", ManifestEntry(
+                    dataset=dataset, symbol=symbol, month=month_name, zone_dir="locked" if locked else "data",
+                    path=str(target), rows=len(selected), first_ts=int(selected.ts.min()),
+                    last_ts=int(selected.ts.max()), sources=["synthetic"], missing_days=[],
+                    checksum_ok=True, written_at=utcnow(),
+                ))
+    bracket = {"bracketSeq": 1, "bracketNotionalFloor": 0, "bracketNotionalCap": 1e12,
+               "bracketMaintenanceMarginRate": 0.004, "cumFastMaintenanceAmount": 0,
+               "minOpenPosLeverage": 1, "maxOpenPosLeverage": 75}
+    atomic_write_json(paths.data_dir / "meta" / "brackets_2026-11-16.json", {
+        "symbols": [{"symbol": symbol, "riskBrackets": [bracket]}
+                    for symbol in ("BTCUSDT", "ETHUSDT")],
+    })
+    return data_root
+
+
+@pytest.fixture
+def bars_factory():
+    import numpy as np
+    import pandas as pd
+
+    from lab.harness.api import StrategyContext
+    from lab.harness.bars import Bars, period_ms
+
+    def make(opens, *, close=None, low=None, high=None, mark_low=None, mark_high=None,
+             funding=None, start=0, timeframe="1h"):
+        array = np.asarray(opens, dtype=float)
+        if array.ndim == 1:
+            array = array[:, None]
+        symbols = ("BTCUSDT", "ETHUSDT")[:array.shape[1]]
+        period = period_ms(timeframe)
+        index = pd.Index(start + np.arange(len(array), dtype="int64") * period, name="ts")
+        def frame(values):
+            return pd.DataFrame(np.asarray(values, dtype=float).reshape(array.shape), index=index, columns=symbols)
+        open_frame = frame(array)
+        ctx = StrategyContext(
+            symbols=symbols, timeframe=timeframe, period_ms=period, index=index,
+            bar_close_ts=pd.Series(index.to_numpy() + period, index=index), open=open_frame,
+            close=frame(array if close is None else close), low=frame(array if low is None else low),
+            high=frame(array if high is None else high), mark_close=open_frame.copy(),
+            **{name: frame(np.zeros_like(array)) for name in (
+                "volume", "quote_volume", "trades", "taker_buy_volume", "taker_buy_quote_volume",
+            )},
+        )
+        return Bars(ctx, frame(np.full_like(array, np.nan) if mark_low is None else mark_low),
+                    frame(np.full_like(array, np.nan) if mark_high is None else mark_high),
+                    pd.DataFrame(funding or [], columns=["ts", "symbol", "funding_rate"]))
+    return make
+
+
+@pytest.fixture
+def brackets():
+    return {symbol: [{"bracketNotionalFloor": 0, "bracketNotionalCap": 1e12,
+                      "bracketMaintenanceMarginRate": 0.004, "cumFastMaintenanceAmount": 0,
+                      "maxOpenPosLeverage": 75}] for symbol in ("BTCUSDT", "ETHUSDT")}
+
+
+@pytest.fixture
+def trading(tmp_root: Path):
+    from lab.config import load_system_config
+
+    return load_system_config(tmp_root).trading
