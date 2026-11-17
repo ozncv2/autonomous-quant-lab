@@ -5,7 +5,7 @@ Task: hypothesis {{hid}} (spec version {{version}}) failed the gate. Decide what
 3. Choose one:
    - **Revise** only if the results point to a specific, fixable cause and the revision budget allows it (revision_count below 3). Write the next spec version to `scratch/spec.json` with a changed rule that addresses that cause and a fresh prediction, and submit it with `.venv/Scripts/python -m lab add-spec scratch/spec.json`. Changing only parameter values to fit the validation numbers is not a valid revision.
    - **Kill** if the idea has no edge after costs, or the budget is used up: `.venv/Scripts/python -m lab transition {{hid}} killed --reason "<cause of death in one sentence>" --actor analyst`.
-   - **Park** if it depends on data that is not available yet (for example real liquidation data from Hyblock): `transition {{hid}} parked`.
+   - **Park** if it depends on data that is not available yet (for example real liquidation data from Hyblock): `.venv/Scripts/python -m lab transition {{hid}} parked --reason "<what it is waiting for>" --actor analyst`.
 4. Write one or two lessons with `.venv/Scripts/python -m lab lesson --text "..." --scope family:<family> ... --evidence <RC-ids> --strength single_run|multiple_runs`, and record the decision (kind `revise`, `kill` or `park`) with `.venv/Scripts/python -m lab decide scratch/decision.json`.
 5. Update `state/summary.md`.
 
