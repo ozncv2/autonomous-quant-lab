@@ -5,6 +5,7 @@ Her sürüm `research/<H-id>/strategy_v<N>.py` dosyasında bulunur.
 `DATASETS` isteğe bağlı `funding` ve `metrics_5m` girdilerini içerir.
 `SYMBOLS = None`, önce spec sembollerini, sonra sabit evreni kullanır.
 Kline ve mark verileri her zaman yüklenir.
+Fonlama her pozisyona harness tarafından her zaman uygulanır; `funding` yalnızca sinyalde kullanılacaksa `DATASETS` içine yazılır.
 
 `target_weights(ctx, params)` bir pandas DataFrame döndürür.
 İndeks int64 UTC milisaniye bar açılışlarıdır; `ctx.index` alt kümesidir.

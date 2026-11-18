@@ -230,9 +230,15 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
             preparing = False
             started = as_utc(now())
             _event(root, "harness_run", "Starting backtest", hid, actor="harness")
-            run_backtest(root, hid)
+            outcome = run_backtest(root, hid)
             _outcomes(root, hid, version, started, previous_ids)
-            ok, message = True, "Harness completed"
+            if outcome.exit_code == 0:
+                ok, message = True, "Harness completed"
+            else:
+                # A leak rejection sends the card back to the developer. Counting it as a failed
+                # step parks a version that keeps bouncing between developer and harness.
+                message = "Leak check rejected the implementation: " + "; ".join(
+                    text for texts in outcome.violations.values() for text in texts)[:300]
         else:
             prompt = _prompt(root, actor, hid, version, situation)
             preparing = False

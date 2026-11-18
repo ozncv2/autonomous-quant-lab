@@ -61,8 +61,9 @@ def _asof(frame, index, symbols, closes, key, names, *, exact):
 
 def build_bars(
     data: dict[str, pd.DataFrame], symbols: tuple[str, ...], timeframe: str,
-    start_ms: int, end_ms: int,
+    start_ms: int, end_ms: int, funding_signal: bool = True,
 ) -> Bars:
+    """Build bars. Funding in `data` is always settled; it reaches the strategy only if `funding_signal`."""
     period = period_ms(timeframe)
     index = pd.Index(np.arange(start_ms // period * period, end_ms // period * period + 1,
                                period, dtype="int64"), name="ts")
@@ -70,7 +71,7 @@ def build_bars(
     trade = _resample(data["klines_1m"], index, symbols, period, trade=True)
     mark = _resample(data["mark_1m"], index, symbols, period, trade=False)
     extras = {}
-    if "funding" in data:
+    if "funding" in data and funding_signal:
         funding = _asof(data["funding"], index, symbols, closes, "ts",
                         ("funding_rate", "funding_interval_hours"), exact=False)
         extras.update({"_" + name: frame for name, frame in funding.items()})

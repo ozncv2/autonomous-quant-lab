@@ -94,10 +94,14 @@ def _context(root, spec, strategy):
     symbols = tuple(symbols)
     if not symbols or len(set(symbols)) != len(symbols):
         raise ValueError("Strategy must select a nonempty, unique symbol list")
-    datasets = list(dict.fromkeys(["klines_1m", "mark_1m", *getattr(strategy, "DATASETS", [])]))
+    declared = list(getattr(strategy, "DATASETS", []))
+    # Funding settlements are charged in every simulation, whether or not the signal uses funding.
+    datasets = list(dict.fromkeys(["klines_1m", "mark_1m", "funding", *declared]))
     start, end = zone_range(root, "all_open")
     data = {dataset: load(root, dataset, symbols, start, end, allow_holdout=False) for dataset in datasets}
-    return build_bars(data, symbols, strategy.TIMEFRAME, start, end), datasets
+    bars = build_bars(data, symbols, strategy.TIMEFRAME, start, end,
+                      funding_signal="funding" in declared)
+    return bars, datasets
 
 
 def _runtime_check(strategy, ctx, params, leverage) -> list[str]:

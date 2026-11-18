@@ -118,7 +118,7 @@ def test_lessons_supersede_and_retire_without_rewriting_history(tmp_root):
 
 @pytest.mark.parametrize("verdict,severity,quote", [
     ("fail", None, ""), ("fail", "minor", "code"), ("fail", "major", " "),
-    ("fail", "critical", ""), ("pass", "critical", "code"),
+    ("fail", "critical", ""), ("pass", "critical", "code"), ("pass", "major", "code"),
 ])
 def test_audit_rule_rejections_are_exit_two_and_write_nothing(
     tmp_root, draft, spec, verdict, severity, quote, monkeypatch,
@@ -131,7 +131,7 @@ def test_audit_rule_rejections_are_exit_two_and_write_nothing(
     assert snapshot(tmp_root) == before
 
 
-@pytest.mark.parametrize("verdict,severity", [("pass", None), ("pass", "major"), ("fail", "major"),
+@pytest.mark.parametrize("verdict,severity", [("pass", None), ("pass", "minor"), ("fail", "major"),
                                               ("fail", "critical")])
 def test_audit_persists_report_and_transitions(tmp_root, draft, spec, verdict, severity):
     hid = gated(tmp_root, draft, spec)

@@ -134,8 +134,8 @@ def audit(root: Path, hid: str, verdict: str, data: dict[str, Any]) -> str:
     serious = [finding for finding in report.findings if finding.severity in {"critical", "major"}]
     if verdict == "fail" and (not serious or any(not finding.quote for finding in serious)):
         raise RecordRejected("A failed audit requires major or critical findings with nonempty quotes")
-    if verdict == "pass" and any(finding.severity == "critical" for finding in report.findings):
-        raise RecordRejected("An audit with critical findings cannot pass")
+    if verdict == "pass" and serious:
+        raise RecordRejected("An audit with major or critical findings cannot pass")
     with _lock(root):
         card = _card(root, hid, "gate_passed")
         if card.current_spec_version is None:

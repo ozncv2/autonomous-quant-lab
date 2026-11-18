@@ -113,6 +113,20 @@ def test_grid_end_to_end_persists_records_returns_and_stress_without_holdout(
     assert all(text in output for text in ("p01", "p04", "Sharpe", "gate"))
 
 
+def test_funding_is_settled_even_when_the_strategy_does_not_declare_it(harness_root, draft, spec, monkeypatch):
+    hid = implemented(harness_root, draft, spec, ZERO)  # ZERO declares DATASETS=[]
+    built = []
+    builder = runner.build_bars
+    def tracked(*args, **kwargs):
+        built.append(builder(*args, **kwargs))
+        return built[-1]
+    monkeypatch.setattr(runner, "build_bars", tracked)
+    assert runner.leakcheck(harness_root, hid).exit_code == 0
+    assert not built[0].funding.empty
+    with pytest.raises(AttributeError, match="funding_rate requires"):
+        built[0].ctx.funding_rate
+
+
 @pytest.mark.parametrize("source,expected", [(ZERO, "zero"), (RANDOM, "random"), (ORACLE, "oracle")])
 def test_known_bad_strategies_end_to_end(harness_root, draft, spec, source, expected):
     root = harness_root

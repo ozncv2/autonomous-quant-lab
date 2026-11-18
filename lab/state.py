@@ -13,7 +13,8 @@ TRANSITIONS: dict[HypothesisStatus, tuple[HypothesisStatus, ...]] = {
     "needs_clarification": ("spec_ready", "killed", "parked"),
     "implemented": ("gate_passed", "gate_failed", "spec_ready"),
     "gate_failed": ("spec_ready", "killed", "parked"),
-    "gate_passed": ("audit_passed", "audit_failed"),
+    # "parked" is the orchestrator's way out when the audit itself keeps failing to run.
+    "gate_passed": ("audit_passed", "audit_failed", "parked"),
     "audit_failed": ("spec_ready", "killed"),
     "audit_passed": ("forward_test", "killed", "parked"),
     "forward_test": ("accepted", "rejected"),

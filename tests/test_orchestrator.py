@@ -137,7 +137,7 @@ def test_three_postcondition_failures_park_card_and_reset_counter(tmp_root, draf
     assert sum(event["type"] == "error" for event in read_jsonl(paths_for(tmp_root).events)) == 3
 
 
-@pytest.mark.parametrize("status,expected", [("audit_failed", "spec_ready"), ("gate_passed", "gate_passed")])
+@pytest.mark.parametrize("status,expected", [("audit_failed", "spec_ready"), ("gate_passed", "parked")])
 def test_failure_fallback_obeys_existing_transitions(tmp_root, draft, spec, status, expected):
     prompts(tmp_root)
     hid = focus(tmp_root, draft, spec, status)
@@ -276,6 +276,7 @@ def test_harness_writes_outcome_using_best_new_variant_and_eligible_decision(
                 "result_id": rid, "validation": result_card.validation.model_copy(update={"sharpe": sharpe}),
             }))
         transition(root, actual_hid, "gate_passed", "Passing result RC-0003", "harness")
+        return BacktestOutcome(0)
     monkeypatch.setattr(orchestrator, "run_backtest", backtest)
     result = run_cycle(tmp_root, runner=lambda call: pytest.fail("Harness must run in-process"),
                        git=lambda root, msg: git_calls.append(msg), now=lambda: at)
@@ -338,17 +339,17 @@ def test_commit_message_lists_created_ids_without_counting_references(tmp_root, 
     assert result.ok and "New ids: D-000001, H-0001\n" in messages[0]
 
 
-def test_harness_leak_rejection_is_a_completed_step_without_prediction_outcome(tmp_root, draft, spec, monkeypatch):
+def test_harness_leak_rejection_counts_as_a_failed_step_without_prediction_outcome(tmp_root, draft, spec, monkeypatch):
     hid = focus(tmp_root, draft, spec, "implemented")
     def backtest(root, actual_hid):
         transition(root, actual_hid, "spec_ready", "static check failed", "harness")
         return BacktestOutcome(2)
     monkeypatch.setattr(orchestrator, "run_backtest", backtest)
     result = run_cycle(tmp_root, git=lambda root, msg: None)
-    assert result.ok and result.action == "harness"
+    assert not result.ok and result.action == "harness" and "Leak check rejected" in result.message
     paths = paths_for(tmp_root)
     assert read_jsonl(paths.outcomes) == [] and load_card(tmp_root, hid).status == "spec_ready"
-    assert read_json(paths.state / "failures.json")[f"harness|{hid}"] == 0
+    assert read_json(paths.state / "failures.json")[f"harness|{hid}"] == 1
 
 
 @pytest.mark.parametrize("staged,push_enabled,push_ok", [(False, True, True), (True, False, True),
