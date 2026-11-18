@@ -92,6 +92,9 @@ def test_each_agent_situation_success_and_commit_message(tmp_root, draft, spec, 
     assert f"TASK {situation}" in call.prompt and "# Brifing" in call.prompt
     assert "{{unknown}}" in call.prompt and "{{hid}}" not in call.prompt and "{{version}}" not in call.prompt
     assert call.cwd == tmp_root and call.allowed_tools and call.disallowed_tools
+    assert ("WebSearch" in call.allowed_tools) == (call.agent == "analyst")
+    assert ("WebSearch" in call.disallowed_tools) == (call.agent != "analyst")
+    assert "Bash(git *)" in call.disallowed_tools
     assert call.timeout_s == {"analyst": None, "developer": 5400, "auditor": 1800}[call.agent]
     assert call.model.startswith("claude-") and call.effort == ("xhigh" if call.agent == "analyst" else "high")
     message = git_calls[0][1]

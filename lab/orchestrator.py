@@ -250,7 +250,9 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
                 agent=actor, prompt=prompt, model=getattr(config.models, actor),
                 effort=getattr(config.models, f"{actor}_effort"),
                 allowed_tools=tuple(getattr(config.agents, f"{actor}_tools")),
-                disallowed_tools=tuple(config.agents.disallowed_tools),
+                # A tool an agent is explicitly allowed is not denied to it by the shared list.
+                disallowed_tools=tuple(tool for tool in config.agents.disallowed_tools
+                                       if tool not in getattr(config.agents, f"{actor}_tools")),
                 # 0 minutes in the configuration means no time limit.
                 timeout_s=getattr(config.agents, f"timeout_minutes_{actor}") * 60 or None, cwd=root,
             ))

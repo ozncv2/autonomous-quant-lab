@@ -28,9 +28,10 @@ timeout_minutes_auditor = 30
 max_consecutive_failures = 3
 failure_pause_minutes = 60
 rate_limit_pause_minutes = 30
-analyst_tools = ["Read", "Glob", "Grep", "Write(research/**)", "Edit(research/**)", "Write(scratch/**)", "Edit(scratch/**)", "Write(state/summary.md)", "Edit(state/summary.md)", "Bash(.venv/Scripts/python -m lab *)", "Bash(.venv/Scripts/python scratch/*)"]
+analyst_tools = ["Read", "Glob", "Grep", "Write(research/**)", "Edit(research/**)", "Write(scratch/**)", "Edit(scratch/**)", "Write(state/summary.md)", "Edit(state/summary.md)", "Bash(.venv/Scripts/python -m lab *)", "Bash(.venv/Scripts/python scratch/*)", "WebSearch", "WebFetch"]
 developer_tools = ["Read", "Glob", "Grep", "Write(research/**)", "Edit(research/**)", "Bash(.venv/Scripts/python -m lab leakcheck *)", "Bash(.venv/Scripts/python -m lab ask *)", "Bash(.venv/Scripts/python -m lab transition *)", "Bash(.venv/Scripts/python -m lab validate *)"]
 auditor_tools = ["Read", "Glob", "Grep", "Write(scratch/**)", "Bash(.venv/Scripts/python -m lab audit *)", "Bash(.venv/Scripts/python -m lab validate *)"]
+# Denied for every agent, except a tool that the agent's own list above allows (the analyst may use the web).
 disallowed_tools = ["Edit(config/**)", "Write(config/**)", "Edit(lab/**)", "Write(lab/**)", "Edit(tests/**)", "Write(tests/**)", "Bash(git *)", "WebFetch", "WebSearch"]
 
 [loop]
