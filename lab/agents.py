@@ -25,7 +25,7 @@ class AgentCall:
     effort: str
     allowed_tools: tuple[str, ...]
     disallowed_tools: tuple[str, ...]
-    timeout_s: int
+    timeout_s: int | None  # None: wait for the agent without a time limit
     cwd: Path
 
 

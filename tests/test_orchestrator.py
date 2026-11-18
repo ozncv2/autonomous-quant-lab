@@ -92,8 +92,8 @@ def test_each_agent_situation_success_and_commit_message(tmp_root, draft, spec, 
     assert f"TASK {situation}" in call.prompt and "# Brifing" in call.prompt
     assert "{{unknown}}" in call.prompt and "{{hid}}" not in call.prompt and "{{version}}" not in call.prompt
     assert call.cwd == tmp_root and call.allowed_tools and call.disallowed_tools
-    assert call.timeout_s == {"analyst": 3600, "developer": 5400, "auditor": 1800}[call.agent]
-    assert call.model.startswith("claude-") and call.effort == "high"
+    assert call.timeout_s == {"analyst": None, "developer": 5400, "auditor": 1800}[call.agent]
+    assert call.model.startswith("claude-") and call.effort == ("xhigh" if call.agent == "analyst" else "high")
     message = git_calls[0][1]
     assert message.splitlines()[0] == f"cycle {situation} {hid or 'new'}: ok"
     assert len(message.splitlines()[0]) <= 72

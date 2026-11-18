@@ -4,6 +4,7 @@ from datetime import datetime
 import json
 import os
 from pathlib import Path
+import threading
 import time
 from typing import Any
 import warnings
@@ -83,6 +84,7 @@ class FileLock:
         self.stale_seconds = stale_seconds
         self.timeout = timeout
         self._acquired = False
+        self._guard = threading.Lock()
 
     def _is_stale(self) -> bool:
         try:
@@ -124,10 +126,18 @@ class FileLock:
             self._acquired = True
             return
 
+    def refresh(self) -> None:
+        """Renew the timestamp of a held lock, so a long-running holder is not taken for a dead one."""
+        with self._guard:
+            if self._acquired:
+                self.path.write_text(json.dumps({"pid": os.getpid(), "ts": to_iso(utcnow())}) + "\n",
+                                     encoding="utf-8", newline="\n")
+
     def release(self) -> None:
-        if self._acquired:
-            self.path.unlink(missing_ok=True)
-            self._acquired = False
+        with self._guard:
+            if self._acquired:
+                self.path.unlink(missing_ok=True)
+                self._acquired = False
 
     def __enter__(self) -> "FileLock":
         self.acquire()

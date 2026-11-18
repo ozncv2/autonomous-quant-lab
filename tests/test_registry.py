@@ -95,13 +95,14 @@ def test_add_spec_enforces_version_order(tmp_root: Path, draft: HypothesisCard, 
 
 def test_add_spec_enforces_revision_limit(tmp_root: Path, draft: HypothesisCard, spec: Spec) -> None:
     register_hypothesis(tmp_root, draft)
-    for version in range(1, 5):
+    limit = load_system_config(tmp_root).loop.max_revisions_per_hypothesis
+    for version in range(1, limit + 2):
         card = add_spec(tmp_root, spec.model_copy(update={"version": version}))
         assert card.revision_count == version - 1
         transition(tmp_root, "H-0001", "needs_clarification", "Clarify next revision", "developer")
     before = _snapshot(tmp_root)
     with pytest.raises(SpecRejected, match="revision limit reached"):
-        add_spec(tmp_root, spec.model_copy(update={"version": 5}))
+        add_spec(tmp_root, spec.model_copy(update={"version": limit + 2}))
     assert _snapshot(tmp_root) == before
 
 
@@ -195,13 +196,13 @@ def test_ids_scan_maximum_across_records_without_reserving(tmp_root: Path) -> No
 
 def test_config_is_frozen_and_reports_missing_keys(tmp_root: Path) -> None:
     config = load_system_config(tmp_root)
-    assert config.loop.max_revisions_per_hypothesis == 3
+    assert config.loop.max_revisions_per_hypothesis == 10
     assert load_gate_profile(tmp_root).forward_duration_days == 14
     with pytest.raises(FrozenInstanceError):
         config.loop.max_revisions_per_hypothesis = 8
     with pytest.raises(KeyError, match="Unknown gate profile: missing"):
         load_gate_profile(tmp_root, "missing")
     path = tmp_root / "config" / "system.toml"
-    path.write_text(path.read_text(encoding="utf-8").replace('analyst_effort = "high"\n', ""), encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").replace('analyst_effort = "xhigh"\n', ""), encoding="utf-8")
     with pytest.raises(ValueError, match=r"models\.analyst_effort"):
         load_system_config(tmp_root)

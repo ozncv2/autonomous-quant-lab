@@ -130,3 +130,16 @@ def test_file_lock_releases_on_exception(tmp_path: Path) -> None:
         with FileLock(path, stale_seconds=60):
             raise RuntimeError("operation failed")
     assert not path.exists()
+
+
+def test_refresh_renews_a_held_lock_and_does_nothing_after_release(tmp_path):
+    lock = FileLock(tmp_path / "x.lock", stale_seconds=60)
+    lock.acquire()
+    old = "2000-01-01T00:00:00Z"
+    lock.path.write_text(json.dumps({"pid": 1, "ts": old}), encoding="utf-8")
+    assert lock._is_stale()
+    lock.refresh()
+    assert not lock._is_stale() and json.loads(lock.path.read_text(encoding="utf-8"))["ts"] != old
+    lock.release()
+    lock.refresh()
+    assert not lock.path.exists()

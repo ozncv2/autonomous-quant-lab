@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from pathlib import Path
 import re
+import threading
 
 from lab.agents import AgentCall, run_claude
 from lab.config import load_system_config
@@ -19,6 +20,8 @@ from lab.status import write_status
 from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
 from lab.timeutil import as_utc, to_iso, utcnow
 
+
+LOCK_REFRESH_SECONDS = 60
 
 SITUATIONS = {
     "draft": "analyst_spec", "needs_clarification": "analyst_answer",
@@ -248,7 +251,8 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
                 effort=getattr(config.models, f"{actor}_effort"),
                 allowed_tools=tuple(getattr(config.agents, f"{actor}_tools")),
                 disallowed_tools=tuple(config.agents.disallowed_tools),
-                timeout_s=getattr(config.agents, f"timeout_minutes_{actor}") * 60, cwd=root,
+                # 0 minutes in the configuration means no time limit.
+                timeout_s=getattr(config.agents, f"timeout_minutes_{actor}") * 60 or None, cwd=root,
             ))
             _event(root, "agent_end", result.text[:300], hid, actor=actor,
                    cost_usd=result.cost_usd, duration_s=result.duration_s)
@@ -308,7 +312,18 @@ def run_cycle(root: Path, *, runner: Callable = run_claude, git: Callable = git_
         lock.acquire()
     except TimeoutError:
         return CycleResult("busy")
+    # A step may run for hours (an agent without a time limit, a slow backtest). Renewing the
+    # lock while this process is alive keeps a later tick from starting a second cycle; if the
+    # process dies, renewal stops and the lock goes stale as before.
+    finished = threading.Event()
+
+    def keep_lock_fresh() -> None:
+        while not finished.wait(LOCK_REFRESH_SECONDS):
+            lock.refresh()
+
+    threading.Thread(target=keep_lock_fresh, daemon=True).start()
     try:
         return _run_locked(root, runner=runner, git=git, now=now, dry_run=False)
     finally:
+        finished.set()
         lock.release()

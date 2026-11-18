@@ -153,7 +153,7 @@ def _coverage(cards) -> str:
 
 def _analyst(root: Path, paths: Paths, hid: str | None, header: str) -> str:
     cards = load_cards(root)
-    summary = _short(_optional(paths.summary), 4_000)
+    summary = _short(_optional(paths.summary), 10_000)
     ledger = read_jsonl(paths.ledger)
     passed = sum(ResultCard.model_validate(read_json(path)).gate.passed
                  for path in paths.research.glob("H-*/results/RC-*.json"))
