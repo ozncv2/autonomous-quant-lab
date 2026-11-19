@@ -1,0 +1,18 @@
+from pathlib import Path
+
+from lab.config import load_system_config
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def test_the_analyst_cannot_run_code_or_backtests():
+    tools = load_system_config(ROOT).agents.analyst_tools
+    commands = [tool for tool in tools if tool.startswith("Bash(")]
+    # Only record-keeping lab subcommands: no scripts, no backtest, leak check, data or cycle.
+    assert commands and all(tool.startswith("Bash(.venv/Scripts/python -m lab ") for tool in commands)
+    allowed = {tool.split()[3] for tool in commands}
+    assert allowed == {"validate", "similar", "register", "add-spec", "answer", "decide", "lesson", "transition"}
+    assert not any(name in tool for tool in tools for name in ("scratch/*)", "scratch/**", "research/**"))
+    writes = [tool for tool in tools if tool.startswith(("Write(", "Edit("))]
+    assert all(tool.endswith(("scratch/*.json)", "state/summary.md)")) for tool in writes)
