@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-19 14:34 UTC (17:34 İstanbul)
+Son güncelleme: 2026-11-19 14:35 UTC (17:35 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 2 |
-| Toplam deneme (ledger satırı) | 12 |
+| Toplam deneme (ledger satırı) | 24 |
 | Kapıyı geçen sonuç | 0 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 1 |
@@ -18,12 +18,12 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0002 |
+| gate_failed | 1 | H-0002 |
 | killed | 1 | H-0001 |
 
 ## Sıradaki iş
 
-harness → H-0002
+analyst → H-0002
 
 ## Kapıyı geçen adaylar
 
@@ -37,21 +37,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-19 14:35 · orchestrator · gate_run · H-0002 · RC-0007: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-19 14:35 · orchestrator · gate_run · H-0002 · RC-0008: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-19 14:35 · orchestrator · gate_run · H-0002 · RC-0009: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-19 14:35 · orchestrator · gate_run · H-0002 · RC-0010: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-19 14:35 · orchestrator · gate_run · H-0002 · RC-0011: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-19 14:35 · orchestrator · gate_run · H-0002 · RC-0012: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-19 14:35 · orchestrator · cycle_end · H-0002 · harness: ok; Harness completed
+- 2026-11-19 14:35 · harness · status_change · H-0002 · implemented -> gate_failed: Best variant p06: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-19 14:35 · harness · harness_run · H-0002 · Completed 6 variants; 0 errors
+- 2026-11-19 14:35 · harness · gate_run · H-0002 · Best variant p06: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-19 14:35 · harness · harness_run · H-0002 · Starting backtest
+- 2026-11-19 14:35 · orchestrator · cycle_start · H-0002 · harness
 - 2026-11-19 14:34 · developer · agent_end · H-0002 · I implemented spec v1 of H-0002, the leak check passed with no violations, and H-0002 is now marked `implemented`. I did not run the spec's own sanity count of about 164 flush bars, because the system blocked the script I needed for it.  **What `research/H-0002/strategy_v1.py` does:** - **Settings:*
 - 2026-11-19 14:34 · orchestrator · cycle_end · H-0002 · developer_implement: ok; I implemented spec v1 of H-0002, the leak check passed with no violations, and H-0002 is now marked `implemented`. I did not run the spec's own sanity count of about 164 flush bars, because the system blocked the script I needed for it.  **What `research/H-0002/strategy_v1.py` does:** - **Settings:*
 - 2026-11-19 14:34 · developer · status_change · H-0002 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-19 14:31 · orchestrator · cycle_start · H-0002 · developer_implement
-- 2026-11-19 14:31 · developer · agent_start · H-0002 · developer_implement
-- 2026-11-19 13:22 · analyst · agent_end · - · I registered **H-0002** (family `liquidation`, explore) with spec v1, now `spec_ready`; the decision is D-000003, lessons L-0005 to L-0007 are recorded, and `state/summary.md` is updated.  **The idea:** on 1h bars, when at least 5 (or 10) of the 20 symbols fall 3 trailing-7-day sigmas or more in the
-- 2026-11-19 13:22 · orchestrator · cycle_end · - · analyst_new: ok; I registered **H-0002** (family `liquidation`, explore) with spec v1, now `spec_ready`; the decision is D-000003, lessons L-0005 to L-0007 are recorded, and `state/summary.md` is updated.  **The idea:** on 1h bars, when at least 5 (or 10) of the 20 symbols fall 3 trailing-7-day sigmas or more in the
-- 2026-11-19 13:21 · analyst · info · - · Lesson L-0007 (active): Keşif (araştırma bölgesi, harness dışı): geniş tabanlı -3 sigma saatlerinden sonra 24s evren getirisi +%1,5 (koşulsuz +%0,26), 4 alt dönemde pozitif; ama geniş tabanlı YUKARI şoklardan sonra da +%1,9-2,5. Boğa örneklemi karışıklığı: yalnız-long kuralda doğrulama tahmini temkinli olmalı.
-- 2026-11-19 13:21 · analyst · info · - · Lesson L-0006 (active): Keşif (araştırma bölgesi, harness dışı): 1h barda 3 sigma şoktan sonra piyasaya göreli (sembol eksi evren) getiri ~0 (t<1): sembole özgü geri dönüş yok. Şok saatindeki OI değişimi ve taker satış payı toparlanmayı ayırmıyor (Spearman ~0). Etki yalnızca piyasa düzeyinde.
-- 2026-11-19 13:21 · analyst · info · - · Lesson L-0005 (active): Keşif (araştırma bölgesi, harness dışı): 20 sembolde kesitsel fonlama taşıması zayıf. 3 günlük fonlamaya göre uç beşlik farkı ~5 bps/gün, long/short sepet oynaklığı ~318 bps/gün (yalnız taşıma Sharpe ~0,3); fiyat bileşeni t~0,1, alt dönemlerde işaret değiştiriyor.
-- 2026-11-19 13:21 · analyst · info · H-0002 · Decision D-000003: H-0002: piyasa geneli satış dalgası (aynı 1h barda en az 5/10 sembolde -3 sigma düşüş) sonrası eşit ağırlıklı evren sepeti long, 12/24/48 bar tut; brüt 0,4, yalnızca long.
-- 2026-11-19 13:20 · cli · spec_added · H-0002 · Added spec: H-0002-v1
-- 2026-11-19 13:19 · cli · registered · H-0002 · Registered hypothesis: Piyasa geneli satış dalgası (tasfiye vekili) sonrası toparlanma: geniş tabanlı -3 sigma saatlik düşüşte sepet long
-- 2026-11-19 13:07 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-19 13:07 · analyst · agent_start · - · analyst_new
 
 ## Açık sorular
 
