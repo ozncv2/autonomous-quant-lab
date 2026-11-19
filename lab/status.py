@@ -6,8 +6,22 @@ from lab.paths import paths_for
 from lab.registry import load_cards, load_graveyard
 from lab.schemas import Answer, Decision, Event, Lesson, Question, ResultCard, RunRecord
 from lab.state import TRANSITIONS, pick_next
-from lab.store import atomic_write_text, read_json, read_jsonl
+from lab.store import FileLock, atomic_write_text, read_json, read_jsonl
 from lab.timeutil import to_istanbul, utcnow
+
+
+INTERRUPTED = "Interrupted cycle"
+
+
+def open_cycle(events: list[dict]) -> dict | None:
+    """The last cycle_start that no cycle_end followed, if any."""
+    current = None
+    for row in events:
+        if row.get("type") == "cycle_start":
+            current = row
+        elif row.get("type") == "cycle_end":
+            current = None
+    return current
 
 
 def _inline(text: str) -> str:
@@ -113,6 +127,18 @@ def render_status(root: Path) -> str:
     alerts = []
     if events and (now - max(event.ts for event in events)).total_seconds() > 3 * 3600:
         alerts.append("Son olay 3 saatten eski")
+    lock = FileLock(paths.state / "orchestrator.lock", stale_seconds=3 * 3600)
+    holder = lock.holder_alive() if lock.path.exists() else None
+    if holder is False:
+        alerts.append("Döngü kilidi ölü bir sürece ait; sonraki döngü kilidi kaldırıp devam eder")
+    unfinished = open_cycle([event.model_dump(mode="json") for event in events])
+    if unfinished is not None and holder is not True:
+        alerts.append(f"Son döngü yarıda kaldı: {unfinished['message']} "
+                      f"{unfinished.get('hypothesis_id') or 'yeni'}, başlangıç {unfinished['ts'][:16]} UTC")
+    interrupted = sum(event.type == "error" and event.message.startswith(INTERRUPTED)
+                      and (now - event.ts).total_seconds() <= 24 * 3600 for event in events)
+    if interrupted:
+        alerts.append(f"Son 24 saatte {interrupted} döngü yarıda kesildi (çökme, kapanma ya da elle durdurma)")
     crashes = sum(row.status == "crash" for row in ledger[-20:])
     if crashes:
         alerts.append(f"Son 20 denemenin {crashes}'i çöktü")

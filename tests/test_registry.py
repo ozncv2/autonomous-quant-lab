@@ -75,7 +75,10 @@ def test_add_spec_updates_card_and_persists_roundtrip(tmp_root: Path, draft: Hyp
     assert card.status == "spec_ready"
     assert card.current_spec_version == 1 and card.revision_count == 0
     paths = paths_for(tmp_root)
-    assert Spec.model_validate(read_json(paths.spec_path("H-0001", 1))) == spec
+    stored = Spec.model_validate(read_json(paths.spec_path("H-0001", 1)))
+    # The registry stamps the time; the author's guess is not kept.
+    assert stored.model_copy(update={"created": spec.created}) == spec
+    assert stored.created == card.updated and stored.created != spec.created
     assert read_jsonl(paths.events)[-1]["type"] == "spec_added"
     with pytest.raises(SpecRejected, match="status spec_ready"):
         add_spec(tmp_root, spec)
@@ -203,6 +206,6 @@ def test_config_is_frozen_and_reports_missing_keys(tmp_root: Path) -> None:
     with pytest.raises(KeyError, match="Unknown gate profile: missing"):
         load_gate_profile(tmp_root, "missing")
     path = tmp_root / "config" / "system.toml"
-    path.write_text(path.read_text(encoding="utf-8").replace('analyst_effort = "xhigh"\n', ""), encoding="utf-8")
+    path.write_text(path.read_text(encoding="utf-8").replace('analyst_effort = "high"\n', ""), encoding="utf-8")
     with pytest.raises(ValueError, match=r"models\.analyst_effort"):
         load_system_config(tmp_root)

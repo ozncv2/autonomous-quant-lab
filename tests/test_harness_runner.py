@@ -86,6 +86,8 @@ def test_grid_end_to_end_persists_records_returns_and_stress_without_holdout(
         for threshold in [0.00005, 0.0001] for leverage in [0.1, 0.2]
     ]
     assert all(row.status == "ok" and len(row.harness_hash) == len(row.data_snapshot) == 16 for row in rows)
+    # Stress runs are measured on the validation zone, so only validation rows carry them.
+    assert all((row.stress is None) == (row.zone == "research") for row in rows)
     assert len({row.harness_hash for row in rows}) == len({row.data_snapshot for row in rows}) == 1
     cards = [ResultCard.model_validate(read_json(path)) for path in sorted(paths.results_dir(hid).glob("*.json"))]
     assert len(cards) == 4 and cards[0].deflated_sharpe is None

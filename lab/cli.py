@@ -88,6 +88,32 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _crash_log(root: Path) -> None:
+    """Leave a trace when a cycle process dies.
+
+    The start line (with the process id) goes to the cycle log, and faulthandler writes the stack
+    of every thread to crash.log if Python itself crashes (an access violation, for example).
+    A process killed from outside or a power loss still leaves only the start line; the next cycle
+    then records the interrupted one.
+    """
+    import faulthandler
+    import os
+
+    from lab.paths import paths_for
+    from lab.timeutil import to_iso, utcnow
+
+    logs = paths_for(root).data_dir / "logs"
+    try:
+        logs.mkdir(parents=True, exist_ok=True)
+        handle = (logs / "crash.log").open("a", encoding="utf-8")
+        handle.write(f"{to_iso(utcnow())} cycle pid={os.getpid()}\n")
+        handle.flush()
+        faulthandler.enable(handle, all_threads=True)
+    except OSError:
+        pass  # Diagnostics must never stop a cycle.
+    print(f"{to_iso(utcnow())} cycle start pid={os.getpid()}", flush=True)
+
+
 def _infer_type(path: Path) -> str:
     if path.name == "card.json":
         return "hypothesis_card"
@@ -230,6 +256,8 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "cycle":
             from lab.orchestrator import run_cycle
 
+            if not args.dry_run:
+                _crash_log(root)
             result = run_cycle(root, dry_run=args.dry_run)
             print(f"{result.action} {result.hid or 'new'}")
             if result.message:

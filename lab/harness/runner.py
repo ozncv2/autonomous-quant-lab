@@ -237,7 +237,9 @@ def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, str
                 symbols=list(bars.ctx.symbols), timeframe=bars.ctx.timeframe,
                 period_start=datetime.fromtimestamp(start / 1000, UTC),
                 period_end=datetime.fromtimestamp(end / 1000, UTC), **metadata,
-                status=status, error=error, metrics=metrics.get(zone), stress=stress,
+                status=status, error=error, metrics=metrics.get(zone),
+                # Stress runs measure the validation zone only.
+                stress=stress if zone == "validation" else None,
                 returns_path=returns_path, trial_number=trial,
             )
             append_jsonl(paths.ledger, row)

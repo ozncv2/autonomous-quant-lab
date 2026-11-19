@@ -90,6 +90,8 @@ def add_spec(root: Path, spec: Spec) -> HypothesisCard:
         if target.exists():
             raise SpecRejected(f"Spec is immutable and already exists: {target.name}")
         now = utcnow()
+        # The registry, not the author, stamps the time: an agent's clock guess is not a record.
+        spec = spec.model_copy(update={"created": now})
         card = card.model_copy(update={
             "current_spec_version": spec.version, "revision_count": spec.version - 1,
             "status": "spec_ready", "updated": now,

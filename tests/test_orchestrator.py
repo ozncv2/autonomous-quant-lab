@@ -96,7 +96,7 @@ def test_each_agent_situation_success_and_commit_message(tmp_root, draft, spec, 
     assert ("WebSearch" in call.disallowed_tools) == (call.agent != "analyst")
     assert "Bash(git *)" in call.disallowed_tools
     assert call.timeout_s == {"analyst": None, "developer": 5400, "auditor": 1800}[call.agent]
-    assert call.model.startswith("claude-") and call.effort == ("xhigh" if call.agent == "analyst" else "high")
+    assert call.model.startswith("claude-") and call.effort == "high"
     message = git_calls[0][1]
     assert message.splitlines()[0] == f"cycle {situation} {hid or 'new'}: ok"
     assert len(message.splitlines()[0]) <= 72
@@ -397,3 +397,45 @@ def test_schedule_generates_crlf_wrappers_and_prints_only_commands(data_root, ca
         assert f'cd /d "{data_root}"' in text
         assert f'"{data_root}\\.venv\\Scripts\\python.exe" -m lab {name}' in text
         assert f'{paths_for(data_root).data_dir}\\logs\\{name}.log' in text and '2>&1' in text
+
+
+def test_an_interrupted_cycle_is_recorded_counted_and_shown(tmp_root, draft, spec, monkeypatch):
+    prompts(tmp_root)
+    hid = focus(tmp_root, draft, spec, "implemented")
+    paths = paths_for(tmp_root)
+    # A cycle that died mid-run: its start event, and the lock of a process that no longer exists.
+    started = to_iso(utcnow() - timedelta(minutes=5))
+    append_jsonl(paths.events, {"ts": started, "type": "cycle_start", "actor": "orchestrator",
+                                "hypothesis_id": hid, "message": "harness"})
+    atomic_write_json(paths.state / "orchestrator.lock", {"pid": 2**31 - 2, "ts": to_iso(utcnow())})
+    from lab.status import render_status
+    text = render_status(tmp_root)
+    assert "Döngü kilidi ölü bir sürece ait" in text and "Son döngü yarıda kaldı: harness" in text
+
+    monkeypatch.setattr(orchestrator, "run_backtest", lambda root, hypothesis: BacktestOutcome(exit_code=0))
+    result = run_cycle(tmp_root, git=lambda root, message: GitResult(committed=True, pushed=True))
+    assert result.action == "harness" and result.ok
+    events = read_jsonl(paths.events)
+    order = [(event["type"], event["message"]) for event in events]
+    recovered = [event for event in events if event["type"] == "error"
+                 and event["message"].startswith(orchestrator.INTERRUPTED)]
+    assert len(recovered) == 1 and started in recovered[0]["message"]
+    closed = order.index(("cycle_end", "harness: interrupted"))
+    assert order[closed - 1][0] == "error" and order[closed + 1] == ("cycle_start", "harness")
+    assert read_json(paths.state / "failures.json")[f"harness|{hid}"] == 0  # reset by the later success
+    text = render_status(tmp_root)
+    assert "Son 24 saatte 1 döngü yarıda kesildi" in text and "Son döngü yarıda kaldı" not in text
+    assert not (paths.state / "orchestrator.lock").exists()
+
+
+def test_three_interruptions_of_the_same_job_stop_it(tmp_root, draft, spec):
+    prompts(tmp_root)
+    hid = focus(tmp_root, draft, spec, "implemented")
+    paths = paths_for(tmp_root)
+    for _ in range(3):
+        append_jsonl(paths.events, {"ts": to_iso(utcnow()), "type": "cycle_start", "actor": "orchestrator",
+                                    "hypothesis_id": hid, "message": "harness"})
+        orchestrator._recover_interrupted(tmp_root, utcnow())
+    # An implemented card cannot be parked; it goes back to the developer, as for other failures.
+    assert load_card(tmp_root, hid).status == "spec_ready"
+    assert len([e for e in read_jsonl(paths.events) if e["type"] == "cycle_end"]) == 3

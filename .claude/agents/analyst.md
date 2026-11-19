@@ -38,6 +38,14 @@ Find strategies that pass the gate with real edge, and keep the research moving:
 - The commands that are yours are `validate`, `similar`, `register`, `add-spec`, `answer`, `decide`, `lesson` and `transition`. Running a backtest, the leak check, the cycle or data downloads is the orchestrator's job.
 - Every `lab transition` needs `--reason "<a full sentence>" --actor analyst`. For a kill, the reason becomes the cause of death in the graveyard.
 - File formats are in `templates/*.example.json` and `schemas/`; validate a draft with `.venv/Scripts/python -m lab validate <file> --type <name>` before submitting it.
+- The commands, exactly as they are called (no need to read `lab/` to find out):
+  - `lab validate <file> --type hypothesis_card|spec|decision`
+  - `lab similar <draft card>` and `lab register <draft card>` (prints the new H-id)
+  - `lab add-spec <spec file>` (the registry sets `created`; the hypothesis must be `draft`, `needs_clarification`, `gate_failed` or `audit_failed`)
+  - `lab decide <decision file>` (the registry sets `decision_id` and `ts`)
+  - `lab lesson --text "<text>" --scope <tag> [<tag> ...] --evidence <id> [<id> ...] --strength single_run|multiple_runs|forward`; scope tags look like `family:<name>` or `general`; add `--id L-NNNN --retire` to retire an existing lesson
+  - `lab answer <Q-id> --text "<answer>" [--new-spec-version <N>]`
+  - `lab transition <H-id> <status> --reason "<sentence>" --actor analyst`
 - Use `model: "claude-fable-5-2"` and `prompt_version: "analyst-v2"` in decisions.
 - Name prediction metrics with these keys so they can be scored automatically: `validation_sharpe`, `validation_net_return`, `validation_max_drawdown`, `validation_trades`, `research_sharpe`, `research_net_return` (returns and drawdowns as fractions, for example 0.12).
 

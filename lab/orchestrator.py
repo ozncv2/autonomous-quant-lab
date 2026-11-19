@@ -16,7 +16,7 @@ from lab.paths import paths_for
 from lab.registry import _transition_locked, load_card, load_cards
 from lab.schemas import Decision, Event, Outcome, ResultCard, Spec
 from lab.state import TRANSITIONS, pick_next
-from lab.status import write_status
+from lab.status import INTERRUPTED, open_cycle, write_status
 from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
 from lab.timeutil import as_utc, to_iso, utcnow
 
@@ -115,6 +115,24 @@ def _failure(root: Path, situation: str, hid: str | None, failed: bool, at: date
         atomic_write_json(target, counts)
 
 
+def _recover_interrupted(root: Path, at: datetime) -> None:
+    """Close the record of a cycle whose process died (a crash, a kill, a power loss).
+
+    Runs under the orchestrator lock, so an open cycle here cannot belong to a live process.
+    It counts as a failed step: a job that keeps killing its process (for example by running out
+    of memory) is stopped by the usual consecutive-failure limit instead of repeating forever.
+    """
+    start = open_cycle(read_jsonl(paths_for(root).events))
+    if start is None:
+        return
+    situation, hid = start.get("message") or "unknown", start.get("hypothesis_id")
+    message = (f"{INTERRUPTED}: {situation} started at {start.get('ts')} ended without a result "
+               "(the process died or the machine stopped)")
+    _event(root, "error", message, hid)
+    _failure(root, situation, hid, True, at)
+    _event(root, "cycle_end", f"{situation}: interrupted", hid)
+
+
 def _outcomes(root: Path, hid: str, version: int, started: datetime, previous_ids: set[str]) -> None:
     paths = paths_for(root)
     results = [result for path in sorted(paths.results_dir(hid).glob("RC-*.json"))
@@ -203,6 +221,8 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
     paths = paths_for(root)
     config = load_system_config(root)
     start = as_utc(now())
+    if not dry_run:
+        _recover_interrupted(root, start)
     pause = paths.state / "pause.json"
     if pause.is_file():
         data = read_json(pause)

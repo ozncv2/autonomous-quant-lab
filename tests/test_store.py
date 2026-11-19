@@ -9,7 +9,7 @@ import pytest
 from lab import store
 from lab.schemas import Event
 from lab.store import (
-    FileLock, append_jsonl, atomic_write_json, atomic_write_text, read_json, read_jsonl,
+    FileLock, append_jsonl, atomic_write_json, atomic_write_text, process_started, read_json, read_jsonl,
 )
 from lab.timeutil import to_iso, utcnow
 
@@ -143,3 +143,38 @@ def test_refresh_renews_a_held_lock_and_does_nothing_after_release(tmp_path):
     lock.release()
     lock.refresh()
     assert not lock.path.exists()
+
+
+def test_a_lock_whose_holder_died_is_stale_at_once(tmp_path):
+    path = tmp_path / ".lock"
+    # A fresh timestamp, but the process no longer exists (a crash or a power loss).
+    atomic_write_json(path, {"pid": 2**31 - 2, "ts": to_iso(utcnow())})
+    lock = FileLock(path, stale_seconds=3 * 3600, timeout=0)
+    assert lock.holder_alive() is False and lock._is_stale()
+    lock.acquire()
+    assert read_json(path)["pid"] == os.getpid()
+    lock.release()
+
+
+def test_a_reused_process_id_does_not_keep_a_dead_lock(tmp_path):
+    path = tmp_path / ".lock"
+    # This process is alive, but it is not the one that took the lock: the start times differ.
+    started = process_started(os.getpid())
+    atomic_write_json(path, {"pid": os.getpid(), "started": started + 1, "ts": to_iso(utcnow())})
+    assert FileLock(path, stale_seconds=3 * 3600).holder_alive() is False
+
+
+def test_a_live_holder_keeps_its_lock_and_records_its_start_time(tmp_path):
+    path = tmp_path / ".lock"
+    with FileLock(path, stale_seconds=3 * 3600):
+        record = read_json(path)
+        assert record["started"] == process_started(os.getpid())
+        other = FileLock(path, stale_seconds=3 * 3600, timeout=0)
+        assert other.holder_alive() is True and not other._is_stale()
+        with pytest.raises(TimeoutError):
+            other.acquire()
+
+
+def test_process_started_reports_missing_processes():
+    assert process_started(os.getpid())
+    assert process_started(2**31 - 2) is None and process_started(0) is None
