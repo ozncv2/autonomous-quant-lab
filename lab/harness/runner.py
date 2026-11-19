@@ -19,6 +19,7 @@ from lab.data.convert import month_starts, write_parquet
 from lab.data.load import load, zone_range
 from lab.data.manifest import read_latest
 from lab.gate import evaluate
+from lab.harness.bar_cache import cached_bars
 from lab.harness.bars import build_bars
 from lab.harness.dsr import deflated_sharpe
 from lab.harness.leak import static_check, truncation_check
@@ -98,9 +99,16 @@ def _context(root, spec, strategy):
     # Funding settlements are charged in every simulation, whether or not the signal uses funding.
     datasets = list(dict.fromkeys(["klines_1m", "mark_1m", "funding", *declared]))
     start, end = zone_range(root, "all_open")
-    data = {dataset: load(root, dataset, symbols, start, end, allow_holdout=False) for dataset in datasets}
-    bars = build_bars(data, symbols, strategy.TIMEFRAME, start, end,
-                      funding_signal="funding" in declared)
+    signal = "funding" in declared
+
+    def build():
+        data = {dataset: load(root, dataset, symbols, start, end, allow_holdout=False)
+                for dataset in datasets}
+        return build_bars(data, symbols, strategy.TIMEFRAME, start, end, funding_signal=signal)
+
+    # Bars depend only on open data and harness code, so they are reused across runs.
+    bars = cached_bars(root, paths_for(root).data_dir / "cache" / "bars", datasets, symbols,
+                       strategy.TIMEFRAME, start, end, signal, build)
     return bars, datasets
 
 

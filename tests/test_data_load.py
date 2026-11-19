@@ -51,6 +51,40 @@ def test_loader_sorts_symbols_times_and_reads_only_overlapping_months(
     assert sliced["ts"].tolist() == [first + 60_000]
 
 
+def test_ordered_months_skip_the_sort_and_give_the_same_frame(
+    data_root: Path, candle_row, write_month, monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    first = midnight_ms(date(2026, 6, 1))
+    parts = []
+    for s, symbol in enumerate(("ETHUSDT", "BTCUSDT")):
+        for month, ts in (("2026-05", first - 120_000), ("2026-06", first)):
+            part = DATASETS["klines_1m"].parse(candle_row(ts, close=s + 1) + candle_row(ts + 60_000, close=s + 2))
+            write_month("klines_1m", symbol, month, part)
+            part["symbol"] = pd.Series(symbol, index=part.index, dtype="string")
+            parts.append(part)
+    expected = (pd.concat(parts, ignore_index=True).sort_values(["symbol", "ts"], kind="stable")
+                .reset_index(drop=True))
+    with monkeypatch.context() as patched:
+        def no_sort(*args, **kwargs):
+            pytest.fail("Months that are already in order must not be sorted again")
+        patched.setattr(pd.DataFrame, "sort_values", no_sort)
+        result = load(data_root, "klines_1m", ["ETHUSDT", "BTCUSDT", "ETHUSDT"],
+                      first - 120_000, first + 60_000)
+    assert result["symbol"].tolist() == ["BTCUSDT"] * 4 + ["ETHUSDT"] * 4
+    pd.testing.assert_frame_equal(result, expected, check_exact=True)
+
+
+def test_months_that_overlap_are_still_sorted(data_root: Path, candle_row, write_month) -> None:
+    first = midnight_ms(date(2026, 6, 1))
+    may = DATASETS["klines_1m"].parse(candle_row(first - 60_000) + candle_row(first + 60_000, close=7))
+    june = DATASETS["klines_1m"].parse(candle_row(first, close=8) + candle_row(first + 60_000, close=9))
+    write_month("klines_1m", "BTCUSDT", "2026-05", may)
+    write_month("klines_1m", "BTCUSDT", "2026-06", june)
+    frame = load(data_root, "klines_1m", ["BTCUSDT"], first - 60_000, first + 60_000)
+    assert frame["ts"].tolist() == [first - 60_000, first, first + 60_000, first + 60_000]
+    assert frame["close"].tolist() == [100, 8, 7, 9]  # equal times keep the order of the months
+
+
 def test_holdout_rejected_even_when_locked_directory_is_missing(data_root: Path) -> None:
     boundary = midnight_ms(date(2026, 7, 1))
     assert not paths_for(data_root).locked_dir.exists()

@@ -61,7 +61,12 @@ def load(
     start = datetime.fromtimestamp(start_ms / 1000, UTC).date()
     end = datetime.fromtimestamp(end_ms / 1000, UTC).date()
     frames = []
+    empty = empty_frame(dataset)
+    empty["symbol"] = pd.Series(dtype="string")
+    schema = empty.dtypes
+    ordered = True
     for symbol in dict.fromkeys(symbols):
+        last_ts = None
         for month in month_starts(start, end):
             locked = month >= config.holdout_start
             if locked and not allow_holdout:
@@ -73,10 +78,20 @@ def load(
                     ("ts", ">=", start_ms), ("ts", "<=", end_ms),
                 ])
                 frame["symbol"] = pd.Series(symbol, index=frame.index, dtype="string")
-                frames.append(frame)
+                # Legacy schemas can depend on concat order, e.g. categorical dictionaries.
+                if ordered:
+                    ordered = frame.columns.identical(empty.columns) and frame.dtypes.equals(schema)
+                if ordered and not frame.empty:
+                    times = frame["ts"]
+                    ordered = times.is_monotonic_increasing and (
+                        last_ts is None or last_ts <= times.iat[0])
+                    last_ts = times.iat[-1]
+                frames.append((symbol, frame))
     if not frames:
-        frame = empty_frame(dataset)
-        frame["symbol"] = pd.Series(dtype="string")
-        return frame
-    return (pd.concat(frames, ignore_index=True).sort_values(["symbol", "ts"], kind="stable")
-            .reset_index(drop=True))
+        return empty
+    if ordered:
+        frames.sort(key=lambda item: item[0])
+    combined = pd.concat([frame for _, frame in frames], ignore_index=True)
+    if ordered:
+        return combined
+    return combined.sort_values(["symbol", "ts"], kind="stable", ignore_index=True)

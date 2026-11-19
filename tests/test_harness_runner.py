@@ -178,6 +178,18 @@ def test_leakcheck_oracle_is_read_only(harness_root, draft, spec):
     assert state_files(harness_root) == before
 
 
+def test_leak_checks_run_again_on_cached_bars(harness_root, draft, spec, monkeypatch):
+    hid = implemented(harness_root, draft, spec, ZERO)
+    assert runner.leakcheck(harness_root, hid).exit_code == 0  # builds and saves the bars
+    path = paths_for(harness_root).hypothesis_dir(hid) / "strategy_v1.py"
+    path.write_text(ORACLE + "DATASETS=[]\nSYMBOLS=None\n", encoding="utf-8")
+    def no_load(*args, **kwargs):
+        pytest.fail("The second check must take its bars from the cache")
+    monkeypatch.setattr(runner, "load", no_load)
+    outcome = runner.leakcheck(harness_root, hid)
+    assert outcome.exit_code == 2 and outcome.violations["truncation"]
+
+
 @pytest.mark.parametrize("body,expected", [
     ("return ctx.close * 0 + 100", "exceeds spec.leverage"),
     ("raise RuntimeError('synthetic crash')", "full context raised RuntimeError"),
