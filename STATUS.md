@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-19 13:22 UTC (16:22 İstanbul)
+Son güncelleme: 2026-11-19 14:34 UTC (17:34 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -18,12 +18,12 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0002 |
+| implemented | 1 | H-0002 |
 | killed | 1 | H-0001 |
 
 ## Sıradaki iş
 
-developer → H-0002
+harness → H-0002
 
 ## Kapıyı geçen adaylar
 
@@ -37,6 +37,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-19 14:34 · developer · agent_end · H-0002 · I implemented spec v1 of H-0002, the leak check passed with no violations, and H-0002 is now marked `implemented`. I did not run the spec's own sanity count of about 164 flush bars, because the system blocked the script I needed for it.  **What `research/H-0002/strategy_v1.py` does:** - **Settings:*
+- 2026-11-19 14:34 · orchestrator · cycle_end · H-0002 · developer_implement: ok; I implemented spec v1 of H-0002, the leak check passed with no violations, and H-0002 is now marked `implemented`. I did not run the spec's own sanity count of about 164 flush bars, because the system blocked the script I needed for it.  **What `research/H-0002/strategy_v1.py` does:** - **Settings:*
+- 2026-11-19 14:34 · developer · status_change · H-0002 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-19 14:31 · orchestrator · cycle_start · H-0002 · developer_implement
+- 2026-11-19 14:31 · developer · agent_start · H-0002 · developer_implement
 - 2026-11-19 13:22 · analyst · agent_end · - · I registered **H-0002** (family `liquidation`, explore) with spec v1, now `spec_ready`; the decision is D-000003, lessons L-0005 to L-0007 are recorded, and `state/summary.md` is updated.  **The idea:** on 1h bars, when at least 5 (or 10) of the 20 symbols fall 3 trailing-7-day sigmas or more in the
 - 2026-11-19 13:22 · orchestrator · cycle_end · - · analyst_new: ok; I registered **H-0002** (family `liquidation`, explore) with spec v1, now `spec_ready`; the decision is D-000003, lessons L-0005 to L-0007 are recorded, and `state/summary.md` is updated.  **The idea:** on 1h bars, when at least 5 (or 10) of the 20 symbols fall 3 trailing-7-day sigmas or more in the
 - 2026-11-19 13:21 · analyst · info · - · Lesson L-0007 (active): Keşif (araştırma bölgesi, harness dışı): geniş tabanlı -3 sigma saatlerinden sonra 24s evren getirisi +%1,5 (koşulsuz +%0,26), 4 alt dönemde pozitif; ama geniş tabanlı YUKARI şoklardan sonra da +%1,9-2,5. Boğa örneklemi karışıklığı: yalnız-long kuralda doğrulama tahmini temkinli olmalı.
@@ -47,11 +52,6 @@ Henüz yok.
 - 2026-11-19 13:19 · cli · registered · H-0002 · Registered hypothesis: Piyasa geneli satış dalgası (tasfiye vekili) sonrası toparlanma: geniş tabanlı -3 sigma saatlik düşüşte sepet long
 - 2026-11-19 13:07 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-19 13:07 · analyst · agent_start · - · analyst_new
-- 2026-11-19 13:06 · analyst · agent_end · H-0001 · H-0001 is killed: all six variants lost money in validation even before costs, so there is no fixable cause to revise against.  - **Diagnosis:** research Sharpe was 1.00–1.78, matching the exploration, so the implementation is not the problem. Validation Sharpe was -1.00 to -1.90 with net returns of
-- 2026-11-19 13:06 · orchestrator · cycle_end · H-0001 · analyst_review: ok; H-0001 is killed: all six variants lost money in validation even before costs, so there is no fixable cause to revise against.  - **Diagnosis:** research Sharpe was 1.00–1.78, matching the exploration, so the implementation is not the problem. Validation Sharpe was -1.00 to -1.90 with net returns of
-- 2026-11-19 13:06 · analyst · status_change · H-0001 · gate_failed -> killed: Altı varyantın hepsi doğrulamada maliyet öncesinde de zarar etti (doğrulama Sharpe -1,0 ile -1,9, araştırma 1,0 ile 1,8): global hesap L/S z-skoruyla kalabalığa karşı kesitsel sepetin etkisi örneklem dışında işaret değiştirdi, maliyet ya da uygulama kaynaklı düzeltilebilir bir neden yok.
-- 2026-11-19 13:05 · analyst · info · H-0001 · Decision D-000002: H-0001 öldürüldü: altı varyantın hepsi doğrulamada maliyet öncesinde de zarar etti (Sharpe -1,0/-1,9); kalabalık-karşıtı kesitsel etki örneklem dışında kalıcı değil.
-- 2026-11-19 13:04 · analyst · info · - · Lesson L-0004 (active): Araştırma bölgesi sağlamlık kontrolleri (iki yarı pozitif, 29/30 komşu pozitif, gecikmeyle Sharpe 1,33) doğrulamadaki işaret dönüşünü öngörmedi; hepsi aynı 22 ayı paylaşır. 10 aylık Sharpe'ın standart hatası ~1,1: tahmin aralığı negatifi içermeli. IC ~0,015 uyarı işaretiydi.
 
 ## Açık sorular
 

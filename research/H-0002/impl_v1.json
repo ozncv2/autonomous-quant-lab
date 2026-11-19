@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0002",
+  "spec_version": 1,
+  "created": "2026-11-19T14:45:00Z",
+  "files": ["research/H-0002/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "ctx.close, ctx.index ve list(ctx.symbols) ile yeniden indekslenir (reindex); harness zaten hizalı verdiğinden değerler değişmez, yalnızca sütun sırası sabitlenir.",
+    "Sonsuz (inf) r veya z değerleri 'sonlu değil' sayılır ve NaN'a çevrilir: inf r içeren 168'lik pencerede sigma NaN olur, inf z ne valid ne n_down sayımına girer (spec: 'tamamı sonlu değilse NaN').",
+    "breadth_min ve hold_bars params'tan int() ile okunur; spec değerleri zaten tam sayıdır.",
+    "Son adımda fillna(0.0) yalnızca güvenlik içindir; spec'teki tanımla ağırlıklar zaten NaN içermez."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Statik inceleme: negatif shift, bfill, center=True, negatif iloc ve tüm seriyle normalizasyon yok; sigma = r.rolling(168, min_periods=168).std(ddof=1).shift(1) mevcut barı hariç tutar; in_pos = flush.rolling(hold_bars, min_periods=1).max() > 0 yalnızca geçmiş satırlara bakar.",
+    "Kod içi assert: tüm ağırlıklar >= 0 ve her satırda toplam mutlak ağırlık <= GROSS 0.4 (< leverage 1.0); bölen sabit N_UNIVERSE = 20.",
+    "Araştırma bölgesinde dalga barı sayımı (spec'teki yaklaşık 164 kontrolü) çalıştırılamadı: keşif betiği için Bash izni reddedildi; bu kontrol yapılmadı.",
+    "lab leakcheck H-0002 (statik kontrol, 6 parametre kombinasyonunun tam bağlamda çalıştırılması ve kaldıraç kontrolü, kesilmiş veriyle önek eşitliği) çalıştırıldı: 'H-0002: leak checks passed', ihlal yok."
+  ]
+}
