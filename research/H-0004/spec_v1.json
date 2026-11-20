@@ -1,0 +1,118 @@
+{
+  "hypothesis_id": "H-0004",
+  "version": 1,
+  "created": "2026-11-20T08:52:31Z",
+  "author_model": "claude-fable-5-2",
+  "summary": "15 dakikalık barlarda, bir sembolün son 4 barlık getirisi kendi 30 günlük dağılımına göre en az 2 sigma düşüşse, aynı 4 barda long hesap payı (global_account_ls_ratio'dan) en az z_thr sigma azaldıysa ve OI (kontrat) düştüyse sembolü long al, aynı büyüklükte eşit ağırlıklı evren sepetini short et (dolar-nötr); mirror=1 ise ayna olayda (sert yükseliş + long hesap payı artışı + OI düşüşü) sembol short, sepet long. Son olay barından sonra hold_bars bar tut. Olay ağırlığı 0,25, brüt üst sınır 1,5, fiyat stop'u yok.",
+  "universe": "config/universe.toml içindeki 20 sabit sembolün tamamı. Olay her sembolde ayrı aranır; korunma bacağı o barda kapanış fiyatı sonlu olan tüm sembollere eşit dağıtılır.",
+  "symbols": null,
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "signal": "Girdiler (hepsi 15m bar indeksinde, satır t yalnızca bar t kapanışında bilinen değerleri içerir): close = ctx.close; ratio = ctx.metric('global_account_ls_ratio'); oi = ctx.metric('oi') (kontrat). ctx.metric satır t için available_ts <= bar kapanışı olan son değeri verir; ek kaydırma gerekmez. Tüm pencereler 15m bar sayar (metrik güncellemesi ya da olay saymaz). Sabitler: N_CHG = 4, SIG_WIN = 2880 (30 gün), SIG_MIN = 1440, RET_K = 2.0, FRESH_WIN = 8, FRESH_MIN = 5, W_EVENT = 0.25, GROSS_CAP = 1.5, MIN_VALID = 16. Adımlar, her sembol s ve bar t için: (1) Long hesap payı: L[s,t] = ratio / (1 + ratio), ratio sonlu ve > 0 ise; değilse NaN. (2) Değişimler: ret4[s,t] = ln(close[s,t] / close[s,t-4]) (ikisi de sonlu ve > 0, değilse NaN); dL4[s,t] = L[s,t] - L[s,t-4]; doi4[s,t] = oi[s,t] / oi[s,t-4] - 1 (ikisi de sonlu ve > 0, değilse NaN). (3) Tazelik (bayat metrik koruması): chg1[s,t] = 1 eğer L[s,t] ve L[s,t-1] sonlu ve L[s,t] != L[s,t-1], değilse 0; fresh[s,t] = (t-7 ... t satırlarında, t dahil 8 satır, chg1 toplamı >= 5). dL4f[s,t] = dL4[s,t] eğer fresh[s,t], değilse NaN. (4) Ölçek (kök ortalama kare, ortalama çıkarılmaz, bar t hariç): sig_ret[s,t] = sqrt(t-2880 ... t-1 satırlarındaki sonlu ret4^2 değerlerinin ortalaması), en az 1440 sonlu değer yoksa NaN; sig_L[s,t] aynı biçimde dL4f^2 üzerinden. (5) z-skorları: zr[s,t] = ret4 / sig_ret (sig_ret > 0, değilse NaN); zl[s,t] = dL4f / sig_L (sig_L > 0, değilse NaN). (6) Olaylar (NaN içeren her karşılaştırma yanlıştır; eşitlik olaya dahildir): down[s,t] = zr <= -RET_K VE zl <= -z_thr VE doi4 < 0. up[s,t] = (mirror == 1) VE zr >= RET_K VE zl >= z_thr VE doi4 < 0. e[s,t] = +1 (down), -1 (up), 0 (hiçbiri); ikisi aynı anda doğru olamaz. (7) Yön durumu: dir[s,t] = t-hold_bars+1 ... t satırları (t dahil hold_bars satır) içinde e != 0 olan EN SON satırın e değeri; yoksa 0. close[s,t] sonlu değilse dir[s,t] = 0. (8) Ağırlık: has_px[s,t] = close sonlu; n_valid[t] = has_px sayısı; m[t] = sum_s dir[s,t] / n_valid[t]; raw[s,t] = W_EVENT * (dir[s,t] - m[t]) eğer has_px, değilse 0. n_valid[t] < MIN_VALID ise ya da o satırda hiçbir dir != 0 yoksa satırın tüm ağırlıkları 0. gross[t] = sum_s |raw[s,t]|; scale[t] = min(1, GROSS_CAP / gross[t]) (gross 0 ise 1); w[s,t] = raw[s,t] * scale[t]. Her satırda ağırlık toplamı 0'dır. Fonlama, mark fiyatı, taker verisi ve diğer metrikler sinyalde kullanılmaz.",
+  "pseudocode": "sym = list(ctx.symbols); close = ctx.close.reindex(index=ctx.index, columns=sym); ratio = ctx.metric('global_account_ls_ratio').reindex(index=ctx.index, columns=sym); oi = ctx.metric('oi').reindex(index=ctx.index, columns=sym); L = (ratio / (1 + ratio)).where(np.isfinite(ratio) & (ratio > 0)); cpos = close.where(np.isfinite(close) & (close > 0)); ret4 = np.log(cpos / cpos.shift(4)); dL4 = L - L.shift(4); opos = oi.where(np.isfinite(oi) & (oi > 0)); doi4 = opos / opos.shift(4) - 1; chg1 = (L.notna() & L.shift(1).notna() & (L != L.shift(1))).astype(float); fresh = chg1.rolling(8, min_periods=8).sum() >= 5; dL4f = dL4.where(fresh); sig_ret = (ret4 ** 2).rolling(2880, min_periods=1440).mean().shift(1) ** 0.5; sig_L = (dL4f ** 2).rolling(2880, min_periods=1440).mean().shift(1) ** 0.5; zr = ret4 / sig_ret.where(sig_ret > 0); zl = dL4f / sig_L.where(sig_L > 0); down = (zr <= -2.0) & (zl <= -z_thr) & (doi4 < 0); up = (zr >= 2.0) & (zl >= z_thr) & (doi4 < 0) if mirror == 1 else False; e = down.astype(float) - (up.astype(float) if mirror == 1 else 0.0); has_px = np.isfinite(close); dir_ = e.where(e != 0).ffill(limit=hold_bars - 1).fillna(0.0).where(has_px, 0.0); n_valid = has_px.sum(axis=1); m = (dir_.sum(axis=1) / n_valid.where(n_valid > 0)).fillna(0.0); raw = dir_.sub(m, axis=0).where(has_px, 0.0) * 0.25; raw[(n_valid < 16) | ((dir_ != 0).sum(axis=1) == 0)] = 0.0; gross = raw.abs().sum(axis=1); scale = (1.5 / gross.where(gross > 0)).clip(upper=1.0).fillna(1.0); weights = raw.mul(scale, axis=0).fillna(0.0); return weights  # row t is executed by the harness at the open of bar t+1",
+  "entry_rules": [
+    "Karar her 15m barının kapanışında verilir; harness ağırlığı bir sonraki barın açılışında uygular.",
+    "Long olayı (her varyantta): zr <= -2.0 (son 4 barlık log getiri, kendi önceki 2880 barının kök ortalama karesine bölünmüş) VE zl <= -z_thr (aynı 4 barda long hesap payı değişimi, kendi ölçeğine bölünmüş) VE doi4 < 0 (OI kontrat sayısı 4 bar öncesine göre düşmüş). Sembol sepete karşı long olur: dir = +1.",
+    "Ayna (short) olayı yalnızca mirror = 1 iken: zr >= 2.0 VE zl >= z_thr VE doi4 < 0. Sembol sepete karşı short olur: dir = -1. mirror = 0 iken yukarı yönlü olay hiç üretilmez.",
+    "Olay yalnızca metrik tazeyken sayılır: son 8 barın en az 5'inde long hesap payı bir önceki bara göre değişmiş olmalı (fresh). Tazelik sağlanmayan barlarda dL4 ölçek hesabına da girmez.",
+    "Ağırlık: raw = 0.25 * (dir - m), m = o barda kapanışı sonlu sembollerde dir ortalaması. Tek long olayı ve 20 geçerli sembolle: olay sembolü +0.2375, diğer 19 sembol -0.0125, brüt 0.475, net 0. Bir long ve bir short olay aynı anda aktifse m = 0: +0.25 ve -0.25, diğerleri 0.",
+    "Aktif bir sembolde yeni olay pozisyonu büyütmez; tutma süresini o bardan yeniden başlatır. Yeni olay ters yöndeyse (yalnız mirror = 1) yön son olayın yönüne döner.",
+    "Brüt (mutlak ağırlık toplamı) 1.5'i aşarsa o satırın tüm ağırlıkları aynı oranla küçültülür. O barda kapanışı sonlu sembol sayısı 16'dan azsa hiçbir pozisyon alınmaz.",
+    "Isınma: bir sembolde sig_ret ve sig_L için en az 1440 sonlu geçmiş değer oluşana kadar (yaklaşık ilk 15 gün; ENAUSDT ve TAOUSDT için listelenmelerinden sonraki ilk 15 gün) o sembolde olay oluşmaz; sembol kapanışı sonluysa korunma sepetinde yine yer alır."
+  ],
+  "exit_rules": [
+    "Zaman çıkışı: bir sembolün son olay barı f ise f, f+1, ..., f+hold_bars-1 satırlarında aktiftir; f+hold_bars satırında (arada yeni olay yoksa) dir = 0 olur. Pozisyon f+1 açılışından f+hold_bars+1 açılışına kadar, yani hold_bars bar taşınır.",
+    "Hiçbir sembol aktif değilse tüm ağırlıklar 0'dır; korunma bacağı da kapanır.",
+    "Fiyat tabanlı stop, kâr alma ya da takip eden stop yoktur; risk olay ağırlığı (0.25) ve brüt sınır (1.5) ile sınırlanır.",
+    "Aktif bir sembolün kapanışı bir barda NaN olursa o barda dir = 0 sayılır ve sayımlara girmez; sonraki barlarda pencere içinde olay varsa ve fiyat sonluysa yeniden aktif olur."
+  ],
+  "position_sizing": "Dolar-nötr. Satır t için w[s,t] = scale[t] * 0.25 * (dir[s,t] - m[t]) (kapanışı sonlu semboller), diğerleri 0; m[t] = dir ortalaması, scale[t] = min(1, 1.5 / sum|raw|). Toplam mutlak ağırlık en çok 1.5, ağırlık toplamı her satırda 0. Oynaklığa göre ölçekleme ve piramitleme yok.",
+  "leverage": 1.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "z_thr",
+      "values": [
+        2.5,
+        3.5
+      ]
+    },
+    {
+      "name": "hold_bars",
+      "values": [
+        4,
+        16
+      ]
+    },
+    {
+      "name": "mirror",
+      "values": [
+        0,
+        1
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -1.2,
+      "high": 1.8,
+      "note": "Merkez 0,4. Puanlanan varyant sekiz varyantın doğrulama Sharpe'ı en yüksek olanıdır; gerçek etki sıfır olsa bile sekizde-en-iyi seçilimi merkezi ~+0,5 yukarı iter. Gerçek etki beklentim sıfıra yakın: L-0006 fiyat şokunda OI ve taker payının ayırmadığını gösterdi, yeni bilgi yalnız hesap payı. Kapıyı geçme olasılığı ~%3-5."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.1,
+      "high": 0.1,
+      "note": "10 ay. Olay başına özkaynak maliyeti ~6,7 bps (brüt 0,475 x 14 bps); olay sıklığı önceden ölçülmedi, bu yüzden aralık geniş."
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.01,
+      "high": 0.15,
+      "note": "Olay ağırlığı 0,25; sembol sepete göre %10 aleyhe giderse kayıp ~%2,5. Sık olaylı varyantlarda maliyet sürüklenmesi düşüşü büyütür."
+    },
+    {
+      "metric": "validation_trades",
+      "low": 100.0,
+      "high": 10000.0,
+      "note": "Her olay dönemi ~20 sembol bacağı üretir; bağımsız dönem sayısı bunun yaklaşık yirmide biridir (L-0017). Beklenen bağımsız dönem: doğrulamada 8-200."
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.5,
+      "high": 1.5,
+      "note": "Merkez 0. Öncül ölçümü yok; etki yoksa maliyet nedeniyle negatif olur."
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.3,
+      "high": 0.15,
+      "note": "22 ay. Etki sıfırsa kayıp = olay sayısı x ~6,7 bps; yılda 50-400 sembol-olayı varsayımıyla -%6 ile -%30 arası. Olay başına göreli +50 bps varsa net ~+5,8 bps/olay."
+    }
+  ],
+  "kill_criteria": [
+    "Uygulama kontrolü (bilgi amaçlı büyüklükler, sonuç kartındaki exposure ve trades ile karşılaştırılır): pozisyonda geçen süre varyanta göre barların yaklaşık %0,1 ile %20'si arasında beklenir; olay kümeleri iç içe olduğu için mirror=1 varyantının exposure değeri aynı z_thr ve hold_bars'lı mirror=0 varyantından belirgin biçimde küçük olamaz, z_thr=3.5 varyantının exposure değeri aynı hold_bars ve mirror'lı z_thr=2.5 varyantından büyük olamaz, hold_bars=16 varyantının exposure değeri aynı olaylı hold_bars=4 varyantından küçük olamaz. Bu sıralamalar bozulursa ya da exposure sekiz varyantta da 0 ise uygulama hatası aranır (aynı kurallarla yeniden uygulama), sayı ayarlanmaz.",
+    "Sekiz varyantın hepsinde doğrulama Sharpe < 0,3 ise ya da dört mirror=0 varyantının hepsinde araştırma net getirisi <= 0 ise hipotez öldürülür: hesap payı ve OI ile tanımlanan kapanış olayı, maliyet sonrası işlenebilir bir göreli geri dönüş taşımıyor. Bu durumda ders: ücretsiz metrik verisindeki pozisyon izleri (OI, taker payı, hesap payı) zorunlu akışı ayırmıyor; ayıran tek ölçü işlem-mark sapması.",
+    "Tek tanımlı yapısal revizyon (nadirlik): sekiz varyantın hepsinde araştırma + doğrulama işlem sayısı < 100 ya da doğrulama işlem sayısı < 30 ise olay bu eşiklerle sınanamayacak kadar nadirdir; yalnızca o durumda RET_K = 1.5 ve z_thr değerleri [2.0, 3.0] ile bir revizyon yazılır. Başka hiçbir eşik, pencere, tutma süresi ya da ağırlık doğrulama sonucuna göre değiştirilmez.",
+    "Doğrulama sonucuna bakarak korunma bacağı kaldırılmaz, işaret çevrilmez (devam yönünde işlem yok), OI koşulu çıkarılmaz ya da ters çevrilmez, trend ya da rejim filtresi eklenmez, sembol alt kümesi seçilmez.",
+    "Bir varyant kapıyı geçerse terfi öncesi kontrol: bağımsız dönem sayısı (exposure x bar sayısı / hold_bars) doğrulamada 20'den azsa ya da ex_best_month sınırdaysa sonuç şüpheli sayılır ve insan için not düşülür. Ayrıca olay günlerinin H-0003 olay dönemleriyle örtüşmesi insan için açık konu olarak yazılır: örtüşme yüksekse bu aday bağımsız bir bahis değil, H-0003'ün ikinci ölçümüdür.",
+    "Birden çok varyant geçerse ileri aday şu sırayla ilk geçen varyanttır (doğrulama sıralamasına bakılmaz; sıra mekanizmanın en güçlü biçiminden zayıfına gider: yüksek eşik, 4 saatlik tutma, yalnız long olayı): (z_thr=3.5, hold_bars=16, mirror=0), (3.5, 16, 1), (2.5, 16, 0), (2.5, 16, 1), (3.5, 4, 0), (3.5, 4, 1), (2.5, 4, 0), (2.5, 4, 1)."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME = '15m', DATASETS = ['metrics_5m'], SYMBOLS = None. Fonlama ve mark sinyalde kullanılmaz.",
+    "Sabitler modül düzeyinde: N_CHG = 4, SIG_WIN = 2880, SIG_MIN = 1440, RET_K = 2.0, FRESH_WIN = 8, FRESH_MIN = 5, W_EVENT = 0.25, GROSS_CAP = 1.5, MIN_VALID = 16. Bunlar parametre değildir. Parametreler: z_thr (float), hold_bars (int, 15m bar sayısı), mirror (int; 0 = yalnız long olayı, 1 = ayna short olayı da). params değerlerini int(params['hold_bars']), int(params['mirror']), float(params['z_thr']) olarak oku.",
+    "Metrikler: ctx.metric('global_account_ls_ratio') ve ctx.metric('oi'). Harness satır t'ye, available_ts <= bar kapanışı olan son metrik satırını yerleştirir; değer eksikse en son bilinen değer taşınır (bayat olabilir). Bu yüzden tazelik koruması (fresh) zorunludur: bir veri boşluğundan sonra gelen sıçrama sahte olay üretmemeli. Metriklere ek shift, bfill ya da ffill uygulama.",
+    "sig_ret ve sig_L bar t'yi içermez: rolling(2880, min_periods=1440).mean() sonucuna shift(1) uygula. Ortalama çıkarılmaz (kök ortalama kare). min_periods sonlu değer sayar; dL4f tazelik sağlanmayan barlarda NaN olduğu için o barlar sayılmaz.",
+    "Karşılaştırmalarda NaN yanlış sayılır: zr, zl ya da doi4 NaN ise olay yoktur. Pandas'ta NaN ile <= ve >= zaten False döner; yine de olay maskelerini bool tipine çevir.",
+    "dir için e.where(e != 0).ffill(limit=hold_bars - 1).fillna(0.0) yeterlidir: olay barı f için f ... f+hold_bars-1 satırları dolar, pencere içindeki daha yeni olay hem süreyi hem yönü yeniler. Ardından close sonlu olmayan hücrelerde dir = 0 yap. hold_bars en az 2'dir (4 ve 16); limit 0 durumu oluşmaz.",
+    "Korunma payı m[t], kapanışı sonlu TÜM sembollerden (aktifler dahil) düşülür; bölen n_valid'dir (sabit 20 değil: ENAUSDT ve TAOUSDT Nisan 2024'ten önce yoktur). Metrik verisi NaN olan sembol olay üretmez ama kapanışı sonluysa sepette yer alır.",
+    "Ölçekleme sonrası her satırda toplam mutlak ağırlığın 1.5'i (artı 1e-9) aşmadığını ve ağırlık toplamının mutlak değerinin 1e-9'dan küçük olduğunu assert ile doğrula. Dönen DataFrame'in indeksi ctx.index, sütunları ctx.symbols olsun; NaN ağırlık bırakma.",
+    "Bilgi amaçlı beklenen büyüklükler (ölçülmedi, mekanizmadan tahmin): z_thr=2.5, mirror=0 için yılda kabaca 15-250 sembol-olayı; z_thr=3.5 için bunun üçte biri kadar; mirror=1 yaklaşık iki katı. Piyasa geneli dalgalarda aynı barda çok sayıda sembol olay verebilir (o barlarda scale < 1 olur). Hiç olay çıkmıyorsa önce metrik hizalamasına ve tazelik sayımına bak."
+  ]
+}

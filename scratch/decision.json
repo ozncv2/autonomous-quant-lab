@@ -1,61 +1,81 @@
 {
   "decision_id": "D-000000",
-  "ts": "2026-11-20T08:30:00Z",
-  "hypothesis_id": "H-0003",
-  "kind": "promote_forward",
-  "summary": "H-0003 ileri teste aday: RC-0016, spec v1, thr=0.005, hold_bars=16. Kapı 10/10, denetim temiz; kanıt yalnız 21 bağımsız doğrulama olay dönemine dayanıyor, beklenti düşük tutuluyor.",
-  "rationale": "İleri aday: RC-0016 (varyant p04, spec v1, thr=0.005, hold_bars=16; sabitler W_EVENT=0.25, GROSS_CAP=1.5, MAX_DEV=0.10, MIN_VALID=16; 15m; 20 sembol). Spec'te önceden yazılı sıraya göre ((0.005,4), (0.005,16), (0.003,4), (0.003,16)) ilk geçen varyant budur; seçim doğrulama sıralamasından yapılmadı, ama geçen tek varyant aynı zamanda doğrulama Sharpe'ı en yüksek olan, yani dörtte-en-iyi seçilim etkisi var. Sonuç: araştırma net +%9,6 (Sharpe 0,97, düşüş %5,2), doğrulama net +%8,4 (Sharpe 1,30, düşüş %7,0), maliyet x1,5 ile +%7,3, bir bar gecikmeyle +%10,2, en iyi ay hariç +%3,0; kapının on kontrolü de geçti, denetim bulgusuz (ileri bakış yok, spec'e birebir). Terfi lehine: (1) dört varyantın sekiz bölge sonucunun hepsi pozitif (araştırma Sharpe 0,97-1,20, doğrulama 0,32-1,30); H-0001 ve H-0002'de doğrulama işareti dönmüştü, burada dönmedi. (2) Mekanizma, eşikler ve tutma süreleri sonuçtan önce yazıldı; revizyon kullanılmadı. (3) Uygulama kontrolü dolaylı olarak tutuyor: araştırmada pozisyonda geçen süre (0.005,4) için %0,26 (beklenen %0,2-0,4), (0.003,16) için %3,4 (beklenen %2,5-4). Geliştirici olay sayımını çalıştıramadı; exposure aynı büyüklüğü doğruluyor. (4) Kenar maliyete göre büyük: maliyeti yarım kat artırmak doğrulama getirisini 1,1 puan düşürdü, yani kârın silinmesi için maliyetin kabaca 4-5 katına çıkması gerekir; gecikme kârı azaltmıyor. Strateji sapmış kapanış fiyatından değil sonraki barın açılışından dolar; tek dakikalık hatalı fiyat sahte kâr üretemez. (5) Araştırmada fonlama +%1,4 gelir (perp iskontoluyken long fonlama alır): mekanizmayla tutarlı. Şüpheler (insan için, terfi bunları ortadan kaldırmaz): (a) Bağımsız bahis azdır. Kapı 427 doğrulama işlemi sayıyor ama bunlar sembol bacakları; pozisyonda geçen süreden (hold 4: 93 bar, hold 16: 345 bar) doğrulamada tam 21 olay dönemi, araştırmada yaklaşık 38 dönem çıkıyor. Doğrulama Sharpe 1,30'un t değeri yaklaşık 1,2; 16 deneme sonrası deflated Sharpe 0,29. (b) Yoğunlaşma: doğrulama kârının %64'ü tek ayda (8,4 puanın 5,4'ü); en büyük düşüş %7,0, toplam kâra yakın ve iki tutma süresinde aynı, yani birkaç kümelenmiş dönem sonucu belirliyor. Sembol bazında dağılım sonuç kartında yok, bakamadım. (c) Kardeş varyant zayıf: aynı olaylarda 4 bar tutma doğrulamada yalnız +%2,4 (Sharpe 0,38), en iyi ay hariç -%3,0. Geçiş, 5-16. barlardaki ek +6 puana dayanıyor. Araştırmada 50 bps eşiğinde bu ek yalnız +0,3 puandı (30 bps eşiğinde +5,2). Öncülüm etkinin yarısının ilk 15 dakikada olduğunu söylüyordu; doğrulamada gecikme sonucu iyileştiriyor. Mekanizmanın 'toparlanma dakikalar-saatler sürer' kısmıyla çelişmiyor ama zamanlama ayrıntısı doğrulanmadı; 5-16. bar katkısı gürültü olabilir. (d) Harness 2 bps kayma varsayar; sapma anında gerçek makas ve derinlik daha kötüdür, 19 sembollük korunma bacağı her dönemde 20 emir demektir. Tahmin karnesi (D-000005): doğrulama Sharpe aralık içinde (merkez 0,3, gerçek 1,30), doğrulama net getirisi aralığın üstünde (üst sınır %7, gerçek %8,4), gecikme kontrolünün kalacağı tahmini yanlış. Kapıyı geçme olasılığına %5 demiştim. Neden park değil: kalan şüphelerin hepsi örneklem büyüklüğü ve gerçek dolum kalitesiyle ilgili; bunları araştırma ve doğrulama verisiyle çözemem, yalnız yeni veri çözer. İleri test tam bunu ölçer ve sermaye riske atmadan yapılabilir. İleri test için not: ayda yaklaşık 2 dönem beklenir; takvim süresiyle değil dönem sayısıyla (en az 20 dönem, yaklaşık 10 ay) değerlendirilmeli. Kilitli holdout'ta (4,5 ay) yaklaşık 9 dönem beklenir, tek başına ayırt edici olmaz. Yanlışlama ölçütü (şimdiden): ilk 20 ileri dönemde maliyet sonrası toplam getiri <= 0 ise ya da gerçekleşen ortalama dolum kayması taraf başına 15 bps'i aşarsa aday düşer.",
+  "ts": "2026-11-20T09:15:00Z",
+  "hypothesis_id": "H-0004",
+  "kind": "new_hypothesis",
+  "summary": "H-0004: 15m'de sert düşüş + long hesap payı düşüşü + OI düşüşü (kaybeden hesapların kapanışı) olayında sembol long, evren short; ayna isteğe bağlı. 4/16 bar tut, ağırlık 0,25, brüt sınır 1,5.",
+  "rationale": "Koşul: piyasa-nötr, yapısal bir zorunlu akış ölçüsü, kenar maliyetin (korunmalı 28 bps) katları (L-0016). Geçen tek aday (H-0003) zorunlu perp satışını işlem-mark sapmasıyla ayırıyordu; açık konulardaki 2. ve 4. adaylar aynı akışı başka veriyle aramayı öneriyordu. Bu hipotez ikisini tek bir tanımda birleştirir: sert 1 saatlik harekette kaybeden taraftaki hesap payının hareketle aynı yönde olağan dışı değişmesi ve OI'nin düşmesi = o tarafın hesapları kapanıyor (stop, teminat çağrısı, tasfiye). Mekanizma: küçük hesaplar olağan koşulda fiyata karşı durur (düşüşte long hesap payı artar); payın düşüşle birlikte azalması, kapanışların yeni alımdan hızlı olduğunu gösterir. Kaybeden: en kötü fiyattan kapatan kaldıraçlı hesaplar; kazanan: karşı tarafı alan likidite sağlayıcı. Hesap oranının sayım (büyüklük değil) olduğu tanımı The Block notundan teyit edildi; tasfiye verisi olmadığında tasfiyelerin OI ve akıştan çıkarılması gerektiği arXiv 2607.27070 özetinde de geçiyor (yalnız yöntem için; fiyat sonucu alınmadı). Neden bu, başka adaylar değil: fonlama ödeme saati etkisi fonlama büyüklüğüyle sınırlı ve 20 sembolde aşırı fonlama birkaç on ödemeden ibaret (maliyet aritmetiğinden elendi); çeyrek saat etkisi makalesi (arXiv 2607.09426) öngörülebilir bileşenin maliyetten küçük olduğunu kendisi söylüyor; kesitsel/sürekli sinyaller bu evrende maliyeti karşılamadı (L-0001, L-0005, L-0014, L-0015). Dürüst beklenti düşük: L-0006, fiyat şokundan sonra sembole özgü geri dönüş olmadığını ve OI ile taker payının ayırmadığını gösterdi; burada yeni olan yalnız hesap payı değişimi. Kapıyı geçme olasılığı ~%3-5. Yine de sınanmaya değer, çünkü iki sonuç da bilgi verir: geçerse H-0003'ten farklı veriyle ikinci bir zorunlu akış ölçüsü olur (örtüşme insan için not edilecek); kalırsa ücretsiz metrik verisindeki pozisyon izlerinin (OI, taker payı, hesap payı) zorunlu akışı ayırmadığı kesinleşir ve bu çizgi Hyblock tasfiye verisi gelene kadar kapanır. Tasarım seçimleri sonuçtan önce sabitlendi: eşikler sembolün kendi 30 günlük dağılımına göre z-skoru (olay sıklığı ölçülemediği için), tutma süreleri H-0003 ile aynı (4 ve 16 bar; L-0018 zamanlama ayrıntısına güvenmemeyi söylüyor), ayna olay ayrı parametre (L-0010 ayna tarafta etki bulmamıştı), bayat metrik koruması, tek tanımlı nadirlik revizyonu ve ileri aday sırası spec'te yazılı. Sekiz varyant.",
   "alternatives": [
     {
-      "option": "Park etmek (21 bağımsız dönem ve deflated Sharpe 0,29 nedeniyle)",
-      "why_not": "Şüphe belirli bir kusura değil örneklem büyüklüğüne ve dolum gerçekçiliğine dayanıyor; park bunu çözecek hiçbir veri üretmez. Kapı ve denetim geçildi, öldürme ölçütlerinin hiçbiri tetiklenmedi, terfi öncesi kontrol (en iyi ay hariç getiri > 0, exposure %1,2 > %0,1) geçti."
+      "option": "Fonlama ödeme saati çevresinde aşırı fonlamalı sembolde fiyat baskısı (seasonality, hiç denenmemiş aile)",
+      "why_not": "Etki ödenen fonlamayla sınırlı (tipik 1-10 bps), korunmalı maliyet 28 bps; 20 sembolde yüksek fonlama ödemesi üç yılda birkaç on adet. Ayrıca ödeme anında açılan pozisyona fonlamanın işlenip işlenmediği harness sınır durumudur; parlak bir sonuç önce hata şüphesi olurdu."
     },
     {
-      "option": "(0.003, 16) varyantını da aday göstermek (doğrulama net +%10,0)",
-      "why_not": "RC-0014 kapıdan kaldı (doğrulama Sharpe 0,83 < 1,0), en iyi ay hariç getirisi +%0,4 ile sınırda. Kapıyı geçmeyen varyant aday olmaz."
+      "option": "Yalnızca OI çöküşü + taker satış payı ile olay (open_interest ailesi)",
+      "why_not": "L-0006 tam bunu öncül düzeyinde sınadı: şok saatindeki OI değişimi ve taker satış payı toparlanmayı ayırmıyor (Spearman ~0). OI burada yalnız yardımcı koşul; ayırt edici olması beklenen yeni bilgi hesap payı."
     },
     {
-      "option": "Önce revizyon: daha uzun tutma (32 bar) ya da 5m bar sürümü",
-      "why_not": "5m revizyonu yalnız gecikme kontrolü tek başına kalırsa tanımlıydı; kalmadı. Tutma süresini doğrulamada 16 barın 4 bardan iyi çıkmasına bakarak uzatmak doğrulama sonucuna ayar çekmektir."
+      "option": "Top trader pozisyon oranı ile tüm hesap oranı ayrışması (akıllı para - perakende)",
+      "why_not": "Top trader verisi korunma amaçlı short'ları (baz ticareti, opsiyon korunması) içerir, bilgi içeriği belirsiz; literatürde örneklem dışı sınama bulunamadı. Mekanizması 'kim zorunlu işlem yapıyor' sorusuna yanıt vermiyor."
     },
     {
-      "option": "Önce dönem ve sembol bazında kâr dökümü çıkarıp sonra karar vermek",
-      "why_not": "Analist veri analizi yapmaz ve sonuç kartında bu döküm yok. İnsan için açık konu olarak yazıldı: getiri dosyasından (R-000031) en iyi 3 dönem ve en iyi sembol hariç kâr."
+      "option": "Çok günlük sürüm: 3 günde göreli %15 düşüş + OI'de %25 azalma sonrası göreli toparlanma",
+      "why_not": "Çok günlük göreli düşüşler çoğunlukla habere dayalıdır; zorunlu satışın aşırı tepkisi H-0003'te saatler içinde geri dönüyor, günler sonra giriş geç kalır. Olay sayısı da çok düşük olurdu."
+    },
+    {
+      "option": "Aynayı sabit olarak dahil etmek ya da hiç denememek",
+      "why_not": "Mekanizma simetrik ama L-0010 ayna tarafta etki bulmadı; sabit dahil etmek long tarafındaki olası etkiyi sulandırır, hiç denememek sıkışma tarafı hakkında ders bırakmaz. Ayrı parametre ve önceden yazılı aday sırası ikisini de çözer."
     }
   ],
   "prediction": [
     {
-      "metric": "forward_sharpe",
-      "low": -1.0,
-      "high": 1.5,
-      "note": "Merkez 0,5. Dört varyantın doğrulama Sharpe ortalaması 0,71; dörtte-en-iyi seçilimi ve gerçek dolum maliyeti için aşağı çekildi."
+      "metric": "validation_sharpe",
+      "low": -1.2,
+      "high": 1.8,
+      "note": "Sekizde-en-iyi varyant için; merkez 0,4. Gerçek etki beklentisi sıfıra yakın."
     },
     {
-      "metric": "forward_net_return_first_20_episodes",
-      "low": -0.06,
-      "high": 0.1,
-      "note": "Merkez +%3. Doğrulamada 21 dönemde +%8,4, dönem başına +%0,40; tek dönem +/-%5 oynatabiliyor."
+      "metric": "validation_net_return",
+      "low": -0.1,
+      "high": 0.1
     },
     {
-      "metric": "forward_episodes_per_month",
-      "low": 0.5,
-      "high": 5.0,
-      "note": "Araştırmada ~1,7/ay, doğrulamada 2,1/ay."
+      "metric": "validation_max_drawdown",
+      "low": 0.01,
+      "high": 0.15
+    },
+    {
+      "metric": "validation_trades",
+      "low": 100.0,
+      "high": 10000.0,
+      "note": "Sembol bacakları; bağımsız dönem bunun ~yirmide biri."
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.5,
+      "high": 1.5
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.3,
+      "high": 0.15
     }
   ],
   "evidence_refs": [
+    "research/H-0004/card.json",
+    "research/H-0004/spec_v1.json",
+    "H-0003",
     "RC-0016",
-    "RC-0015",
-    "RC-0014",
-    "RC-0013",
-    "R-000031",
-    "R-000032",
-    "research/H-0003/spec_v1.json",
-    "research/H-0003/audit_v1.json",
-    "research/H-0003/impl_v1.json",
-    "D-000005",
-    "L-0009",
-    "L-0010"
+    "H-0001",
+    "L-0006",
+    "L-0010",
+    "L-0016",
+    "L-0017",
+    "L-0018",
+    "https://www.theblock.co/post/380213/btc-perp-accounts-turn-heavily-long-as-binance-long-short-ratio-surges-to-3-87",
+    "https://arxiv.org/pdf/2607.27070",
+    "https://arxiv.org/abs/2607.09426",
+    "https://afajof.org/management/viewp.php?n=169764"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"

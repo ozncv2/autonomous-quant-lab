@@ -1,27 +1,28 @@
 {
-  "title": "Perp mark fiyatının altında kapandığında (zorunlu satış izi) sembol long, evren sepeti short: göreli toparlanma",
-  "created": "2026-11-19T16:30:00Z",
-  "updated": "2026-11-19T16:30:00Z",
-  "family": "basis",
-  "mechanism": "Mark fiyatı spot endeksine ve bazın birkaç dakikalık ortalamasına dayanır; perp işlem fiyatı bir 15 dakikalık bar kapanışında mark'ın 30-50 bps altındaysa, o anda yalnızca perp tarafında fiyata duyarsız satış vardır: tasfiye motorunun piyasa emirleri, teminat çağrıları ve zincirleme stop'lar. Bilgiye dayalı yeniden fiyatlamada spot ve perp birlikte düşer, mark da iner ve sapma oluşmaz; bu yüzden işlem-mark sapması, H-0002'nin fiyat genişliği vekilinin ayıramadığı zorunlu satışı ayırmaya adaydır (tasfiye verisi yok, bu bir vekildir). Parayı kaybeden: tasfiye edilen kaldıraçlı long'lar; perp'i endeksin altında satmak zorunda kalırlar. Kazanan: o anda envanter alan taraf; dalga geçince perp, piyasanın geri kalanına göre toparlanır. Neden tam arbitraj edilmez: stres anında spot-perp arbitrajcısının sermayesi ve risk limiti sınırlıdır, toparlanma dakikalar-saatler sürer ve negatif çarpıklık taşır (sembole özgü gerçek kötü haberde düşüş sürer). Piyasa yönüne bağlı olmaması için sembol long, eşit ağırlıklı evren short tutulur (dolar-nötr): H-0002'yi öldüren 'dalga sonrası piyasa toparlanır' varsayımı kullanılmaz. Araştırma bölgesi öncülü (harness dışı, olay ortalaması, sembol ve tutma süresi başına tekilleştirilmiş): sapma <= -50 bps olan 69 olayda (31 gün) sonraki 60 dakikada piyasaya göreli getiri ortalama +88 bps (medyan +42, isabet %64, gün kümeli t 1,4), dört alt dönemin hepsinde pozitif, en iyi ay hariç +76 bps; <= -30 bps olan 214 olayda (106 gün) +41 bps (medyan +13, t 1,5). Doz-tepki tekdüze (15/30/50 bps eşikte +8/+41/+88 bps). Ayna olay (perp mark'ın üstünde) göreli dönüş göstermiyor (-9 ve +13 bps): etki olaya özgü. İki bacağın gidiş-dönüş maliyeti olay büyüklüğünün yaklaşık 28 bps'i. Bilinen zayıflıklar: t değerleri düşük (1,4-1,5), 50 bps eşiğinde olay nadir (ayda ~3, 12 sembole kadar aynı barda kümeleniyor), etkinin yaklaşık yarısı ilk 15 dakikada (bir bar gecikmeyle +44 bps, medyan +4), en iyi 3 gün hariç ortalama +31 bps'e iniyor. Harness dolumu sonraki barın açılışında 2 bps kayma ile yapar; gerçek piyasada sapma anında makas daha geniştir.",
+  "title": "Kaybeden taraftaki hesapların kapanışı (fiyat şoku + hesap payı ve OI düşüşü) sonrası sepete göre geri dönüş",
+  "created": "2026-11-20T08:55:00Z",
+  "updated": "2026-11-20T08:55:00Z",
+  "family": "positioning",
+  "mechanism": "Binance'in tüm hesap long/short oranı, o sembolde pozisyonu olan hesapların kaçının net long olduğunu sayar (hesap sayısı, büyüklük değil). Küçük hesaplar olağan koşulda fiyata karşı durur: düşüşte long hesap payı artar (dip alımı, short kâr alımı), yükselişte azalır. Sert bir 1 saatlik düşüşte long hesap payının olağan dışı hızla AZALMASI ve aynı pencerede açık pozisyonun (OI, kontrat) düşmesi, long hesapların yeni alıcı gelmesinden daha hızlı kapandığını gösterir: stop'lar, teminat çağrıları ve tasfiyeler. Bu kapanışlar fiyata duyarsız piyasa emirleridir; bilgiye dayalı satışta ise OI artar (yeni short) ya da küçük hesaplar dipten almayı sürdürür ve pay düşmez. Yani ölçü, H-0003'teki işlem-mark sapması gibi, zorunlu akışı bilgiye dayalı hareketten ayırmaya adaydır, ama başka bir veriyle: fiyat değil, hesap sayımı ve OI (tasfiye verisi yok; bu bir vekildir). Ayna olay: sert yükselişte long hesap payının hızla artması ve OI'nin düşmesi = short hesapların kapanması (sıkışma). Parayı kaybeden: en kötü fiyattan kapatmak zorunda kalan kaldıraçlı küçük hesaplar. Kazanan: o anda karşı tarafı alan likidite sağlayıcı; zorunlu akış bitince sembol piyasanın geri kalanına göre geri döner. Neden kalıcı olabilir: stres anında envanter taşımanın risk limiti ve sermaye maliyeti vardır, toparlanma saatler sürer ve negatif çarpıklık taşır (gerçek kötü haberde düşüş sürer). Piyasa yönüne bağlı olmaması için sembol, eşit ağırlıklı evren sepetine karşı tutulur (dolar-nötr). Maliyet: iki bacak gidiş-dönüş olay büyüklüğünün ~28 bps'i; etkinin en az ~50 bps olması gerekir. Bilinen zayıflıklar ve aleyhte kanıt: (1) L-0006: 1 saatlik 3 sigma fiyat şokundan sonra sembole özgü geri dönüş yok ve şok saatindeki OI değişimi ile taker satış payı toparlanmayı ayırmıyor; hesap payı değişimi orada sınanmadı, bu hipotezin tek yeni bilgisi odur. (2) L-0010: işlem-mark sapmasının ayna tarafında (perp mark'ın üstünde) etki yoktu; sıkışma tarafı burada da boş çıkabilir, bu yüzden ayna ayrı bir parametredir. (3) H-0001: aynı oranın SEVİYESİNE göre günlük kesitsel kalabalık-karşıtı sepet doğrulamada işaret değiştirdi; burada seviye değil 1 saatlik değişim, sürekli pozisyon değil olay kullanılıyor. (4) Olaylar piyasa geneli dalgalarda kümelenir ve H-0003 olay günleriyle örtüşebilir: bağımsız bahis sayısı düşük olacaktır (L-0017). (5) Olay sıklığı önceden ölçülmedi (analist veri analizi yapmaz); eşikler sembolün kendi 30 günlük dağılımına göre z-skoru olarak tanımlandı ki sıklık kabaca öngörülebilsin.",
   "data_inputs": [
-    "mark_1m",
+    "metrics_5m",
     "klines_1m"
   ],
   "timeframes": [
     "15m"
   ],
-  "universe": "config/universe.toml içindeki 20 sabit Binance USDT-M perp; olay sembol düzeyinde aranır, korunma bacağı o barda geçerli tüm sembollerin eşit ağırlıklı sepetidir.",
+  "universe": "config/universe.toml içindeki 20 sabit Binance USDT-M perp; olay sembol düzeyinde aranır, korunma bacağı o barda kapanışı sonlu tüm sembollerin eşit ağırlıklı sepetidir.",
   "direction": "both",
   "signal_components": [
-    "trade_close_over_mark_close_minus_one_at_15m_bar_close",
-    "perp_below_mark_dislocation_threshold",
+    "long_account_share_change_4bar_zscore_from_global_account_ls_ratio",
+    "symbol_return_4bar_zscore_same_direction_as_account_share_change",
+    "open_interest_contracts_falling_over_same_4bars",
     "equal_weight_universe_hedge_dollar_neutral"
   ],
   "entry_logic": [
-    "event_when_trade_close_is_at_least_thr_below_mark_close_at_bar_close",
-    "long_event_symbol_and_short_equal_weight_universe_same_notional_at_next_open",
-    "new_event_in_same_symbol_only_extends_hold_no_pyramiding"
+    "long_symbol_vs_basket_when_sharp_drop_with_long_account_share_falling_and_oi_falling",
+    "optional_mirror_short_symbol_vs_basket_when_sharp_rise_with_long_account_share_rising_and_oi_falling",
+    "new_event_in_same_symbol_restarts_hold_no_pyramiding"
   ],
   "exit_logic": [
     "time_exit_hold_bars_after_most_recent_event_bar",
@@ -29,11 +30,11 @@
   ],
   "mode": "explore",
   "tags": [
-    "trade_mark_dislocation",
-    "liquidation_proxy",
-    "liquidity_provision",
-    "market_neutral",
     "event",
-    "intraday"
+    "intraday",
+    "liquidation_proxy",
+    "account_capitulation",
+    "market_neutral",
+    "open_interest"
   ]
 }
