@@ -1,0 +1,108 @@
+{
+  "hypothesis_id": "H-0003",
+  "version": 1,
+  "created": "2026-11-19T15:09:46Z",
+  "author_model": "claude-fable-5-2",
+  "summary": "15 dakikalık barlarda bir sembolün işlem kapanışı mark kapanışının en az thr kadar altındaysa (dev <= -thr) o sembolü long al ve aynı büyüklükte eşit ağırlıklı evren sepetini short et (dolar-nötr); son olay barından sonra hold_bars bar tut. Olay başına ağırlık 0,25, brüt üst sınır 1,5, fiyat stop'u yok.",
+  "universe": "config/universe.toml içindeki 20 sabit sembolün tamamı. Olay her sembolde ayrı aranır; korunma bacağı o barda kapanış fiyatı sonlu olan tüm sembollere eşit dağıtılır.",
+  "symbols": null,
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "signal": "Yalnızca ctx.close (15m işlem kapanışı) ve ctx.mark_close (15m mark kapanışı) kullanılır; ikisi de barın kapanışında bilinir. Her 15m barı t ve her sembol s için: ok[s,t] = close[s,t] ve mark_close[s,t] sonlu ve > 0. dev[s,t] = close[s,t] / mark_close[s,t] - 1 (ok değilse NaN). Olay: event[s,t] = ok[s,t] VE dev[s,t] <= -thr VE dev[s,t] > -MAX_DEV (eşitlik: dev tam -thr ise olaydır). Aktiflik: active[s,t] = (t-hold_bars+1 ... t satırlarından, t dahil toplam hold_bars satır, en az birinde event[s] doğru) VE close[s,t] sonlu. has_px[s,t] = close[s,t] sonlu. n_valid[t] = has_px doğru olan sembol sayısı; n_act[t] = active doğru olan sembol sayısı. Ham ağırlık: raw[s,t] = W_EVENT * (active[s,t] - n_act[t] / n_valid[t]) eğer has_px[s,t] doğru ise, değilse 0 (active burada 1 ya da 0). n_valid[t] < MIN_VALID ise ya da n_act[t] = 0 ise o satırın tüm ağırlıkları 0. Brüt sınır: gross[t] = sum_s |raw[s,t]|; scale[t] = min(1, GROSS_CAP / gross[t]) (gross 0 ise 1); w[s,t] = raw[s,t] * scale[t]. Her satırda ağırlıkların toplamı 0'dır (dolar-nötr). Sabitler: W_EVENT = 0.25, GROSS_CAP = 1.5, MAX_DEV = 0.10, MIN_VALID = 16. Pencereler bar sayar (15m bar), olay saymaz. Fonlama ve metrikler sinyalde kullanılmaz.",
+  "pseudocode": "close = ctx.close.reindex(index=ctx.index, columns=ctx.symbols); mark = ctx.mark_close.reindex(index=ctx.index, columns=ctx.symbols); ok = np.isfinite(close) & np.isfinite(mark) & (close > 0) & (mark > 0); dev = (close / mark - 1).where(ok); event = ok & (dev <= -thr) & (dev > -0.10); has_px = np.isfinite(close); active = (event.astype(float).rolling(hold_bars, min_periods=1).max() > 0) & has_px; n_valid = has_px.sum(axis=1); n_act = active.sum(axis=1); frac = (n_act / n_valid.where(n_valid > 0)).fillna(0.0); raw = (active.astype(float).sub(frac, axis=0)).where(has_px, 0.0) * 0.25; raw[(n_valid < 16) | (n_act == 0)] = 0.0; gross = raw.abs().sum(axis=1); scale = (1.5 / gross.where(gross > 0)).clip(upper=1.0).fillna(1.0); weights = raw.mul(scale, axis=0).fillna(0.0); return weights  # row t is executed by the harness at the open of bar t+1",
+  "entry_rules": [
+    "Karar her 15m barının kapanışında verilir; harness ağırlığı bir sonraki barın açılışında uygular.",
+    "Olay koşulu (sembol başına): dev = close / mark_close - 1 <= -thr ve dev > -0.10. dev >= 0 olan ya da mark'ın üstündeki sapmalar olay değildir (short tarafta ayna işlem yok).",
+    "Bir sembolde olay görüldüğünde o sembol aktif olur: ham ağırlığı +0.25, ve o barda kapanışı sonlu olan her sembolden (aktif olanlar dahil) 0.25 * n_act / n_valid düşülür. Tek aktif sembol ve 20 geçerli sembolle: aktif sembol +0.2375, diğer 19 sembolün her biri -0.0125, brüt 0.475, net 0.",
+    "Aynı anda birden çok sembol aktifse hepsi aynı formülle ağırlıklanır; brüt 1.5'i aşarsa tüm ağırlıklar aynı oranla küçültülür (scale).",
+    "Aktif bir sembolde yeni olay pozisyonu büyütmez; yalnızca tutma süresini o bardan itibaren yeniden başlatır (rolling tanımı gereği).",
+    "O barda kapanışı sonlu sembol sayısı 16'dan azsa hiçbir pozisyon alınmaz (tüm ağırlıklar 0)."
+  ],
+  "exit_rules": [
+    "Zaman çıkışı: bir sembolün son olay barı f ise f, f+1, ..., f+hold_bars-1 satırlarında aktiftir; f+hold_bars satırında (arada yeni olay yoksa) aktif değildir. Pozisyon böylece f+1 açılışından f+hold_bars+1 açılışına kadar, yani hold_bars bar taşınır.",
+    "Hiçbir sembol aktif değilse tüm ağırlıklar 0'dır; korunma bacağı da kapanır.",
+    "Fiyat tabanlı stop, kâr alma ya da takip eden stop yoktur; risk olay ağırlığı (0.25) ve brüt sınır (1.5) ile sınırlanır.",
+    "Aktif bir sembolün kapanışı bir barda NaN olursa o barda ağırlığı 0 olur ve sayımlara girmez; sonraki barlarda pencere içinde olay varsa ve fiyat sonluysa yeniden aktif sayılır."
+  ],
+  "position_sizing": "Dolar-nötr. Satır t için w[s,t] = scale[t] * 0.25 * (active[s,t] - n_act[t] / n_valid[t]) (kapanışı sonlu semboller), diğerleri 0. scale[t] = min(1, 1.5 / sum|raw|). Toplam mutlak ağırlık en çok 1.5, ağırlıkların toplamı her satırda 0. Oynaklığa göre ölçekleme ve piramitleme yok.",
+  "leverage": 1.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "thr",
+      "values": [
+        0.003,
+        0.005
+      ]
+    },
+    {
+      "name": "hold_bars",
+      "values": [
+        4,
+        16
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "research_sharpe",
+      "low": -0.3,
+      "high": 1.6,
+      "note": "Merkez 0,6. Öncül: (0.005, 4) için olay başına piyasaya göreli +88 bps (gün kümeli t 1,4; 31 gün), iki bacak maliyeti ~28 bps; (0.003, 4) için +41 bps (t 1,5)."
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.03,
+      "high": 0.14,
+      "note": "22 ay. Kaba hesap: olay sayısı x (0,25 x göreli getiri - ~7 bps özkaynak maliyeti); dört varyant için +%5 ile +%10, kümelenme ve brüt sınır bunu düşürür."
+    },
+    {
+      "metric": "validation_sharpe",
+      "low": -1.5,
+      "high": 1.6,
+      "note": "Merkez 0,3 (araştırma tahmininin yarısı). Doğrulamada yalnızca ~15-50 olay günü beklenir; Sharpe çok gürültülü. Kapıyı geçme olasılığı yaklaşık %5; bir bar gecikme kontrolünün (delay_profit_retained) kalmasını bekliyorum."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.05,
+      "high": 0.07,
+      "note": "10 ay, olay başına ağırlık 0,25."
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.005,
+      "high": 0.1,
+      "note": "Pozisyonda geçen süre barların %0,2-4'ü; tek olayda sembol piyasaya göre %10 daha düşerse kayıp ~%2,5."
+    },
+    {
+      "metric": "validation_trades",
+      "low": 250.0,
+      "high": 4000.0,
+      "note": "Her olay dönemi ~20 sembol-işlemi üretir (1 long + 19 korunma bacağı); bağımsız olay sayısı bunun yirmide biri kadardır."
+    }
+  ],
+  "kill_criteria": [
+    "Uygulama kontrolü: araştırma bölgesinde dev <= -thr olan sembol-bar sayısı thr=0.003 için yaklaşık 256, thr=0.005 için yaklaşık 87 olmalı; pozisyonda geçen süre (exposure) (0.005, 4) için barların yaklaşık %0,2-0,4'ü, (0.003, 16) için yaklaşık %2,5-4. On kat sapma uygulama ya da mark hizalama hatasıdır; önce o soruşturulur, sayı ayarlanmaz.",
+    "(0.005, 4) varyantında araştırma net getirisi <= 0 ise öncül tam maliyetle ayakta kalmamıştır; dört varyantın hepsinde doğrulama Sharpe < 0,3 ise hipotez öldürülür: mark altı sapma, maliyet sonrası işlenebilir bir göreli toparlanma taşımıyor.",
+    "Bir varyant delay_profit_retained dışındaki bütün kontrolleri geçerse, şimdiden tanımlı tek yapısal revizyon serbesttir: aynı kural 5m barlarda, tutma süresi aynı dakikalar (hold_bars 12 ya da 48), eşikler aynı. Eşik, tutma süresi ya da ağırlık doğrulama sonucuna göre ayarlanmaz.",
+    "Doğrulama sonucuna bakarak korunma bacağı kaldırılmaz, işaret çevrilmez, mark üstü sapmalara short eklenmez, trend ya da rejim filtresi eklenmez.",
+    "Bir varyant kapıyı geçerse terfi öncesi kontrol: doğrulama kârı tek aya ya da birkaç güne bağlıysa (ex_best_month kontrolü sınırda, ya da pozisyonda geçen süre barların %0,1'inden azsa) sonuç şüpheli sayılır ve insan için not düşülür.",
+    "Birden çok varyant geçerse ileri aday şu sırayla ilk geçen varyanttır (doğrulama sıralamasına bakılmaz): (thr=0.005, hold_bars=4), (0.005, 16), (0.003, 4), (0.003, 16)."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME = '15m', DATASETS = [] (mark ve kline her zaman yüklenir; fonlama ve metrik sinyalde kullanılmaz), SYMBOLS = None.",
+    "Sabitler modül düzeyinde: W_EVENT = 0.25, GROSS_CAP = 1.5, MAX_DEV = 0.10, MIN_VALID = 16. Bunlar parametre değildir. Parametreler: thr (kesir, 0.003 = 30 bps) ve hold_bars (15m bar sayısı, int).",
+    "Mark fiyatı için yalnızca ctx.mark_close kullan. Harness mark verisi eksik olan barlarda mark_close'u işlem kapanışıyla doldurur; o barlarda dev = 0 olur ve olay oluşmaz, ayrıca işlem yapma.",
+    "dev yalnızca aynı satırın close ve mark_close değerinden hesaplanır; shift(-1), bfill, ffill ya da tüm seriyle normalizasyon yok. Olay koşulu dev <= -thr eşitliği içerir; dev <= -0.10 veri hatası sayılır ve olay değildir.",
+    "active için event.astype(float).rolling(hold_bars, min_periods=1).max() > 0 yeterlidir: olay barı f için f ... f+hold_bars-1 satırları doğru olur. Sayım satır (bar) sayısıyladır.",
+    "Korunma payı n_act / n_valid, aktif semboller dahil kapanışı sonlu tüm sembollerden düşülür; böylece her satırda ağırlık toplamı 0 olur. Bölen n_valid'dir (o barda kapanışı sonlu sembol sayısı), sabit 20 değil: ENAUSDT ve TAOUSDT Nisan 2024'ten önce yoktur, o dönemde n_valid 18'dir.",
+    "Ölçekleme sonrası her satırda toplam mutlak ağırlığın 1.5'i (artı 1e-9) aşmadığını ve ağırlık toplamının mutlak değerinin 1e-9'dan küçük olduğunu assert ile doğrula. Dönen DataFrame'in indeksi ctx.index, sütunları ctx.symbols olsun; NaN ağırlık bırakma.",
+    "Beklenen kaba büyüklükler (araştırma bölgesi): dev <= -0.003 olan sembol-bar sayısı yaklaşık 256, dev <= -0.005 olan yaklaşık 87; bir barda en çok 12-15 sembol aynı anda olay verir (o barlarda scale < 1 olur)."
+  ]
+}

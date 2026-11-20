@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0003",
+  "spec_version": 1,
+  "created": "2026-11-20T08:00:00Z",
+  "files": ["research/H-0003/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "ctx.close ve ctx.mark_close, ctx.index ve list(ctx.symbols) ile yeniden indekslenir (reindex); harness zaten hizalı verdiğinden değerler değişmez, yalnızca sütun sırası sabitlenir.",
+    "thr params'tan float(), hold_bars int() ile okunur; spec değerleri zaten bu türdedir.",
+    "Satır sıfırlama raw.loc[maske] = 0.0 ile yapılır (spec pseudocode'undaki raw[maske] = 0.0 ile aynı anlam: o satırların tüm ağırlıkları 0)."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Statik inceleme: negatif shift, bfill, ffill, center=True ve tüm seriyle normalizasyon yok; dev yalnızca aynı satırın close ve mark_close değerinden hesaplanır; active = event.rolling(hold_bars, min_periods=1).max() > 0 yalnızca t-hold_bars+1..t satırlarına bakar; n_valid, n_act ve gross satır içi kesitsel toplamlardır.",
+    "Kod içi assert'ler: her satırda toplam mutlak ağırlık <= GROSS_CAP 1.5 + 1e-9 (= spec leverage 1.5), ağırlık toplamının mutlak değeri < 1e-9 (dolar-nötr), NaN ağırlık yok. Leak check'in tüm parametre kombinasyonlarını tam bağlamda çalıştırması sırasında bu assert'ler hata vermedi.",
+    "Spec'teki uygulama kontrolü (araştırma bölgesinde dev <= -thr sembol-bar sayısı ~256 / ~87 ve exposure) çalıştırılamadı: keşif betiği için Bash izni reddedildi; bu kontrol yapılmadı.",
+    "lab leakcheck H-0003 (statik kontrol, 4 parametre kombinasyonunun tam bağlamda çalıştırılması ve kaldıraç kontrolü, kesilmiş veriyle önek eşitliği) çalıştırıldı: 'H-0003: leak checks passed', ihlal yok."
+  ]
+}

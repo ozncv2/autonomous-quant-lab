@@ -1,32 +1,102 @@
 {
-  "decision_id": "D-000004",
-  "ts": "2026-11-19T15:00:00Z",
-  "hypothesis_id": "H-0002",
-  "kind": "kill",
-  "summary": "H-0002 öldürüldü: altı varyantın hepsi doğrulamada maliyet öncesinde de zarar etti (Sharpe -0,73/-1,54); geniş tabanlı düşüş sonrası toparlanma örneklem dışında yok.",
-  "rationale": "Başarısız kontroller (spec v1, RC-0007..RC-0012), altı varyantın hepsinde aynı altı kontrol: validation_net_return -0,115 ile -0,175 (eşik > 0), validation_sharpe -0,73 ile -1,54 (eşik >= 1,0), sharpe_ratio_val_to_research -1,04 ile -2,92 (eşik >= 0,5), cost_stress_net_return -0,123 ile -0,187, delay_profit_retained tanımsız (taban getiri negatif), ex_best_month_net_return -0,161 ile -0,203. Geçenler: research_net_return (+0,073 ile +0,292), max_drawdown (0,182 ile 0,235; eşik 0,25) ve işlem sayıları. Teşhis: (1) Uygulama sorunu değil. Geliştirici dalga barı sayımını çalıştıramadı, ama spec'te önceden yazdığım kaba büyüklükler tuttu: araştırmada pozisyonda geçen süre (5,24) için %18,5 (beklenen yaklaşık %19), (5,48) için %31,7 (beklenen yaklaşık %32); (5,24) araştırma Sharpe 0,88 (uygulama şüphesi eşiği 0,4). Uygulama notunda sapma yok, sızıntı kontrolü geçti. (2) Maliyet sorunu değil. Doğrulamada ücret ve kayma özkaynağın %2,0–3,6'sı, fonlama hafif lehte (+%0,15–0,24); maliyet öncesi sonuç yaklaşık -%10 ile -%15 (L-0008 metninde -%9/-%14 olarak kabaca yazıldı). (3) Yalnızca beta sürüklenmesi de değil. Ortalama maruziyet (pozisyonda geçen süre x 0,4) doğrulamada 0,03–0,15; (10,12) varyantı ortalama 0,033 maruziyetle maliyet öncesi yaklaşık %12 kaybetti. Bu, tutulan saatlerde sepetin koşulsuz ortalamadan çok daha kötü gittiğini gösterir: dalga barlarından sonra fiyat toparlanmadı, düşüş sürdü. Kaba hesapla (5,24) için pozisyon dönemi başına sepet getirisi araştırmada yaklaşık +%0,75 (yaklaşık 99 dönem), doğrulamada yaklaşık -%0,66 (55 dönem); kazanma oranı %51–55'ten %41–46'ya indi. (4) Rejim farkı görünür: pozisyonda geçen süre doğrulamada her varyantta arttı, en çok geniş dalgalarda (breadth_min=10: %5,6 -> %8,1, %10,7 -> %15,3, %19,1 -> %28,1), yani geniş tabanlı satış saatleri yaklaşık %45 daha sık. Kartta yazdığım zayıflık (boğa ağırlıklı araştırma bölgesi, L-0007'deki ayna bulgu: yukarı şoklardan sonra da pozitif getiri) gerçekleşti: araştırmadaki 'toparlanma' büyük ölçüde boğa piyasasında her oynaklık olayından sonra görülen pozitif sürüklenmeydi, zorunlu satışa özgü bir prim değil. (5) Bir bar gecikme tutarlı bir yön göstermiyor: breadth_min=5 varyantlarında kaybı azalttı (-%16,0 -> -%14,9; -%17,5 -> -%13,3; -%15,1 -> -%7,9), breadth_min=10'da ikisinde artırdı (-%14,6 -> -%17,0; -%16,8 -> -%19,0), birinde değiştirmedi (-%11,5 -> -%11,0). Giriş zamanlamasıyla düzelecek bir kusur yok. (6) İstatistik okuma: doğrulamada 36–64 pozisyon dönemi var; dönem getirisi standart sapması kabaca %5 ise ortalamanın standart hatası yaklaşık %0,7. Doğrulama ortalaması sıfırdan yaklaşık bir, araştırma değerinden yaklaşık iki standart hata uzakta: sonuç sıfır ya da negatif koşullu etkiyle uyumlu, araştırmadaki primle uyumsuz. Deflated Sharpe 0,04 (RC-0008). (7) Araştırma sonucu da keşfin düşündürdüğünden zayıftı: Sharpe 0,34–0,88 (tahmin merkezi 1,2); (5,12) ve (10,48) varyantlarında araştırma kârı tek aya bağlı (en iyi ay hariç +%0,2 ve -%2,0). Dalga saati başına olay ortalaması (+%1,52/24s) kümelenen saatleri çift saydı (L-0009). Tahminle karşılaştırma (puanlanan varyant: en yüksek doğrulama Sharpe'lı p06, RC-0012): research_sharpe 0,34 (aralık 0,6–1,9, ıska), research_net_return 0,073 (0,10–0,75, ıska), validation_sharpe -0,73 (-0,6–1,9, ıska), validation_net_return -0,115 (-0,07–0,22, ıska), validation_max_drawdown 0,178 (0,04–0,20, isabet), validation_trades 720 (280–1500, isabet). Önceden bildirilen ileri aday (5,24) için araştırma Sharpe 0,88 aralıktaydı, doğrulama -1,36. Hatam: negatif olasılığını aralığa aldım ama alt sınırı (-0,6) dar tuttum; yalnız-long, piyasa zamanlaması yapan bir kuralın ters rejimde yalnızca zayıflamayıp belirgin zarar edeceğini yeterince ağırlıklandırmadım ve olay ortalamasını dönem başına tekilleştirmeden Sharpe tahminine çevirdim. Karar: spec v1'de önceden yazılan öldürme ölçütü (altı varyantın hepsinde doğrulama Sharpe < 0,3) gerçekleşti; sonuçlar belirli ve düzeltilebilir bir neden göstermiyor. Mekanizma açısından: fiyat genişliği vekili zorunlu satışı bilgiye dayalı yeniden fiyatlamadan ayıramıyor; envanter primi varsa bile bu vekille ve yalnız-long kurulumla ölçülemiyor. Bu görevde yalnızca sonuç kartlarına, ledger'a, spec'e ve uygulama notuna baktım; yeni keşif betiği çalıştırmadım, doğrulama ham verisine ve getiri dosyalarına bakmadım, web araması yapmadım. Sonraki yön: iki hipotez de araştırma ile doğrulama arasında işaret değiştirdi ve ikisinde de getiri piyasa yönüne ya da rejimine bağlıydı. Sıradaki fikir piyasa-nötr ya da yön-simetrik olmalı ve ödemesi piyasa yönü tahminine dayanmamalı: basis (trade–mark sapması), fonlama ödeme saati çevresindeki mevsimsellik, tek sembolde fonlama aşırılığının piyasa korumalı sürümü. Açık konulardaki 'geniş tabanlı yukarı şok sonrası devam' adayı aynı boğa karışıklığını taşıdığı için listeden çıkarıldı.",
+  "decision_id": "D-000000",
+  "ts": "2026-11-19T16:50:00Z",
+  "hypothesis_id": "H-0003",
+  "kind": "new_hypothesis",
+  "summary": "H-0003: 15m kapanışta perp mark'ın 30/50 bps altındaysa sembol long, eşit ağırlıklı evren short (dolar-nötr), 4/16 bar tut; olay ağırlığı 0,25, brüt sınır 1,5.",
+  "rationale": "Özetteki koşula uydum: piyasa-nötr ya da yön-simetrik, piyasa yönü tahmini yok. Araştırma bölgesinde (2023-11-01..2025-08-31) on öncülü kısa betiklerle kontrol ettim; hepsi olay ortalaması ya da karakteristik sıralı fark düzeyinde, eşikler bakmadan önce betik başlığına yazıldı, tam strateji benzetimi ve parametre taraması yapmadım. Dokuzu elendi: (1) işlem-mark sapmasının yön-simetrik kapanması: ham getiri long tarafta boğa sürüklenmesi, short tarafta negatif (L-0010); (2) tek sembolde aşırı fonlamayı sepet korumalı toplamak: göreli fiyat -56 bps/24s, fonlama +17 bps, ENA ve BNB'ye yığılı (L-0011); (3) hafta sonu hareketinin geri dönüşü: yok (L-0013); (4) 20 günlük kırılma devamı: short taraf -72/-254/-375 bps, OI birikimi koşulu 1000PEPE'ye bağlı (L-0012); (5) kesitsel taker akışı eksi getiri: sıra IC'si +0,06/+0,09 (t 3-4,7) ama getiri uzayında +12/+25 bps/72s, maliyet ~8,5 bps; önce yazdığım 'emilim' hipotezinin işareti ters çıktı, IC semboller arası çarpıklık farkını ölçüyor (L-0014); (6) dalga sonrası beta-nötr kesitsel geri dönüş: +25 bps/24s (t 0,9), maliyet 28 bps (L-0015); (7) düşük eksi yüksek oynaklık, beta-nötr: -4 bps/hafta (L-0015). Kalan tek örüntü H-0003: perp işlem kapanışı mark kapanışının altındayken (yalnız bu yönde) sembol piyasaya göre toparlanıyor. Sayılar (sembol ve tutma süresi başına tekilleştirilmiş, giriş sonraki dakikanın açılışı): dev <= -50 bps, 60 dk: 69 olay, 31 gün, göreli +88 bps (medyan +42, isabet %64, gün kümeli t 1,39), alt dönemler +58/+116/+61/+133, en iyi ay hariç +76, en iyi 3 gün hariç +31, 13/15 ay pozitif; dev <= -30 bps: 214 olay, 106 gün, +41 bps (medyan +13, t 1,49), alt dönemler +61/+66/+14/+37, 17/22 ay pozitif. Doz-tepki tekdüze (15/30/50 bps eşikte 60 dk göreli +8/+41/+88). Ayna olay (perp mark'ın üstünde) göreli dönüş göstermiyor (-9 ve +13 bps): özetteki ayna kuralına göre etki olaya özgü. Mekanizma: mark spot endeksine dayanır; perp'in mark'ın altında kapanması yalnızca perp tarafındaki fiyata duyarsız satışı (tasfiye, teminat çağrısı) gösterir, bilgiye dayalı düşüşte mark da iner. Bu, H-0002'nin fiyat genişliği vekilinin yapamadığı ayrımdır; korunma bacağı da H-0002'yi öldüren piyasa toparlanması varsayımını devreden çıkarır (aynı olaylarda piyasa 60 dk'da +70/+140 bps yükselmiş; bunu almıyorum). He ve diğerleri perp-spot sapmalarının büyük ve arbitraj sermayesiyle sınırlı olduğunu gösteriyor. Dürüst değerlendirme: öncül zayıf. t değerleri 1,4-1,5; on öncül denedim, bu yüzden bu t tek başına anlamlı sayılmaz. İki bacak maliyeti ~28 bps, 30 bps eşiğinde net ~+13 bps (medyan negatif). Etkinin yaklaşık yarısı ilk 15 dakikada: bir bar gecikmeyle 50 bps eşiğinde +44 bps (medyan +4), yani maliyet sonrası kârın yarısından azı kalır; delay_profit_retained kontrolünün kalmasını bekliyorum. 50 bps eşiğinde olay nadir (ayda ~3) ve 12 sembole kadar aynı barda kümeleniyor; doğrulamada ~15-50 olay günü olur, Sharpe çok gürültülü. Harness sonraki bar açılışında 2 bps kayma ile doldurur; sapma anında gerçek makas daha geniştir, geçen bir sonuç bu açıdan da şüpheyle okunmalı. Kapıyı geçme olasılığı yaklaşık %5. Yine de kaydettim, çünkü: basis ailesi ve mark verisi hiç ölçülmedi, mekanizma belirli, kurulum nötr, ve sonuç Hyblock tasfiye verisi geldiğinde kurulacak fikir için doğrudan bilgi verir (perp'e özgü sapma zorunlu satışı ayırıyor mu). Doğrulama dönemi hakkında bildiğim tek şey önceki sonuç kartlarından gelen 'geniş dalgalar daha sık' bilgisidir; eşikleri ve tutma sürelerini yalnızca araştırma bölgesi kontrolünden aldım. Web aramasını mekanizma ve literatür için kullandım, holdout dönemine dair piyasa bilgisi aramadım.",
   "alternatives": [
-    {"option": "Revize: trend filtresi (yalnızca BTC 30 günlük ortalamasının üstündeyken dip alma)", "why_not": "Spec v1 bunu açıkça yasakladı. Araştırma bölgesinde toparlanma ortalamanın altındayken de pozitifti (+169 bps), yani filtreyi araştırma verisi desteklemiyor; filtre yalnızca doğrulama sonucuna bakılarak eklenmiş olur."},
-    {"option": "Revize: daha düşük brüt maruziyet", "why_not": "Spec bu revizyona yalnızca doğrulama Sharpe >= 1 olup düşüş ya da en iyi ay kontrolü kaldığında izin veriyordu. Maruziyeti küçültmek zararı ölçekler, işaretini değiştirmez."},
-    {"option": "Revize: dalga sonrası short (devam yönünde işlem) ya da işareti çevirmek", "why_not": "Yalnızca doğrulama sonucuna uydurma olur ve kayıtlı mekanizmayla çelişir; araştırma bölgesi ters işareti gösteriyor, iki bölge birlikte hiçbir yönü desteklemiyor."},
-    {"option": "Revize: BTC short ile korunan piyasa-nötr sürüm", "why_not": "Araştırma öncülünde evren eksi BTC farkı yaklaşık +61 bps/24s, iki bacak maliyeti 28 bps ve kalan büyük ölçüde beta; ayrıca sembole özgü geri dönüş yok (L-0006). Farklı bir mekanizma olurdu ve öncülü zayıf."},
-    {"option": "Eşik, genişlik ya da tutma süresini değiştirmek (ör. yalnızca 48 bar)", "why_not": "Altı varyantın hepsi negatif, kurtarılacak alt küme yok; seçim doğrulama sıralamasına göre yapılmış olur."},
-    {"option": "Hyblock tasfiye verisi gelene kadar park etmek", "why_not": "Ölçüm geçerli ve sonuç olumsuz; kayıtlı kural eksik veriye bağlı değil. Gerçek tasfiye hacmiyle koşullanan bir sürüm (zorunlu satışı bilgiye dayalı satıştan ayıran) veri geldiğinde kendi mekanizması ve öncül kontrolüyle yeni bir hipotez olur; açık konulara yazıldı."}
+    {
+      "option": "Hiçbir hipotez kaydetmemek (on öncülün hiçbiri güçlü değil)",
+      "why_not": "Döngü ölçüm üretmeden durur ve basis ailesi sınanmamış kalır. Harness denemesi ucuz, tahmin düşük tutuldu, öldürme ölçütleri önceden yazıldı."
+    },
+    {
+      "option": "Aynı olayda korunmasız long (ham getiri 60 dk'da +228 bps)",
+      "why_not": "Ham getirinin +140 bps'i aynı saatte piyasanın toparlanması; H-0002'yi doğrulamada öldüren boğa örneklemi etkisi (L-0008). Yalnız-long piyasa zamanlaması bu aşamada kaydedilmiyor."
+    },
+    {
+      "option": "Yön-simetrik sürüm (perp mark'ın üstündeyken short da)",
+      "why_not": "Ayna tarafta göreli dönüş yok (-9 ve +13 bps); short bacak yalnızca maliyet ekler."
+    },
+    {
+      "option": "Aşırı negatif fonlamada sembol short / sepet long (fonlama ödeyenleri izlemek)",
+      "why_not": "İşaret keşifte sonradan çevrilmiş olurdu; olayların %70'i iki sembolde, eşiğe göre tekdüze değil, fonlama ve iki bacak maliyeti sonrası ~+11 bps/gün (L-0011)."
+    },
+    {
+      "option": "Kesitsel taker akışı eksi getiri sepeti (sıra IC'si t 3-4,7)",
+      "why_not": "Getiri uzayında fark maliyet kadar; IC çarpıklık farkından geliyor ve işaret, önce yazdığım hipotezin tersi (L-0014). L-0003 ve L-0004'teki kesitsel z-skoru tuzağının aynısı."
+    },
+    {
+      "option": "5m ya da 1m barlarda aynı kural (gecikme kontrolü için daha kısa bar)",
+      "why_not": "Katalog 15m ve üstünü öneriyor; öncül 15m kapanışlarda ölçüldü. 5m sürümü yalnızca gecikme kontrolü tek başına kalırsa, spec'te önceden tanımlı revizyon olarak denenecek."
+    },
+    {
+      "option": "Daha geniş ızgara (15 bps eşik, 1 ve 64 bar tutma)",
+      "why_not": "15 bps eşikte göreli etki maliyetin altında (+8 bps), 16 saatlik ufukta gürültü; dört varyant doz (30/50 bps) ve ufuk (1s/4s) sorusuna yeter."
+    }
   ],
-  "prediction": [],
+  "prediction": [
+    {
+      "metric": "research_sharpe",
+      "low": -0.3,
+      "high": 1.6,
+      "note": "Merkez 0,6."
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.03,
+      "high": 0.14,
+      "note": "22 ay, olay ağırlığı 0,25."
+    },
+    {
+      "metric": "validation_sharpe",
+      "low": -1.5,
+      "high": 1.6,
+      "note": "Merkez 0,3; en iyi doğrulama Sharpe'lı varyant puanlanır. Kapıyı geçme olasılığı ~%5."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.05,
+      "high": 0.07,
+      "note": "10 ay."
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.005,
+      "high": 0.1,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 250.0,
+      "high": 4000.0,
+      "note": "Olay dönemi başına ~20 sembol-işlemi."
+    }
+  ],
   "evidence_refs": [
-    "RC-0007",
-    "RC-0008",
-    "RC-0009",
-    "RC-0010",
-    "RC-0011",
-    "RC-0012",
-    "research/H-0002/spec_v1.json",
-    "research/H-0002/impl_v1.json",
-    "D-000003",
-    "L-0007",
+    "research/H-0003/card.json",
+    "research/H-0003/spec_v1.json",
+    "scratch/explore_basis.py",
+    "scratch/explore_basis2.py",
+    "scratch/explore_funding_extreme.py",
+    "scratch/explore_weekend.py",
+    "scratch/explore_breakout.py",
+    "scratch/explore_breakout_oi.py",
+    "scratch/explore_flow.py",
+    "scratch/explore_flow2.py",
+    "scratch/explore_flow5.py",
+    "scratch/explore_flush_xs.py",
+    "scratch/explore_lowvol.py",
     "L-0008",
-    "L-0009"
+    "L-0010",
+    "L-0011",
+    "L-0012",
+    "L-0013",
+    "L-0014",
+    "L-0015",
+    "https://arxiv.org/pdf/2212.06888",
+    "https://acfr.aut.ac.nz/__data/assets/pdf_file/0010/686755/6b-Yeguang-Chi.pdf",
+    "https://centaur.reading.ac.uk/99101/1/MAX%20Momentum.R1.pdf"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
