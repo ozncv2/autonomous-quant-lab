@@ -63,8 +63,15 @@ def _question(root: Path, hid: str) -> str:
     )
 
 
+# A new-hypothesis draft written by another model; the analyst reviews and submits it.
+CODEX_DRAFTS = ("codex_draft_card.json", "codex_spec.json", "codex_decision.json", "codex_notes.md")
+
+
 def _prompt(root: Path, actor: str, hid: str | None, version: int | None, situation: str) -> str:
-    source = (root / "prompts" / f"{situation}.md").read_text(encoding="utf-8")
+    name = situation
+    if situation == "analyst_new" and (root / "scratch" / CODEX_DRAFTS[0]).is_file():
+        name = "analyst_new_from_draft"
+    source = (root / "prompts" / f"{name}.md").read_text(encoding="utf-8")
     values = {
         "hid": hid or "", "version": str(version) if version is not None else "",
         "question": _question(root, hid) if situation == "analyst_answer" else "",
@@ -293,6 +300,12 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
                 message = f"Post-condition failed for {situation}"
             else:
                 ok, message = True, result.text
+                if situation == "analyst_new":
+                    # A used draft must not be offered again to the next new-hypothesis task.
+                    for name in CODEX_DRAFTS:
+                        draft = root / "scratch" / name
+                        if draft.is_file():
+                            draft.replace(draft.with_name(f"used_{to_iso(start)[:10]}_{name}"))
     except Exception as error:
         message = f"{type(error).__name__}: {error}"
         if preparing:

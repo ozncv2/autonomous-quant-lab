@@ -439,3 +439,24 @@ def test_three_interruptions_of_the_same_job_stop_it(tmp_root, draft, spec):
     # An implemented card cannot be parked; it goes back to the developer, as for other failures.
     assert load_card(tmp_root, hid).status == "spec_ready"
     assert len([e for e in read_jsonl(paths.events) if e["type"] == "cycle_end"]) == 3
+
+
+def test_a_codex_draft_switches_the_new_hypothesis_task_and_is_used_once(tmp_root, draft, spec):
+    prompts(tmp_root)
+    (tmp_root / "prompts" / "analyst_new_from_draft.md").write_text("FROM DRAFT\n{{context}}", encoding="utf-8")
+    scratch = tmp_root / "scratch"
+    scratch.mkdir(exist_ok=True)
+    (scratch / "codex_draft_card.json").write_text("{}", encoding="utf-8")
+    (scratch / "codex_spec.json").write_text("{}", encoding="utf-8")
+    calls = []
+
+    def runner(call):
+        calls.append(call)
+        register_hypothesis(tmp_root, draft)
+        return agent_result(tmp_root)
+
+    assert run_cycle(tmp_root, runner=runner, git=lambda root, msg: None).ok
+    assert calls[0].prompt.startswith("FROM DRAFT")
+    assert not (scratch / "codex_draft_card.json").exists() and not (scratch / "codex_spec.json").exists()
+    assert len(list(scratch.glob("used_*_codex_draft_card.json"))) == 1
+    assert "TASK analyst_new" in orchestrator._prompt(tmp_root, "analyst", None, None, "analyst_new")
