@@ -31,7 +31,8 @@ rate_limit_pause_minutes = 30
 # The analyst writes ideas and records, never code: no scripts, no data analysis, no backtests.
 analyst_tools = ["Read", "Glob", "Grep", "Write(scratch/*.json)", "Edit(scratch/*.json)", "Write(state/summary.md)", "Edit(state/summary.md)", "Bash(.venv/Scripts/python -m lab validate *)", "Bash(.venv/Scripts/python -m lab similar *)", "Bash(.venv/Scripts/python -m lab register *)", "Bash(.venv/Scripts/python -m lab add-spec *)", "Bash(.venv/Scripts/python -m lab answer *)", "Bash(.venv/Scripts/python -m lab decide *)", "Bash(.venv/Scripts/python -m lab lesson *)", "Bash(.venv/Scripts/python -m lab transition *)", "WebSearch", "WebFetch"]
 developer_tools = ["Read", "Glob", "Grep", "Write(research/**)", "Edit(research/**)", "Bash(.venv/Scripts/python -m lab leakcheck *)", "Bash(.venv/Scripts/python -m lab ask *)", "Bash(.venv/Scripts/python -m lab transition *)", "Bash(.venv/Scripts/python -m lab validate *)"]
-auditor_tools = ["Read", "Glob", "Grep", "Write(scratch/**)", "Bash(.venv/Scripts/python -m lab audit *)", "Bash(.venv/Scripts/python -m lab validate *)"]
+# File writes are granted by Edit(...) rules; Write(...) alone is not enough.
+auditor_tools = ["Read", "Glob", "Grep", "Write(scratch/*.json)", "Edit(scratch/*.json)", "Bash(.venv/Scripts/python -m lab audit *)", "Bash(.venv/Scripts/python -m lab validate *)"]
 # Denied for every agent, except a tool that the agent's own list above allows (the analyst may use the web).
 disallowed_tools = ["Edit(config/**)", "Write(config/**)", "Edit(lab/**)", "Write(lab/**)", "Edit(tests/**)", "Write(tests/**)", "Bash(git *)", "WebFetch", "WebSearch"]
 

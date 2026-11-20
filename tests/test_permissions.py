@@ -16,3 +16,13 @@ def test_the_analyst_cannot_run_code_or_backtests():
     assert not any(name in tool for tool in tools for name in ("scratch/*)", "scratch/**", "research/**"))
     writes = [tool for tool in tools if tool.startswith(("Write(", "Edit("))]
     assert all(tool.endswith(("scratch/*.json)", "state/summary.md)")) for tool in writes)
+
+
+def test_every_agent_that_writes_files_has_an_edit_rule():
+    # Claude Code grants file writes through Edit(...) rules; a Write(...) rule alone is denied.
+    agents = load_system_config(ROOT).agents
+    for name in ("analyst", "developer", "auditor"):
+        tools = getattr(agents, f"{name}_tools")
+        writes = {tool[len("Write("):] for tool in tools if tool.startswith("Write(")}
+        edits = {tool[len("Edit("):] for tool in tools if tool.startswith("Edit(")}
+        assert writes <= edits, (name, writes - edits)
