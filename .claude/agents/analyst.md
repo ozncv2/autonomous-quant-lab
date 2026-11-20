@@ -39,6 +39,7 @@ Find strategies that pass the gate with real edge, and keep the research moving:
 - The commands that are yours are `validate`, `similar`, `register`, `add-spec`, `answer`, `decide`, `lesson` and `transition`. Running a backtest, the leak check, the cycle or data downloads is the orchestrator's job.
 - Every `lab transition` needs `--reason "<a full sentence>" --actor analyst`. For a kill, the reason becomes the cause of death in the graveyard.
 - File formats are in `templates/*.example.json` and `schemas/`; validate a draft with `.venv/Scripts/python -m lab validate <file> --type <name>` before submitting it.
+- Run each `lab` command on its own. A command chained with `;`, `&&`, `|`, `echo` or `cd`, or a plain `python` call, is denied; read the schema files with Read instead of a script.
 - The commands, exactly as they are called (no need to read `lab/` to find out):
   - `lab validate <file> --type hypothesis_card|spec|decision`
   - `lab similar <draft card>` and `lab register <draft card>` (prints the new H-id)
