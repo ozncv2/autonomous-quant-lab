@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-20 07:54 UTC (10:54 İstanbul)
+Son güncelleme: 2026-11-20 07:56 UTC (10:56 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -41,6 +41,11 @@ auditor → H-0003
 
 ## Son olaylar
 
+- 2026-11-20 07:56 · auditor · agent_end · H-0003 · Denetimi bitirdim ama kaydedemedim: hem `Write` hem `Bash` izni reddedildi. Bu yüzden `scratch/audit_H-0003_v1.json` yazılmadı ve `lab audit` komutu çalışmadı; sistemde H-0003 için kayıtlı bir karar yok.  **Vereceğim karar: pass.** Bulgu yok. Dört parametre varyantının hepsi aynı kod yolundan geçiyo
+- 2026-11-20 07:56 · orchestrator · error · H-0003 · Post-condition failed for auditor_review
+- 2026-11-20 07:56 · orchestrator · cycle_end · H-0003 · auditor_review: failed; Post-condition failed for auditor_review
+- 2026-11-20 07:55 · orchestrator · cycle_start · H-0003 · auditor_review
+- 2026-11-20 07:55 · auditor · agent_start · H-0003 · auditor_review
 - 2026-11-20 07:54 · orchestrator · cycle_end · H-0003 · harness: ok; Harness completed
 - 2026-11-20 07:54 · harness · status_change · H-0003 · implemented -> gate_passed: Passing results: RC-0016
 - 2026-11-20 07:54 · harness · harness_run · H-0003 · Completed 4 variants; 0 errors
@@ -51,11 +56,6 @@ auditor → H-0003
 - 2026-11-20 07:54 · orchestrator · gate_run · H-0003 · RC-0016: passed=True; failed checks=none
 - 2026-11-20 07:54 · orchestrator · cycle_start · H-0003 · harness
 - 2026-11-20 07:54 · harness · harness_run · H-0003 · Starting backtest
-- 2026-11-20 07:53 · developer · agent_end · H-0003 · H-0003 spec v1'i spec'te yazdığı gibi uyguladım. Sızıntı kontrolü ihlal bulmadı ve hipotez `implemented` durumuna geçti. Ancak spec'in istediği olay sayısı kontrolünü çalıştıramadım.  **Ne yapıldı:** `research/H-0003/strategy_v1.py` dosyasında `TIMEFRAME = "15m"`, `DATASETS = []` ve `SYMBOLS = None`
-- 2026-11-20 07:53 · orchestrator · cycle_end · H-0003 · developer_implement: ok; H-0003 spec v1'i spec'te yazdığı gibi uyguladım. Sızıntı kontrolü ihlal bulmadı ve hipotez `implemented` durumuna geçti. Ancak spec'in istediği olay sayısı kontrolünü çalıştıramadım.  **Ne yapıldı:** `research/H-0003/strategy_v1.py` dosyasında `TIMEFRAME = "15m"`, `DATASETS = []` ve `SYMBOLS = None`
-- 2026-11-20 07:53 · developer · status_change · H-0003 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-20 07:49 · orchestrator · error · - · Interrupted cycle: analyst_new started at 2026-11-19T14:45:31Z ended without a result (the process died or the machine stopped)
-- 2026-11-20 07:49 · orchestrator · cycle_end · - · analyst_new: interrupted
 
 ## Açık sorular
 
