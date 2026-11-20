@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-20 08:59 UTC (11:59 İstanbul)
+Son güncelleme: 2026-11-20 09:47 UTC (12:47 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 4 |
-| Toplam deneme (ledger satırı) | 32 |
+| Toplam deneme (ledger satırı) | 48 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 2 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0004 |
+| gate_failed | 1 | H-0004 |
 | forward_test | 1 | H-0003 |
 | killed | 2 | H-0001, H-0002 |
 
 ## Sıradaki iş
 
-harness → H-0004
+analyst → H-0004
 
 ## Kapıyı geçen adaylar
 
@@ -44,21 +44,21 @@ harness → H-0004
 
 ## Son olaylar
 
+- 2026-11-20 09:47 · orchestrator · cycle_end · H-0004 · harness: ok; Harness completed
+- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0017: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0018: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0019: passed=False; failed checks=research_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, ex_best_month_net_return
+- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0020: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0021: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0022: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0023: passed=False; failed checks=validation_sharpe, cost_stress_net_return, ex_best_month_net_return
+- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0024: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-20 09:47 · harness · status_change · H-0004 · implemented -> gate_failed: Best variant p07: failed validation_sharpe, cost_stress_net_return, ex_best_month_net_return
+- 2026-11-20 09:47 · harness · harness_run · H-0004 · Completed 8 variants; 0 errors
+- 2026-11-20 09:47 · harness · gate_run · H-0004 · Best variant p07: failed validation_sharpe, cost_stress_net_return, ex_best_month_net_return
+- 2026-11-20 09:44 · orchestrator · cycle_start · H-0004 · harness
+- 2026-11-20 09:44 · harness · harness_run · H-0004 · Starting backtest
 - 2026-11-20 08:59 · orchestrator · cycle_end · H-0004 · developer_implement: ok; H-0004'ün 1. spec sürümünü uyguladım. Sızıntı kontrolü hiçbir ihlal bulmadı ve hipotez `implemented` durumuna geçti.  **Yazılan dosyalar:** - `research/H-0004/strategy_v1.py`: `TIMEFRAME = "15m"`, `DATASETS = ["metrics_5m"]`, `SYMBOLS = None`. Spec'teki sabitler modül düzeyinde duruyor. Parametreler
-- 2026-11-20 08:59 · developer · agent_end · H-0004 · H-0004'ün 1. spec sürümünü uyguladım. Sızıntı kontrolü hiçbir ihlal bulmadı ve hipotez `implemented` durumuna geçti.  **Yazılan dosyalar:** - `research/H-0004/strategy_v1.py`: `TIMEFRAME = "15m"`, `DATASETS = ["metrics_5m"]`, `SYMBOLS = None`. Spec'teki sabitler modül düzeyinde duruyor. Parametreler
-- 2026-11-20 08:59 · developer · status_change · H-0004 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-20 08:54 · orchestrator · cycle_start · H-0004 · developer_implement
-- 2026-11-20 08:54 · developer · agent_start · H-0004 · developer_implement
-- 2026-11-20 08:53 · orchestrator · cycle_end · - · analyst_new: ok; H-0004'ü kaydettim ve spec v1'i gönderdim; durum `spec_ready`, karar D-000007, `state/summary.md` güncel.  **Fikir:** 15 dakikalık barlarda sert bir düşüşle birlikte long hesap payı olağan dışı azalıyor ve OI düşüyorsa sembol long, eşit ağırlıklı evren short (dolar-nötr). Ayna olay (sert yükseliş, l
-- 2026-11-20 08:53 · analyst · agent_end · - · H-0004'ü kaydettim ve spec v1'i gönderdim; durum `spec_ready`, karar D-000007, `state/summary.md` güncel.  **Fikir:** 15 dakikalık barlarda sert bir düşüşle birlikte long hesap payı olağan dışı azalıyor ve OI düşüyorsa sembol long, eşit ağırlıklı evren short (dolar-nötr). Ayna olay (sert yükseliş, l
-- 2026-11-20 08:53 · analyst · info · H-0004 · Decision D-000007: H-0004: 15m'de sert düşüş + long hesap payı düşüşü + OI düşüşü (kaybeden hesapların kapanışı) olayında sembol long, evren short; ayna isteğe bağlı. 4/16 bar tut, ağırlık 0,25, brüt sınır 1,5.
-- 2026-11-20 08:52 · cli · spec_added · H-0004 · Added spec: H-0004-v1
-- 2026-11-20 08:50 · cli · registered · H-0004 · Registered hypothesis: Kaybeden taraftaki hesapların kapanışı (fiyat şoku + hesap payı ve OI düşüşü) sonrası sepete göre geri dönüş
-- 2026-11-20 08:41 · analyst · agent_start · - · analyst_new
-- 2026-11-20 08:41 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-20 08:04 · analyst · agent_end · H-0003 · H-0003'ü ileri teste terfi ettirdim: aday RC-0016, spec v1, `thr=0.005`, `hold_bars=16`. Kayıtlar tamam: durum `forward_test`, karar D-000006, dersler L-0016, L-0017 ve L-0018, `state/summary.md` güncellendi.  **Neden terfi:** Aday kapının on kontrolünü ve denetimi geçti; önceden yazılı aday sırasın
-- 2026-11-20 08:04 · orchestrator · cycle_end · H-0003 · analyst_promote: ok; H-0003'ü ileri teste terfi ettirdim: aday RC-0016, spec v1, `thr=0.005`, `hold_bars=16`. Kayıtlar tamam: durum `forward_test`, karar D-000006, dersler L-0016, L-0017 ve L-0018, `state/summary.md` güncellendi.  **Neden terfi:** Aday kapının on kontrolünü ve denetimi geçti; önceden yazılı aday sırasın
-- 2026-11-20 08:03 · analyst · info · - · Lesson L-0018 (active): H-0003: aynı olaylarda 4 bar tutma doğrulamada +%2,4 (en iyi ay hariç -%3,0), 16 bar +%8,4 (+%3,0); bir bar gecikme kârı artırdı. Öncüldeki 'etkinin yarısı ilk 15 dakikada' tekrarlanmadı, gecikme kontrolü kalır tahmini yanlıştı. Olay ortalamasının zamanlama ayrıntısına güvenme.
 
 ## Açık sorular
 
