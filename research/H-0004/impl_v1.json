@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0004",
+  "spec_version": 1,
+  "created": "2026-11-20T09:00:00Z",
+  "files": ["research/H-0004/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "Metrik ve kapanis cerceveleri ctx.index ve ctx.symbols ile yeniden indekslenir; ctx'in zaten bu hizada verdigi varsayilir, ek kaydirma ya da doldurma yapilmaz.",
+    "chg1 icindeki L[t] != L[t-1] karsilastirmasi kayan noktali sayilarda tam esitlik uzerinden yapilir (spec'teki pseudocode ile ayni).",
+    "mirror 0 iken yukari olay maskesi tamamen False bir DataFrame olarak kurulur; agirliklari degistirmeyen bir ayrintidir."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Statik inceleme: yalnizca pozitif shift, gecmise bakan rolling (sig pencereleri shift(1) ile bar t haric) ve sinirli ffill kullanildi; bfill, negatif shift ve center yok.",
+    "Modulde assert ile her satirda brut <= 1.5 + 1e-9, net |toplam| < 1e-9 ve NaN agirlik olmadigi dogrulaniyor; leakcheck tam baglam calistirmasinda assert hatasi olmadi.",
+    "lab leakcheck H-0004: 'H-0004: leak checks passed' (ihlal yok).",
+    "Arastirma bolgesinde varyant basina olay sayisi ve exposure kontrolu calistirilmadi (komut izni verilmedi); olay sikligi olculmedi."
+  ]
+}
