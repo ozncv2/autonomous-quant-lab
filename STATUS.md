@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-20 07:56 UTC (10:56 İstanbul)
+Son güncelleme: 2026-11-20 07:59 UTC (10:59 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -18,12 +18,12 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| gate_passed | 1 | H-0003 |
+| audit_passed | 1 | H-0003 |
 | killed | 2 | H-0001, H-0002 |
 
 ## Sıradaki iş
 
-auditor → H-0003
+analyst → H-0003
 
 ## Kapıyı geçen adaylar
 
@@ -41,6 +41,11 @@ auditor → H-0003
 
 ## Son olaylar
 
+- 2026-11-20 07:59 · auditor · agent_end · H-0003 · **Karar: pass.** H-0003 `strategy_v1.py` içinde hiçbir bulgu yok; kritik, büyük ya da küçük bulgu çıkmadı. Karar `research/H-0003/audit_v1.json` dosyasına kaydedildi.  Bu hipotez için geliştirici sorusu (`questions.jsonl`) ya da önceki bir denetim dosyası yoktu.  **Ne kontrol ettim:** - **Geleceğe b
+- 2026-11-20 07:59 · orchestrator · cycle_end · H-0003 · auditor_review: ok; **Karar: pass.** H-0003 `strategy_v1.py` içinde hiçbir bulgu yok; kritik, büyük ya da küçük bulgu çıkmadı. Karar `research/H-0003/audit_v1.json` dosyasına kaydedildi.  Bu hipotez için geliştirici sorusu (`questions.jsonl`) ya da önceki bir denetim dosyası yoktu.  **Ne kontrol ettim:** - **Geleceğe b
+- 2026-11-20 07:59 · auditor · status_change · H-0003 · gate_passed -> audit_passed: Clean audit of H-0003 strategy_v1.py against spec v1 (no questions.jsonl, no earlier audit_v*.json). Verified for all four (thr, hold_bars) branches: dev uses only same-row ctx.close and ctx.mark_close; both are 'last' 1m closes inside the 15m bar per lab/harness/bars.py _resample, and mark gaps are filled with the same-row trade close, so dev=0 and no event, as the spec notes say. No shift, bfill, ffill, centred window or whole-series statistic. active = event.rolling(hold_bars, min_periods=1).max() > 0 & has_px looks back only over rows t-hold_bars+1..t. n_valid, n_act, frac and gross are same-row cross-sectional sums. Raw weight 0.25*(active - n_act/n_valid) on finite-close symbols, rows with n_valid<16 or n_act==0 zeroed, scale=min(1,1.5/gross): this matches the signal, pseudocode, entry/exit and sizing rules exactly. Equality dev==-thr is an event and dev<=-0.10 is excluded. Constants W_EVENT=0.25, GROSS_CAP=1.5, MAX_DEV=0.10, MIN_VALID=16 are module-level; thr and hold_bars come from params. TIMEFRAME='15m', DATASETS=[], SYMBOLS=None match the spec. Gross <= 1.5 = spec leverage, net 0 and no NaN are asserted; inf or non-positive prices are excluded through np.isfinite and >0 masks. Traced case: the first bar that can fire is row 0 (min_periods=1). Its event uses close[s,0] and mark_close[s,0], the last 1m trade and mark closes of minutes 0-14, and the harness executes it at the open of row 1. For hold_bars=4 with no new event the symbol stays active in rows 0-3 and flat from row 4, as the exit rule says. Not a code defect: the implementation note says the spec's event-count sanity check (about 256 and 87 symbol-bars) was not run.
+- 2026-11-20 07:58 · orchestrator · cycle_start · H-0003 · auditor_review
+- 2026-11-20 07:58 · auditor · agent_start · H-0003 · auditor_review
 - 2026-11-20 07:56 · auditor · agent_end · H-0003 · Denetimi bitirdim ama kaydedemedim: hem `Write` hem `Bash` izni reddedildi. Bu yüzden `scratch/audit_H-0003_v1.json` yazılmadı ve `lab audit` komutu çalışmadı; sistemde H-0003 için kayıtlı bir karar yok.  **Vereceğim karar: pass.** Bulgu yok. Dört parametre varyantının hepsi aynı kod yolundan geçiyo
 - 2026-11-20 07:56 · orchestrator · error · H-0003 · Post-condition failed for auditor_review
 - 2026-11-20 07:56 · orchestrator · cycle_end · H-0003 · auditor_review: failed; Post-condition failed for auditor_review
@@ -51,11 +56,6 @@ auditor → H-0003
 - 2026-11-20 07:54 · harness · harness_run · H-0003 · Completed 4 variants; 0 errors
 - 2026-11-20 07:54 · harness · gate_run · H-0003 · Passing results: RC-0016
 - 2026-11-20 07:54 · orchestrator · gate_run · H-0003 · RC-0013: passed=False; failed checks=validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, ex_best_month_net_return
-- 2026-11-20 07:54 · orchestrator · gate_run · H-0003 · RC-0014: passed=False; failed checks=validation_sharpe
-- 2026-11-20 07:54 · orchestrator · gate_run · H-0003 · RC-0015: passed=False; failed checks=validation_sharpe, sharpe_ratio_val_to_research, ex_best_month_net_return
-- 2026-11-20 07:54 · orchestrator · gate_run · H-0003 · RC-0016: passed=True; failed checks=none
-- 2026-11-20 07:54 · orchestrator · cycle_start · H-0003 · harness
-- 2026-11-20 07:54 · harness · harness_run · H-0003 · Starting backtest
 
 ## Açık sorular
 
