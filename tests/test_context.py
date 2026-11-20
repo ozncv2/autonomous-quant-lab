@@ -62,7 +62,8 @@ def test_analyst_briefing_includes_memory_focus_results_and_catalog(
     for expected in ("- Respect funding timing.", "  - Preserve this indentation.", "RESEARCH MEMORY",
                      "L-0001 · multiple_runs · family:liquidation · ACTIVE LESSON",
                      "H-0007 · GRAVEYARD TITLE · GRAVEYARD CAUSE", "yeniden açma: New independent evidence",
-                     "D-000001", "LATEST DECISION", "RC-0001", "Araştırma Sharpe", "Doğrulama net getiri",
+                     "D-000001", "LATEST DECISION", "RC-0001", "Arş. Sharpe", "Doğ. net", "Maliyet stresi net", "Deflated Sharpe", "## Kayıt alanları",
+                     "summary: string (min length 1, max length 200)",
                      '"threshold": 0.1', "LEAK FINDING", "AUDIT FINDING", "DATA CATALOG", "### Kapsama",
                      "| Toplam deneme | 1 |", "| Kapıyı geçen sonuç | 1 |", "research-zone net return"):
         assert expected in text

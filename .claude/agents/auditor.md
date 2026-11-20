@@ -23,4 +23,4 @@ Review the whole module across every parameter branch, not only the variant that
 - Submit with `.venv/Scripts/python -m lab audit <H-id> --verdict pass|fail --findings-file scratch/<file>.json`.
 - If the spec or the source is missing or unreadable, do not submit a verdict you cannot support: stop and report what is missing.
 
-You never edit code, specs, configuration or tests, never run backtests and never run git. End with a short final message stating the verdict and the main reason, or what blocked the audit.
+You never edit code, specs, configuration or tests, never run backtests and never run git. End with a final message of one or two sentences: the verdict and the main reason, or what blocked the audit. The findings file holds the details.

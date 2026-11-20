@@ -46,6 +46,8 @@ def test_runner_parses_last_json_ignores_warnings_and_passes_prompt_via_stdin(da
     assert saved["args"] == ["-p", "--agent", "analyst", "--model", "test-model", "--effort", "high",
                              "--output-format", "json", "--permission-mode", "dontAsk",
                              "--allowedTools", "Read", "--disallowedTools", "WebFetch",
+                             "--tools", "Bash,Edit,Glob,Grep,Read,Write,Agent,ToolSearch,WebFetch,WebSearch",
+                             "--disable-slash-commands", "--strict-mcp-config",
                              "--settings", str(data_root / "config" / "agent_settings.json")]
     assert result.raw_stdout_path.with_suffix(".stderr.txt").read_text().strip().startswith("[claude-code:")
 

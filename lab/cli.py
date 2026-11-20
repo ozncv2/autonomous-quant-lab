@@ -18,6 +18,7 @@ from lab.registry import (
     RegistrationRejected, SpecRejected, add_spec, load_cards, load_graveyard,
     register_hypothesis, transition,
 )
+from lab.timeutil import to_iso, utcnow
 from lab.schemas import Actor, HypothesisCard, HypothesisStatus, MODEL_REGISTRY, Spec
 from lab.state import IllegalTransition, pick_next
 from lab.status import write_status
@@ -207,10 +208,16 @@ def main(argv: list[str] | None = None) -> int:
             _validate_file(root, args.file, args.type)
             print(f"OK {args.file}")
         elif args.command == "register":
-            draft = HypothesisCard.model_validate(read_json(root / args.file))
+            data = read_json(root / args.file)
+            # The registry stamps the times; a draft does not have to carry them.
+            data.setdefault("created", to_iso(utcnow()))
+            data.setdefault("updated", data["created"])
+            draft = HypothesisCard.model_validate(data)
             print(register_hypothesis(root, draft).id)
         elif args.command == "add-spec":
-            spec = Spec.model_validate(read_json(root / args.file))
+            data = read_json(root / args.file)
+            data.setdefault("created", to_iso(utcnow()))
+            spec = Spec.model_validate(data)
             add_spec(root, spec)
             print(f"{spec.spec_id} spec_ready")
         elif args.command == "transition":

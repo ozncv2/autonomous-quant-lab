@@ -95,6 +95,13 @@ def run_claude(
         "--output-format", "json", "--permission-mode", config.agents.permission_mode,
         "--allowedTools", *call.allowed_tools, "--disallowedTools", *call.disallowed_tools,
     ])
+    # Every model request re-reads the tool and skill definitions the process loaded. An agent
+    # gets only the built-in tools its role uses, no skills, and no MCP servers; what each tool
+    # may touch is still decided by the allow and deny lists above.
+    tools = ["Bash", "Edit", "Glob", "Grep", "Read", "Write"]
+    if call.agent == "analyst":
+        tools.extend(["Agent", "ToolSearch", "WebFetch", "WebSearch"])
+    command.extend(["--tools", ",".join(tools), "--disable-slash-commands", "--strict-mcp-config"])
     # Headless agents must not inherit the human's interactive output style (for example
     # "Explanatory", which adds insight blocks to every report and wastes tokens).
     agent_settings = Path(call.cwd) / "config" / "agent_settings.json"

@@ -6,6 +6,7 @@ from pathlib import Path
 import re
 import tomllib
 
+from lab.briefing_parts import record_fields, result_details
 from lab.paths import Paths, paths_for
 from lab.registry import load_card, load_cards, load_graveyard
 from lab.schemas import Decision, Lesson, ResultCard, RunRecord
@@ -60,31 +61,6 @@ def _results(paths: Paths, hid: str, version: int | None) -> list[ResultCard]:
             if (result := ResultCard.model_validate(read_json(path))).spec_version == version]
 
 
-def _result_table(paths: Paths, hid: str, version: int | None) -> str:
-    results = _results(paths, hid, version)
-    if not results:
-        return ""
-    runs = {row.run_id: row for data in read_jsonl(paths.ledger)
-            if (row := RunRecord.model_validate(data)).hypothesis_id == hid}
-    lines = [
-        "| Sonuç | Varyant | Parametreler | Araştırma net getiri | Araştırma Sharpe | "
-        "Doğrulama net getiri | Doğrulama Sharpe | En büyük düşüş | İşlem | Kapı geçti | Başarısız kontroller |",
-        "|---|---|---|---|---|---|---|---|---|---|---|",
-    ]
-    for result in results:
-        params = next((runs[rid].params for rid in result.run_ids if rid in runs), {})
-        research, validation = result.research, result.validation
-        lines.append(
-            f"| {result.result_id} | {_inline(result.variant_id)} | "
-            f"{_inline(json.dumps(params, ensure_ascii=False))} | {research.net_return:g} | "
-            f"{research.sharpe:g} | {validation.net_return:g} | {validation.sharpe:g} | "
-            f"{max(research.max_drawdown, validation.max_drawdown):g} | "
-            f"{research.trades + validation.trades} | {result.gate.passed} | "
-            f"{_inline(', '.join(result.gate.failed)) or '—'} |"
-        )
-    return "\n".join(lines)
-
-
 def _focus(paths: Paths, hid: str) -> str:
     card = load_card(paths.root, hid)
     version = card.current_spec_version
@@ -97,7 +73,7 @@ def _focus(paths: Paths, hid: str) -> str:
             if path.is_file():
                 parts.append((title, _json(read_json(path))))
     parts.append(("Sorular ve yanıtlar", _questions(paths, hid)))
-    parts.append(("Sonuçlar", _result_table(paths, hid, version)))
+    parts.append(("Sonuçlar", result_details(paths, hid, version)))
     if version is not None:
         for title, name in (("Sızıntı raporu", "leak"), ("Denetim raporu", "audit")):
             path = paths.hypothesis_dir(hid) / f"{name}_v{version}.json"
@@ -196,6 +172,7 @@ def _analyst(root: Path, paths: Paths, hid: str | None, header: str) -> str:
             ("Tüm hipotezler", "\n\n".join(text for text in (hypothesis_lines, coverage) if text)),
             ("Son kararlar", "\n".join(decision_lines)),
             ("Odak hipotez", focus), ("Veri kataloğu", catalog),
+            ("Kayıt alanları", record_fields(hid is None)),
         ], header)
 
     text = render()
