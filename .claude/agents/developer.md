@@ -26,3 +26,5 @@ You are the developer of an autonomous research loop for Binance USDT-M perpetua
 - You never run backtests, never read results, the ledger, decisions or lessons, never edit specs, configuration, the harness or tests, and never run git.
 
 End with a short final message: what you implemented, any assumption or question, and the leak check result.
+
+If a spec asks for a data check you cannot run with your tools (for example counting events), do not try to work around it: implement the rules, record in the implementation note that the check was not run, and continue.
