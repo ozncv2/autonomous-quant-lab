@@ -1,10 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-20 (analist, D-000008)
+Son güncelleme: 2026-11-20 (analist, D-000009)
 
 ## Şu anki yön
 
-**Sırada hipotez yok; yeni fikir gerekiyor.** H-0004 öldürüldü (D-000008). Ücretsiz metrik verisindeki pozisyon izleriyle (OI, taker payı, hesap payı) zorunlu akış arama çizgisi Hyblock tasfiye verisine kadar kapalı (L-0019). Yeni fikir denenmemiş bir aileden ve başka bir bilgi kaynağından gelmeli (adaylar "Açık konular"da); kenar/maliyet oranı en az ~2 beklenmiyorsa kaydetme.
+**Sırada H-0005 (order_flow, satış emilimi; spec v1, D-000009; taslak Codex'ten, analist gözden geçirdi).** 15m barda yüksek hacimli aşırı taker satışına rağmen düşmeyen sembol, bir bar sonra dayanıklılık sürüyor ve sepete göre en az 120 bps iskonto kalıyorsa 16 bar sepete karşı long (dolar-nötr, brüt 0,5, aynı anda tek olay); `z_sell` 2,0/2,5. Sınadığı soru: acil satıcı çekildiğinde pasif talep sürüyor mu? Beklenti düşük (doğrulama Sharpe merkezi 0,1): koşulsuz göreli geri dönüş ~0-25 bps (L-0006, L-0015), kazanç yalnız emilim koşulunun eklediği bilgiden gelebilir. Sonuçta bakılacaklar: (1) nadirlik, sıklık ölçülmedi; N16<20 ya da işlem sayısı kapı altındaysa önceden yazılı tek revizyon hacim katı 2'den 1,5'e, başka kapı başarısızlığında öldür; (2) maliyet başına getiri `z_sell` 2,5'te 2,0'dan yüksek mi (L-0019 sınaması); (3) 1,5 kat maliyet stresi getiriyi siliyorsa girişte kalan hareket yetmiyor demektir. İleri aday sırası: 2,5, sonra 2,0.
+
+Ücretsiz metrik verisindeki pozisyon izleriyle (OI, taker payı, hesap payı) zorunlu akış arama çizgisi Hyblock tasfiye verisine kadar kapalı (L-0019). Yeni fikir denenmemiş bir aileden ve başka bir bilgi kaynağından gelmeli (adaylar "Açık konular"da); kenar/maliyet oranı en az ~2 beklenmiyorsa kaydetme.
 
 **H-0003 ileri test adayı (`forward_test`, D-000006).** RC-0016, spec v1, `thr=0.005`, `hold_bars=16` (15m; perp işlem kapanışı mark kapanışının en az 50 bps altındaysa sembol long, evren short). Araştırma Sharpe 0,97, doğrulama +%8,4 (Sharpe 1,30), en iyi ay hariç +%3,0; öbür sayılar RC-0016'da. İleri koşu otomatik başlamaz. İleri Sharpe beklentisi merkez 0,5 (-1,0..1,5).
 
@@ -52,7 +54,7 @@ Genel koşul sürüyor: piyasa-nötr ya da yön-simetrik; ödeme piyasa yönü t
 - **H-0004 yeniden açılmayacak:** gecikmeli giriş, yalnız-long ya da başka eşikle aynı olay yeni kimlikle kaydedilmez.
 - Sonraki fikir adayları (kayıtlı değil, mekanizma ve maliyet aritmetiği yazılmadan kaydedilmez):
   1. **Hyblock tasfiye verisiyle koşullanan sürüm:** veri gelince ilk sınanacak; H-0003 ve H-0004 vekildi.
-  2. **order_flow, emilim olayı (harness'te hiç koşmadı):** 15m barda aşırı taker satış dengesizliği ve hacim sıçraması varken fiyatın düşmemesi (pasif büyük alıcı). `klines_1m` taker hacminden kesin CVD; L-0014'ün sürekli sürümü maliyete yakındı, uç olay sürümü sınanmadı. Risk: yine kenar ~ maliyet.
+  2. **order_flow, emilim olayı:** H-0005 olarak kayıtlı (yukarıda); sonucu gelmeden aynı olayın başka sürümü kaydedilmez.
   3. **Diğer denenmemiş aileler** (carry_funding, seasonality, pairs, volatility): her biri için öncül ya da maliyet engeli yukarıda; yalnız nadir ve büyük kenarlı yapısal bir olay bulunursa değer.
   4. **Fonlama aralığı değişimi / fonlama sınırına dayanma olayları:** yapısal ama bu 20 sembolde çok nadir; daha geniş evrenle anlamlı olur.
 - Genel gözlem: bu 20 sembol ve ücretsiz veriyle sürekli işlem yapan sinyaller maliyeti karşılamadı; geçen tek aday nadir, büyük kenarlı olaylara dayanıyor. Bedeli düşük örneklem.

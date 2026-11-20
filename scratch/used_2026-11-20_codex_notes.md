@@ -1,0 +1,3 @@
+Satış emilimi, önceki sürekli akış deneyinin açık bıraktığı soruyu sınar. Acil satıcı çekildiğinde pasif talep hâlâ sürüyor mu? Eski göreli fiyat yeni bilgiyle geçerliliğini yitirmiş olabilir. Dolar nötr portföy de olay sembolüyle sepetin piyasa duyarlılığı ayrıştığında yön riski taşıyabilir.
+
+Yeterli sayıda dönemde 1,5 kat maliyet stresi getiriyi silerse, bu giriş zamanında kalan hareketin stresli işlem maliyetini karşılamadığı öğrenilir. Seyrek sonuçta belirsizlik örneklem büyüklüğüdür. Harness her sembol bacağını ayrı saydığı için 20 işlem tek bir piyasa olayından gelebilir (lab/harness/metrics.py:22, state/lessons.jsonl:17).

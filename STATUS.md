@@ -1,13 +1,13 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-20 09:51 UTC (12:51 İstanbul)
+Son güncelleme: 2026-11-20 10:39 UTC (13:39 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
 
 | Gösterge | Değer |
 |---|---|
-| Toplam hipotez | 4 |
+| Toplam hipotez | 5 |
 | Toplam deneme (ledger satırı) | 48 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
@@ -18,12 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
+| spec_ready | 1 | H-0005 |
 | forward_test | 1 | H-0003 |
 | killed | 3 | H-0001, H-0002, H-0004 |
 
 ## Sıradaki iş
 
-analyst → yeni hipotez
+developer → H-0005
 
 ## Kapıyı geçen adaylar
 
@@ -33,6 +34,7 @@ analyst → yeni hipotez
 
 ## Son kararlar
 
+- D-000009 · 2026-11-20 10:39 · H-0005 · new_hypothesis · H-0005 v1: yüksek hacimli taker satışına rağmen düşmeyen sembolü, bir bar bekleyip sepete göre en az 120 bps iskonto kalıyorsa 16 bar sepete karşı long tut; iki satış eşiği (z 2,0/2,5).
 - D-000008 · 2026-11-20 09:50 · H-0004 · kill · H-0004 öldürüldü: sekiz varyantta doğrulama Sharpe < 0,3 (en iyi 0,10, RC-0023); long tarafın maliyet öncesi kazancı en iyi durumda maliyete eşit, ayna taraf maliyet öncesinde de zararda.
 - D-000007 · 2026-11-20 08:53 · H-0004 · new_hypothesis · H-0004: 15m'de sert düşüş + long hesap payı düşüşü + OI düşüşü (kaybeden hesapların kapanışı) olayında sembol long, evren short; ayna isteğe bağlı. 4/16 bar tut, ağırlık 0,25, brüt sınır 1,5.
 - D-000006 · 2026-11-20 08:03 · H-0003 · promote_forward · H-0003 ileri teste aday: RC-0016, spec v1, thr=0.005, hold_bars=16. Kapı 10/10, denetim temiz; kanıt yalnız 21 bağımsız doğrulama olay dönemine dayanıyor, beklenti düşük tutuluyor.
@@ -44,6 +46,13 @@ analyst → yeni hipotez
 
 ## Son olaylar
 
+- 2026-11-20 10:39 · analyst · agent_end · - · H-0005 (satış emilimi, order_flow) spec v1 ile `spec_ready` durumunda; karar D-000009 kaydedildi, `state/summary.md` güncellendi, bu görevde ders yazılmadı. Codex taslağının fikri ve kuralları aynen kaldı (karta kaybeden taraf ve aleyhte kanıt eklendi, `leverage` üst sınırı 1.0 yapıldı, geliştirici
+- 2026-11-20 10:39 · orchestrator · cycle_end · - · analyst_new: ok; H-0005 (satış emilimi, order_flow) spec v1 ile `spec_ready` durumunda; karar D-000009 kaydedildi, `state/summary.md` güncellendi, bu görevde ders yazılmadı. Codex taslağının fikri ve kuralları aynen kaldı (karta kaybeden taraf ve aleyhte kanıt eklendi, `leverage` üst sınırı 1.0 yapıldı, geliştirici
+- 2026-11-20 10:39 · analyst · info · H-0005 · Decision D-000009: H-0005 v1: yüksek hacimli taker satışına rağmen düşmeyen sembolü, bir bar bekleyip sepete göre en az 120 bps iskonto kalıyorsa 16 bar sepete karşı long tut; iki satış eşiği (z 2,0/2,5).
+- 2026-11-20 10:39 · cli · spec_added · H-0005 · Added spec: H-0005-v1
+- 2026-11-20 10:38 · cli · registered · H-0005 · Registered hypothesis: Yoğun satışa rağmen fiyatını koruyan sözleşmede sepete karşı toparlanma
+- 2026-11-20 10:36 · orchestrator · cycle_start · - · analyst_new
+- 2026-11-20 10:36 · analyst · agent_start · - · analyst_new
 - 2026-11-20 09:51 · analyst · agent_end · H-0004 · H-0004 (spec v1) öldürüldü: sekiz varyantın hepsinde doğrulama Sharpe 0,3'ün altında kaldı (en iyi RC-0023, 0,10), yani spec'te önceden yazılı öldürme ölçütü gerçekleşti. Kayıtlar: karar D-000008, dersler L-0019 ve L-0020, sonuç kartları RC-0017..RC-0024; `state/summary.md` güncellendi.  Sırada hipo
 - 2026-11-20 09:51 · orchestrator · cycle_end · H-0004 · analyst_review: ok; H-0004 (spec v1) öldürüldü: sekiz varyantın hepsinde doğrulama Sharpe 0,3'ün altında kaldı (en iyi RC-0023, 0,10), yani spec'te önceden yazılı öldürme ölçütü gerçekleşti. Kayıtlar: karar D-000008, dersler L-0019 ve L-0020, sonuç kartları RC-0017..RC-0024; `state/summary.md` güncellendi.  Sırada hipo
 - 2026-11-20 09:50 · analyst · info · H-0004 · Decision D-000008: H-0004 öldürüldü: sekiz varyantta doğrulama Sharpe < 0,3 (en iyi 0,10, RC-0023); long tarafın maliyet öncesi kazancı en iyi durumda maliyete eşit, ayna taraf maliyet öncesinde de zararda.
@@ -52,13 +61,6 @@ analyst → yeni hipotez
 - 2026-11-20 09:50 · analyst · info · - · Lesson L-0019 (active): H-0004 (düşüş + long hesap payı ve OI düşüşü; sembol long, evren short): 16 barda maliyet öncesi kazanç maliyete eşit (doğrulama p07 +%7,3'e %7,1; p03 +%14,0'a %13,9), 4 barda 0,25-0,57 katı. Eşik 2,5'ten 3,5'e çıkınca oran 1'i aşmadı: hesap payı zorunlu akışı ayırmıyor (L-0006).
 - 2026-11-20 09:48 · orchestrator · cycle_start · H-0004 · analyst_review
 - 2026-11-20 09:48 · analyst · agent_start · H-0004 · analyst_review
-- 2026-11-20 09:47 · orchestrator · cycle_end · H-0004 · harness: ok; Harness completed
-- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0017: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0018: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0019: passed=False; failed checks=research_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, ex_best_month_net_return
-- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0020: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0021: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-20 09:47 · orchestrator · gate_run · H-0004 · RC-0022: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 
 ## Açık sorular
 

@@ -1,0 +1,51 @@
+{
+  "hypothesis_id": "H-0005",
+  "kind": "new_hypothesis",
+  "summary": "H-0005 v1: yüksek hacimli taker satışına rağmen düşmeyen sembolü, bir bar bekleyip sepete göre en az 120 bps iskonto kalıyorsa 16 bar sepete karşı long tut; iki satış eşiği (z 2,0/2,5).",
+  "rationale": "Taslak Codex'ten (gpt-6.2-astra) geldi; fikir ve kurallar aynen kaldı, ben şunları değiştirdim: karta kimin kaybettiği, maliyet aritmetiği ve aleyhte kanıt eklendi; spec'te leverage üst sınırı 0.5'ten 1.0'a çıkarıldı (brüt hedef tam 0.50, yuvarlama sınıra takılmasın), adayın U üyesi olması açık yazıldı, geliştirici notlarına alan adları, pencere uygulaması ve assert eklendi; doğrulama Sharpe merkezi 0,3'ten 0,1'e indirildi; kanıt listesi kimliklere ve iki kaynağa indirildi (ikisi de açılıp doğrulandı). Mekanizma: riskini hızla azaltan satıcı alış kotasyonuna vurur; yüksek hacimde tek taraflı taker satışı sürerken fiyatın düşmemesi pasif alıcının emirlerini yenilediğinin vekilidir (emir defteri yok). Satıcı tükenince sembol sepete göre toparlanabilir; kaybeden önceki saatlerde iskontoyu ödeyen acele satıcı ve geç short açanlardır, etki envanter riski yüzünden hemen kapanmaz. Özetteki 2 numaralı aday buydu ve harness'te hiç koşmadı; L-0014'ün sürekli sürümü maliyete yakındı, uç olay sürümü sınanmadı. Kurulum önceki derslere uyuyor: dolar-nötr (L-0008), giriş bir bar gecikmeli ve baştan tasarlı (L-0020), ayna short tarafı yok (L-0010), eşik sıkılaşınca maliyet başına getirinin artması önceden yazılı sınama (L-0019). Maliyet: uzun nominal üzerinden 4 x 7 = 28 bps; giriş en az 120 bps kalan göreli iskonto ister, yarısı kapanırsa ~60 bps, oran ~2,1 (ölçülmemiş varsayım). Aleyhte kanıt: L-0006'da sembole özgü şok geri dönüşü ~0 idi ve taker satış payı toparlanmayı ayırmadı, L-0015'te genel kesitsel geri dönüş ~25 bps; yani kazanç yalnız emilim koşulunun eklediği bilgiden gelebilir. En büyük risk nadirlik: sıklık ölçülmedi, koşulların kesişimi doğrulamada yalnız birkaç dönem verebilir; tek nadirlik revizyonu (hacim katı 2'den 1,5'e) spec'te önceden yazılı, başka kapı başarısızlığında hipotez kapanır. İleri aday sırası: z_sell=2.5, sonra 2.0.",
+  "alternatives": [
+    {
+      "option": "Sürekli kesitsel taker akışı sıralaması",
+      "why_not": "L-0014'te sıra ilişkisine rağmen 72 saatlik getiri farkı 12-25 bps idi; maliyete yakın, sürekli sepeti yeniden denemek için zayıf öncül."
+    },
+    {
+      "option": "Hesap payı ve açık pozisyon düşüşüyle satış dalgasını yakalamak",
+      "why_not": "H-0004'te 16 barlık uzun tarafın maliyet öncesi kazancı maliyete eşitti ve eşik sıkılaşınca oran iyileşmedi (L-0019, RC-0023)."
+    },
+    {
+      "option": "Sepet korumasıyla aşırı negatif fonlamayı toplamak",
+      "why_not": "L-0011'de 24 saatte toplanan 17 bps fonlamaya karşılık göreli fiyat kaybı 56 bps idi."
+    },
+    {
+      "option": "Codex taslağını reddedip kendi fikrimi yazmak",
+      "why_not": "Fikir mezarlıkta ve hipotez listesinde yok, mekanizması ve maliyet aritmetiği var, özetteki açık adayla örtüşüyor; kurallar bar kapanışında yürütülebilir. Reddetmek için neden yok."
+    },
+    {
+      "option": "120 bps kalan iskonto koşulunu kaldırmak ya da gevşetmek (olay sayısını artırmak için)",
+      "why_not": "Koşul olmadan toparlanacak büyüklüğün dayanağı kalmaz; 80 bps'te yarı kapanma 40 bps eder, maliyetin 1,4 katı, kenar/maliyet >= 2 kuralının altında."
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.8, "high": 2.2, "note": "Merkez 0,1; kapıyı geçme olasılığı ~%5. Puanlanan sonuç, iki ilişkili varyantın doğrulama Sharpe'ı en yüksek olanıdır; olay çok nadirse Sharpe 0'a yakın ve anlamsız olur."},
+    {"metric": "validation_net_return", "low": -0.16, "high": 0.20},
+    {"metric": "validation_max_drawdown", "low": 0.0, "high": 0.30},
+    {"metric": "validation_trades", "low": 0, "high": 3200, "note": "Ölçülmemiş sıklık varsayımı 0–160 portföy dönemidir. Tam evrende tek dönem 20 sembol bacağı üretebilir."},
+    {"metric": "research_sharpe", "low": -1.8, "high": 1.8},
+    {"metric": "research_net_return", "low": -0.30, "high": 0.40}
+  ],
+  "evidence_refs": [
+    "H-0005",
+    "L-0006",
+    "L-0010",
+    "L-0014",
+    "L-0015",
+    "L-0017",
+    "L-0019",
+    "L-0020",
+    "RC-0023",
+    "https://www.federalreserve.gov/econres/feds/trader-positions-and-marketwide-liquidity-demand.htm",
+    "https://arxiv.org/abs/1412.4503"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

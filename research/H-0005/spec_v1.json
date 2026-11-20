@@ -1,0 +1,93 @@
+{
+  "hypothesis_id": "H-0005",
+  "version": 1,
+  "created": "2026-11-20T10:39:10Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "15 dakikalık yüksek hacimli taker satışını fiyatın karşıladığı sözleşmeyi, bir bar sonra göreli dayanıklılık sürüyor ve en az 120 baz puanlık fark kalıyorsa sepete karşı dört saat uzun tut.",
+  "universe": "config/universe.toml içindeki 20 sabit sembol. Portföyde aynı anda tek olay taşınır.",
+  "symbols": null,
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m"
+  ],
+  "signal": "t karar kapanışı, e=t-1 satış barı, a=e-16 referans kapanışıdır. Bütün ofsetler UTC hizalı 15 dakikalık bar satırı sayar. O=ctx.open, C=ctx.close, V=ctx.volume ve B=ctx.taker_buy_volume. Her sembol ve bar için V ile B sonlu, V>0 ve 0<=B<=V ise satış dengesizliği I=1-2*B/V. Her sembolde e hariç önceki 672 satırın [e-672,e-1] geçerli V,B çiftlerinden I ortalamasını, I popülasyon standart sapmasını (ddof=0) ve V medyanı M'yi hesapla. z=(I[e]-ortalama)/standart_sapma. Pencerenin 672 satırı oluşmamışsa, geçerli çift sayısı 600'den azsa, sapma sıfırsa veya olay barının I değeri eksikse sembol aday olamaz. Eksik değerler taşınmaz.",
+  "pseudocode": "Her t kapanışında sıfır hedef satırıyla başla.\nAçık dönem varsa çıkış koşulunu uygula. Çıkışta sıfır satırı, diğer durumda saklanan ağırlıkları yaz ve sonraki bara geç.\nPortföy düzse e=t-1 olayını t kapanışında değerlendir. U kümesini ve adayların z, r, u, G değerlerini hesapla. Uygun aday yoksa sıfır satırını yaz.\nAday varsa en yüksek z değerini seç. Eşitlikte sembol adının artan alfabetik sırasını kullan. Sembolü, kısa sepetin üyelerini ve t+16 çıkış satırını sakla. İlk hedefleri t satırına yaz.",
+  "entry_rules": [
+    "U, a, e ve t barlarının her birinde O, C ve V değerleri sonlu ve pozitif olan sembollerdir. En az 16 üye gerekir (|U|<16 ise o satırda aday yoktur). Aday s de U üyesi olmalıdır. Her s adayı için H=U içinden s çıkarıldıktan sonra kalan kümedir. ort_H basit aritmetik ortalamadır. Korunma üyelerinde z-skoru aranmaz.",
+    "Her j için r_j=C_j[e]/O_j[e]-1 satış barı getirisidir. s için I[e]>=0.20, z>=z_sell, V[e]>=2*M ve r_s>=max(0,ort_H(r)) koşullarının hepsi gerekir. I=0.20, baz hacmin yüzde 60'ının taker satışından gelmesine karşılık gelir.",
+    "Bekleme barında u_j=C_j[t]/C_j[e]-1 hesapla. u_s>=ort_H(u) olmalıdır. Böylece satış barında gözlenen göreli dayanıklılık giriş kararına kadar sürmüş olur.",
+    "h_j=C_j[a]/C_j[t]-1 ve G_s=h_s-ort_H(h) tanımla. G_s>=0.012 olmalıdır. G, karar fiyatlarından eski kapanışlara dönüş senaryosunda bir birim uzun nominal için uzun bacak ile kısa sepetin basit getiri farkıdır.",
+    "İlk hedef t=e+1 kapanışında verilir. Normal dolum t+1=e+2 açılışındadır. Aynı karar satırında yalnızca bir aday seçilir."
+  ],
+  "exit_rules": [
+    "İlk karar satırı d ise hedefleri d ile d+15 dahil koru. d+16 kapanışında sıfır hedef ver. Geçerli açılışlarla pozisyon d+1 açılışından d+17 açılışına kadar tam 16 bar taşınır.",
+    "Açık dönemde herhangi bir bacakta O, C veya V sonlu ve pozitif olma koşulunu kaybederse o kapanışta bütün hedefleri sıfırla ve dönemi bitir. Çıkış satırında yeni aday seçme. Sonraki kapanışta yalnızca bir önceki barın olayını değerlendir."
+  ],
+  "position_sizing": "Aktif dönemde seçilen sembolün hedefi +0.25, girişte sabitlenen H içindeki her sembolün hedefi -0.25/|H|, diğerlerinin hedefi 0'dır. Net hedef 0, brüt hedef 0.50'dir. Dönem boyunca üyeler ve hedef ağırlıklar sabittir. Düz durumda bütün hedefler 0'dır. leverage=1.0 yalnız üst sınırdır (kayan nokta yuvarlaması 0.50 sınırına takılmasın diye); kural brüt 0.50'yi aşmaz.",
+  "leverage": 1.0,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "z_sell",
+      "values": [
+        2.0,
+        2.5
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -1.8,
+      "high": 2.2,
+      "note": "Merkez 0,1; kapıyı geçme olasılığı ~%5. L-0006 ve L-0015'e göre koşulsuz göreli geri dönüş ~0-25 bps, kazanç yalnız emilim koşulunun eklediği bilgiden gelebilir. Puanlanan sonuç, iki ilişkili varyantın doğrulama Sharpe'ı en yüksek olanıdır; olay çok nadirse Sharpe 0'a yakın ve anlamsız olur."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.16,
+      "high": 0.2,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.3,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 0.0,
+      "high": 3200.0,
+      "note": "Ölçülmemiş sıklık varsayımı 0–160 portföy dönemidir. Tam evrende tek dönem 20 sembol bacağı üretebilir."
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.8,
+      "high": 1.8,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.3,
+      "high": 0.4,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "İleri aday için önceden belirlenen sıra z_sell=2.5, ardından z_sell=2.0'dır. Default kapıyı geçen ilk varyant seçilir. İkisinin de beklemesi 1, tutması 16 bardır.",
+    "Hiçbiri geçmezse seyrekliği iki geçerli sonuç kartından değerlendir. Her varyant için toplam işlem <100, doğrulama işlemi <30 veya N16<20 koşullarından en az biri sağlanıyorsa yalnız bir nadirlik revizyonu yapılır. V>=2*M koşulu V>=1.5*M olur. N16=validation.exposure*29088/16, 303 günlük doğrulamadaki tam 16 bar eşdeğeri dönem sayısıdır. Erken çıkışlar bu değeri azaltabilir.",
+    "Diğer ölçülmüş kapı başarısızlıklarında veya nadirlik revizyonu da geçmezse hipotezi kapat. Sonuç kartı üretmeyen koşuyu ledger üzerinden ölçüm hatası olarak ele al.",
+    "Sonuç incelemesinde, iki kartta da validation.fees_paid>0 ve validation.net_return>-1 ise K=ln(1+validation.net_return)/validation.fees_paid hesapla. Önceden beklenen ilişki K(2.5)>K(2.0)'dır. Sağlanmazsa daha yoğun satışın maliyet başına daha fazla getiri ayırdığı açıklaması zayıflar."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=None, DATASETS=[]. Hacimler harness'in topladığı baz hacimlerdir. Çıktı ctx.index ve ctx.symbols üzerinde hedef ağırlıklardır.",
+    "Bekleme e ile t arasındadır. Ağırlığı t satırına yaz. Sonraki açılışa kaydırmayı, eksik açılıştaki dolumu, ücretleri, kaymayı ve fonlamayı harness yönetir.",
+    "Bar düzeyi alanlar: ctx.open, ctx.close, ctx.volume, ctx.taker_buy_volume (15m barda 1m değerlerin toplamı). z ve M için pencere satır sayar: I ve V'nin geçersiz satırları NaN yapılır, rolling(672, min_periods=600) ortalama, std(ddof=0) ve V medyanı alınır ve 1 satır kaydırılır (shift(1)); böylece e barı kendi penceresine girmez. ffill, bfill, shift(-1) ve tüm seriyle normalizasyon yok.",
+    "Aday koşulları (z, r, u, G, U) vektörel hesaplanabilir; tek olay taşıma ve 16 bar tutma durumu ileriye doğru tek geçişle (yalnız geçmiş satırlara bakan döngü) uygulanır. Sabitler parametre değildir: 672, 600, 16 (referans ve tutma), 0.20, 2 (hacim katı), 0.012, 0.25, en az 16 üye. Tek parametre z_sell.",
+    "Dönen DataFrame'in indeksi ctx.index, sütunları ctx.symbols; NaN ağırlık bırakma. Her satırda toplam mutlak ağırlık <= 0.50 + 1e-9 ve ağırlık toplamının mutlak değeri < 1e-9 olmalı (assert).",
+    "Bilgi amaçlı, doğrulama istenmez: olay sıklığı ölçülmedi; doğrulamada birkaç ile ~150 arası portföy dönemi beklenir, sıfıra yakın sayı tek başına hata işareti değildir."
+  ]
+}

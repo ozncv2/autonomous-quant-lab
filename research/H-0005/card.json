@@ -1,0 +1,44 @@
+{
+  "id": "H-0005",
+  "title": "Yoğun satışa rağmen fiyatını koruyan sözleşmede sepete karşı toparlanma",
+  "created": "2026-11-20T10:38:40Z",
+  "updated": "2026-11-20T10:39:10Z",
+  "status": "spec_ready",
+  "family": "order_flow",
+  "mechanism": "Riskini hızla azaltmak isteyen satıcı, beklemek yerine alış kotasyonuna vurarak geçici bir fiyat iskontosunu üstlenebilir. Yüksek hacimde olağandışı tek taraflı satış gerçekleşirken sözleşmenin hem açılışını hem de sepetin getirisini koruması, pasif alış emirlerinin yenilendiğine dair bir vekildir. Alıcı, emrini satıcıdan daha uzun bir zamana yayıyorsa satış hafifledikten sonra göreli fiyat toparlanabilir. Erken alım yapan taraf, satışın yeni bilgiye dayanması veya pasif alıcının çekilmesi riskini taşır. Bu envanter riski iskontonun sürmesini açıklayabilir. Maliyet sonrası kazanç için toparlanmanın girişten sonra kalan kısmı gerekir. Parayı kaybeden: önceki saatlerde göreli iskontoyu ödeyerek çıkan acele satıcı ve satışın peşinden geç short açanlar; kazanan: pasif alıcıyla aynı tarafta duran. Maliyet: iki bacak gidiş-dönüş uzun nominalin 28 bps'i; giriş koşulu sepete göre en az 120 bps kalan iskonto ister, yarısı kapanırsa ~60 bps (ölçülmemiş varsayım). Emir defteri ve tasfiye verisi yok: pasif alıcı yalnız bir vekille (aşırı taker satışı + fiyatın düşmemesi) çıkarılır. Aleyhte kanıt: L-0006 (sembole özgü şok geri dönüşü ~0, taker satış payı toparlanmayı ayırmadı), L-0014 (sürekli akış eksi getiri farkı maliyete yakın), L-0015 (genel kesitsel geri dönüş ~25 bps). Yeni bilgi yalnız emilim koşuludur; olay sıklığı ölçülmedi ve çok nadir çıkabilir.",
+  "data_inputs": [
+    "klines_1m"
+  ],
+  "timeframes": [
+    "15m"
+  ],
+  "universe": "config/universe.toml içindeki 20 Binance USDT-M sürekli vadeli sözleşmesi. Her sözleşme aday olabilir. Seçilen sözleşmenin dışındaki geçerli semboller eşit ağırlıklı kısa sepeti oluşturur.",
+  "direction": "both",
+  "signal_components": [
+    "baz_hacimden_hesaplanan_taker_satış_dengesizliğinin_sembole_özgü_z_skoru",
+    "bir_bar_sonra_göreli_dayanıklılığın_sürmesi_ve_en_az_120_baz_puanlık_göreli_fark_kalması",
+    "olağan_hacmin_en_az_iki_katında_mutlak_ve_sepete_göre_fiyat_dayanıklılığı"
+  ],
+  "entry_logic": [
+    "aynı_anda_uygun_adaylar_arasından_satış_z_skoru_en_yüksek_sözleşmeyi_uzun_al_ve_diğer_geçerli_sembollerden_oluşan_sepeti_aynı_nominalde_kısa_tut.",
+    "kararı_satış_barından_bir_tam_bar_sonra_ver._dolum_kararın_ardından_gelen_açılıştadır."
+  ],
+  "exit_logic": [
+    "16_bar_sonra_iki_tarafı_birlikte_kapat._açık_pozisyonda_yeni_sinyaller_süreyi_uzatmaz.",
+    "bir_portföy_bacağının_fiyat_veya_hacim_verisi_geçersizleşirse_ilk_karar_kapanışında_tüm_hedefleri_sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "c731661ba85d8430",
+  "similar_to": [],
+  "novelty_note": "L-0014, 72 saatlik taker akışını sürekli bir kesitsel sıralamada kullandı. H-0004 fiyat düşüşüne hesap payı ve açık pozisyon düşüşünü ekledi. Bu olayın ayırt edici gözlemi, satışın fiilen gerçekleştiği yüksek hacimli barda kapanış fiyatının baskıya dayanmasıdır.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "absorption",
+    "event",
+    "intraday",
+    "market_neutral",
+    "taker_flow"
+  ]
+}
