@@ -1,81 +1,44 @@
 {
-  "decision_id": "D-000000",
-  "ts": "2026-11-20T09:15:00Z",
   "hypothesis_id": "H-0004",
-  "kind": "new_hypothesis",
-  "summary": "H-0004: 15m'de sert düşüş + long hesap payı düşüşü + OI düşüşü (kaybeden hesapların kapanışı) olayında sembol long, evren short; ayna isteğe bağlı. 4/16 bar tut, ağırlık 0,25, brüt sınır 1,5.",
-  "rationale": "Koşul: piyasa-nötr, yapısal bir zorunlu akış ölçüsü, kenar maliyetin (korunmalı 28 bps) katları (L-0016). Geçen tek aday (H-0003) zorunlu perp satışını işlem-mark sapmasıyla ayırıyordu; açık konulardaki 2. ve 4. adaylar aynı akışı başka veriyle aramayı öneriyordu. Bu hipotez ikisini tek bir tanımda birleştirir: sert 1 saatlik harekette kaybeden taraftaki hesap payının hareketle aynı yönde olağan dışı değişmesi ve OI'nin düşmesi = o tarafın hesapları kapanıyor (stop, teminat çağrısı, tasfiye). Mekanizma: küçük hesaplar olağan koşulda fiyata karşı durur (düşüşte long hesap payı artar); payın düşüşle birlikte azalması, kapanışların yeni alımdan hızlı olduğunu gösterir. Kaybeden: en kötü fiyattan kapatan kaldıraçlı hesaplar; kazanan: karşı tarafı alan likidite sağlayıcı. Hesap oranının sayım (büyüklük değil) olduğu tanımı The Block notundan teyit edildi; tasfiye verisi olmadığında tasfiyelerin OI ve akıştan çıkarılması gerektiği arXiv 2607.27070 özetinde de geçiyor (yalnız yöntem için; fiyat sonucu alınmadı). Neden bu, başka adaylar değil: fonlama ödeme saati etkisi fonlama büyüklüğüyle sınırlı ve 20 sembolde aşırı fonlama birkaç on ödemeden ibaret (maliyet aritmetiğinden elendi); çeyrek saat etkisi makalesi (arXiv 2607.09426) öngörülebilir bileşenin maliyetten küçük olduğunu kendisi söylüyor; kesitsel/sürekli sinyaller bu evrende maliyeti karşılamadı (L-0001, L-0005, L-0014, L-0015). Dürüst beklenti düşük: L-0006, fiyat şokundan sonra sembole özgü geri dönüş olmadığını ve OI ile taker payının ayırmadığını gösterdi; burada yeni olan yalnız hesap payı değişimi. Kapıyı geçme olasılığı ~%3-5. Yine de sınanmaya değer, çünkü iki sonuç da bilgi verir: geçerse H-0003'ten farklı veriyle ikinci bir zorunlu akış ölçüsü olur (örtüşme insan için not edilecek); kalırsa ücretsiz metrik verisindeki pozisyon izlerinin (OI, taker payı, hesap payı) zorunlu akışı ayırmadığı kesinleşir ve bu çizgi Hyblock tasfiye verisi gelene kadar kapanır. Tasarım seçimleri sonuçtan önce sabitlendi: eşikler sembolün kendi 30 günlük dağılımına göre z-skoru (olay sıklığı ölçülemediği için), tutma süreleri H-0003 ile aynı (4 ve 16 bar; L-0018 zamanlama ayrıntısına güvenmemeyi söylüyor), ayna olay ayrı parametre (L-0010 ayna tarafta etki bulmamıştı), bayat metrik koruması, tek tanımlı nadirlik revizyonu ve ileri aday sırası spec'te yazılı. Sekiz varyant.",
+  "kind": "kill",
+  "summary": "H-0004 öldürüldü: sekiz varyantta doğrulama Sharpe < 0,3 (en iyi 0,10, RC-0023); long tarafın maliyet öncesi kazancı en iyi durumda maliyete eşit, ayna taraf maliyet öncesinde de zararda.",
+  "rationale": "Spec v1'de sonuçtan önce yazılan öldürme ölçütü gerçekleşti: sekiz varyantın hepsinde doğrulama Sharpe < 0,3 (RC-0017..RC-0024; en iyi RC-0023 0,10, önceden seçilmiş ilk ileri aday da o). Hiçbir varyant maliyet stresi ve en-iyi-ay-hariç kontrollerini geçmedi. Teşhis: (1) Long taraf (mirror=0) maliyet öncesinde pozitif ama kenar maliyetin katı değil, kendisi kadar: doğrulamada net + ücret ile bakınca 16 barda p07 +%7,3 kazanca %7,1 maliyet, p03 +%14,0'a %13,9; araştırmada p07 +%6,7'ye %6,2, p03 +%3,3'e %12,3; 4 barda kazanç maliyetin 0,25-0,57 katı. H-0003'te bu oran ~4-5 idi (L-0016). (2) Ayırt edici olması beklenen tek yeni bilgi, hesap payı değişimi, ayırmıyor: z_thr 2,5'ten 3,5'e çıkınca olay sayısı yarıya indi ama kazanç/maliyet oranı 1'i aşmadı. Kalan ~maliyet büyüklüğündeki etki, L-0015'te ölçülen genel dalga sonrası göreli geri dönüşle (+25 bps'e 28 bps maliyet) aynı büyüklükte; yani olay tanımı fiyat şokunun ötesinde bilgi eklemedi (L-0006 ile uyumlu). (3) Ayna taraf (sıkışmayı karşılama) araştırmada net ~0/+%1 ekledi, doğrulamada maliyet öncesinde de zarar etti (mirror=1 eksi mirror=0, 16 barda yaklaşık -%7 ve -%13); L-0010 ile aynı yön. (4) Bir bar gecikme dört mirror=0 varyantında doğrulamayı iyileştirdi (p07 +%0,3 yerine +%5,0): olaydan sonraki ilk 15 dakikada göreli düşüş sürüyor; H-0003'te de aynı işaret vardı (L-0018). Bu, sonraki fikirler için tasarım bilgisi (L-0020), bu hipotez için revizyon gerekçesi değil. Tahmin karşılaştırması: altı metrik de aralık içinde; doğrulama Sharpe merkezi 0,4 idi, gerçekleşen 0,10, yani sekizde-en-iyi seçilim payı düşülünce gerçek etki sıfır ya da hafif negatif. Olay sıklığı beklenen aralıkta ama doğrulamada araştırmanın yaklaşık iki katı (p07 maruziyet 0,028'e 0,014); z-skoru eşiği sıklığı dönemler arasında sabitlemedi. Sonuç: ücretsiz metrik verisindeki pozisyon izleri (OI, taker payı, hesap payı) zorunlu akışı işlenebilir biçimde ayırmıyor; bu çizgi Hyblock tasfiye verisi gelene kadar kapalı (L-0019).",
   "alternatives": [
     {
-      "option": "Fonlama ödeme saati çevresinde aşırı fonlamalı sembolde fiyat baskısı (seasonality, hiç denenmemiş aile)",
-      "why_not": "Etki ödenen fonlamayla sınırlı (tipik 1-10 bps), korunmalı maliyet 28 bps; 20 sembolde yüksek fonlama ödemesi üç yılda birkaç on adet. Ayrıca ödeme anında açılan pozisyona fonlamanın işlenip işlenmediği harness sınır durumudur; parlak bir sonuç önce hata şüphesi olurdu."
+      "option": "Revizyon: girişi bir bar geciktirmek (gecikme stresi p07'de +%5,0, p03'te +%2,5 verdi)",
+      "why_not": "Gecikme stresi bir doğrulama sayısıdır; ona göre giriş kuralı değiştirmek doğrulamaya uydurmadır ve spec 'başka hiçbir eşik, pencere, tutma süresi doğrulama sonucuna göre değiştirilmez' diyor. Gecikmeli sonucun araştırma bölgesi karşılığı yok, ~51 doğrulama dönemine dayanıyor ve p07'nin araştırma net getirisi zaten +%0,4. Bulgu ders olarak yazıldı (L-0020); yeni bir olay fikrinde baştan tasarlanabilir."
     },
     {
-      "option": "Yalnızca OI çöküşü + taker satış payı ile olay (open_interest ailesi)",
-      "why_not": "L-0006 tam bunu öncül düzeyinde sınadı: şok saatindeki OI değişimi ve taker satış payı toparlanmayı ayırmıyor (Spearman ~0). OI burada yalnız yardımcı koşul; ayırt edici olması beklenen yeni bilgi hesap payı."
+      "option": "Revizyon: aynayı çıkarıp eşiği yükseltmek ya da tutmayı uzatmak (maliyet kenarı yiyor gerekçesiyle)",
+      "why_not": "mirror=0 varyantları zaten ızgarada ve kaldı. Eşik 2,5'ten 3,5'e çıkınca kazanç/maliyet oranı yükselmedi, yani daha sıkı eşik daha büyük kenar seçmiyor; tutma süresini doğrulamaya göre ayarlamak yasak. Maliyeti düşürmenin tek yolu korunma bacağını kaldırmak olurdu, o da piyasa yönü riski getirir (H-0002) ve spec'te yasak."
     },
     {
-      "option": "Top trader pozisyon oranı ile tüm hesap oranı ayrışması (akıllı para - perakende)",
-      "why_not": "Top trader verisi korunma amaçlı short'ları (baz ticareti, opsiyon korunması) içerir, bilgi içeriği belirsiz; literatürde örneklem dışı sınama bulunamadı. Mekanizması 'kim zorunlu işlem yapıyor' sorusuna yanıt vermiyor."
+      "option": "Önceden tanımlı nadirlik revizyonu (RET_K 1.5, z_thr 2.0/3.0)",
+      "why_not": "Koşulu oluşmadı: her varyantta 1000'den fazla doğrulama işlemi (yaklaşık 50-150 bağımsız dönem) var; sorun nadirlik değil, olay başına kenarın maliyet kadar olması."
     },
     {
-      "option": "Çok günlük sürüm: 3 günde göreli %15 düşüş + OI'de %25 azalma sonrası göreli toparlanma",
-      "why_not": "Çok günlük göreli düşüşler çoğunlukla habere dayalıdır; zorunlu satışın aşırı tepkisi H-0003'te saatler içinde geri dönüyor, günler sonra giriş geç kalır. Olay sayısı da çok düşük olurdu."
-    },
-    {
-      "option": "Aynayı sabit olarak dahil etmek ya da hiç denememek",
-      "why_not": "Mekanizma simetrik ama L-0010 ayna tarafta etki bulmadı; sabit dahil etmek long tarafındaki olası etkiyi sulandırır, hiç denememek sıkışma tarafı hakkında ders bırakmaz. Ayrı parametre ve önceden yazılı aday sırası ikisini de çözer."
-    }
-  ],
-  "prediction": [
-    {
-      "metric": "validation_sharpe",
-      "low": -1.2,
-      "high": 1.8,
-      "note": "Sekizde-en-iyi varyant için; merkez 0,4. Gerçek etki beklentisi sıfıra yakın."
-    },
-    {
-      "metric": "validation_net_return",
-      "low": -0.1,
-      "high": 0.1
-    },
-    {
-      "metric": "validation_max_drawdown",
-      "low": 0.01,
-      "high": 0.15
-    },
-    {
-      "metric": "validation_trades",
-      "low": 100.0,
-      "high": 10000.0,
-      "note": "Sembol bacakları; bağımsız dönem bunun ~yirmide biri."
-    },
-    {
-      "metric": "research_sharpe",
-      "low": -1.5,
-      "high": 1.5
-    },
-    {
-      "metric": "research_net_return",
-      "low": -0.3,
-      "high": 0.15
+      "option": "Park: Hyblock tasfiye verisi gelene kadar beklet",
+      "why_not": "Sınanan şey vekilin kendisiydi (hesap payı + OI) ve yeterli örneklemle kaldı; gerçek tasfiye verisiyle koşullanan sürüm başka veri ve başka olay tanımıdır, yeni hipotez olarak kaydedilir. Ölü vekili parkta tutmak mezarlık bilgisini gizler."
     }
   ],
   "evidence_refs": [
-    "research/H-0004/card.json",
-    "research/H-0004/spec_v1.json",
-    "H-0003",
+    "RC-0017",
+    "RC-0018",
+    "RC-0019",
+    "RC-0020",
+    "RC-0021",
+    "RC-0022",
+    "RC-0023",
+    "RC-0024",
     "RC-0016",
-    "H-0001",
     "L-0006",
     "L-0010",
+    "L-0015",
     "L-0016",
-    "L-0017",
     "L-0018",
-    "https://www.theblock.co/post/380213/btc-perp-accounts-turn-heavily-long-as-binance-long-short-ratio-surges-to-3-87",
-    "https://arxiv.org/pdf/2607.27070",
-    "https://arxiv.org/abs/2607.09426",
-    "https://afajof.org/management/viewp.php?n=169764"
+    "L-0019",
+    "L-0020",
+    "research/H-0004/spec_v1.json"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
