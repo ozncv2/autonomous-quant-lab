@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 14 |
-| Toplam deneme (ledger satırı) | 96 |
+| Toplam deneme (ledger satırı) | 102 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 11 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0014 |
+| gate_failed | 1 | H-0014 |
 | forward_test | 2 | H-0003, H-0013 |
 | killed | 11 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0014
+analyst → H-0014
 
 ## Kapıyı geçen adaylar
 
@@ -48,21 +48,21 @@ harness → H-0014
 
 ## Son olaylar
 
+- 2026-11-21 22:00 · harness · gate_run · H-0014 · Best variant p02: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:00 · orchestrator · gate_run · H-0014 · RC-0049: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:00 · orchestrator · gate_run · H-0014 · RC-0050: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:00 · orchestrator · gate_run · H-0014 · RC-0051: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:00 · orchestrator · cycle_end · H-0014 · harness: ok; Harness completed
+- 2026-11-21 22:00 · harness · status_change · H-0014 · implemented -> gate_failed: Best variant p02: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:00 · harness · harness_run · H-0014 · Completed 3 variants; 0 errors
+- 2026-11-21 22:00 · orchestrator · cycle_start · H-0014 · harness
+- 2026-11-21 22:00 · harness · harness_run · H-0014 · Starting backtest
 - 2026-11-21 22:00 · developer · agent_end · H-0014 · `research/H-0014/strategy_v1.py` dosyasını ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`leak checks passed`) ve H-0014 `implemented` durumuna geçti. Soru sormam gerekmedi; tek dikkat çekici varsayım, spec yalnız DOGEUSDT içerdiği için `SYMBOLS = None` kullanmam oldu, bu da aynı
 - 2026-11-21 22:00 · orchestrator · cycle_end · H-0014 · developer_implement: ok; `research/H-0014/strategy_v1.py` dosyasını ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`leak checks passed`) ve H-0014 `implemented` durumuna geçti. Soru sormam gerekmedi; tek dikkat çekici varsayım, spec yalnız DOGEUSDT içerdiği için `SYMBOLS = None` kullanmam oldu, bu da aynı
 - 2026-11-21 22:00 · developer · status_change · H-0014 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-21 21:59 · developer · agent_start · H-0014 · developer_implement
 - 2026-11-21 21:59 · orchestrator · cycle_start · H-0014 · developer_implement
 - 2026-11-21 21:59 · analyst · agent_end · - · H-0014 v1 (Codex taslağı: DOGE'de Gate'in 16:00 UTC kaldıraç ayarından sonra güçlü taker akışını iki saat tersine işleme) kaydedildi ve `spec_ready` durumunda; karar D-000027, `state/summary.md` güncellendi. Kurallar değişmedi, yalnız çıkarılan iki günün tanımı ve 21 değerlik medyan kesinleştirildi,
-- 2026-11-21 21:59 · orchestrator · cycle_end · - · analyst_new: ok; H-0014 v1 (Codex taslağı: DOGE'de Gate'in 16:00 UTC kaldıraç ayarından sonra güçlü taker akışını iki saat tersine işleme) kaydedildi ve `spec_ready` durumunda; karar D-000027, `state/summary.md` güncellendi. Kurallar değişmedi, yalnız çıkarılan iki günün tanımı ve 21 değerlik medyan kesinleştirildi,
-- 2026-11-21 21:58 · analyst · info · H-0014 · Decision D-000027: DOGE’de Gate’in 16.00 UTC kaldıraç ayarı sonrası güçlü taker akışının geri dönüşünü sına. İleri aday guclu_16, kontroller aynı saatte zayıf akış ve 08.00’de güçlü akıştır.
-- 2026-11-21 21:58 · cli · spec_added · H-0014 · Added spec: H-0014-v1
-- 2026-11-21 21:58 · cli · registered · H-0014 · Registered hypothesis: Gate’in günlük kaldıraç ayarından sonra güçlü taker akışını DOGE’de tersine işle
-- 2026-11-21 21:57 · orchestrator · info · - · Codex draft ready (astra/max, account hesap3)
-- 2026-11-21 21:57 · analyst · agent_start · - · analyst_new
-- 2026-11-21 21:41 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 21:40 · orchestrator · cycle_end · H-0013 · analyst_promote: ok; H-0013 v1 `forward_test` durumuna alındı; ileri aday RC-0046 (`kurulum=odul_yuksek`), kayıtlar D-000026, L-0037 ve L-0038, `state/summary.md` güncellendi. Kanıt zayıf (29 doğrulama dönemi, plasebo araştırmada kârlı), bu yüzden yanlışlama ölçütü karara yazıldı; otomatik ileri koşu başlamıyor, sıradak
-- 2026-11-21 21:40 · analyst · agent_end · H-0013 · H-0013 v1 `forward_test` durumuna alındı; ileri aday RC-0046 (`kurulum=odul_yuksek`), kayıtlar D-000026, L-0037 ve L-0038, `state/summary.md` güncellendi. Kanıt zayıf (29 doğrulama dönemi, plasebo araştırmada kârlı), bu yüzden yanlışlama ölçütü karara yazıldı; otomatik ileri koşu başlamıyor, sıradak
 
 ## Açık sorular
 
