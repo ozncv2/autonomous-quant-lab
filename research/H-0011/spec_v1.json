@@ -1,0 +1,93 @@
+{
+  "hypothesis_id": "H-0011",
+  "version": 1,
+  "created": "2026-11-21T14:18:27Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "Cuma 08:05 UTC’de BTCUSDT’de vade öncesi mark getirisinin tersine gir ve 10:00’da çık. Tek ileri aday cuma_vade. İki kontrol gün seçimini ve aylık vade ağırlığını sınar.",
+  "universe": "Binance USDT-M sürekli vadeli BTCUSDT sözleşmesi",
+  "symbols": [
+    "BTCUSDT"
+  ],
+  "timeframe": "5m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "signal": "Bütün saatler UTC’dir. Bu spec'teki bütün saatler bar kapanış zamanıdır: t = ctx.bar_close_ts = ctx.index + 300000 ms. Haftanın günü t'nin UTC tarihinden alınır. Ana varyant ve cuma_tek_katsayi cuma günü, persembe_kontrol perşembe günü işlem arar. Referans cuma F, cuma varyantlarında işlem gününün kendisi, perşembe kontrolünde ertesi takvim günüdür. F ile F+7 gün farklı takvim aylarındaysa F ayın son cumasıdır. Olay gününün 07:00 ve 08:00 kapanışlarındaki ctx.mark_close değerleriyle r = ln(M08:00 / M07:00) hesapla. Pencere 12 adet beş dakikalık getiri aralığıdır. Kararı 08:05 kapanışında bir kez ver.",
+  "pseudocode": "Her satırın başlangıç hedefi 0.\nVaryantın işlem gününde, tam 08:05 kapanışında 07:00–08:05 arasındaki 14 kapanışın beşer dakika arayla mevcut olmasını iste. 07:00–08:00 dahil 13 mark kapanışı ve 08:05 işlem kapanışı sonlu ve pozitif olmalı. Koşul sağlanmazsa veya r = 0 ise günün hedefleri 0 kalır.\nAyın son cumasına karşılık gelen haftada k = 2, diğer haftalarda k = 1. cuma_tek_katsayi için her zaman k = 1. w = -sign(r) * min(0.60, max(0.10, 0.25 * k * abs(r) / 0.01)).\n08:05, 08:10, …, 09:55 kapanışlarında aynı w hedefini ver. Aktifken beklenen bir satır eksilirse ilk mevcut kapanışta, işlem kapanışı geçersizleşirse o kapanışta hedefi 0 yap ve o gün yeniden girme. 10:00 ve sonraki kapanışların hedefi 0.",
+  "entry_rules": [
+    "Giriş yalnız tam 08:05 kapanışında kararlaştırılır. 08:00–08:05 fiyat değişimi sinyalin yönüne veya büyüklüğüne girmez.",
+    "Hedefi bir sonraki barın açılışında harness uygular. Kesintisiz seride bu, 08:05 UTC açılışıdır. Giriş kaçırılırsa daha sonraki barda açılmaz."
+  ],
+  "exit_rules": [
+    "Olağan çıkış hedefi 10:00 kapanışında sıfırdır ve sonraki barın 10:00 açılışında uygulanır. Olağan tutma süresi 115 dakikadır.",
+    "Veri kesintisinde pseudocode’daki sıfır hedefi uygulanır. Gün içinde fiyat seviyesiyle tetiklenen çıkış yoktur."
+  ],
+  "position_sizing": "w özkaynağın işaretli oranıdır. Açık pozisyonun mutlak ağırlığı 0.10–0.60 arasındadır ve girişten çıkışa kadar sabittir. Örneğin r = +0.008 için ana aday sıradan cumada -0.20, ayın son cumasında -0.40 hedef verir. Çeyrek sonu aynı haftada bir kez sayılır.",
+  "leverage": 0.6,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "takvim",
+      "values": [
+        "cuma_vade",
+        "cuma_tek_katsayi",
+        "persembe_kontrol"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.2,
+      "high": 2.4,
+      "note": "Etki yoksa maliyet sürüklenmesi tek başına yaklaşık -0,85 Sharpe eder; üç varyantın en iyisi puanlanır. Merkez ~0."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.04,
+      "high": 0.05,
+      "note": "Ortalama mutlak ağırlık ~0,15; 43 işlemde maliyet ~%0,9, gürültü ~%1,2."
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.005,
+      "high": 0.07,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 28.0,
+      "high": 43.0,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.2,
+      "high": 2.0,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.07,
+      "high": 0.08,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Yalnız takvim=cuma_vade ileri adaydır. Geçerli ana kartta doğrulama işlemi 30’un veya iki bölgenin toplamı 100’ün altındaysa sıklık hedefi kaçmıştır. İleri taşıma ve sonucu yetersiz örneklem olarak kaydet.",
+    "Yeterli işlemle ana aday default kapısından kalırsa hipotezi kapat. Buna 1,5 kat maliyet, bir bar ek gecikmede net kârın en az yarısının korunması ve en iyi ay çıkarıldıktan sonra pozitif getiri koşulları dahildir.",
+    "Üç geçerli kartta bölge başına Q = net_return / fees_paid hesaplanır. Ana adayın Q değeri hem araştırmada hem doğrulamada persembe_kontrol değerinden yüksek olmalı. Eşitlik veya ters sıralama vade mekanizmasını desteklemez: ana aday kapıyı geçse bile terfi ettirilmez ve hipotez kapatılır. cuma_tek_katsayi ile sıralama yalnız derse yazılır, çünkü iki cuma varyantı doğrulamada yalnız 10 aylık vadede ayrışır. Kontrol varyantını ileri taşıma.",
+    "Eksik veya geçersiz kart ya da sıfır fees_paid karşılaştırmayı ölçümsüz bırakır. Analist ledger kaydından nedeni ayırır. Sonuca göre yön, gün, katsayı veya saat değiştirilmez."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "Üç parametre birleşimi vardır. Perşembe kontrolü kendi perşembesinin 07:00–08:00 mark getirisini kullanır. Ertesi cumanın yalnız takvim tarihi kullanılır.",
+    "Fiyatları yalnız ctx üzerinden al. Harness eksik mark kapanışını işlem kapanışıyla doldurur. Strateji sunulan seriye yukarıdaki geçerlilik kuralını uygular, ayrıca doldurma yapmaz (lab/harness/bars.py:83). Ücret, kayma, fonlama ve ek gecikme harness’e aittir.",
+    "Bar etiketleri (ctx.index, bar açılışı) ile eşleme: M07:00 = 06:55 açılışlı barın mark_close değeri, M08:00 = 07:55 açılışlı barın mark_close değeri. Karar satırı 08:00 açılışlı bardır (08:05'te kapanır). w hedefi 08:00–09:50 açılışlı 23 barın satırlarına yazılır; 09:55 açılışlı barın (10:00'da kapanır) ve sonrakilerin hedefi 0'dır. Böylece pozisyon 08:05 açılışında açılır, 10:00 açılışında kapanır.",
+    "Beklenen büyüklükler (yalnız bilgi): varyant başına araştırmada en çok 96, doğrulamada en çok 43 işlem; ortalama mutlak ağırlık ~0,15.",
+    "Tahminler üç varyant arasında doğrulama Sharpe’ı en yüksek olan kart içindir. İleri aday seçimi bu sıralamadan bağımsızdır."
+  ]
+}

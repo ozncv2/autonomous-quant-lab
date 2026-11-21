@@ -1,12 +1,14 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-21 (analist, D-000020)
+Son güncelleme: 2026-11-21 (analist, D-000021)
 
 ## Şu anki yön
 
-Açık hipotez yok; sıradaki iş yeni bir fikir. **H-0010 öldürüldü (D-000020):** H-0003 izinin 5m ara kapanışlardaki ayrık tekrarı yeterli örneklemle (~32 doğrulama dönemi) kaldı. Mark altı iz ailesinde mevcut veriyle sınanacak yeni kural kalmadı; aile Hyblock tasfiye verisine kadar kapalı.
+**H-0011 v1 koşuyu bekliyor (D-000021, Codex taslağı, event ailesi):** BTC opsiyonlarının cuma 08:00 UTC vadesinden sonra 07:00–08:00 mark hareketini BTCUSDT'de tersine al, 08:05–10:00 tut (5m, haftada bir işlem; doğrulamada 43 hafta). İleri aday `cuma_vade`; `persembe_kontrol` plasebo, `cuma_tek_katsayi` aylık vade ağırlığının kontrolü. Neden şimdi: vade saati takvimle sabit, zorunlu korunma akışı yapısal, maliyet tek bacak.
 
-Codex taslağı (sabit sektör sepetlerinde 7 günlük momentum) kaydedilmedi: yalnız-fiyat sinyal, kilit büyüklük 30 sektörlük yayından dört dar sepete aktarılmış (D-000019).
+Düşük olasılıklı test olarak kaydedildi: yayındaki katsayıyı doğrulayamadım (Scribd yalnız özet verdi), taslağın Sharpe 1,03 hesabı takvim vekilinin isabetinde üst sınırı varsayıyor, merkezim ~0,3. Üçüncü ön koşul yalnız iyimser uçta sağlanıyor; yerel sonuca dayanan başka aday olmadığı için bilerek geçildi. Terfi koşulu: ana adayın net/ücret oranı iki bölgede de perşembeyi aşmalı.
+
+Mark altı iz ailesi Hyblock tasfiye verisine kadar kapalı (H-0010, D-000020).
 
 Yeni fikrin üç ön koşulu sürüyor: (1) olay sıklığı kuruluşta bilinmeli (sıralama, geçmiş pencere yüzdeliği ya da yerel sonuçtan sayım; L-0021), doğrulamada en az ~20 bağımsız dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli (H-0005). (3) Kuruluş aritmetiğinden beklenen Sharpe 1,0'ın altındaysa kaydetme (L-0024); kilit büyüklük yerel bir sonuca ya da analistin kendisinin okuyabildiği, bu evrene ait bir kaynağa dayanmalı (L-0028, L-0030).
 
@@ -62,7 +64,8 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 - **H-0010 üzerine kurulmayacaklar:** yalnız ilk barı almak (1m/5m kısa tutma), thr 0.008'i öne almak, dışlama penceresini kaldırmak.
 - **İnsan için (H-0003):** H-0010 sonucu ışığında adaylığı gözden geçir; getiri dosyasından (`R-000031`) en iyi 3 dönem ve en iyi sembol hariç kâr. Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
-- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0010 bu türdendi; beşi de kaldı.
+- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0010 bu türdendi, beşi de kaldı; H-0011 de bu türden.
+- **H-0011 üzerine kurulmayacaklar (sonuçtan sonra):** yön, gün, saat ya da katsayı değiştirmek; perşembe kontrolünü ileri taşımak; yalnız aylık vadeleri işlemek (doğrulamada 10 olay).
 - **H-0003 üzerine kurulmayacaklar:** tutma süresini uzatmak, 30 bps eşiğini yeniden denemek, korunmayı kaldırmak, girişi sonradan geciktirmek.
 - Kayıtsız adaylar:
   1. **Hyblock tasfiye verisiyle koşullanan sürüm:** veri gelince ilk sınanacak; giriş en az 1 bar gecikmeli tasarlanır (L-0032).

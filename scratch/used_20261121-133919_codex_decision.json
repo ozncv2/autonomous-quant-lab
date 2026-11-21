@@ -1,0 +1,51 @@
+{
+  "hypothesis_id": "H-0011",
+  "kind": "new_hypothesis",
+  "summary": "H-0011 v1 (Codex taslağı): BTC opsiyonlarının cuma 08:00 UTC vadesinden sonra son saat hareketini BTCUSDT’de tersine işle. İleri aday cuma_vade; perşembe ve sabit katsayı kontrol.",
+  "rationale": "Taslak Codex’ten geldi; kuralları değiştirmedim. Değişenler: tahmin aralıkları daraltılıp merkezleri aşağı çekildi, perşembe sıralaması terfi için bağlayıcı yapıldı (sabit katsayı sıralaması yalnız 10 doğrulama olayında ayrıştığı için bilgi amaçlı), bar etiketi eşlemesi geliştirici notuna yazıldı, karta vade fiyatı penceresi ve takvim vekili cümlesi eklendi.\nKapsama tablosunda event ailesi boş. Katalog tarihlerinden araştırmada 96, doğrulamada 43 ayrı cuma çıkar; 22 ve 10’u ayın son cumasıdır. Her varyant haftada en çok bir işlem açar; sıklık kuruluşta sabittir (L-0021) ve doğrulamada 20 bağımsız dönemin üstündedir.\nMekanizma: vadeye kadar hareket yönünde korunmak zorunda olan kısa gamma taraf ve 07:30–08:00 vade fiyatı penceresindeki emirler geçici baskı bırakır; vade bitince baskı çözülür. Kaybeden, korunmayı erteleyemeyen taraftır. Tek bacak maliyeti 14 baz puandır.\nTaslağın dayandığı yayın (SSRN 5012508): 2021–2023 BTC endeksinde 08:00–10:00 getirisinin 07:00–08:00 getirisine eğimi olağan günlerde +0,080, kullanım fiyatı BTC’ye yakın opsiyon açık pozisyonu üst onda birdeyken toplam -0,594. Bu sayılar Codex’in aktarımıdır. Tek kaynak hakkımla Scribd kopyasını açtım; yalnız özet okundu (vade çevresinde yüksek açık pozisyon günlerine bağlı getiri dönüşü), tablo değerlerini doğrulayamadım.\nKuruluş aritmetiği (taslak): ağırlıklı ortalama hareket 90 baz puan, taşıma payı 0,90, yüksek açık pozisyonlu günlerin ağırlıklı payı p = 0,75 ile brüt 34,5 baz puan, maliyet 15, yıllık net Sharpe ~1,03; p = 0,50’de ~0,31. Düzeltmem: üst onda bir tüm günlerin %10’u, cumalar %14,3’üdür. Bütün yüksek açık pozisyon günleri cuma olsa bile cumaların en çok %70’i bu kümededir ve aylık çift ağırlıkla p en çok ~0,75 olur. Yani 1,03 üst sınırdır. Benim merkezim p ~0,5, Sharpe ~0,3; etki yoksa maliyet tek başına ~-0,85 Sharpe eder.\nBu, özetteki üçüncü ön koşulu (L-0024, L-0028, L-0030) ancak iyimser uçta karşılar; bunu bilerek kaydediyorum. Gerekçe: yerel sonuçlara dayanan, beklenen Sharpe’ı 1’i aşan başka aday yok; olay yapısal ve takvimle sabit; maliyet tek bacak; üç deneme yeter; perşembe kontrolü (aynı saat, küçük günlük vade) sonucu iki yönde de öğretici kılar. Geçiş olasılığını düşük görüyorum. Şans eseri geçişe karşı koruma: ana adayın maliyet başına neti iki bölgede de perşembeyi aşmazsa terfi yok.",
+  "alternatives": [
+    {
+      "option": "Taslağı reddet, kayıt yapma ya da kendi fikrimle değiştir",
+      "why_not": "Aynı ön koşulu karşılayan, büyüklüğü yerel sonuca dayanan kendi adayım yok; kayıtlı olumlu yerel sonuçların hepsi kapalı ailelerde. Değiştirmek aynı kusuru daha zayıf dayanakla tekrarlardı. Bu taslakta mekanizma, sabit sıklık ve plasebo var."
+    },
+    {
+      "option": "Yalnız ayın son cumasını işle",
+      "why_not": "Doğrulamada yalnız 10 olay ve en çok 10 işlem verir. Kapı 30 doğrulama işlemi ister."
+    },
+    {
+      "option": "Yüksek opsiyon açık pozisyonu günlerini doğrudan seç",
+      "why_not": "Katalogda yalnız Binance sürekli vadeli açık pozisyonu var. Deribit’te o gün vadesi dolan opsiyonların açık pozisyonu bulunmaz."
+    },
+    {
+      "option": "Vade öncesi kısa, vade sonrası koşulsuz uzun aç",
+      "why_not": "Taslağa göre yayında iki gidiş-dönüşte ortalama 36 baz puan brüt verir; 28 baz puan maliyete oranı 1,29, istenen yaklaşık iki kat yastığın altında."
+    },
+    {
+      "option": "08:00 kapanışında gir (ilk 5 dakikayı da al)",
+      "why_not": "İlk bar dönüşü dolum varsayımına bağlıdır (L-0032). 08:05 girişi temkinli taraftır; kapının 1 bar gecikme koşusu 08:10 girişini ayrıca sınar."
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -2.2, "high": 2.4, "note": "Üç varyantın en iyi doğrulama Sharpe’lısı puanlanır; merkez ~0."},
+    {"metric": "validation_net_return", "low": -0.04, "high": 0.05},
+    {"metric": "validation_max_drawdown", "low": 0.005, "high": 0.07},
+    {"metric": "validation_trades", "low": 28, "high": 43},
+    {"metric": "research_sharpe", "low": -2.2, "high": 2.0},
+    {"metric": "research_net_return", "low": -0.07, "high": 0.08}
+  ],
+  "evidence_refs": [
+    "https://doi.org/10.2139/ssrn.5012508",
+    "https://www.scribd.com/document/852007852/0dtegambit",
+    "https://support.deribit.com/hc/en-us/articles/25944688876957-Contract-Introduction-Policy",
+    "https://callforpapers.institutlouisbachelier.org/Papers/a0920767-f011-4fad-9c4b-0873a748a849.pdf",
+    "https://iksa.or.kr/file/download/12530",
+    "L-0021",
+    "L-0024",
+    "L-0026",
+    "L-0028",
+    "L-0030",
+    "L-0032"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

@@ -1,0 +1,42 @@
+{
+  "id": "H-0011",
+  "title": "BTC opsiyonlarının cuma vadesinden sonra BTCUSDT’de son saat hareketinin geri dönüşü",
+  "created": "2026-11-21T14:18:00Z",
+  "updated": "2026-11-21T14:18:27Z",
+  "status": "spec_ready",
+  "family": "event",
+  "mechanism": "Kısa gamma taşıyan opsiyon piyasa yapıcıları, yön risklerini sınırlamak için fiyat yükselirken BTC almak, düşerken satmak zorunda kalabilir. Vadesi dolan opsiyonların korunma ihtiyacı ortadan kalkınca bu emirlerin geçici fiyat etkisi çözülebilir. Vade fiyatı Deribit BTC endeksinin 07:30–08:00 UTC ortalamasıdır; bu pencerede korunma emirleri ve vade fiyatını etkilemeye dönük emirler aynı yönde geçici baskı bırakabilir. Opsiyon açık pozisyonu katalogda yoktur; cuma ve ayın son cuması yalnız takvim vekilidir.Korunmayı erteleyemeyen taraf işleminde pahalı alıp ucuz satmanın maliyetini taşır. Karşı yönde pozisyon alan taraf ise hareketin yeni bilgiden kaynaklanması riskini üstlenir. Hipotez, büyük vadelerde bu risk karşılığının tek BTCUSDT işleminin maliyetini aşmasıdır.",
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "timeframes": [
+    "5m"
+  ],
+  "universe": "Binance USDT-M sürekli vadeli BTCUSDT sözleşmesi",
+  "direction": "both",
+  "signal_components": [
+    "binance_btcusdt_mark_fiyatının_07:00–08:00_utc_log_getirisi.",
+    "deribit_btc_opsiyonlarının_cuma_08:00_utc_vadesi_ve_ayın_son_cuması.",
+    "hareketin_büyüklüğü_ve_aylık_vade,_pozisyon_ağırlığını_belirler."
+  ],
+  "entry_logic": [
+    "cuma_08:05_utc_kapanışında,_önceki_saat_getirisi_pozitifse_kısa,_negatifse_uzun_hedef_ver._sıfır_getiride_veya_gerekli_gözlem_eksikse_o_gün_işlem_açma."
+  ],
+  "exit_logic": [
+    "10:00_utc_kapanışında_hedefi_sıfırla._her_hafta_yalnız_bir_pozisyon_aç."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "54037cff44982a7c",
+  "similar_to": [],
+  "novelty_note": "H-0010 aynı bardaki işlem ve mark fiyatı farkını kullandı. Bu fikir bir opsiyon vadesine bağlanır, tek mark serisinin bir saatlik yönünü ölçer ve aynı saatteki perşembe işlemiyle sınanır. H-0008’in 24 saatlik gösterge penceresiyle de örtüşmez.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "btc",
+    "gamma",
+    "opsiyon_vadesi",
+    "takvim"
+  ]
+}
