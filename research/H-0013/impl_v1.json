@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0013",
+  "spec_version": 1,
+  "created": "2026-11-22T00:00:00Z",
+  "files": ["research/H-0013/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "Harness eksik 15m barların hacim alanlarını 0 ile doldurduğu için bir ölçüm barının 'bulunması' o barın işlem kapanışının sonlu olması olarak tanımlandı; bar içinde bazı 1m mumlar eksik olsa da kapanışı sonlu olan 15m bar mevcut sayıldı.",
+    "Olay günü T_n zamanının UTC tarihidir; pencereler, referans bar (21:15) ve karar barı (22:45) bu tarihe göre konumlanır. Veri başlangıcından önceki takvim olayları (2020-07-29'dan itibaren) veri olmadığı için eksik puan sayılır; bu nedenle verideki ilk 19 olay ısınmadır.",
+    "O_s, ctx.metric('oi_value') değerinin 21:15 açılışlı satırıdır (harness bunu available_ts <= bar_close_ts ile son görünen değer olarak verir); ek bir tazelik sınırı uygulanmadı.",
+    "Bilinmeyen kurulum değeri ya da ADAUSDT/ETHUSDT'nin ctx.symbols içinde olmaması durumunda modül hata verir."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Kod incelemesi: puan yalnızca olay gününün 22:30 açılışlı barının kapanışına kadar olan verileri, karar ve taşıma satırları yalnızca o satırın kapanışını kullanır; negatif kaydırma, merkezli pencere, geriye doldurma veya tüm seri istatistiği yok.",
+    "`.venv/Scripts/python -m lab leakcheck H-0013` çıktısı: 'H-0013: leak checks passed' (ihlal yok).",
+    "Spec'in istediği olay sayımı gibi veri kontrolleri çalıştırılmadı (geliştirici betik çalıştıramaz)."
+  ]
+}
