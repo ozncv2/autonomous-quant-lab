@@ -1,44 +1,37 @@
 {
-  "hypothesis_id": "H-0004",
+  "hypothesis_id": "H-0005",
   "kind": "kill",
-  "summary": "H-0004 öldürüldü: sekiz varyantta doğrulama Sharpe < 0,3 (en iyi 0,10, RC-0023); long tarafın maliyet öncesi kazancı en iyi durumda maliyete eşit, ayna taraf maliyet öncesinde de zararda.",
-  "rationale": "Spec v1'de sonuçtan önce yazılan öldürme ölçütü gerçekleşti: sekiz varyantın hepsinde doğrulama Sharpe < 0,3 (RC-0017..RC-0024; en iyi RC-0023 0,10, önceden seçilmiş ilk ileri aday da o). Hiçbir varyant maliyet stresi ve en-iyi-ay-hariç kontrollerini geçmedi. Teşhis: (1) Long taraf (mirror=0) maliyet öncesinde pozitif ama kenar maliyetin katı değil, kendisi kadar: doğrulamada net + ücret ile bakınca 16 barda p07 +%7,3 kazanca %7,1 maliyet, p03 +%14,0'a %13,9; araştırmada p07 +%6,7'ye %6,2, p03 +%3,3'e %12,3; 4 barda kazanç maliyetin 0,25-0,57 katı. H-0003'te bu oran ~4-5 idi (L-0016). (2) Ayırt edici olması beklenen tek yeni bilgi, hesap payı değişimi, ayırmıyor: z_thr 2,5'ten 3,5'e çıkınca olay sayısı yarıya indi ama kazanç/maliyet oranı 1'i aşmadı. Kalan ~maliyet büyüklüğündeki etki, L-0015'te ölçülen genel dalga sonrası göreli geri dönüşle (+25 bps'e 28 bps maliyet) aynı büyüklükte; yani olay tanımı fiyat şokunun ötesinde bilgi eklemedi (L-0006 ile uyumlu). (3) Ayna taraf (sıkışmayı karşılama) araştırmada net ~0/+%1 ekledi, doğrulamada maliyet öncesinde de zarar etti (mirror=1 eksi mirror=0, 16 barda yaklaşık -%7 ve -%13); L-0010 ile aynı yön. (4) Bir bar gecikme dört mirror=0 varyantında doğrulamayı iyileştirdi (p07 +%0,3 yerine +%5,0): olaydan sonraki ilk 15 dakikada göreli düşüş sürüyor; H-0003'te de aynı işaret vardı (L-0018). Bu, sonraki fikirler için tasarım bilgisi (L-0020), bu hipotez için revizyon gerekçesi değil. Tahmin karşılaştırması: altı metrik de aralık içinde; doğrulama Sharpe merkezi 0,4 idi, gerçekleşen 0,10, yani sekizde-en-iyi seçilim payı düşülünce gerçek etki sıfır ya da hafif negatif. Olay sıklığı beklenen aralıkta ama doğrulamada araştırmanın yaklaşık iki katı (p07 maruziyet 0,028'e 0,014); z-skoru eşiği sıklığı dönemler arasında sabitlemedi. Sonuç: ücretsiz metrik verisindeki pozisyon izleri (OI, taker payı, hesap payı) zorunlu akışı işlenebilir biçimde ayırmıyor; bu çizgi Hyblock tasfiye verisi gelene kadar kapalı (L-0019).",
+  "summary": "H-0005 öldürüldü: olay ölçülemeyecek kadar nadir (z 2,0'da bölge başına 1 olay, N16=1,0; z 2,5'te 0). Önceden yazılı hacim revizyonu 20 katlık açığı kapatamaz.",
+  "rationale": "Teşhis: başarısızlık bir kenar ölçümü değil, ölçümün yokluğu. RC-0025 (z_sell 2,0) her bölgede 20 işlem gösteriyor; bu, 1 long + 19 short bacaklı tek bir portföy dönemi (N16 = 0,0005501 x 29088 / 16 = 1,0). RC-0026 (z_sell 2,5) 32 ayda hiç olay üretmedi. Getiriye bağlı başarısız kontrollerin hepsi (Sharpe -1,10, net -7,6 bps, maliyet stresi, en iyi ay hariç) tek olayın ürünü ve bilgi taşımıyor: doğrulamadaki tek olayın maliyet öncesi sonucu ~0 (net -7,6 bps, maliyet 7,0 bps), araştırmadaki de aynı büyüklükte. Bilgi taşıyan iki kontrol işlem sayıları: toplam 40 (gereken 100), doğrulama 20 (gereken 30). Spec'te önceden yazılan K(2,5) > K(2,0) karşılaştırması hesaplanamıyor (RC-0026'da ücret 0). Tahmin: altı metrik de 'isabet', ama yalnızca aralıklar sıfır olaylı durumu içerdiği için; puanlanan varyant hiç işlem yapmayan RC-0026. Sıklık varsayımının (0-160 dönem) alt ucu gerçekleşti; kayıt anında sıklığın ölçülmemiş olması asıl kusurdu. Neden önceden yazılı revizyon değil: nadirlik koşulu (N16 < 20, işlem sayısı kapı altında) oluştu ve spec tek revizyona (V >= 2M yerine V >= 1,5M) izin veriyordu. Kullanılmadı, çünkü açık bir kat değil ~20 kat: beş koşullu bir kesişimde tek koşulu %25 gevşetmek olay sayısını tahminen en çok birkaç katına çıkarır (ölçülmedi, analist ölçemez). İki olası sonucun ikisi de aday üretmez: (a) işlem sayısı yine kapının altında kalır, yani aynı kusur onarımdan sonra geri döner; (b) 5 olay kapının 100 işlem sınırını doldurur, ama 2-4 doğrulama olayından çıkan Sharpe gürültüdür ve geçse bile terfi ettirilemez (H-0003'ün 21 dönemi bile zayıf kanıt sayıldı, L-0017). Bu, önceden yazılı plandan temkinli yönde bir sapmadır ve burada açıkça kaydediliyor. Neden daha geniş gevşetme değil: kusur yapısal. Kartın maliyet aritmetiği G >= 120 bps kalan iskontoya dayanıyordu (yarısı kapanırsa ~60 bps, maliyet 28 bps). Olayı neredeyse yok eden koşullar tam da bu yastığı ve emilim vekilini kuran koşullar (mutlak satış payı tabanı, 2 kat hacim, düşmeyen kapanış, kalan iskonto). Bunları kaldırmak sıklık getirir ama geriye 'yoğun taker satışı, fiyat yerinde' olayı kalır; onun için eldeki kanıt maliyetin altında: sembole özgü şok geri dönüşü ~0 ve taker satış payı ayırmıyor (L-0006), akış eksi getiri farkı 72 saatte +12/+25 bps (L-0014), genel göreli geri dönüş ~25 bps (L-0015). Hangi koşulun bağlayıcı olduğu sonuç kartlarından okunamıyor; her gevşetme kör bir sıklık tahmini olur ve revizyon bütçesini yer. Sonuç: emilim mekanizması çürütülmedi, sınanamadı; yalnız mum verisinden kurulan vekil ya çok nadir ya da kenarsız. Emir defteri ya da tasfiye verisiyle (Hyblock) doğrudan gözlenen emilim başka veri ve başka olay tanımıdır, yeni hipotez olarak kaydedilir. Dersler: L-0021 (sıklık ölçülemiyorsa koşul yığma, sıklığı kuruluşta sabitle), L-0022 (nadirlik revizyonunu 20 bağımsız dönemi hedefleyecek ölçekte yaz).",
   "alternatives": [
     {
-      "option": "Revizyon: girişi bir bar geciktirmek (gecikme stresi p07'de +%5,0, p03'te +%2,5 verdi)",
-      "why_not": "Gecikme stresi bir doğrulama sayısıdır; ona göre giriş kuralı değiştirmek doğrulamaya uydurmadır ve spec 'başka hiçbir eşik, pencere, tutma süresi doğrulama sonucuna göre değiştirilmez' diyor. Gecikmeli sonucun araştırma bölgesi karşılığı yok, ~51 doğrulama dönemine dayanıyor ve p07'nin araştırma net getirisi zaten +%0,4. Bulgu ders olarak yazıldı (L-0020); yeni bir olay fikrinde baştan tasarlanabilir."
+      "option": "Önceden yazılı nadirlik revizyonu: V >= 2M yerine V >= 1,5M (spec v2, başka değişiklik yok)",
+      "why_not": "Açık ~20 kat (N16 1,0'a karşı 20); tek koşulun %25 gevşemesi bunu kapatamaz. Sonuç ya yine işlem sayısından kalır ya da 2-4 doğrulama olayına dayanan, terfi ettirilemeyecek bir geçiş olur. İki deneme ve bir revizyon harcar, karar değiştirecek bilgi üretmez."
     },
     {
-      "option": "Revizyon: aynayı çıkarıp eşiği yükseltmek ya da tutmayı uzatmak (maliyet kenarı yiyor gerekçesiyle)",
-      "why_not": "mirror=0 varyantları zaten ızgarada ve kaldı. Eşik 2,5'ten 3,5'e çıkınca kazanç/maliyet oranı yükselmedi, yani daha sıkı eşik daha büyük kenar seçmiyor; tutma süresini doğrulamaya göre ayarlamak yasak. Maliyeti düşürmenin tek yolu korunma bacağını kaldırmak olurdu, o da piyasa yönü riski getirir (H-0002) ve spec'te yasak."
+      "option": "Geniş revizyon: mutlak satış payı tabanını kaldırmak, G eşiğini düşürmek ya da olayı sıralamayla tanımlamak (dönem başına en uç k emilim skoru)",
+      "why_not": "Sıklığı çözer ama maliyet yastığını (120 bps kalan iskonto) siler; geriye kalan olay için kayıtlı kanıt kenarın maliyet büyüklüğünde ya da altında olduğunu söylüyor (L-0006, L-0014, L-0015). Kenar/maliyet oranı ~2 beklenmeyen fikir kaydedilmez kuralı revizyon için de geçerli. Hangi koşulun bağlayıcı olduğu bilinmediğinden gevşetme kör tahmin olur."
     },
     {
-      "option": "Önceden tanımlı nadirlik revizyonu (RET_K 1.5, z_thr 2.0/3.0)",
-      "why_not": "Koşulu oluşmadı: her varyantta 1000'den fazla doğrulama işlemi (yaklaşık 50-150 bağımsız dönem) var; sorun nadirlik değil, olay başına kenarın maliyet kadar olması."
+      "option": "Park: Hyblock emir defteri ya da tasfiye verisi gelene kadar beklet",
+      "why_not": "Kayıtlı hipotez mum verisinden kurulan vekildi ve o vekil ölçülemez çıktı; bu veri eksikliği değil, tanım kusuru. Doğrudan gözlenen emilim (alış tarafının yenilenmesi) başka veri ve başka olay tanımı ister, yeni kimlikle kaydedilir. H-0004'te de aynı ayrım yapıldı (D-000008)."
     },
     {
-      "option": "Park: Hyblock tasfiye verisi gelene kadar beklet",
-      "why_not": "Sınanan şey vekilin kendisiydi (hesap payı + OI) ve yeterli örneklemle kaldı; gerçek tasfiye verisiyle koşullanan sürüm başka veri ve başka olay tanımıdır, yeni hipotez olarak kaydedilir. Ölü vekili parkta tutmak mezarlık bilgisini gizler."
+      "option": "Aynı olayı gevşek eşiklerle yeni hipotez olarak kaydetmek",
+      "why_not": "Yeni kimlik, revizyonu tükenmemiş ama gerekçesi olmayan bir fikri yeniden başlatmanın yolu değil; benzerlik denetimi de bunu yakalar."
     }
   ],
   "evidence_refs": [
-    "RC-0017",
-    "RC-0018",
-    "RC-0019",
-    "RC-0020",
-    "RC-0021",
-    "RC-0022",
-    "RC-0023",
-    "RC-0024",
-    "RC-0016",
+    "RC-0025",
+    "RC-0026",
     "L-0006",
-    "L-0010",
+    "L-0014",
     "L-0015",
-    "L-0016",
-    "L-0018",
-    "L-0019",
-    "L-0020",
-    "research/H-0004/spec_v1.json"
+    "L-0017",
+    "L-0021",
+    "L-0022",
+    "D-000009",
+    "research/H-0005/spec_v1.json"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
