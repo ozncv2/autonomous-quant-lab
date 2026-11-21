@@ -1,34 +1,41 @@
 {
-  "hypothesis_id": "H-0009",
+  "hypothesis_id": "H-0010",
   "kind": "kill",
-  "summary": "H-0009 öldürüldü: ileri aday ana40 yeterli örneklemle kapıdan kaldı (RC-0033; araştırma Sharpe -1,26, doğrulama -0,39). Kontrol sırası öngörünün tersi; sinyal yön vermiyor.",
-  "rationale": "Spec v1'in önceden yazılı ölçütü: ana40 kapıdan kalırsa kapat, başka varyantı öne alma. RC-0033 on kontrolün sekizinden kaldı; iki bölge de zararda, yani bu bir doğrulama kayması değil. Ölçüm geçerli: sıklık kuruluşta tasarlandığı gibi (günlerin ~%40'ı; 226 ve 124 işlem, tek sözleşme olduğu için her işlem ayrı bir dönem), maliyet beklenen düzeyde (işlem başına 0,30 x 14 bps). Sonuç kartlarındaki net + ücret + fonlama toplamından işlem başına brüt getiri (notional): ana40 araştırma ~-13 bps, doğrulama ~+6 bps; kuruluş aritmetiği 45 bps varsayıyordu. Mekanizmanın iki kontrolü de aleyhte: yogun20 (daha güçlü sinyal) araştırmada daha kötü (~-20 bps), doğrulamada farksız (~+5); daralma40 (OI azalan günler) iki bölgede de en iyi (~+6/+14 bps). Doğrulamada u sırası daralma40 > ana40 > yogun20, öngörülen sıranın tam tersi; üç varyantta da bölge başına en az 20 işlem var, karşılaştırma geçerli. Yani OI artışı ne yeni pozisyon açılışının yönsel devamını ayırıyor ne de sinyal şiddetiyle ölçekleniyor. Ek gözlem: bir bar gecikme ana40'ı -%3,1'den -%7,3'e, yogun20'yi -%1,9'dan -%4,8'e indirdi, daralma40'ı değiştirmedi; doğrulamadaki küçük brüt artının karar sonrası ilk 15 dakikaya bağlı olduğunu düşündürür, araştırma brütü negatifken üzerine kural kurulmaz. Tahmin: altı aralığın hepsi isabet etti, ama aralıklar genişti ve puanlanan en iyi varyant kontrol (daralma40, Sharpe 0,03) oldu; merkez beklenti 0,5 ve kuruluş Sharpe'ı 1,23 gerçekleşmedi. Kök neden kayıt aşamasında açık şüphe olarak yazılıydı: kilit büyüklük (K33, CME OI artan günlerde +65/-54 bps) doğrulanamamış bir aktarımdı ve başka bir borsanın katılımcı yapısına aitti. Belirli, onarılabilir bir neden yok (maliyet değil, işaret; rejim değil, iki bölge), bu yüzden revizyon hakkı kullanılmadı.",
+  "summary": "H-0010 öldürüldü: örneklem yeterli (~32 doğrulama dönemi), (0.005, 0) ve (0.005, 3) kapıdan kaldı (RC-0036, RC-0037). Kâr yalnız ilk 5 dk barda; H-0003 ileri beklentisi düşürüldü.",
+  "rationale": "Spec v1'in önceden yazılı ölçütleri sırayla: (1) Uygulama kontrolü geçti: p01 maruziyeti %1,76 ve %1,77 (beklenen %0,5-4), sızıntı kontrolü temiz. (2) Bağımsız dönem sayısı yeterli: N = exposure x bar / 48, p01 için doğrulamada ~32, araştırmada ~71; sonuç 'ölçülemedi' değil. (3) N >= 20 iken (0.005, 0) ve (0.005, 3) kapıdan kaldı (RC-0036: altı kontrol, doğrulama Sharpe -0,57; RC-0037: yedi kontrol, -2,69), ölçüt 'öldür' diyor. Mekanizma okuması: p01'de ücret öncesi getiri (net + ücret) dönem başına araştırmada ~+16 bps, doğrulamada ~-5 bps; ücret ~9 bps. Doğrulama kaybı maliyet öncesinde de var, yani neden maliyet değil. Doz-tepki (p03, thr 0.008): ücret öncesi/ücret oranı araştırmada 1,8'den 4,9'a çıkıyor (öngörülen yön), doğrulamada -0,6'dan -2,3'e iniyor; ters sıra iki bölgede birden görülmedi ve p03 doğrulamada yalnız ~9 dönem, bu yüzden 'mekanizma aleyhine' dersi yazılmadı. Asıl bulgu giriş zamanlaması: p01 doğrulaması 1 bar (5 dk) gecikmeyle -%4,3'ten -%14,4'e, 3 bar gecikmeli p02 -%15,2'ye iniyor; araştırmada 3 bar gecikme +%5,1'i -%3,1'e çeviriyor; p03/p04 aynı kalıbı tekrarlıyor (dört bağımsız koşu tutarlı, uygulama hatası olasılığı düşük). Yani maliyeti aşan kazancın tamamı olaydan sonraki ilk bar(lar)da; kalan ~235 dakikada araştırmada ücret öncesi getiri ücretin yarısı kadar, doğrulamada belirgin negatif. İlk bar kazancı, harness'in sapmış son işlem fiyatına yakın bir açılıştan 2 bps kaymayla doldurduğu varsayımına dayanır; sapma anında son işlem büyük olasılıkla alış tarafına vuran zorunlu satıştır ve alıcının ödeyeceği fiyat mark'a daha yakındır (emir defteri verisi yok, ölçülmedi); bu kazanç alınabilir sayılmaz. Yorum: 5m ara kapanış olayları iki türün karışımı: çeyrek saate kadar sönen anlık fitiller (alınamayan sıçrama) ve H-0003 olayına dönüşecek dalgaların erken evresi (düşüş sürüyor, L-0020 ile uyumlu). Saatlere yayılan göreli toparlanma, H-0003'ün bakmadığı olaylarda görülmedi. H-0003 için sonuç: spec'teki katı koşul (p01 iki bölgede net <= 0) gerçekleşmedi, araştırma +%5,1; ama tekrar testi yeterli örneklemle kaldı ve H-0003'ün dolum şüphesini (açık şüphe 4) somutlaştırdı. H-0003'ün kendi 1 bar (15 dk) gecikme koşusu kârı artırmıştı (L-0018), yani RC-0016 ilk bar sıçramasına dayanmıyor; bu yüzden aday geri çekilmiyor, ileri Sharpe beklentisi merkez 0,5'ten 0,3'e (-1,2..1,3) indiriliyor ve insan için not düşülüyor. Tahmin: altı aralığın beşi isabet, en büyük düşüş ıska (%18,7; üst sınır %15): eşzamanlı aktif sembollerde düşüşün sürmesi hesaba katılmamıştı. Merkez beklenti (Sharpe 0,7) gerçekleşmedi; kapı olasılığı %15 olarak yazılmıştı. Belirli, onarılabilir bir neden yok: gecikme zaten varyant olarak sınandı ve daha kötü, eşik sıkılaştırma doğrulamada daha kötü; revizyon hakkı kullanılmadı.",
   "alternatives": [
     {
-      "option": "İşareti çevirip (OI artarken fonlama değişiminin tersine) v2 yazmak",
-      "why_not": "Sonuca bakarak işaret çevirmek kurallarla yasak. Ayrıca araştırmadaki ~13 bps ters yönlü brüt, 14 bps maliyeti karşılamaz; doğrulamada ters işaret maliyet öncesinde de zararda olurdu."
+      "option": "v2: girişi geciktirmek ya da tutmayı ilk barlarla sınırlamak (yalnız ilk 5-15 dakikayı almak)",
+      "why_not": "Gecikme v1'de varyant olarak sınandı ve iki bölgede de zararda. Tutmayı ilk bara kısaltmak sonuca bakarak tutma süresi ayarlamaktır (spec'te yasak) ve kazanç sapmış son işlem fiyatından dolum varsayımına dayanır; gerçek makasta alınamaz."
     },
     {
-      "option": "daralma40'ı (OI azalan günlerde fonlama değişimi yönü) ileri aday yapmak ya da yeni hipotez olarak kaydetmek",
-      "why_not": "Spec başka varyantın öne alınmasını yasaklıyor; varyant doğrulama sırasına göre seçilmiş olurdu. Brütü en iyi durumda maliyete eşit (+6/+14 bps'e karşı 14 bps), iki bölgede neti negatif ve en iyi ay hariç -%4,1: H-0004'teki kalıbın (L-0019) aynısı."
+      "option": "thr 0.008'i öne almak (araştırma Sharpe 0,88, en iyi ay hariç +%5,2)",
+      "why_not": "Spec bu varyantı yalnız doz-tepki kontrolü olarak tanımladı; doğrulamada -%3,2, ücret öncesi de negatif ve yalnız ~9 dönem. Öne almak araştırma sırasına göre seçim olur."
     },
     {
-      "option": "Karar saatini, tutma süresini ya da yüzdelik eşiğini değiştirerek revize etmek",
-      "why_not": "Sonuçlar belirli bir nedene işaret etmiyor: araştırma brütü negatif, doz-tepki ters. Parametre değiştirmek doğrulamayı kovalamak olur."
+      "option": "H-0003 dışlama penceresini kaldırmak ya da çeyrek saat kapanışlarını da katmak",
+      "why_not": "Spec'te yasak; H-0003 olaylarını içeri almak ayrık tekrar testini H-0003'ün kopyasına çevirir ve yeni bilgi vermez."
     },
     {
-      "option": "Gecikme farkına dayanarak gün içi (ilk barlar) sürüm denemek",
-      "why_not": "Tek bir stres koşusundan çıkan, önceden öngörülmemiş bir gözlem; L-0018 olay ortalamasının zamanlama ayrıntısına güvenilmeyeceğini gösterdi. 15 dakikalık ufukta beklenen kazanç 14 bps maliyetin altında kalır."
+      "option": "Hyblock tasfiye verisi gelene kadar park etmek",
+      "why_not": "Kural mevcut veriyle tam ölçüldü ve kaldı; eksik veri bir engel değildi. Tasfiye verisiyle koşullanan sürüm ayrı bir kayıtsız aday olarak duruyor ve bu sonuçtan giriş gecikmesi ve dolum dersiyle başlayacak."
+    },
+    {
+      "option": "H-0003'ü ileri test adaylığından geri çekmek",
+      "why_not": "Bu görevin kapsamı H-0010; H-0003'ün kendi sonucu (RC-0016) 15 dk gecikmeyle kârını korudu, yani burada görülen ilk bar bağımlılığı orada yok. Beklenti düşürüldü ve karar insana bırakıldı."
     }
   ],
   "evidence_refs": [
-    "RC-0033",
-    "RC-0034",
-    "RC-0035",
-    "H-0009",
-    "L-0028",
-    "L-0019",
-    "D-000017"
+    "RC-0036",
+    "RC-0037",
+    "RC-0038",
+    "RC-0039",
+    "RC-0016",
+    "H-0010",
+    "H-0003",
+    "L-0018",
+    "L-0020",
+    "D-000019"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"

@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 13:35 UTC (16:35 İstanbul)
+Son güncelleme: 2026-11-21 13:38 UTC (16:38 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -11,20 +11,19 @@ Durum: ÇALIŞIYOR
 | Toplam deneme (ledger satırı) | 78 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
-| Mezarlıktaki fikir | 8 |
-| Aktif ders | 30 |
+| Mezarlıktaki fikir | 9 |
+| Aktif ders | 32 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| gate_failed | 1 | H-0010 |
 | forward_test | 1 | H-0003 |
-| killed | 8 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009 |
+| killed | 9 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010 |
 
 ## Sıradaki iş
 
-analyst → H-0010
+analyst → yeni hipotez
 
 ## Kapıyı geçen adaylar
 
@@ -34,6 +33,7 @@ analyst → H-0010
 
 ## Son kararlar
 
+- D-000020 · 2026-11-21 13:37 · H-0010 · kill · H-0010 öldürüldü: örneklem yeterli (~32 doğrulama dönemi), (0.005, 0) ve (0.005, 3) kapıdan kaldı (RC-0036, RC-0037). Kâr yalnız ilk 5 dk barda; H-0003 ileri beklentisi düşürüldü.
 - D-000019 · 2026-11-21 13:30 · H-0010 · new_hypothesis · H-0010 v1: mark altı kapanış izini 5m barlarda, H-0003'ün bakmadığı ara kapanışlarda ve H-0003 olayı olmayan sembollerde sına. İleri aday (thr=0.005, gecikme 0); 0.008 ve 3 bar gecikme kontrol.
 - D-000018 · 2026-11-21 12:52 · H-0009 · kill · H-0009 öldürüldü: ileri aday ana40 yeterli örneklemle kapıdan kaldı (RC-0033; araştırma Sharpe -1,26, doğrulama -0,39). Kontrol sırası öngörünün tersi; sinyal yön vermiyor.
 - D-000017 · 2026-11-21 12:47 · H-0009 · new_hypothesis · BTCUSDT’de açık pozisyon artarken fonlama değişiminin yönünde ertesi gün devamını sına. İleri aday ana40. Yoğun sinyal ve açık pozisyon daralması iki kontroldür.
@@ -43,10 +43,17 @@ analyst → H-0010
 - D-000013 · 2026-11-21 11:03 · H-0007 · new_hypothesis · H-0007 v1: işlem sayısı hızlanan likit liderin arındırılmış hareketini, lidere duyarlılığı farklı sekiz takipçide sına. 48 saatte bir karar, 24 saat tutma; iki varyant (min_below 0/21).
 - D-000012 · 2026-11-21 10:21 · H-0006 · kill · H-0006 öldürüldü: örneklem yeterli (~38 doğrulama dönemi), tek varyant kapıdan kaldı (RC-0027). Araştırma net -%1,4, doğrulama Sharpe 0,87, en iyi ay hariç -%4,2; kalıcı prim yok.
 - D-000011 · 2026-11-21 09:41 · H-0006 · new_hypothesis · Likidite riski primini tek varyantla sına. Her sekiz günde bir BTC betası eşleşen dört uzun ve dört kısa sözleşme seç, yedi gün taşı.
-- D-000010 · 2026-11-21 09:21 · H-0005 · kill · H-0005 öldürüldü: olay ölçülemeyecek kadar nadir (z 2,0'da bölge başına 1 olay, N16=1,0; z 2,5'te 0). Önceden yazılı hacim revizyonu 20 katlık açığı kapatamaz.
 
 ## Son olaylar
 
+- 2026-11-21 13:38 · analyst · agent_end · H-0010 · H-0010 v1 öldürüldü (`killed`): örneklem yeterliyken (~32 doğrulama dönemi) ileri aday ve gecikmeli varyant kapıdan kaldı (RC-0036, RC-0037), maliyeti aşan kazanç yalnızca olaydan sonraki ilk 5 dakikalık barda çıktı. Kayıtlar D-000020, L-0031 ve L-0032; `state/summary.md` güncellendi, H-0003'ün iler
+- 2026-11-21 13:38 · orchestrator · cycle_end · H-0010 · analyst_review: ok; H-0010 v1 öldürüldü (`killed`): örneklem yeterliyken (~32 doğrulama dönemi) ileri aday ve gecikmeli varyant kapıdan kaldı (RC-0036, RC-0037), maliyeti aşan kazanç yalnızca olaydan sonraki ilk 5 dakikalık barda çıktı. Kayıtlar D-000020, L-0031 ve L-0032; `state/summary.md` güncellendi, H-0003'ün iler
+- 2026-11-21 13:37 · analyst · info · H-0010 · Decision D-000020: H-0010 öldürüldü: örneklem yeterli (~32 doğrulama dönemi), (0.005, 0) ve (0.005, 3) kapıdan kaldı (RC-0036, RC-0037). Kâr yalnız ilk 5 dk barda; H-0003 ileri beklentisi düşürüldü.
+- 2026-11-21 13:37 · analyst · info · - · Lesson L-0032 (active): H-0010: kâr olaydan sonraki ilk barda. p01 doğrulama 1 bar (5 dk) gecikmeyle -%4,3'ten -%14,4'e, araştırma 3 bar gecikmeyle +%5,1'den -%3,1'e indi. İlk bar dönüşü sapmış son işlem fiyatından dolum varsayar; alınabilir sayma. Sapma olayında gecikmeli varyant kârsızsa kenar yok.
+- 2026-11-21 13:37 · analyst · info · - · Lesson L-0031 (active): H-0010 (5m ara kapanışta mark altı iz, H-0003 olayı olmayan sembol): dört varyant kaldı, örneklem yeterli (p01 doğrulama ~32, araştırma ~71 dönem). p01 ücret öncesi dönem başına +16/-5 bps (arş./doğ.), ücret ~9. thr 0.008'de oran araştırmada 4,9, doğrulamada -2,3 (9 dönem): tekrar yok.
+- 2026-11-21 13:37 · analyst · status_change · H-0010 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: örneklem yeterliyken (p01 doğrulamada ~32, araştırmada ~71 tutma dönemi) (0.005, 0) ve (0.005, 3) varyantları kapıdan kaldı (RC-0036, RC-0037: doğrulama Sharpe -0,57 ve -2,69); doğrulamada ücret öncesi getiri de negatif, kâr yalnız olaydan sonraki ilk 5 dakikalık barda toplanıyor (1 bar gecikmeyle doğrulama -%4,3'ten -%14,4'e) ve sapmış son işlem fiyatından dolum varsayımına bağlı.
+- 2026-11-21 13:35 · analyst · agent_start · H-0010 · analyst_review
+- 2026-11-21 13:35 · orchestrator · cycle_start · H-0010 · analyst_review
 - 2026-11-21 13:35 · harness · harness_run · H-0010 · Completed 4 variants; 0 errors
 - 2026-11-21 13:35 · harness · gate_run · H-0010 · Best variant p01: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-21 13:35 · orchestrator · gate_run · H-0010 · RC-0036: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
@@ -54,14 +61,6 @@ analyst → H-0010
 - 2026-11-21 13:35 · orchestrator · gate_run · H-0010 · RC-0038: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-21 13:35 · orchestrator · gate_run · H-0010 · RC-0039: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-21 13:35 · orchestrator · cycle_end · H-0010 · harness: ok; Harness completed
-- 2026-11-21 13:35 · harness · status_change · H-0010 · implemented -> gate_failed: Best variant p01: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-21 13:34 · harness · harness_run · H-0010 · Starting backtest
-- 2026-11-21 13:34 · orchestrator · cycle_start · H-0010 · harness
-- 2026-11-21 13:34 · orchestrator · cycle_end · H-0010 · developer_implement: ok; `research/H-0010/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı ("H-0010: leak checks passed"), not doğrulamadan geçti ve hipotez `implemented` durumuna alındı. Soru sormam gerekmedi; spec'teki bilgi amaçlı olay sayımı bu rolde betik çalıştırmak yasak olduğu
-- 2026-11-21 13:34 · developer · agent_end · H-0010 · `research/H-0010/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı ("H-0010: leak checks passed"), not doğrulamadan geçti ve hipotez `implemented` durumuna alındı. Soru sormam gerekmedi; spec'teki bilgi amaçlı olay sayımı bu rolde betik çalıştırmak yasak olduğu
-- 2026-11-21 13:34 · developer · status_change · H-0010 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-21 13:31 · orchestrator · cycle_start · H-0010 · developer_implement
-- 2026-11-21 13:31 · developer · agent_start · H-0010 · developer_implement
 
 ## Açık sorular
 

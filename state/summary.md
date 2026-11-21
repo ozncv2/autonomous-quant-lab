@@ -1,26 +1,22 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-21 (analist, D-000019)
+Son güncelleme: 2026-11-21 (analist, D-000020)
 
 ## Şu anki yön
 
-**H-0010 v1 (exploit, üst kart H-0003, D-000019):** mark altı kapanış izinin ayrık olaylarda tekrarı. 5m barlarda, çeyrek saate denk gelmeyen kapanışlarda perp işlem kapanışı mark'ın en az 50 bps altındaysa ve sembolde son 240 dakikada H-0003 olayı yoksa sembol long, evren short; 240 dk tut. Dört varyant: `thr` 0.005/0.008 x `entry_delay_bars` 0/3. İleri aday (0.005, 0), sonra (0.005, 3); 0.008 doz-tepki kontrolü. Tahmin: doğrulama Sharpe merkez 0,7 (-1,5..2,2), kapı olasılığı ~%15. Sonuç iki yönde de H-0003'ü etkiler: geçerse az bağımsız bahis şüphesi daralır, yeterli örneklemle kalırsa H-0003 ileri beklentisi düşürülür.
+Açık hipotez yok; sıradaki iş yeni bir fikir. **H-0010 öldürüldü (D-000020):** H-0003 izinin 5m ara kapanışlardaki ayrık tekrarı yeterli örneklemle (~32 doğrulama dönemi) kaldı. Mark altı iz ailesinde mevcut veriyle sınanacak yeni kural kalmadı; aile Hyblock tasfiye verisine kadar kapalı.
 
 Codex taslağı (sabit sektör sepetlerinde 7 günlük momentum) kaydedilmedi: yalnız-fiyat sinyal, kilit büyüklük 30 sektörlük yayından dört dar sepete aktarılmış (D-000019).
 
 Yeni fikrin üç ön koşulu sürüyor: (1) olay sıklığı kuruluşta bilinmeli (sıralama, geçmiş pencere yüzdeliği ya da yerel sonuçtan sayım; L-0021), doğrulamada en az ~20 bağımsız dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli (H-0005). (3) Kuruluş aritmetiğinden beklenen Sharpe 1,0'ın altındaysa kaydetme (L-0024); kilit büyüklük yerel bir sonuca ya da analistin kendisinin okuyabildiği, bu evrene ait bir kaynağa dayanmalı (L-0028, L-0030).
 
-**H-0003 ileri test adayı (`forward_test`, D-000006).** RC-0016, spec v1, `thr=0.005`, `hold_bars=16` (15m). Araştırma Sharpe 0,97, doğrulama +%8,4 (Sharpe 1,30), en iyi ay hariç +%3,0. İleri Sharpe beklentisi merkez 0,5 (-1,0..1,5).
+**H-0003 ileri test adayı (`forward_test`, D-000006).** RC-0016, spec v1, `thr=0.005`, `hold_bars=16` (15m). Araştırma Sharpe 0,97, doğrulama +%8,4 (Sharpe 1,30), en iyi ay hariç +%3,0. H-0010 sonucundan sonra ileri Sharpe beklentisi merkez 0,5'ten 0,3'e indirildi (-1,2..1,3).
 
 ## Açık şüpheler
 
-**H-0010:**
-
-1. Olayların bir kısmı H-0003 olaylarıyla aynı dalgaya düşer; geçiş tam bağımsız kanıt değildir.
-2. Olay sayısı yerel sayımdan çıkarım (H-0003'ün 1,2-2 katı); sonuç kartında `exposure x 87264 / 48 < 20` ise ölçülemedi sayılır, eşik gevşetilmez.
-3. 5m koşusu yavaş; dolum varsayımı H-0003 ile aynı zayıflığı taşır.
-
 **H-0003 (insan için):**
+
+0. Tekrar testi kaldı (H-0010, L-0031, L-0032): aynı iz 5m ara kapanışlarda doğrulamada ücret öncesi de zararda; maliyeti aşan kazanç yalnız olaydan sonraki ilk barda ve sapmış fiyattan dolum varsayımına bağlı. H-0003'ün kendi 15 dk gecikme koşusu kârını korumuştu, bu yüzden aday geri çekilmedi; karar insanda.
 
 1. Bağımsız bahis az: doğrulamada 21 olay dönemi (L-0017); t ~1,2, deflated Sharpe 0,29.
 2. Doğrulama kârının %64'ü tek ayda; sembol dökümü yok.
@@ -37,6 +33,7 @@ Yeni fikrin üç ön koşulu sürüyor: (1) olay sıklığı kuruluşta bilinmel
 
 Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
+- **H-0010**: mark altı iz, 5m ara kapanışlar, H-0003 olayı olmayan semboller. Doğrulama -%4,3; 1 bar gecikmeyle -%14,4: kâr alınamayan ilk barda, sonrası düşüşün devamı (L-0031, L-0032).
 - **H-0009**: BTC'de OI artışı x fonlama değişimi yönünde 1 gün. Brüt en çok maliyete eşit, doz-tepki yok (L-0029, L-0030).
 - **H-0008**: 24 saatlik göstergeden çıkan uç hareketi ters al. Plasebo da kaybetti (L-0027, L-0028).
 - **H-0007**: işlem sayısı liderinden takipçilere günlük aktarım. Lider hareketiyle ölçeklenmedi (L-0025, L-0026).
@@ -56,19 +53,19 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 - Doğrulama Sharpe tahmini negatifi içermeli; puanlanan varyant en iyi doğrulama Sharpe'lı olandır; bağımsız dönem sayısına bak (L-0017, L-0022).
 - Doğrulama sonucuna bakarak işaret çevirmek, filtre ya da korunma eklemek/çıkarmak, tutma süresi ayarlamak yok.
 - Mutlak koşul yığmak olayı yok eder (L-0021); z-skoru eşiği sıklığı sabitlemez (H-0004).
-- Zorunlu satış olayında giriş gecikmesini baştan tasarla (L-0020); ayna (short) tarafı ekleme (L-0010).
+- Zorunlu satış olayında giriş gecikmesini baştan tasarla (L-0020); ayna (short) tarafı ekleme (L-0010). Gecikmeli varyant kârsızsa kenar yok say: ilk bar dönüşü dolum varsayımıdır (L-0032).
 - Eşik sıkılaştıkça kazanç/maliyet artmalı (L-0019); doz-tepki varyantını baştan koy (L-0026).
 - Yayımlanmış primi bu 20 likit sözleşmeye taşıma payı varsayımdır (L-0023).
 - Strateji yalnız kendi zaman dilimindeki barları ve `mark_close`'u görür; bar içi 1m ölçü isteyen fikir o zaman diliminde koşmak zorundadır.
 
 ## Sonraki adaylar ve açık konular
 
-- **H-0010 sonucu gelince:** kapı, dönem sayısı ve doz-tepki sırasına göre karar; revizyonla eşik, tutma ya da dışlama penceresi ayarlanmaz.
-- **İnsan için (H-0003):** getiri dosyasından (`R-000031`) en iyi 3 dönem ve en iyi sembol hariç kâr. Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
-- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0009 bu türdendi; dördü de kaldı.
+- **H-0010 üzerine kurulmayacaklar:** yalnız ilk barı almak (1m/5m kısa tutma), thr 0.008'i öne almak, dışlama penceresini kaldırmak.
+- **İnsan için (H-0003):** H-0010 sonucu ışığında adaylığı gözden geçir; getiri dosyasından (`R-000031`) en iyi 3 dönem ve en iyi sembol hariç kâr. Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
+- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0010 bu türdendi; beşi de kaldı.
 - **H-0003 üzerine kurulmayacaklar:** tutma süresini uzatmak, 30 bps eşiğini yeniden denemek, korunmayı kaldırmak, girişi sonradan geciktirmek.
 - Kayıtsız adaylar:
-  1. **Hyblock tasfiye verisiyle koşullanan sürüm:** veri gelince ilk sınanacak.
+  1. **Hyblock tasfiye verisiyle koşullanan sürüm:** veri gelince ilk sınanacak; giriş en az 1 bar gecikmeli tasarlanır (L-0032).
   2. **Doğrudan gözlenen emilim:** emir defteri ya da tasfiye verisi gelirse.
   3. **Diğer aileler** (carry_funding, volatility, gün içi pairs): yalnız büyük kenarlı, sıklığı kuruluşta belli yapısal bir olay bulunursa.
   4. **Fonlama aralığı değişimi / fonlama sınırı olayları:** yapısal ama bu 20 sembolde çok nadir.
