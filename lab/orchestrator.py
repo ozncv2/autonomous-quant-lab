@@ -310,7 +310,7 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
                     for name in CODEX_DRAFTS:
                         draft = root / "scratch" / name
                         if draft.is_file():
-                            draft.replace(draft.with_name(f"used_{to_iso(start)[:10]}_{name}"))
+                            draft.replace(draft.with_name(f"used_{start:%Y%m%d-%H%M%S}_{name}"))
     except Exception as error:
         message = f"{type(error).__name__}: {error}"
         if preparing:
