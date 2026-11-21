@@ -1,0 +1,42 @@
+{
+  "hypothesis_id": "H-0015",
+  "kind": "new_hypothesis",
+  "summary": "ENA ve TAO’da dört saatlik fonlama tahsilatından sonraki satışı BTC’ye karşı sına. İleri aday yüksek_tahsilat, kontroller düşük tahsilat ve ödemeden iki saat sonraki satıştır.",
+  "rationale": "Binance’in fonlama kuralı tahsilatın yönünü, saatini ve kullanılabilir bakiye yetersizken pozisyon teminatına nasıl yansıyabileceğini belirtiyor. ENA ve TAO dört saatlik aralıkla listelendi. Kural her olayda o anda geçerli aralığı yeniden denetler. Gerçekleşen oran gözlenir. Oranla çarpılan ödeme öncesi açık pozisyon değeri toplam tahsilatın tahminidir. Hesapların ne kadarının satışa zorlandığı bilinmiyor. [Binance fonlama kuralları](https://www.binance.com/en-AE/support/faq/detail/360033525031)\n\nBacak başına %25 ağırlıkta gidiş-dönüş yaklaşık 7 baz puan özkaynağa mal olur. BTC getirisi eksi satılan sözleşmenin getirisi için başabaş farkı 28 baz puan, 1,5 kat maliyette 42 baz puandır. L-0037 ve L-0039 farklı olaylarda güçlü ve zayıf satış devamı örnekleri verdi. Bu deney için varsayımsal brüt fark, teminat kaynaklı satış gününde 80, diğer seçili günlerde 10 baz puandır. Bu varsayımlarla güçlü günlerin payı olağan maliyet için %26’yı, stres maliyeti için %46’yı, maliyetin iki katı brüt kazanç için %66’yı aşmalıdır. Başlangıçta dört günden birini güçlü sayınca beklenen brüt fark 27,5 baz puandır. İleri adayın araştırma ve doğrulama Sharpe merkezi yaklaşık 0,0, default kapısının tamamını geçme olasılığı öznel olarak %5’tir. Deneyi seçme gerekçesi, zayıf maliyet öncülünü borsanın kendi tahsilatı ve iki önceden tanımlı kontrolle sınayabilmektir.\n\nAnalist incelemesi: taslak Codex’ten geldi; işlem kuralları değişmedi, spec’e geçerli olayın tanımı, medyanın sıralı on birinci değer olduğu ve iptal edilen sinyalin günü kullanılmış saydığı eklendi, karta D-000007 ile fark yazıldı. ENA ve TAO’nun dört saatlik aralığı state/data_quality.md satır sayılarıyla uyumlu (günde ~6 ödeme, diğer semboller 3). D-000007 fonlama saati etkisini aşırı fonlamanın nadirliği, 28 baz puanlık korunmalı maliyet ve ödeme anındaki harness sınır durumu nedeniyle elemişti. Burada sıklık medyan sıralamasıyla sabit ve giriş ödemeden 30 dakika sonra; büyüklük itirazı ise geçerliliğini koruyor: tahsilat nominalin birkaç baz puanı, teminatı yenilemek için gereken satış da açık pozisyonun küçük bir payı. H-0014’te olaysız 2 saatlik akış devamı maliyet öncesi 4–12 baz puandı (L-0039), burada başabaş 28. Bu yüzden merkez Sharpe 0 ve geçme olasılığı %5 değerlendirmesine katılıyorum; kayıt, summary’deki varsayılan (kayıt sürer) ve dördüncü ön koşul (büyüklük Binance verisinde olay anında ölçülür) gereği yapılıyor. yüksek_tahsilat iki kontrolü iki bölgede geçemezse fonlama tahsilatı çizgisi kapanır.",
+  "alternatives": [
+    {
+      "option": "Aşırı fonlama ödeyen sözleşmenin karşı tarafına ödeme öncesinde geçip fonlama toplamak",
+      "why_not": "L-0011’de negatif fonlama taşımasının tahsilatı göreli fiyat kaybını karşılamadı. L-0005’te kesitsel taşıma da zayıftı. Seçilen işlemin olağan giriş ve çıkışı ardışık iki ödeme arasındadır."
+    },
+    {
+      "option": "Injective’in haftalık yakım ihalesini sabit takvimli arz olayı olarak kullanmak",
+      "why_not": "Injective Ekim 2025’te eski ihalenin yerini alan aylık geri alımı duyurdu. Eski haftalık işleyiş doğrulama boyunca 20 ayrı olay sağlayamaz. [Injective duyurusu](https://injective.com/blog/introducing-the-inj-community-buy-back)"
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.8, "high": 2.4},
+    {"metric": "validation_net_return", "low": -0.12, "high": 0.14},
+    {"metric": "validation_max_drawdown", "low": 0.0, "high": 0.18},
+    {"metric": "validation_trades", "low": 24, "high": 240},
+    {"metric": "research_sharpe", "low": -1.9, "high": 1.7},
+    {"metric": "research_net_return", "low": -0.21, "high": 0.20}
+  ],
+  "evidence_refs": [
+    "D-000007",
+    "L-0014",
+    "H-0009",
+    "L-0005",
+    "L-0011",
+    "L-0017",
+    "L-0037",
+    "L-0038",
+    "L-0039",
+    "L-0040",
+    "https://www.binance.com/en-AE/support/faq/detail/360033525031",
+    "https://www.binance.com/en/support/announcement/detail/db4b4fc4fd0349a892eca0c47293d136",
+    "https://www.binance.com/en/support/announcement/detail/2f3614471b344673841fbee7966e8ed5",
+    "https://injective.com/blog/introducing-the-inj-community-buy-back"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

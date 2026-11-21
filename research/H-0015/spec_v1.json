@@ -1,0 +1,93 @@
+{
+  "hypothesis_id": "H-0015",
+  "version": 1,
+  "created": "2026-11-21T22:21:55Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "ENA veya TAO’da pozitif fonlama tahsilatı sonrasında doğrulanan satışı BTC’ye karşı 60 dakika izle. Düşük tahsilatı ve iki saat kaydırılmış satışı kontrol olarak kullan.",
+  "universe": "ENAUSDT, TAOUSDT ve BTCUSDT. UTC Unix gün numarası çiftse işlem bacağı ENAUSDT, tekse TAOUSDT’dir. Diğer sözleşmeye ikame yapılmaz.",
+  "symbols": [
+    "ENAUSDT",
+    "TAOUSDT",
+    "BTCUSDT"
+  ],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "funding",
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "signal": "Her UTC günü için e, 04:00, 12:00 veya 20:00 ödeme anıdır. Barlar UTC açılışlarıyla adlandırılır. Her s için r0 ve r1, sırasıyla e−30 dk ve e açılışlı barların kapanışında görünen ctx.funding_rate değerleridir. İki kapanışta da ctx.funding_interval_hours s için 4, BTC için 8 olmalıdır. r1 > 0 ve r1 != r0 ise yeni pozitif ödeme ayırt edilmiştir. O, e−30 dk açılışlı barın kapanışında görünen ctx.metric('oi_value')[s] değeridir. Q, [e−75 dk, e−15 dk) içindeki dört ardışık barın s için quote_volume toplamıdır. Tahsilat yükü D = r1 × O / Q olur. Sınıf e açılışlı bar kapanınca bilinir. Akış gözlem barının açılışı a olsun. Bu tek barda her bacak için S = 1 − 2 × taker_buy_volume / volume hesapla. Satış teyidi S[s] > max(0, S[BTCUSDT]) koşuludur.",
+  "pseudocode": "Başlangıçta tüm hedefler sıfırdır. Her iki aday sözleşme ve her e saati için ayrı D geçmişi tut. Güncel D’yi eklemeden önce aynı sembol ve saatteki son 21 geçerli, farklı ödeme olayının medyanını al. D medyandan büyükse sınıf yüksek, aksi halde düşüktür. 21 önceki olay yoksa sınıf üretme. Geçerli olay şudur: o sembol ve e için aralık koşulu (s 4, BTC 8) iki kapanışta sağlanmış, r1 > 0, r1 != r0 ve D’nin girdileri (r0, r1, O, dört quote_volume) giriş kurallarındaki geçerlilik koşullarını karşılamıştır. Akış barının koşulları olayın geçerliliğine girmez. Pencere 15m barlarını veya metrik güncellemelerini değil, bu olayları sayar. Medyan 21 değerin sıralı on birincisidir. Sinyal yalnız günün sembolünde aranır. Her geçerli D’yi günün sembolünden, satış teyidinden ve işlem açılmasından bağımsız olarak geçmişe ekle. Varyantın istediği sınıf ve kendi a barındaki satış teyidi birlikte gerçekleşince o UTC gününü kullanılmış say. Aynı varyant o gün ikinci sinyal almaz. Sinyal bekleme sırasında iptal edilirse gün yine kullanılmış sayılır. Geçmiş araştırmadan doğrulamaya kesintisiz taşınır.",
+  "entry_rules": [
+    "yüksek_tahsilat için yüksek sınıf ve a=e kullan. düşük_tahsilat için düşük sınıf ve a=e kullan. ara_saat için e anında belirlenen yüksek sınıfı koru, a=e+120 dk kullan. Plaseboda satış teyidini a barından yeniden hesapla. O günün ilk uygun saatini her varyant kendi kurallarıyla seçer.",
+    "Fonlama oranları ve gereken bütün girdiler sonlu olmalıdır. O ve dört quote_volume değerinin her biri pozitif olmalıdır. Akış barında her iki bacak için volume > 0 ve 0 <= taker_buy_volume <= volume gerekir. Gereken bar eksikse fırsatı atla. Strateji ayrıca veri doldurmaz. Aynı oranla yinelenen ödemeler örneklem dışında kalır.",
+    "a açılışlı barın kapanışında sinyali sabitle. Sonraki 15 dakikalık barın tamamını bekle. İlk hedefi a+15 dk açılışlı barın kapanışında ver. Olağan dolum a+30 dk açılışındadır. e açılışlı barın kapanışından giriş kararına kadar her kapanışta s için oran r1 ve aralık 4, BTC için aralık 8 kalmalıdır. İki bacağın karar ve bekleme barlarında close ve volume pozitif ve sonlu olmalıdır. Koşul bozulursa sinyali iptal et."
+  ],
+  "exit_rules": [
+    "Olağan durumda a+15, a+30, a+45 ve a+60 dk açılışlı dört barın kapanışında aynı hedefi ver. a+75 dk açılışlı barın kapanışında hedefi sıfırla. Sonraki açılışta iki bacak kapanır. Örneğin 12:00 ödemesinde olağan taşıma 12:30–13:30 UTC’dir.",
+    "Açıkken herhangi bir bacağın close veya volume değeri pozitif ve sonlu olma koşulunu kaybederse ya da s için 4 ve BTC için 8 saatlik aralık değişir veya eksilirse o kapanışta iki hedefi sıfırla. Günün kalanında nakitte kal."
+  ],
+  "position_sizing": "İşlem bacağına −0,25, BTCUSDT’ye +0,25, diğer sembole sıfır hedef ağırlık ver. Brüt hedef 0,50 ve net dolar hedefi sıfırdır.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kurulum",
+      "values": [
+        "yüksek_tahsilat",
+        "düşük_tahsilat",
+        "ara_saat"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -1.8,
+      "high": 2.4,
+      "note": ""
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.12,
+      "high": 0.14,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.18,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 24.0,
+      "high": 240.0,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.9,
+      "high": 1.7,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.21,
+      "high": 0.2,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Her varyant için hem araştırmada hem doğrulamada trades >= 40 iste. Günde en çok iki bacak girişi olduğu için bu, bölge başına en az 20 farklı sinyal günü gerektirir. Geçerli kartta sayı yetersizse örneklem nedeniyle kapat. Eksik sonuç kartını ölçüm hatası olarak ayır.",
+    "Her bölge ve varyant için sonuç kartından çift giriş başına net log getiriyi özkaynak baz puanıyla hesapla. G = 20000 × ln(1 + net_return) / trades. Tam özkaynak kaybında G eksi sonsuzdur. yüksek_tahsilat her iki bölgede de iki kontrolün her birinden yüksek G üretmelidir. Ayrıca doğrulamada G >= 7 olmalıdır. Bu, olağan gidiş-dönüş maliyeti kadar net kazanç ister.",
+    "Tek ileri aday v1 yüksek_tahsilat’tır. Örneklem, G karşılaştırmaları ve default kapısının tamamı geçmelidir. Geçerli ölçüm bunlardan birini karşılamazsa nedeni kaydet ve hipotezi kapat. Kontroller ileri aday olamaz."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=None, DATASETS=['funding','metrics_5m']. Fonlamayı her barın kapanışında görünen değerle, açık pozisyonu o kapanışa kadar kullanılabilir son metrikle oku. D hesabında oran ödeme başına ondalık değerdir. Yıllıklaştırma ve hedeflere ek yürütme kaydırması uygulama.",
+    "Doğrulamada 303 gün ve günlük sınırdan önce 909 takvim fırsatı vardır. Bir fırsatta yeni pozitif ödeme görülme payı %30–60, yüksek sınıf payı yaklaşık 1/2, satış teyidi payı 1/3 varsayılırsa saat başına aday olasılığı %5–10 çıkar. Saatlerin bağımsızlığı varsayımıyla 303 × [1 − (1 − p)^3] yaklaşık 43–82 işlem günü, yani 86–164 bacak verir. Bunlar ölçülmemiş sıklık varsayımlarıdır. Tahmin listesi doğrulama Sharpe’ı en yüksek varyant için puanlanır."
+  ]
+}

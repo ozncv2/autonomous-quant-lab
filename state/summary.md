@@ -1,6 +1,6 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-22 (analist, D-000028)
+Son güncelleme: 2026-11-22 (analist, D-000029)
 
 ## Şu anki yön
 
@@ -9,6 +9,8 @@ Son güncelleme: 2026-11-22 (analist, D-000028)
 **H-0003 ileri test adayı (`forward_test`, D-000006).** RC-0016, spec v1, `thr=0.005`, `hold_bars=16` (15m). Araştırma Sharpe 0,97, doğrulama +%8,4 (Sharpe 1,30), en iyi ay hariç +%3,0. H-0010 sonucundan sonra ileri Sharpe beklentisi merkez 0,3 (-1,2..1,3).
 
 **H-0014 öldürüldü (D-000028).** Gate'in DOGE kaldıraçlı ürün ayar saatinden (16:00 UTC) sonra günlük hareket yönündeki güçlü taker akışını iki saat ters almak, yeterli örneklemle (152/80 giriş) maliyet öncesinde de kaybetti; 08:00 plasebosu aynı zararı verdi (L-0039, L-0040). Buradan çıkan yön bilgisi: bu evrende ölçülen taker akışı kısa ufukta geri dönmüyor, hafifçe sürüyor (L-0006, L-0020, H-0013, H-0014 aynı yönde). **Akışı tersine alan kurulum artık kaydedilmez**; akış yalnız devam yönünde ve H-0013'teki gibi yapısal bir olayla birlikte kullanılır.
+
+**H-0015 sınanıyor (spec v1, D-000029, Codex taslağı).** ENA ve TAO'nun dört saatlik fonlama ödemelerinden BTC'nin ödeme yapmadığı üçünde (04, 12, 20 UTC): tahsilat yükü (oran × açık pozisyon değeri / bir saatlik hacim) aynı sembol ve saatin son 21 olayının medyanını aşar ve ödeme barında BTC'ye göre net taker satışı görülürse bir bar bekleyip sözleşme kısa / BTC uzun, 60 dakika. İleri aday `yüksek_tahsilat`; kontroller düşük tahsilat ve iki saat kaydırılmış akış barı. Merkez Sharpe 0, geçme olasılığı ~%5: başabaş 28 bps, tahsilatın kendisi birkaç bps (D-000007 itirazı sürüyor). Açık sorular: yüksek yük gerçekten teminat satışını ayırıyor mu; aynı oranla yinelenen ödemelerin dışlanması örneklemi küçültebilir; eşit nominal BTC koruması beta farkını açık bırakır. Aday iki kontrolü iki bölgede geçemezse fonlama tahsilatı çizgisi kapanır; eşik, saat ya da tutma süresi ayarlanmaz.
 
 H-0013'ün gösterdiği kalıp: sıklığı takvimden bilinen bir olay + olay anında Binance verisinde ölçülen akış büyüklüğü + baştan konan doz-tepki ve plasebo kontrolü + gecikmeli giriş. H-0014 kalıbın biçimini taşıdı ama olayın kendisi başka borsadaydı ve büyüklüğü ölçülemiyordu; biçim tek başına yetmiyor.
 

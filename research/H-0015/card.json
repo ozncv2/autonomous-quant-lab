@@ -1,0 +1,41 @@
+{
+  "id": "H-0015",
+  "title": "Dört saatlik fonlama tahsilatından sonra ENA veya TAO’daki satışın BTC’ye karşı devamı",
+  "created": "2026-11-21T22:21:38Z",
+  "updated": "2026-11-21T22:21:55Z",
+  "status": "spec_ready",
+  "family": "order_flow",
+  "mechanism": "Pozitif fonlamayı uzun pozisyon sahipleri öder. Binance, kullanılabilir bakiye yetersizse ödemeyi pozisyon teminatından düşebilir. Hipotez, teminat payını yeniden yükseltmek isteyen uzunların satışlarını birkaç emre bölmesi ve son emirlerde daha düşük fiyatı kabul etmesidir. Bu baskının, tahmini tahsilat yakın dönem işlem hacmine göre büyükken ve ödeme sonrasında Binance’te net taker satışı görülürken güçlenmesi beklenir. Strateji ilk satıştan sonra sözleşmeyi BTC’ye karşı satar. Kazanç, sonraki satışların yarattığı göreli fiyat düşüşünden gelir. İki bacağın olağan maliyetini karşılamak için bu düşüşün ortalama 28 baz puanı aşması gerekir.",
+  "data_inputs": [
+    "funding",
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "timeframes": [
+    "15m"
+  ],
+  "universe": "ENAUSDT ve TAOUSDT dönüşümlü işlem bacağı, BTCUSDT ortak korunma bacağıdır.",
+  "direction": "both",
+  "signal_components": [
+    "gerçekleşen_pozitif_fonlama_oranı_×_ödeme_öncesi_açık_pozisyon_değeri_/_bir_saatlik_usdt_hacmi",
+    "ödeme_sonrasındaki_ilk_15_dakikada_btc’ye_göre_net_taker_satış_payı"
+  ],
+  "entry_logic": [
+    "btc’nin_ödeme_yapmadığı_ara_saatlerde,_tahsilat_yükü_aynı_sözleşmenin_aynı_utc_saatindeki_geçmiş_medyanını_aşıyor_ve_satış_doğrulanıyorsa_bir_tam_bar_bekle._sözleşmeyi_sat,_eşit_nominalde_btc_al."
+  ],
+  "exit_logic": [
+    "i̇ki_bacağı_60_dakika_sonra_birlikte_kapat._veri_geçerliliği_veya_fonlama_aralığı_bozulursa_ilk_karar_kapanışında_çık."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "468417f2e844cf29",
+  "similar_to": [],
+  "novelty_note": "H-0009, BTC’de fonlama değişimiyle açık pozisyon artışından ertesi günün yönünü çıkardı. Burada oran değişimi yeni bir ödemenin görüldüğünü belirler. Sınanan etki, dört saatlik sözleşmede gerçekleşen tahsilatın büyüklüğüne bağlı satış devamıdır. BTC aynı saatte ödeme yapmaz. H-0013 ve H-0014’ten farkı: olay zincir ödülü ya da başka borsanın ayarı değil, Binance’in kendi fonlama tahsilatıdır ve büyüklüğü (oran × açık pozisyon / hacim) olay anında Binance verisinde ölçülür. D-000007’de elenen aşırı fonlama saati fikrinden farkı: sıklık geçmiş medyan sıralamasıyla sabittir, giriş ödemeden 30 dakika sonradır.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "fonlama",
+    "gün_içi_çift",
+    "taker_akışı"
+  ]
+}
