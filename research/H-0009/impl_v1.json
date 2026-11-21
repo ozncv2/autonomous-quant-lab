@@ -1,0 +1,25 @@
+{
+  "hypothesis_id": "H-0009",
+  "spec_version": 1,
+  "created": "2026-11-21T13:00:00Z",
+  "files": ["research/H-0009/strategy_v1.py", "research/H-0009/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None (developer kuralı); spec'in sembol listesi ['BTCUSDT'] miras alınır. notes_for_developer içindeki SYMBOLS=['BTCUSDT'] ile aynı sembol kümesini verir.",
+    "Karar barı t, açılış zamanı UTC 00:00 olan 15m bardır (ts % 86400000 == 0). t-32, t-64, t-96, t-160 ve OI uçlarındaki t-3..t, t-99..t-96 değerleri pozisyonla değil zaman damgasıyla (ts - gecikme) okunur; ilgili bar ctx.index içinde yoksa değer eksik sayılır ve o günün skoru eksiktir.",
+    "F[d-1], d-1 gününün karar barında (t-96) aynı formülle hesaplanan F değeridir; dolayısıyla h için t, t-32, t-64, t-96, t-128 ve t-160 kapanışlarındaki r değerlerinin hepsi geçerli olmalıdır.",
+    "'Tam 60 günlük takvim geçmişi' şöyle yorumlandı: d-60 takvim günü, ctx içinde karar barı bulunan ilk UTC gününden önce olmamalıdır. Pencere d-60..d-1 takvim günleridir; karar barı olmayan ya da skoru eksik günler pencerede boş yer olarak kalır ve pencereyi uzatmaz.",
+    "Eşik sırası tam sayı aritmetiğiyle hesaplanır: q=0.60 için (3*n+4)//5, q=0.80 için (4*n+4)//5; eşik, küçükten büyüğe sıralı sonlu değerlerde 1 tabanlı bu sıradaki değerdir.",
+    "OI uç kontrolünde 'en az iki farklı değer', dört O değerinin en büyüğünün en küçüğünden farklı olması olarak kontrol edilir (kesin kayan nokta eşitliği).",
+    "Taşıma sırasında erken çıkış: aynı UTC günündeki t'den itibaren ilk sonlu olmayan veya pozitif olmayan ctx.close kapanışında o barın hedefi ve günün kalan barları sıfırdır; bir sonraki karar barı (ertesi gün 00:00) yeniden değerlendirilir.",
+    "ctx.funding_rate ve ctx.funding_interval_hours harness'in as-of hizalamasıyla (ödeme zamanı < bar kapanışı) olduğu gibi kullanılır; aynı oranın sonraki barlarda tekrar görülmesi örneği korur. ctx.metric('oi') available_ts <= bar kapanışı hizalamasıyla olduğu gibi kullanılır. Ek kaydırma veya doldurma yapılmaz.",
+    "Bilinmeyen bir varyant adı ValueError ile durur."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Statik inceleme: yalnızca pozitif zaman gecikmeleri (reindex(ts - gecikme)), gün içi kümülatif toplam ve geçmiş 60 günlük pencere kullanılıyor; negatif kaydırma, merkezli pencere, geriye doldurma veya tüm seri istatistiği yok.",
+    "`.venv/Scripts/python -m lab leakcheck H-0009` çıktısı: 'H-0009: leak checks passed' (üç varyant, ilk denemede ihlal yok).",
+    "`.venv/Scripts/python -m lab validate research/H-0009/impl_v1.json --type implementation_note` çıktısı: OK.",
+    "Spec'in sıklık/olay sayımı gibi veri kontrolleri çalıştırılmadı (geliştiricinin betik çalıştırma izni yok)."
+  ]
+}
