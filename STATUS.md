@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 22:25 UTC (01:25 İstanbul)
+Son güncelleme: 2026-11-21 22:28 UTC (01:28 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -11,20 +11,19 @@ Durum: ÇALIŞIYOR
 | Toplam deneme (ledger satırı) | 108 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 0 |
-| Mezarlıktaki fikir | 12 |
-| Aktif ders | 40 |
+| Mezarlıktaki fikir | 13 |
+| Aktif ders | 42 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| gate_failed | 1 | H-0015 |
 | forward_test | 2 | H-0003, H-0013 |
-| killed | 12 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
+| killed | 13 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-analyst → H-0015
+analyst → yeni hipotez
 
 ## Kapıyı geçen adaylar
 
@@ -35,6 +34,7 @@ analyst → H-0015
 
 ## Son kararlar
 
+- D-000030 · 2026-11-21 22:27 · H-0015 · kill · H-0015 öldürüldü: yeterli örneklemle üç varyant iki bölgede zararda (RC-0052..0054). İleri aday yüksek_tahsilat maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü.
 - D-000029 · 2026-11-21 22:21 · H-0015 · new_hypothesis · ENA ve TAO’da dört saatlik fonlama tahsilatından sonraki satışı BTC’ye karşı sına. İleri aday yüksek_tahsilat, kontroller düşük tahsilat ve ödemeden iki saat sonraki satıştır.
 - D-000028 · 2026-11-21 22:02 · H-0014 · kill · H-0014 öldürüldü: yeterli örneklemle üç varyant iki bölgede zararda (RC-0049..0051). İleri aday guclu_16 maliyet öncesinde de kaybetti, doğrulamada iki kontrolden kötü; saate özgülük yok.
 - D-000027 · 2026-11-21 21:58 · H-0014 · new_hypothesis · DOGE’de Gate’in 16.00 UTC kaldıraç ayarı sonrası güçlü taker akışının geri dönüşünü sına. İleri aday guclu_16, kontroller aynı saatte zayıf akış ve 08.00’de güçlü akıştır.
@@ -44,10 +44,17 @@ analyst → H-0015
 - D-000023 · 2026-11-21 21:11 · H-0012 · new_hypothesis · H-0012 v1 (Codex taslağı): BTC ve XRP 5 günlük trendinde açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı. İleri aday a=0.03; sabit ağırlık ve ters sıralama kontrol.
 - D-000022 · 2026-11-21 14:22 · H-0011 · kill · H-0011 öldürüldü: yeterli örneklemle (96/43 işlem) ileri aday cuma_vade kapıdan kaldı (RC-0040). Maliyet öncesi kazanç maliyetin altında; perşembe plasebosuyla sıra bölgeler arasında döndü.
 - D-000021 · 2026-11-21 14:18 · H-0011 · new_hypothesis · H-0011 v1 (Codex taslağı): BTC opsiyonlarının cuma 08:00 UTC vadesinden sonra son saat hareketini BTCUSDT’de tersine işle. İleri aday cuma_vade; perşembe ve sabit katsayı kontrol.
-- D-000020 · 2026-11-21 13:37 · H-0010 · kill · H-0010 öldürüldü: örneklem yeterli (~32 doğrulama dönemi), (0.005, 0) ve (0.005, 3) kapıdan kaldı (RC-0036, RC-0037). Kâr yalnız ilk 5 dk barda; H-0003 ileri beklentisi düşürüldü.
 
 ## Son olaylar
 
+- 2026-11-21 22:28 · analyst · agent_end · H-0015 · H-0015 (spec v1) öldürüldü (`killed`): aday `yüksek_tahsilat` yeterli örneklemle maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü çıktı (RC-0052, RC-0053, RC-0054). Karar D-000030 ve dersler L-0041, L-0042 kaydedildi, `state/summary.md` güncellendi; sırada yeni bir hipotez kaydı var,
+- 2026-11-21 22:28 · orchestrator · cycle_end · H-0015 · analyst_review: ok; H-0015 (spec v1) öldürüldü (`killed`): aday `yüksek_tahsilat` yeterli örneklemle maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü çıktı (RC-0052, RC-0053, RC-0054). Karar D-000030 ve dersler L-0041, L-0042 kaydedildi, `state/summary.md` güncellendi; sırada yeni bir hipotez kaydı var,
+- 2026-11-21 22:27 · analyst · info · H-0015 · Decision D-000030: H-0015 öldürüldü: yeterli örneklemle üç varyant iki bölgede zararda (RC-0052..0054). İleri aday yüksek_tahsilat maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü.
+- 2026-11-21 22:26 · analyst · info · - · Lesson L-0042 (active): H-0015: 60 dk korunmalı çiftte 28 bps maliyet giriş oynaklığının ~0,4 katı (H-0013, 24 saat: <0,1). Kenar sıfırken Sharpe ~ -(maliyet/oynaklık) x kök(yıllık giriş): -2,2..-4,3 çıktı, tahmin alt sınırı -1,8 ıskaladı. Kısa tutmalı olayda alt sınırı bu aritmetikten kur.
+- 2026-11-21 22:26 · analyst · info · - · Lesson L-0041 (active): H-0015 (ENA/TAO 4s fonlama tahsilatı sonrası BTC'ye göre taker satışını 60 dk izle): üç varyant iki bölgede zararda. Giriş başına maliyet öncesi (arş./doğ., nominal bps): yüksek yük -8/-5, düşük ~0/~0, 2s kaydırılmış -5/+10; maliyet 28. Yük sıralaması ters, tahsilata bağlı devam yok.
+- 2026-11-21 22:26 · analyst · status_change · H-0015 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırma 102, doğrulama 134 işlem) ileri aday yüksek_tahsilat kapıdan kaldı (RC-0052: araştırma net -%4,6, doğrulama net -%5,6, Sharpe -4,32), giriş başına maliyet öncesinde de iki bölgede zararda ve iki bölgede iki kontrolden (RC-0053, RC-0054) kötü; fonlama tahsilat yükü satışın devamını ayırmıyor.
+- 2026-11-21 22:25 · orchestrator · cycle_start · H-0015 · analyst_review
+- 2026-11-21 22:25 · analyst · agent_start · H-0015 · analyst_review
 - 2026-11-21 22:25 · orchestrator · gate_run · H-0015 · RC-0052: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-21 22:25 · orchestrator · gate_run · H-0015 · RC-0053: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-21 22:25 · orchestrator · gate_run · H-0015 · RC-0054: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
@@ -55,14 +62,6 @@ analyst → H-0015
 - 2026-11-21 22:25 · harness · status_change · H-0015 · implemented -> gate_failed: Best variant p03: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-21 22:25 · harness · harness_run · H-0015 · Completed 3 variants; 0 errors
 - 2026-11-21 22:25 · harness · gate_run · H-0015 · Best variant p03: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-21 22:25 · orchestrator · cycle_start · H-0015 · harness
-- 2026-11-21 22:25 · harness · harness_run · H-0015 · Starting backtest
-- 2026-11-21 22:25 · developer · agent_end · H-0015 · `research/H-0015/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü üç `kurulum` varyantında ihlal bulmadı (`leak checks passed`), hipotez `implemented` durumuna geçti. Soru sormadım. Notta iki yorum var: ödeme ile akış barı a arasında oran veya aralık koşulu bozulursa gün yi
-- 2026-11-21 22:25 · orchestrator · cycle_end · H-0015 · developer_implement: ok; `research/H-0015/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü üç `kurulum` varyantında ihlal bulmadı (`leak checks passed`), hipotez `implemented` durumuna geçti. Soru sormadım. Notta iki yorum var: ödeme ile akış barı a arasında oran veya aralık koşulu bozulursa gün yi
-- 2026-11-21 22:25 · developer · status_change · H-0015 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-21 22:22 · orchestrator · cycle_start · H-0015 · developer_implement
-- 2026-11-21 22:22 · developer · agent_start · H-0015 · developer_implement
-- 2026-11-21 22:22 · analyst · agent_end · - · H-0015 v1 (Codex taslağı; ENA/TAO dört saatlik fonlama tahsilatı sonrası satışın BTC'ye karşı devamı) kaydedildi ve `spec_ready` durumunda; karar D-000029, `state/summary.md` güncellendi, bu görevde ders kaydı gerekmedi. İşlem kuralları değişmedi, yalnız spec'e üç netleştirme ve karta D-000007 ile f
 
 ## Açık sorular
 

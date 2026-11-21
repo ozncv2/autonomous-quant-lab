@@ -1,39 +1,38 @@
 {
-  "hypothesis_id": "H-0014",
+  "hypothesis_id": "H-0015",
   "kind": "kill",
-  "summary": "H-0014 öldürüldü: yeterli örneklemle üç varyant iki bölgede zararda (RC-0049..0051). İleri aday guclu_16 maliyet öncesinde de kaybetti, doğrulamada iki kontrolden kötü; saate özgülük yok.",
-  "rationale": "Ölçüm geçerli: üç sonuç kartı var, giriş sayıları araştırma 152/142/150, doğrulama 80/80/78 (kuruluş tahmini ~76), giriş başına ücret tam 4,9 özkaynak bps (0,35 x 14 bps); sıklık ve maliyet tasarlandığı gibi, yani sonuç uygulama kusuru değil fikrin kendisi. Spec'in önceden yazılı iki öldürme ölçütü de gerçekleşti. (1) İleri aday guclu_16 kapının yedi kontrolünden kaldı (RC-0049: araştırma net -%8,9, Sharpe -0,95; doğrulama net -%10,3, Sharpe -3,10; kazanma oranı %43/%30). (2) Giriş başına geometrik net getiri G (özkaynak bps, araştırma/doğrulama): guclu_16 -6,2/-13,6; zayif_16 -8,0/-3,5; guclu_08 -8,9/-9,2. Aday araştırmada iki kontrolü aştı ama doğrulamada ikisinin de altında ve G >= 4,9 koşulundan çok uzak. Teşhis: zarar maliyetten gelmiyor. Net + ücret ile maliyet öncesi toplam: guclu_16 -%1,5/-%6,4; zayif_16 -%3,8/+%1,1; guclu_08 -%5,2/-%3,1. Nominal üzerinden giriş başına guclu_16 yaklaşık -4/-25 bps, guclu_08 -11/-12 bps, maliyet 14 bps. Altı bölge sonucunun beşinde ters pozisyon maliyet öncesi de kaybediyor: önceki 24 saatin yönündeki net taker akışı sonraki iki saatte geri dönmüyor, hafifçe sürüyor. Bu L-0006, L-0020 ve H-0013'ün yerel bulgusuyla aynı yönde; kuruluş kararı (D-000027) bu eğilimi yazmış ve araştırma Sharpe merkezini 0, geçme olasılığını ~%5 almıştı. Mekanizmanın iki ayırt edici öngörüsü de tutmadı: doz-tepki bölgeler arasında döndü (güçlü akış araştırmada zayıftan 2 bps iyi, doğrulamada 10 bps kötü) ve 08:00 plasebosu 16:00 adayıyla aynı boyda, üstelik iki bölgede daha tutarlı zarar verdi; yani gözlenen davranış Gate'in ayar saatine değil, günün herhangi bir saatindeki trend yönlü akışa ait. 1 bar ek gecikme zararı yalnız 1,7 puan azalttı (-%8,6): sorun giriş zamanlaması değil. Tahmin: puanlanan varyant en yüksek doğrulama Sharpe'lı kontrol zayif_16 (RC-0050), altı aralığın altısı isabet; aralıklar geniş olduğu için bu bilgi taşımıyor, asıl ölçü adayın araştırma Sharpe'ının merkezin (0) altında, -0,95 çıkması. Kilit büyüklüğü (Gate emrinin boyu ve Binance'e geçen payı) ölçülemeyen dördüncü kayıt da (H-0008, H-0009, H-0012'den sonra) araştırmada öngörülen işareti vermedi. Revizyon hakkı kullanılmadı (0/10): sonuç düzeltilebilir bir kusura işaret etmiyor.",
+  "summary": "H-0015 öldürüldü: yeterli örneklemle üç varyant iki bölgede zararda (RC-0052..0054). İleri aday yüksek_tahsilat maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü.",
+  "rationale": "Ölçüm geçerli: üç sonuç kartı var, sapma ve veri anomalisi yok, işlem sayıları araştırma 102/128/96, doğrulama 134/130/102 (çift giriş olarak 51/64/48 ve 67/65/51; kuruluş varsayımı doğrulamada 43-82 giriş). Doğrulama ücreti bacak başına tam 3,5 özkaynak bps (0,25 x 14 bps), fonlama 0: sıklık ve maliyet tasarlandığı gibi, sonuç uygulama kusuru değil. Spec'in önceden yazılı ölçütleri: örneklem koşulu (bölge başına >= 40 işlem) sağlandı; G karşılaştırması ve kapı sağlanmadı. G (bacak başına net, özkaynak bps, araştırma/doğrulama): yüksek_tahsilat -9,3/-8,6; düşük_tahsilat -7,0/-7,3; ara_saat -8,4/-4,6. Aday dört karşılaştırmanın dördünde kontrolün altında ve doğrulamada G >= 7 koşulundan 16 bps uzak; kapının yedi kontrolünden kaldı (RC-0052). Teşhis: zarar yalnız maliyet değil. Net + ücret ile maliyet öncesi toplam (araştırma ücreti işlem x 3,5 bps ile hesaplandı): yüksek -%1,1/-%0,9, düşük +%0,1/-%0,1, ara_saat -%0,6/+%1,2. Çift giriş başına nominalde yüksek yük yaklaşık -8/-5 bps, düşük yük ~0, kaydırılmış akış -5/+10 bps; başabaş 28 bps. Mekanizmanın iki ayırt edici öngörüsü de tutmadı: (1) doz-tepki ters, yüksek tahsilat yükü iki bölgede düşük yükten kötü, yani oran x açık pozisyon / hacim teminat satışını ayırmıyor; (2) ödeme barındaki satış, iki saat sonraki herhangi bir barın satışından daha çok devam etmiyor. Üç varyantın maliyet öncesi sonuçları sıfır çevresinde dağılıyor: BTC'ye göre tek bir 15 dakikalık net taker satışı sonraki 60 dakikanın yönünü vermiyor. Bu, D-000007'nin maliyet itirazını (tahsilatın kendisi birkaç bps) ve D-000029'un merkez Sharpe 0 / geçme olasılığı ~%5 beklentisini doğruluyor. 1 bar ek gecikme adayın zararını 1,3 puan azalttı, ara_saat'i sıfıra getirdi: giriş zamanlaması sorunu değil, gürültü. Tahmin: puanlanan varyant en yüksek doğrulama Sharpe'lı kontrol ara_saat (RC-0054); altı aralığın beşi isabet, doğrulama Sharpe -2,19 alt sınırın (-1,8) altında. Neden: 60 dakikalık tutmada 28 bps maliyet giriş oynaklığının ~0,4 katı; kenar sıfırken Sharpe maliyet/oynaklık oranıyla belirlenir ve -2..-4 çıkar, aralık bu aritmetikten kurulmamıştı (L-0042). Yön için sonuç: H-0013 kalıbının (yapısal olay + olay anında ölçülen akış, devam yönünde) ikinci uygulaması kaldı; fark, akışın tek 15m barla ölçülmesi, tutmanın 60 dk olması ve olayın (rutin fonlama tahsilatı) kendi büyüklüğünün birkaç bps kalması. Revizyon hakkı kullanılmadı (0/10): sonuç düzeltilebilir bir kusura işaret etmiyor.",
   "alternatives": [
     {
-      "option": "Revize: işareti çevir, 16:00 sonrası güçlü akışı izle (devam)",
-      "why_not": "Doğrulama sonucuna bakarak işaret çevirmek yasak ve aritmetik de tutmuyor: devamın maliyet öncesi kazancı araştırmada nominal ~4 bps, 08:00'de ~11-12 bps, maliyet 14 bps; yalnız doğrulamadaki 25 bps maliyeti aşıyor. Plasebo aynı sonucu verdiği için Gate mekanizması da kalmıyor; geriye L-0014'te zaten elenen genel taker akışı devamı kalır."
+      "option": "Revize: tutma süresini uzat (4-24 saat) ki maliyet oynaklığa göre küçülsün",
+      "why_not": "Maliyet öncesi kazanç adayda iki bölgede negatif; maliyeti küçültmek sıfırın altındaki kenarı kurtarmaz. Tutma süresini sonuçtan sonra değiştirmek spec'te ve kurallarda yasak, ayrıca uzun tutmada sonraki fonlama ödemeleri pozisyona girer ve mekanizma (ödeme sonrası kademeli teminat satışı) bir saatin ötesini öngörmüyor."
     },
     {
-      "option": "Revize: korunma bacağı ekle (BTC ya da evren sepeti) ya da tutma süresini değiştir",
-      "why_not": "Zarar maliyet öncesinde ve giriş başına ortalamada; korunma maliyeti 28 bps'e çıkarır, sonuçlar piyasa sürüklenmesine işaret etmiyor (iki yönde işlem, maruziyet %2). Tutma süresi ayarı doğrulamaya göre tuning olur."
+      "option": "Revize: işareti çevir (yüksek yükten sonra sözleşme uzun / BTC kısa)",
+      "why_not": "Ters işaretin maliyet öncesi kazancı nominal 5-8 bps, maliyet 28 bps; doğrulamaya bakarak işaret çevirmek de yasak (L-0039 akışı tersine almayı ayrıca kapattı)."
     },
     {
-      "option": "Revize: eşiği sıkılaştır (medyan yerine üst çeyrek)",
-      "why_not": "Doz-tepki ters: doğrulamada güçlü akış zayıftan daha çok kaybetti. Eşiği sıkılaştırmak zararı büyütür, giriş sayısını da kapının 30 doğrulama işlemine yaklaştırır."
+      "option": "Revize: eşiği sıkılaştır (medyan yerine üst çeyrek yük) ya da akış ölçümünü bir saate uzat",
+      "why_not": "Doz-tepki ters: yük arttıkça sonuç kötüleşti, eşiği sıkılaştırmak zararı büyütür ve girişi kapının 30 doğrulama işlemine yaklaştırır. Akış penceresini değiştirmek yeni bir kural olur ve elde onu destekleyen sonuç yok; ara_saat kontrolü olay barının özel olmadığını gösterdi."
     },
     {
-      "option": "Park: Gate'in kaldıraçlı ürün büyüklüğü ya da dengeleme emri verisi gelene kadar beklet",
-      "why_not": "Böyle bir veri planlı değil (beklenen Hyblock verisi tasfiye verisi). Ayrıca saat plasebosu, Binance'te ölçülen akışta ayar saatine özgü bir iz olmadığını gösterdi; dış veri gelse bile sınanacak yerel etki görünmüyor."
+      "option": "Park: teminattan düşülen fonlama ya da tasfiye verisi (Hyblock) gelene kadar beklet",
+      "why_not": "Hyblock verisi tasfiye olaylarını verir, fonlamanın teminattan düşülmesini değil; sınanacak yerel etki de görünmüyor (yük sıralaması ters). Tasfiye koşullu fikirler zaten kayıtsız adaylar listesinde ayrı duruyor."
     }
   ],
   "prediction": [],
   "evidence_refs": [
-    "RC-0049",
-    "RC-0050",
-    "RC-0051",
-    "D-000027",
+    "RC-0052",
+    "RC-0053",
+    "RC-0054",
+    "D-000029",
+    "D-000007",
+    "L-0041",
+    "L-0042",
+    "L-0037",
     "L-0039",
-    "L-0040",
-    "L-0006",
-    "L-0014",
-    "L-0020",
-    "L-0028",
-    "L-0030"
+    "L-0014"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
