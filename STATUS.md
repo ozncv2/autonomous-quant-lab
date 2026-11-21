@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 9 |
-| Toplam deneme (ledger satırı) | 64 |
+| Toplam deneme (ledger satırı) | 70 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 7 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0009 |
+| gate_failed | 1 | H-0009 |
 | forward_test | 1 | H-0003 |
 | killed | 7 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008 |
 
 ## Sıradaki iş
 
-harness → H-0009
+analyst → H-0009
 
 ## Kapıyı geçen adaylar
 
@@ -47,21 +47,21 @@ harness → H-0009
 
 ## Son olaylar
 
+- 2026-11-21 12:50 · orchestrator · cycle_end · H-0009 · harness: ok; Harness completed
+- 2026-11-21 12:50 · harness · status_change · H-0009 · implemented -> gate_failed: Best variant p03: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:50 · harness · harness_run · H-0009 · Completed 3 variants; 0 errors
+- 2026-11-21 12:50 · harness · gate_run · H-0009 · Best variant p03: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:50 · orchestrator · gate_run · H-0009 · RC-0033: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, max_drawdown, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:50 · orchestrator · gate_run · H-0009 · RC-0034: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:50 · orchestrator · gate_run · H-0009 · RC-0035: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:50 · orchestrator · cycle_start · H-0009 · harness
+- 2026-11-21 12:50 · harness · harness_run · H-0009 · Starting backtest
 - 2026-11-21 12:50 · developer · agent_end · H-0009 · `research/H-0009/strategy_v1.py` ve `impl_v1.json` dosyalarını yazdım, H-0009 durumu `implemented` oldu. Leak check üç varyantta da ihlal bulmadı ("leak checks passed"), soru sormadım. "Tam 60 günlük geçmiş" şartını, d-60 gününün ctx'teki ilk karar gününden önce olmaması diye yorumladım; bu yorum ve
 - 2026-11-21 12:50 · orchestrator · cycle_end · H-0009 · developer_implement: ok; `research/H-0009/strategy_v1.py` ve `impl_v1.json` dosyalarını yazdım, H-0009 durumu `implemented` oldu. Leak check üç varyantta da ihlal bulmadı ("leak checks passed"), soru sormadım. "Tam 60 günlük geçmiş" şartını, d-60 gününün ctx'teki ilk karar gününden önce olmaması diye yorumladım; bu yorum ve
 - 2026-11-21 12:50 · developer · status_change · H-0009 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-21 12:48 · orchestrator · cycle_start · H-0009 · developer_implement
 - 2026-11-21 12:48 · developer · agent_start · H-0009 · developer_implement
 - 2026-11-21 12:47 · analyst · agent_end · - · H-0009 v1 kaydedildi ve `spec_ready` durumunda; karar D-000017 yazıldı, `state/summary.md` güncellendi (933 kelime). Sırada geliştiricinin uygulaması ve üç varyantlık koşu var; ileri aday yalnız `ana40`.  - **Taslakta değişenler:** Codex'in işlem kurallarına dokunmadım. Tahmin aralıklarını daralttım
-- 2026-11-21 12:47 · orchestrator · cycle_end · - · analyst_new: ok; H-0009 v1 kaydedildi ve `spec_ready` durumunda; karar D-000017 yazıldı, `state/summary.md` güncellendi (933 kelime). Sırada geliştiricinin uygulaması ve üç varyantlık koşu var; ileri aday yalnız `ana40`.  - **Taslakta değişenler:** Codex'in işlem kurallarına dokunmadım. Tahmin aralıklarını daralttım
-- 2026-11-21 12:47 · analyst · info · H-0009 · Decision D-000017: BTCUSDT’de açık pozisyon artarken fonlama değişiminin yönünde ertesi gün devamını sına. İleri aday ana40. Yoğun sinyal ve açık pozisyon daralması iki kontroldür.
-- 2026-11-21 12:46 · cli · spec_added · H-0009 · Added spec: H-0009-v1
-- 2026-11-21 12:46 · cli · registered · H-0009 · Registered hypothesis: BTC’de açık pozisyon artarken fonlama değişiminin yönünde ertesi gün devamı
-- 2026-11-21 12:43 · orchestrator · info · - · Codex draft ready (astra/max, account hesap1)
-- 2026-11-21 12:43 · analyst · agent_start · - · analyst_new
-- 2026-11-21 12:25 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 12:23 · analyst · agent_end · H-0008 · H-0008 (spec v1) öldürüldü (`killed`): üç varyant da iki bölgede zarar etti (RC-0030, RC-0031, RC-0032) ve ileri aday `ana24` dönem başına getiride iki kontrolden de kötüydü; spec'in önceden yazılı ölçütü gereği revizyon yazılmadı. Kayıtlar: D-000016, L-0027, L-0028, `state/summary.md` güncellendi;
-- 2026-11-21 12:23 · orchestrator · cycle_end · H-0008 · analyst_review: ok; H-0008 (spec v1) öldürüldü (`killed`): üç varyant da iki bölgede zarar etti (RC-0030, RC-0031, RC-0032) ve ileri aday `ana24` dönem başına getiride iki kontrolden de kötüydü; spec'in önceden yazılı ölçütü gereği revizyon yazılmadı. Kayıtlar: D-000016, L-0027, L-0028, `state/summary.md` güncellendi;
 
 ## Açık sorular
 
