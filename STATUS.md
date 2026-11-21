@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 15 |
-| Toplam deneme (ledger satırı) | 102 |
+| Toplam deneme (ledger satırı) | 108 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 12 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0015 |
+| gate_failed | 1 | H-0015 |
 | forward_test | 2 | H-0003, H-0013 |
 | killed | 12 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0015
+analyst → H-0015
 
 ## Kapıyı geçen adaylar
 
@@ -48,21 +48,21 @@ harness → H-0015
 
 ## Son olaylar
 
+- 2026-11-21 22:25 · orchestrator · gate_run · H-0015 · RC-0052: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:25 · orchestrator · gate_run · H-0015 · RC-0053: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:25 · orchestrator · gate_run · H-0015 · RC-0054: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:25 · orchestrator · cycle_end · H-0015 · harness: ok; Harness completed
+- 2026-11-21 22:25 · harness · status_change · H-0015 · implemented -> gate_failed: Best variant p03: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:25 · harness · harness_run · H-0015 · Completed 3 variants; 0 errors
+- 2026-11-21 22:25 · harness · gate_run · H-0015 · Best variant p03: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:25 · orchestrator · cycle_start · H-0015 · harness
+- 2026-11-21 22:25 · harness · harness_run · H-0015 · Starting backtest
 - 2026-11-21 22:25 · developer · agent_end · H-0015 · `research/H-0015/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü üç `kurulum` varyantında ihlal bulmadı (`leak checks passed`), hipotez `implemented` durumuna geçti. Soru sormadım. Notta iki yorum var: ödeme ile akış barı a arasında oran veya aralık koşulu bozulursa gün yi
 - 2026-11-21 22:25 · orchestrator · cycle_end · H-0015 · developer_implement: ok; `research/H-0015/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü üç `kurulum` varyantında ihlal bulmadı (`leak checks passed`), hipotez `implemented` durumuna geçti. Soru sormadım. Notta iki yorum var: ödeme ile akış barı a arasında oran veya aralık koşulu bozulursa gün yi
 - 2026-11-21 22:25 · developer · status_change · H-0015 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-21 22:22 · orchestrator · cycle_start · H-0015 · developer_implement
 - 2026-11-21 22:22 · developer · agent_start · H-0015 · developer_implement
 - 2026-11-21 22:22 · analyst · agent_end · - · H-0015 v1 (Codex taslağı; ENA/TAO dört saatlik fonlama tahsilatı sonrası satışın BTC'ye karşı devamı) kaydedildi ve `spec_ready` durumunda; karar D-000029, `state/summary.md` güncellendi, bu görevde ders kaydı gerekmedi. İşlem kuralları değişmedi, yalnız spec'e üç netleştirme ve karta D-000007 ile f
-- 2026-11-21 22:22 · orchestrator · cycle_end · - · analyst_new: ok; H-0015 v1 (Codex taslağı; ENA/TAO dört saatlik fonlama tahsilatı sonrası satışın BTC'ye karşı devamı) kaydedildi ve `spec_ready` durumunda; karar D-000029, `state/summary.md` güncellendi, bu görevde ders kaydı gerekmedi. İşlem kuralları değişmedi, yalnız spec'e üç netleştirme ve karta D-000007 ile f
-- 2026-11-21 22:21 · analyst · info · H-0015 · Decision D-000029: ENA ve TAO’da dört saatlik fonlama tahsilatından sonraki satışı BTC’ye karşı sına. İleri aday yüksek_tahsilat, kontroller düşük tahsilat ve ödemeden iki saat sonraki satıştır.
-- 2026-11-21 22:21 · cli · spec_added · H-0015 · Added spec: H-0015-v1
-- 2026-11-21 22:21 · cli · registered · H-0015 · Registered hypothesis: Dört saatlik fonlama tahsilatından sonra ENA veya TAO’daki satışın BTC’ye karşı devamı
-- 2026-11-21 22:19 · orchestrator · info · - · Codex draft ready (astra/max, account hesap2)
-- 2026-11-21 22:19 · analyst · agent_start · - · analyst_new
-- 2026-11-21 22:03 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 22:03 · orchestrator · cycle_end · H-0014 · analyst_review: ok; H-0014 (spec v1) öldürüldü (`killed`): üç varyant da yeterli örneklemle iki bölgede zarar etti. İleri aday `guclu_16` maliyet öncesinde de kaybetti ve doğrulamada iki kontrolün altında kaldı (RC-0049, RC-0050, RC-0051).  Kayıtlar: karar D-000028, dersler L-0039 ve L-0040; `state/summary.md` güncelle
-- 2026-11-21 22:03 · analyst · agent_end · H-0014 · H-0014 (spec v1) öldürüldü (`killed`): üç varyant da yeterli örneklemle iki bölgede zarar etti. İleri aday `guclu_16` maliyet öncesinde de kaybetti ve doğrulamada iki kontrolün altında kaldı (RC-0049, RC-0050, RC-0051).  Kayıtlar: karar D-000028, dersler L-0039 ve L-0040; `state/summary.md` güncelle
 
 ## Açık sorular
 
