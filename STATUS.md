@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 21:36 UTC (00:36 İstanbul)
+Son güncelleme: 2026-11-21 21:37 UTC (00:37 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -8,8 +8,8 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 13 |
-| Toplam deneme (ledger satırı) | 90 |
-| Kapıyı geçen sonuç | 1 |
+| Toplam deneme (ledger satırı) | 96 |
+| Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 11 |
 | Aktif ders | 36 |
@@ -18,18 +18,19 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0013 |
+| gate_passed | 1 | H-0013 |
 | forward_test | 1 | H-0003 |
 | killed | 11 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0013
+auditor → H-0013
 
 ## Kapıyı geçen adaylar
 
 | Sonuç | Hipotez | Doğrulama Sharpe | Doğrulama net getiri | En büyük düşüş | İşlem |
 |---|---|---|---|---|---|
+| RC-0046 | H-0013 | 2,09 | %5,7 | %5,2 | 182 |
 | RC-0016 | H-0003 | 1,30 | %8,4 | %7,0 | 1162 |
 
 ## Son kararlar
@@ -47,21 +48,21 @@ harness → H-0013
 
 ## Son olaylar
 
+- 2026-11-21 21:37 · orchestrator · gate_run · H-0013 · RC-0046: passed=True; failed checks=none
+- 2026-11-21 21:37 · orchestrator · gate_run · H-0013 · RC-0047: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 21:37 · orchestrator · gate_run · H-0013 · RC-0048: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 21:37 · orchestrator · cycle_end · H-0013 · harness: ok; Harness completed
+- 2026-11-21 21:37 · harness · status_change · H-0013 · implemented -> gate_passed: Passing results: RC-0046
+- 2026-11-21 21:37 · harness · harness_run · H-0013 · Completed 3 variants; 0 errors
+- 2026-11-21 21:37 · harness · gate_run · H-0013 · Passing results: RC-0046
+- 2026-11-21 21:37 · orchestrator · cycle_start · H-0013 · harness
+- 2026-11-21 21:37 · harness · harness_run · H-0013 · Starting backtest
 - 2026-11-21 21:36 · developer · agent_end · H-0013 · `research/H-0013/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ("leak checks passed"), not doğrulamayı geçti ve H-0013 `implemented` durumuna geçti. Soru sormadım; tek etkili varsayım, eksik barların hacmi harness tarafından 0 ile doldurulduğu için bir ölçü
 - 2026-11-21 21:36 · orchestrator · cycle_end · H-0013 · developer_implement: ok; `research/H-0013/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ("leak checks passed"), not doğrulamayı geçti ve H-0013 `implemented` durumuna geçti. Soru sormadım; tek etkili varsayım, eksik barların hacmi harness tarafından 0 ile doldurulduğu için bir ölçü
 - 2026-11-21 21:36 · developer · status_change · H-0013 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-21 21:34 · orchestrator · cycle_start · H-0013 · developer_implement
 - 2026-11-21 21:34 · developer · agent_start · H-0013 · developer_implement
 - 2026-11-21 21:34 · analyst · agent_end · - · H-0013 v1 (Codex taslağı: Cardano ödül dağıtımından sonra satış akışı güçlüyse ADA kısa / ETH uzun, 24 saat) kaydedildi ve `spec_ready` durumunda; karar D-000025 yazıldı, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Kuralları değiştirmedim: spec'in `pseudocode` alanını netleştird
-- 2026-11-21 21:34 · orchestrator · cycle_end · - · analyst_new: ok; H-0013 v1 (Codex taslağı: Cardano ödül dağıtımından sonra satış akışı güçlüyse ADA kısa / ETH uzun, 24 saat) kaydedildi ve `spec_ready` durumunda; karar D-000025 yazıldı, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Kuralları değiştirmedim: spec'in `pseudocode` alanını netleştird
-- 2026-11-21 21:34 · analyst · info · H-0013 · Decision D-000025: H-0013 v1 (Codex taslağı): Cardano ödül dağıtımından sonra satış akışı güçlüyse ADA kısa, ETH uzun, 24 saat. İleri aday odul_yuksek; düşük akış ve iki gün kaydırılmış takvim kontrol.
-- 2026-11-21 21:34 · cli · spec_added · H-0013 · Added spec: H-0013-v1
-- 2026-11-21 21:34 · cli · registered · H-0013 · Registered hypothesis: Cardano ödül dağıtımından sonra satış baskısı güçlendiğinde ADA’yı ETH’ye karşı sat
-- 2026-11-21 21:32 · orchestrator · info · - · Codex draft ready (astra/max, account hesap2)
-- 2026-11-21 21:32 · analyst · agent_start · - · analyst_new
-- 2026-11-21 21:17 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 21:17 · analyst · agent_end · H-0012 · H-0012 (spec v1) öldürüldü: üç varyant da kapıdan kaldı, temel 5 günlük trend araştırmada maliyet öncesi de zararda ve açık pozisyon eğiminin katkısı bölgeler arasında işaret değiştirdi (RC-0043, RC-0044, RC-0045). Karar D-000024, dersler L-0035 ve L-0036 kaydedildi, `state/summary.md` güncellendi;
-- 2026-11-21 21:17 · orchestrator · cycle_end · H-0012 · analyst_review: ok; H-0012 (spec v1) öldürüldü: üç varyant da kapıdan kaldı, temel 5 günlük trend araştırmada maliyet öncesi de zararda ve açık pozisyon eğiminin katkısı bölgeler arasında işaret değiştirdi (RC-0043, RC-0044, RC-0045). Karar D-000024, dersler L-0035 ve L-0036 kaydedildi, `state/summary.md` güncellendi;
 
 ## Açık sorular
 
