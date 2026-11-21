@@ -129,7 +129,8 @@ def _coverage(cards) -> str:
 
 def _analyst(root: Path, paths: Paths, hid: str | None, header: str) -> str:
     cards = load_cards(root)
-    summary = _short(_optional(paths.summary), 10_000)
+    # The analyst may keep up to 2000 words; Turkish runs to about 8 characters a word.
+    summary = _short(_optional(paths.summary), 20_000)
     ledger = read_jsonl(paths.ledger)
     passed = sum(ResultCard.model_validate(read_json(path)).gate.passed
                  for path in paths.research.glob("H-*/results/RC-*.json"))

@@ -134,7 +134,7 @@ def test_analyst_truncates_in_prescribed_order_without_dropping_focus_or_catalog
 ):
     hid = setup_focus(tmp_root, draft, spec, result_card)
     paths = paths_for(tmp_root)
-    paths.summary.write_text("SUMMARY " + "s" * 12_000, encoding="utf-8")
+    paths.summary.write_text("SUMMARY " + "s" * 22_000, encoding="utf-8")
     for number in range(1, 41):
         lesson(tmp_root, f"lesson {number:02d} " + "x" * 285, ["family:liquidation"], ["RC-0001"], "multiple_runs")
     for number in range(1, 61):
@@ -158,17 +158,19 @@ def test_analyst_truncates_in_prescribed_order_without_dropping_focus_or_catalog
     deltas = [coverage, removed("Mezarlık", 20), removed("Son kararlar", 5), removed("Aktif dersler", 15)]
     index = stages.index(stage)
     original_catalog = (tmp_root / "config" / "data_catalog.md").read_text(encoding="utf-8")
-    padding = (60_000 - len(full) + sum(deltas[:index]) + (10 if index == 0 else 100)
+    limit = 80_000  # room for the 20,000-character summary on top of the other sections
+    monkeypatch.setattr(context, "MAX_CONTEXT", limit)
+    padding = (limit - len(full) + sum(deltas[:index]) + (10 if index == 0 else 100)
                + len(original_catalog) - len("DATA CATALOG\n"))
     catalog = "DATA CATALOG\n" + "z" * max(0, padding)
     (tmp_root / "config" / "data_catalog.md").write_text(catalog, encoding="utf-8")
     text = build_context(tmp_root, "analyst", hid)
-    assert len(text) <= 60_000
+    assert len(text) <= limit
     assert "### Kapsama" not in text
     assert section(text, "Mezarlık").count("- H-") == (60 if index == 0 else 20)
     assert section(text, "Son kararlar").count("- D-") == (15 if index < 2 else 5)
     assert section(text, "Aktif dersler").count("- L-") == (40 if index < 3 else 15)
-    assert (len(section(text, "Araştırma hafızası")) < 10_000) == (index == 4)
+    assert (len(section(text, "Araştırma hafızası")) < 20_000) == (index == 4)
     assert context.MARKER in text
     assert section(text, "Odak hipotez") == section(full, "Odak hipotez")
     assert catalog in text
