@@ -1,37 +1,36 @@
 {
-  "hypothesis_id": "H-0005",
+  "hypothesis_id": "H-0006",
   "kind": "kill",
-  "summary": "H-0005 öldürüldü: olay ölçülemeyecek kadar nadir (z 2,0'da bölge başına 1 olay, N16=1,0; z 2,5'te 0). Önceden yazılı hacim revizyonu 20 katlık açığı kapatamaz.",
-  "rationale": "Teşhis: başarısızlık bir kenar ölçümü değil, ölçümün yokluğu. RC-0025 (z_sell 2,0) her bölgede 20 işlem gösteriyor; bu, 1 long + 19 short bacaklı tek bir portföy dönemi (N16 = 0,0005501 x 29088 / 16 = 1,0). RC-0026 (z_sell 2,5) 32 ayda hiç olay üretmedi. Getiriye bağlı başarısız kontrollerin hepsi (Sharpe -1,10, net -7,6 bps, maliyet stresi, en iyi ay hariç) tek olayın ürünü ve bilgi taşımıyor: doğrulamadaki tek olayın maliyet öncesi sonucu ~0 (net -7,6 bps, maliyet 7,0 bps), araştırmadaki de aynı büyüklükte. Bilgi taşıyan iki kontrol işlem sayıları: toplam 40 (gereken 100), doğrulama 20 (gereken 30). Spec'te önceden yazılan K(2,5) > K(2,0) karşılaştırması hesaplanamıyor (RC-0026'da ücret 0). Tahmin: altı metrik de 'isabet', ama yalnızca aralıklar sıfır olaylı durumu içerdiği için; puanlanan varyant hiç işlem yapmayan RC-0026. Sıklık varsayımının (0-160 dönem) alt ucu gerçekleşti; kayıt anında sıklığın ölçülmemiş olması asıl kusurdu. Neden önceden yazılı revizyon değil: nadirlik koşulu (N16 < 20, işlem sayısı kapı altında) oluştu ve spec tek revizyona (V >= 2M yerine V >= 1,5M) izin veriyordu. Kullanılmadı, çünkü açık bir kat değil ~20 kat: beş koşullu bir kesişimde tek koşulu %25 gevşetmek olay sayısını tahminen en çok birkaç katına çıkarır (ölçülmedi, analist ölçemez). İki olası sonucun ikisi de aday üretmez: (a) işlem sayısı yine kapının altında kalır, yani aynı kusur onarımdan sonra geri döner; (b) 5 olay kapının 100 işlem sınırını doldurur, ama 2-4 doğrulama olayından çıkan Sharpe gürültüdür ve geçse bile terfi ettirilemez (H-0003'ün 21 dönemi bile zayıf kanıt sayıldı, L-0017). Bu, önceden yazılı plandan temkinli yönde bir sapmadır ve burada açıkça kaydediliyor. Neden daha geniş gevşetme değil: kusur yapısal. Kartın maliyet aritmetiği G >= 120 bps kalan iskontoya dayanıyordu (yarısı kapanırsa ~60 bps, maliyet 28 bps). Olayı neredeyse yok eden koşullar tam da bu yastığı ve emilim vekilini kuran koşullar (mutlak satış payı tabanı, 2 kat hacim, düşmeyen kapanış, kalan iskonto). Bunları kaldırmak sıklık getirir ama geriye 'yoğun taker satışı, fiyat yerinde' olayı kalır; onun için eldeki kanıt maliyetin altında: sembole özgü şok geri dönüşü ~0 ve taker satış payı ayırmıyor (L-0006), akış eksi getiri farkı 72 saatte +12/+25 bps (L-0014), genel göreli geri dönüş ~25 bps (L-0015). Hangi koşulun bağlayıcı olduğu sonuç kartlarından okunamıyor; her gevşetme kör bir sıklık tahmini olur ve revizyon bütçesini yer. Sonuç: emilim mekanizması çürütülmedi, sınanamadı; yalnız mum verisinden kurulan vekil ya çok nadir ya da kenarsız. Emir defteri ya da tasfiye verisiyle (Hyblock) doğrudan gözlenen emilim başka veri ve başka olay tanımıdır, yeni hipotez olarak kaydedilir. Dersler: L-0021 (sıklık ölçülemiyorsa koşul yığma, sıklığı kuruluşta sabitle), L-0022 (nadirlik revizyonunu 20 bağımsız dönemi hedefleyecek ölçekte yaz).",
+  "summary": "H-0006 öldürüldü: örneklem yeterli (~38 doğrulama dönemi), tek varyant kapıdan kaldı (RC-0027). Araştırma net -%1,4, doğrulama Sharpe 0,87, en iyi ay hariç -%4,2; kalıcı prim yok.",
+  "rationale": "Spec'in önceden yazılı ikinci öldürme ölçütü uygulandı. Örneklem koşulu sağlandı: doğrulamada 1212 x 0,8746 / 28 = 37,9 tutma dönemi (eşik 20) ve 304 işlem (eşik 160). Tek varyant (lookback_bars=28) default kapıda üç kontrolden kaldı: research_net_return -0,014 (> 0 gerekli), validation_sharpe 0,866 (>= 1,0 gerekli), ex_best_month_net_return -0,042 (> 0 gerekli). Teşhis: (1) Sorun maliyet değil. Maliyet stresi (+%9,4) ve bir bar gecikme (kârın %94'ü kaldı) geçti; gerçekleşen maliyet dönem başına taraf nominali üzerinden ~29 bps (araştırma ücret %6,93 + fonlama %0,31, ~83 dönem), kuruluştaki 33 bps varsayımına yakın. (2) Eksik olan primin kendisi. Araştırmada maliyet öncesi kazanç ~%5,8, yani dönem başına ~23 bps fark: varsayılan 70,4 bps'in üçte biri ve maliyetin altında. Doğrulamada aynı ölçü ~128 bps. İki bölge arasındaki bu fark bir primden çok örneklem gürültüsüne benziyor: 10 aylık Sharpe'ın standart hatası ~1,1 (L-0004), yani 0,87 sıfırdan ayırt edilemez; 32 ayın tamamında Sharpe kabaca 0,3. (3) Kâr tek aya bağlı. Doğrulamada en iyi ay tek başına ~+%15 getirdi, kalan dokuz ay toplamda -%4,2; araştırmada en iyi ay hariç -%13,9. Taraf başına dört sembollük sepette sonuç, primden değil birkaç ismin sembole özgü hareketinden geliyor; araştırmada brüt 0,60 ile %23 düşüş de bunu gösteriyor. Tahminle karşılaştırma: altı aralığın hepsi isabet etti, ama aralıklar genişti; asıl bilgi, D-000011'deki merkez beklentinin (Sharpe ~0,5, geçiş olasılığı düşük) doğrulanmasıdır. Mekanizma açısından: yayımlanmış likidite riski primi 1.347 varlıklı, büyük kısmı likit olmayan bir kesitten ölçülmüştü; bu 20 sözleşme evrenin en likit ucudur ve aralarındaki çıkış maliyeti belirsizliği farkı fiyatlanacak kadar büyük değil. Revizyon hakkı kullanılmadı (revision_count 0), çünkü sonuçlar düzeltilebilir tek bir kusura işaret etmiyor ve D-000011'de pencereyi uzatarak ya da sepeti değiştirerek yeniden denememe kararı sonuçtan önce yazılmıştı.",
   "alternatives": [
     {
-      "option": "Önceden yazılı nadirlik revizyonu: V >= 2M yerine V >= 1,5M (spec v2, başka değişiklik yok)",
-      "why_not": "Açık ~20 kat (N16 1,0'a karşı 20); tek koşulun %25 gevşemesi bunu kapatamaz. Sonuç ya yine işlem sayısından kalır ya da 2-4 doğrulama olayına dayanan, terfi ettirilemeyecek bir geçiş olur. İki deneme ve bir revizyon harcar, karar değiştirecek bilgi üretmez."
+      "option": "Revize: puan penceresini uzat (28 yerine 56 ya da 84 bar) ki sıralama gürültüsü azalsın",
+      "why_not": "Sonuç kartında sıralama gürültüsünü öbür nedenlerden ayıran bir ölçü yok; yalnız parametre değeri değiştirmek olur ve D-000011'de sonuçtan önce reddedildi. Araştırmada 83 dönemin ortalaması maliyetin altında: gürültülü sıralama ortalamayı sıfıra çeker ama bölgeler arası 23'e 128 bps farkı açıklamaz."
     },
     {
-      "option": "Geniş revizyon: mutlak satış payı tabanını kaldırmak, G eşiğini düşürmek ya da olayı sıralamayla tanımlamak (dönem başına en uç k emilim skoru)",
-      "why_not": "Sıklığı çözer ama maliyet yastığını (120 bps kalan iskonto) siler; geriye kalan olay için kayıtlı kanıt kenarın maliyet büyüklüğünde ya da altında olduğunu söylüyor (L-0006, L-0014, L-0015). Kenar/maliyet oranı ~2 beklenmeyen fikir kaydedilmez kuralı revizyon için de geçerli. Hangi koşulun bağlayıcı olduğu bilinmediğinden gevşetme kör tahmin olur."
+      "option": "Revize: sepeti genişlet (grup başına 2 yerine 3-4 sembol) ki tek ay ve tek isim bağımlılığı azalsın",
+      "why_not": "Çeşitlendirme varyansı düşürür, ortalamayı yükseltmez: araştırmada maliyet öncesi fark zaten maliyetin altında. 20 sembolde daha geniş sepet uçlar arasındaki puan farkını da daraltır. Sepet değişikliği de önceden reddedilmişti."
     },
     {
-      "option": "Park: Hyblock emir defteri ya da tasfiye verisi gelene kadar beklet",
-      "why_not": "Kayıtlı hipotez mum verisinden kurulan vekildi ve o vekil ölçülemez çıktı; bu veri eksikliği değil, tanım kusuru. Doğrudan gözlenen emilim (alış tarafının yenilenmesi) başka veri ve başka olay tanımı ister, yeni kimlikle kaydedilir. H-0004'te de aynı ayrım yapıldı (D-000008)."
+      "option": "Revize: yalnız primin göründüğü rejimde işlem yap (örneğin piyasa oynaklığı ya da likidite stresi filtresi)",
+      "why_not": "Hangi rejimin seçileceği doğrulama sonucuna bakılarak belirlenirdi; önceden yazılmış bir mekanizma dayanağı yok. Doğrulama sonucuna bakarak filtre eklemek kurallarda yasak."
     },
     {
-      "option": "Aynı olayı gevşek eşiklerle yeni hipotez olarak kaydetmek",
-      "why_not": "Yeni kimlik, revizyonu tükenmemiş ama gerekçesi olmayan bir fikri yeniden başlatmanın yolu değil; benzerlik denetimi de bunu yakalar."
+      "option": "Park: daha geniş bir evren (yüzlerce sözleşme) gelene kadar beklet",
+      "why_not": "Park, tarihi belli bir veri bağımlılığı içindir (Hyblock tasfiye verisi gibi); evren insana ait ve bu aşamada sabit, genişleme planı yok. Fikir bu evrende ölçüldü ve kaldı; evren büyürse yeni hipotez olarak, yeni tahminle kaydedilir."
+    },
+    {
+      "option": "Doğrulama sonucuna (+%11,1, Sharpe 0,87) dayanarak yakın bir varyantla kapıyı zorlamak",
+      "why_not": "Araştırma bölgesi 22 ayda sıfır getirdi ve doğrulama kârı tek aydan; 0,87'yi 1,0'a taşıyacak her ayar doğrulamaya uydurma olur. Deflated Sharpe 0,09."
     }
   ],
   "evidence_refs": [
-    "RC-0025",
-    "RC-0026",
-    "L-0006",
-    "L-0014",
-    "L-0015",
-    "L-0017",
-    "L-0021",
-    "L-0022",
-    "D-000009",
-    "research/H-0005/spec_v1.json"
+    "RC-0027",
+    "R-000053",
+    "R-000054",
+    "H-0006",
+    "D-000011"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
