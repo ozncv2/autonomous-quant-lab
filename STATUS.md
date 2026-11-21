@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 12 |
-| Toplam deneme (ledger satırı) | 84 |
+| Toplam deneme (ledger satırı) | 90 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 10 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0012 |
+| gate_failed | 1 | H-0012 |
 | forward_test | 1 | H-0003 |
 | killed | 10 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011 |
 
 ## Sıradaki iş
 
-harness → H-0012
+analyst → H-0012
 
 ## Kapıyı geçen adaylar
 
@@ -47,21 +47,21 @@ harness → H-0012
 
 ## Son olaylar
 
+- 2026-11-21 21:14 · orchestrator · gate_run · H-0012 · RC-0044: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, max_drawdown, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 21:14 · orchestrator · gate_run · H-0012 · RC-0045: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 21:14 · orchestrator · cycle_end · H-0012 · harness: ok; Harness completed
+- 2026-11-21 21:14 · harness · status_change · H-0012 · implemented -> gate_failed: Best variant p01: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, max_drawdown, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 21:14 · harness · harness_run · H-0012 · Completed 3 variants; 0 errors
+- 2026-11-21 21:14 · harness · gate_run · H-0012 · Best variant p01: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, max_drawdown, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 21:14 · orchestrator · gate_run · H-0012 · RC-0043: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, max_drawdown, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 21:14 · orchestrator · cycle_start · H-0012 · harness
+- 2026-11-21 21:14 · harness · harness_run · H-0012 · Starting backtest
 - 2026-11-21 21:14 · developer · agent_end · H-0012 · `research/H-0012/strategy_v1.py` modülünü yazdım; sızıntı kontrolünde ihlal çıkmadı ("leak checks passed") ve H-0012 `implemented` durumuna geçti. Soru sormadım ama bir veri sorununu not ettim: harness eksik mark barını işlem kapanışıyla dolduruyor, bu yüzden BTCUSDT ve XRPUSDT'deki bir günlük mark
 - 2026-11-21 21:14 · orchestrator · cycle_end · H-0012 · developer_implement: ok; `research/H-0012/strategy_v1.py` modülünü yazdım; sızıntı kontrolünde ihlal çıkmadı ("leak checks passed") ve H-0012 `implemented` durumuna geçti. Soru sormadım ama bir veri sorununu not ettim: harness eksik mark barını işlem kapanışıyla dolduruyor, bu yüzden BTCUSDT ve XRPUSDT'deki bir günlük mark
 - 2026-11-21 21:14 · developer · status_change · H-0012 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-21 21:11 · orchestrator · cycle_start · H-0012 · developer_implement
 - 2026-11-21 21:11 · developer · agent_start · H-0012 · developer_implement
 - 2026-11-21 21:11 · analyst · agent_end · - · H-0012 v1 (Codex taslağı: BTC ve XRP'de 5 günlük trend, açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı) kaydedildi ve `spec_ready` durumunda; karar D-000023, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Sırada geliştiricinin uygulaması ve üç varyantın koşusu var;
-- 2026-11-21 21:11 · orchestrator · cycle_end · - · analyst_new: ok; H-0012 v1 (Codex taslağı: BTC ve XRP'de 5 günlük trend, açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı) kaydedildi ve `spec_ready` durumunda; karar D-000023, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Sırada geliştiricinin uygulaması ve üç varyantın koşusu var;
-- 2026-11-21 21:11 · analyst · info · H-0012 · Decision D-000023: H-0012 v1 (Codex taslağı): BTC ve XRP 5 günlük trendinde açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı. İleri aday a=0.03; sabit ağırlık ve ters sıralama kontrol.
-- 2026-11-21 21:10 · cli · spec_added · H-0012 · Added spec: H-0012-v1
-- 2026-11-21 21:09 · cli · registered · H-0012 · Registered hypothesis: BTC ve XRP trendinde, karşı tarafın yeni açtığı pozisyonlar zarardayken ağırlığı artır
-- 2026-11-21 20:52 · analyst · agent_start · - · analyst_new
-- 2026-11-21 20:52 · orchestrator · error · - · Interrupted cycle: analyst_new started at 2026-11-21T20:34:14Z ended without a result (the process died or the machine stopped)
-- 2026-11-21 20:52 · orchestrator · cycle_end · - · analyst_new: interrupted
-- 2026-11-21 20:52 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 20:34 · orchestrator · cycle_start · - · analyst_new
 
 ## Açık sorular
 
