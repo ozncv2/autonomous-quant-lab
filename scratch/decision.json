@@ -1,41 +1,40 @@
 {
-  "hypothesis_id": "H-0010",
+  "hypothesis_id": "H-0011",
   "kind": "kill",
-  "summary": "H-0010 öldürüldü: örneklem yeterli (~32 doğrulama dönemi), (0.005, 0) ve (0.005, 3) kapıdan kaldı (RC-0036, RC-0037). Kâr yalnız ilk 5 dk barda; H-0003 ileri beklentisi düşürüldü.",
-  "rationale": "Spec v1'in önceden yazılı ölçütleri sırayla: (1) Uygulama kontrolü geçti: p01 maruziyeti %1,76 ve %1,77 (beklenen %0,5-4), sızıntı kontrolü temiz. (2) Bağımsız dönem sayısı yeterli: N = exposure x bar / 48, p01 için doğrulamada ~32, araştırmada ~71; sonuç 'ölçülemedi' değil. (3) N >= 20 iken (0.005, 0) ve (0.005, 3) kapıdan kaldı (RC-0036: altı kontrol, doğrulama Sharpe -0,57; RC-0037: yedi kontrol, -2,69), ölçüt 'öldür' diyor. Mekanizma okuması: p01'de ücret öncesi getiri (net + ücret) dönem başına araştırmada ~+16 bps, doğrulamada ~-5 bps; ücret ~9 bps. Doğrulama kaybı maliyet öncesinde de var, yani neden maliyet değil. Doz-tepki (p03, thr 0.008): ücret öncesi/ücret oranı araştırmada 1,8'den 4,9'a çıkıyor (öngörülen yön), doğrulamada -0,6'dan -2,3'e iniyor; ters sıra iki bölgede birden görülmedi ve p03 doğrulamada yalnız ~9 dönem, bu yüzden 'mekanizma aleyhine' dersi yazılmadı. Asıl bulgu giriş zamanlaması: p01 doğrulaması 1 bar (5 dk) gecikmeyle -%4,3'ten -%14,4'e, 3 bar gecikmeli p02 -%15,2'ye iniyor; araştırmada 3 bar gecikme +%5,1'i -%3,1'e çeviriyor; p03/p04 aynı kalıbı tekrarlıyor (dört bağımsız koşu tutarlı, uygulama hatası olasılığı düşük). Yani maliyeti aşan kazancın tamamı olaydan sonraki ilk bar(lar)da; kalan ~235 dakikada araştırmada ücret öncesi getiri ücretin yarısı kadar, doğrulamada belirgin negatif. İlk bar kazancı, harness'in sapmış son işlem fiyatına yakın bir açılıştan 2 bps kaymayla doldurduğu varsayımına dayanır; sapma anında son işlem büyük olasılıkla alış tarafına vuran zorunlu satıştır ve alıcının ödeyeceği fiyat mark'a daha yakındır (emir defteri verisi yok, ölçülmedi); bu kazanç alınabilir sayılmaz. Yorum: 5m ara kapanış olayları iki türün karışımı: çeyrek saate kadar sönen anlık fitiller (alınamayan sıçrama) ve H-0003 olayına dönüşecek dalgaların erken evresi (düşüş sürüyor, L-0020 ile uyumlu). Saatlere yayılan göreli toparlanma, H-0003'ün bakmadığı olaylarda görülmedi. H-0003 için sonuç: spec'teki katı koşul (p01 iki bölgede net <= 0) gerçekleşmedi, araştırma +%5,1; ama tekrar testi yeterli örneklemle kaldı ve H-0003'ün dolum şüphesini (açık şüphe 4) somutlaştırdı. H-0003'ün kendi 1 bar (15 dk) gecikme koşusu kârı artırmıştı (L-0018), yani RC-0016 ilk bar sıçramasına dayanmıyor; bu yüzden aday geri çekilmiyor, ileri Sharpe beklentisi merkez 0,5'ten 0,3'e (-1,2..1,3) indiriliyor ve insan için not düşülüyor. Tahmin: altı aralığın beşi isabet, en büyük düşüş ıska (%18,7; üst sınır %15): eşzamanlı aktif sembollerde düşüşün sürmesi hesaba katılmamıştı. Merkez beklenti (Sharpe 0,7) gerçekleşmedi; kapı olasılığı %15 olarak yazılmıştı. Belirli, onarılabilir bir neden yok: gecikme zaten varyant olarak sınandı ve daha kötü, eşik sıkılaştırma doğrulamada daha kötü; revizyon hakkı kullanılmadı.",
+  "summary": "H-0011 öldürüldü: yeterli örneklemle (96/43 işlem) ileri aday cuma_vade kapıdan kaldı (RC-0040). Maliyet öncesi kazanç maliyetin altında; perşembe plasebosuyla sıra bölgeler arasında döndü.",
+  "rationale": "Spec v1'in önceden yazılı ölçütleri sırayla: (1) Sıklık hedefi tuttu: üç varyantta araştırma 96, doğrulama 43 işlem, toplam 139; sonuç 'yetersiz örneklem' değil. Uygulama notunda sapma yok, sızıntı kontrolü temiz, maruziyet %1,1 (haftada 115 dakika ile uyumlu). (2) Yeterli işlemle ileri aday cuma_vade default kapısından kaldı (RC-0040: yedi kontrol; araştırma net -%0,6, doğrulama net -%0,9, doğrulama Sharpe -0,98, en iyi ay hariç -%1,2); ölçüt 'kapat' diyor. (3) Q = net_return / fees_paid: cuma_vade araştırmada -0,32, doğrulamada -1,07; persembe_kontrol -0,99 ve +0,37. Ana aday araştırmada plasebonun üstünde, doğrulamada altında: sıra iki bölgede aynı değil, vade mekanizması desteklenmiyor. Mekanizma okuması: fees_paid ücret ve kaymayı birlikte içeriyor (1,5 kat maliyet koşusundaki fark tam yarısı kadar), dolayısıyla net + fees_paid maliyet öncesi getiridir. İşlem başına, nominal üzerinden (araştırma/doğrulama): cuma_vade ~+10/-1 bps, cuma_tek_katsayi ~+8/-5 bps, persembe_kontrol ~0/+19 bps; maliyet 14 bps. Cuma etkisi en iyi bölgede bile maliyetin ~0,7 katı ve doğrulamada yok; plasebonun doğrulamadaki +19 bps'i (Sharpe 0,63) aynı büyüklükte bir sonucun yalnız gürültüden çıkabildiğini gösteriyor (43 işlemde işlem başına standart hata kabaca 10 bps). Kayıp yapısı maliyet sürüklenmesidir: yön bilgisi yokken beklenen Sharpe -0,85 olarak yazılmıştı, gerçekleşen -0,41 ve -0,98. Bir bar gecikme ana adayın doğrulamasını -%0,9'dan -%1,5'e indirdi; alınamayan bir ilk bar kazancı da yok. Aylık vade ağırlığı: çift katsayı iki bölgede de brütü artırdı (ek nominalde tur başına ~+21 ve ~+41 bps), ama bu fark araştırmada ~22, doğrulamada ~10 olaya dayanıyor ve spec bunu baştan 'yalnız derse yazılır' diye sınırladı; yalnız aylık vadeleri işleyen bir kural kapının 30 doğrulama işlemi şartını yapısal olarak karşılayamaz. Tahmin: altı aralığın beşi isabet (puanlanan kart en iyi doğrulama Sharpe'lı persembe_kontrol, RC-0042); en büyük düşüş ıska (%0,38, alt sınır %0,5): alt sınır, puanlanan kartın doğrulamada kazançlı bir kontrol olabileceğini hesaba katmadı. Merkez beklenti (~0) ve kayıt sırasındaki 'düşük olasılıklı test' değerlendirmesi doğrulandı; kayıt koşulu (3) iyimser uçta sağlanıyordu ve bilerek geçilmişti, sonuç o kuralı gevşetmemek gerektiğini gösteriyor. Belirli, onarılabilir bir neden yok: maliyet tek bacakla zaten en düşük düzeyde, kazanç maliyet öncesinde de yetersiz, ve katalogda vade akışının büyüklüğünü ölçecek veri (opsiyon açık pozisyonu, başka borsa) bulunmuyor. Revizyon hakkı kullanılmadı.",
   "alternatives": [
     {
-      "option": "v2: girişi geciktirmek ya da tutmayı ilk barlarla sınırlamak (yalnız ilk 5-15 dakikayı almak)",
-      "why_not": "Gecikme v1'de varyant olarak sınandı ve iki bölgede de zararda. Tutmayı ilk bara kısaltmak sonuca bakarak tutma süresi ayarlamaktır (spec'te yasak) ve kazanç sapmış son işlem fiyatından dolum varsayımına dayanır; gerçek makasta alınamaz."
+      "option": "v2: yalnız aylık (ayın son cuması) vadeleri işlemek ya da katsayıyı büyütmek",
+      "why_not": "Spec ve özet bunu sonuçtan önce yasakladı. Doğrulamada ~10 olay kapının 30 işlem şartını karşılayamaz; iki cuma varyantının farkı ~22/10 olaya dayanan, gürültüden ayrılamayan bir gözlemdir ve onu öne almak sonuca göre seçimdir."
     },
     {
-      "option": "thr 0.008'i öne almak (araştırma Sharpe 0,88, en iyi ay hariç +%5,2)",
-      "why_not": "Spec bu varyantı yalnız doz-tepki kontrolü olarak tanımladı; doğrulamada -%3,2, ücret öncesi de negatif ve yalnız ~9 dönem. Öne almak araştırma sırasına göre seçim olur."
+      "option": "v2: yönü çevirmek (vade öncesi hareketin devamı) ya da günü, saati, tutma süresini değiştirmek",
+      "why_not": "Spec'te yasak (sonuca göre yön, gün, katsayı, saat değişmez). Ters yön de maliyeti aşmaz: maliyet öncesi getiri araştırmada +10, doğrulamada -1 bps; işaret çevrilince iki bölgede maliyet öncesi <= +1 bps kalır."
     },
     {
-      "option": "H-0003 dışlama penceresini kaldırmak ya da çeyrek saat kapanışlarını da katmak",
-      "why_not": "Spec'te yasak; H-0003 olaylarını içeri almak ayrık tekrar testini H-0003'ün kopyasına çevirir ve yeni bilgi vermez."
+      "option": "persembe_kontrol varyantını ileri taşımak (doğrulama net +%0,3, Sharpe 0,63)",
+      "why_not": "Plasebodur, mekanizması yok; araştırmada net -%1,6 (Sharpe -1,72) ve kapıdan dört kontrolle kaldı. Spec kontrolü ileri taşımayı yasaklıyor."
     },
     {
-      "option": "Hyblock tasfiye verisi gelene kadar park etmek",
-      "why_not": "Kural mevcut veriyle tam ölçüldü ve kaldı; eksik veri bir engel değildi. Tasfiye verisiyle koşullanan sürüm ayrı bir kayıtsız aday olarak duruyor ve bu sonuçtan giriş gecikmesi ve dolum dersiyle başlayacak."
+      "option": "Opsiyon açık pozisyonu verisi gelene kadar park etmek",
+      "why_not": "Kural mevcut veriyle tam ölçüldü ve kaldı. Katalog başka borsa verisini 'yok' sayıyor ve opsiyon açık pozisyonunun geleceğine dair bir kayıt yok; gelişi belirsiz veriyi beklemek için park edilmez. Böyle bir veri eklenirse fikir yeni hipotez olarak, akış büyüklüğüyle koşullanarak kaydedilir."
     },
     {
-      "option": "H-0003'ü ileri test adaylığından geri çekmek",
-      "why_not": "Bu görevin kapsamı H-0010; H-0003'ün kendi sonucu (RC-0016) 15 dk gecikmeyle kârını korudu, yani burada görülen ilk bar bağımlılığı orada yok. Beklenti düşürüldü ve karar insana bırakıldı."
+      "option": "ETHUSDT'yi ekleyip olay sayısını artırmak",
+      "why_not": "ETH ve BTC aynı saatte, yüksek korelasyonla hareket eder; işlem sayısı artar, bağımsız dönem sayısı artmaz (L-0017). Maliyet öncesi kazanç BTC'de maliyetin altındayken ikinci sembol aritmetiği değiştirmez."
     }
   ],
   "evidence_refs": [
-    "RC-0036",
-    "RC-0037",
-    "RC-0038",
-    "RC-0039",
-    "RC-0016",
-    "H-0010",
-    "H-0003",
-    "L-0018",
-    "L-0020",
-    "D-000019"
+    "RC-0040",
+    "RC-0041",
+    "RC-0042",
+    "H-0011",
+    "D-000021",
+    "L-0033",
+    "L-0034",
+    "L-0024",
+    "L-0028"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"

@@ -1,12 +1,10 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-21 (analist, D-000021)
+Son güncelleme: 2026-11-21 (analist, D-000022)
 
 ## Şu anki yön
 
-**H-0011 v1 koşuyu bekliyor (D-000021, Codex taslağı, event ailesi):** BTC opsiyonlarının cuma 08:00 UTC vadesinden sonra 07:00–08:00 mark hareketini BTCUSDT'de tersine al, 08:05–10:00 tut (5m, haftada bir işlem; doğrulamada 43 hafta). İleri aday `cuma_vade`; `persembe_kontrol` plasebo, `cuma_tek_katsayi` aylık vade ağırlığının kontrolü. Neden şimdi: vade saati takvimle sabit, zorunlu korunma akışı yapısal, maliyet tek bacak.
-
-Düşük olasılıklı test olarak kaydedildi: yayındaki katsayıyı doğrulayamadım (Scribd yalnız özet verdi), taslağın Sharpe 1,03 hesabı takvim vekilinin isabetinde üst sınırı varsayıyor, merkezim ~0,3. Üçüncü ön koşul yalnız iyimser uçta sağlanıyor; yerel sonuca dayanan başka aday olmadığı için bilerek geçildi. Terfi koşulu: ana adayın net/ücret oranı iki bölgede de perşembeyi aşmalı.
+**Açık hipotez yok; sıradaki iş yeni kayıt.** H-0011 (opsiyon vadesi sonrası geri dönüş) öldürüldü (D-000022). Ön koşul (3) iyimser uçta sağlanırken bilerek geçilmişti; sonuç merkez beklentiyi (~0) doğruladı. H-0006..H-0011 arasındaki altı düşük olasılıklı tek koşuluk testin altısı da kaldı: ön koşul (3) bundan sonra merkez beklentiyle ve istisnasız uygulanır.
 
 Mark altı iz ailesi Hyblock tasfiye verisine kadar kapalı (H-0010, D-000020).
 
@@ -35,6 +33,7 @@ Yeni fikrin üç ön koşulu sürüyor: (1) olay sıklığı kuruluşta bilinmel
 
 Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
+- **H-0011**: cuma opsiyon vadesinden sonra BTCUSDT'de son saat hareketini ters al. Maliyet öncesi işlem başına +10/-1 bps (arş./doğ.), maliyet 14; perşembe plasebosu doğrulamada daha iyi (L-0033, L-0034).
 - **H-0010**: mark altı iz, 5m ara kapanışlar, H-0003 olayı olmayan semboller. Doğrulama -%4,3; 1 bar gecikmeyle -%14,4: kâr alınamayan ilk barda, sonrası düşüşün devamı (L-0031, L-0032).
 - **H-0009**: BTC'de OI artışı x fonlama değişimi yönünde 1 gün. Brüt en çok maliyete eşit, doz-tepki yok (L-0029, L-0030).
 - **H-0008**: 24 saatlik göstergeden çıkan uç hareketi ters al. Plasebo da kaybetti (L-0027, L-0028).
@@ -51,7 +50,7 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 - Piyasa-nötr ya da yön-simetrik kur.
 - Maliyet aritmetiği önce: tek bacak gidiş-dönüş 14 bps, korunmalı olay 28 bps; kenar/maliyet en az ~2.
-- Olay koşulu zorunlu ya da fiyata duyarsız akışı ayıran yapısal bir ölçü olmalı (L-0016); salt fiyat hareketi yetmedi.
+- Olay koşulu zorunlu ya da fiyata duyarsız akışı ayıran yapısal bir ölçü olmalı (L-0016); salt fiyat hareketi yetmedi. Akışın büyüklüğünü ölçen veri yokken takvim vekili de yetmedi (L-0034).
 - Doğrulama Sharpe tahmini negatifi içermeli; puanlanan varyant en iyi doğrulama Sharpe'lı olandır; bağımsız dönem sayısına bak (L-0017, L-0022).
 - Doğrulama sonucuna bakarak işaret çevirmek, filtre ya da korunma eklemek/çıkarmak, tutma süresi ayarlamak yok.
 - Mutlak koşul yığmak olayı yok eder (L-0021); z-skoru eşiği sıklığı sabitlemez (H-0004).
@@ -64,8 +63,8 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 - **H-0010 üzerine kurulmayacaklar:** yalnız ilk barı almak (1m/5m kısa tutma), thr 0.008'i öne almak, dışlama penceresini kaldırmak.
 - **İnsan için (H-0003):** H-0010 sonucu ışığında adaylığı gözden geçir; getiri dosyasından (`R-000031`) en iyi 3 dönem ve en iyi sembol hariç kâr. Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
-- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0010 bu türdendi, beşi de kaldı; H-0011 de bu türden.
-- **H-0011 üzerine kurulmayacaklar (sonuçtan sonra):** yön, gün, saat ya da katsayı değiştirmek; perşembe kontrolünü ileri taşımak; yalnız aylık vadeleri işlemek (doğrulamada 10 olay).
+- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0011 bu türdendi, altısı da kaldı.
+- **H-0011 üzerine kurulmayacaklar:** yön, gün, saat ya da katsayı değiştirmek; perşembe kontrolünü ileri taşımak; yalnız aylık vadeleri işlemek (çift ağırlık brütü artırdı ama doğrulamada ~10 olay, kapının 30 işlemine yetmez); ETH eklemek (bağımsız dönem artmaz). Opsiyon açık pozisyonu verisi gelirse yeni hipotez olarak kaydedilir.
 - **H-0003 üzerine kurulmayacaklar:** tutma süresini uzatmak, 30 bps eşiğini yeniden denemek, korunmayı kaldırmak, girişi sonradan geciktirmek.
 - Kayıtsız adaylar:
   1. **Hyblock tasfiye verisiyle koşullanan sürüm:** veri gelince ilk sınanacak; giriş en az 1 bar gecikmeli tasarlanır (L-0032).
