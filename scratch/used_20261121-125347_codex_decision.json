@@ -1,0 +1,35 @@
+{
+  "hypothesis_id": "H-0010",
+  "kind": "new_hypothesis",
+  "summary": "H-0010 v1: mark altı kapanış izini 5m barlarda, H-0003'ün bakmadığı ara kapanışlarda ve H-0003 olayı olmayan sembollerde sına. İleri aday (thr=0.005, gecikme 0); 0.008 ve 3 bar gecikme kontrol.",
+  "rationale": "Taslak Codex'ten geldi (sabit sektör sepetlerinde 7 günlük momentum); fikir birinci adımda kaldığı için kartı, spec'i ve bu kararı kendi fikrimle baştan yazdım. Taslağın kalma nedeni: sinyal yalnız fiyat (açık pozisyon sadece ağırlık), yalnız-fiyat kesitsel fikirler günlük ufukta üç kez kaldı (L-0001, L-0025, L-0027); kilit büyüklük 30 sektör ve sektör başına ~25 sözleşmelik yayından 2-4 üyeli dört sepete taşınmıştı ve Sharpe 1,0'a ancak yayımlanan katkının %96'sı korunursa ulaşıyordu (L-0023, L-0028, L-0030 bunu kayıt nedeni saymıyor); tabandaki yerel 0,44 Sharpe bir gün gecikmeyle -0,72 (L-0001).\n\nYeni fikir, tek kapı geçişinin mekanizmasını ayrık olaylarda tekrar sınar. Mekanizma: tasfiye mark ile tetiklenir, emir perp defterine fiyata bakmadan satılır; perp işlem fiyatı mark'ın altına iner, sembol evrene göre geçici bastırılır ve saatler içinde toparlanır (L-0010, L-0016). H-0003 bu izi yalnız 15m kapanışlarında gözledi; iz dakikanın özelliğidir, :05/:10 gibi ara 5m kapanışlarında da aynı sonucu vermelidir. H-0010 yalnız bu ara kapanışları ve son 240 dakikada H-0003 olayı görülmemiş sembolleri kullanır; eşik (50 bps), tutma (240 dk), ağırlık ve korunma H-0003'ün ileri varyantıyla aynıdır.\n\nÖn koşullar. (1) Sıklık yerel sonuçtan bilinir: H-0003'te araştırmada 15m kapanışlarında ~87 olay barı, doğrulamada 21 dönem (L-0017); ara kapanışlar iki kat gözlem noktasıdır, dışlama sonrası beklenti H-0003'ün 1,2-2 katı, doğrulamada ~25-40 dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmiyor. (3) Kilit büyüklük yerel harness sonucu: RC-0016 araştırma Sharpe 0,97, brüt kenar maliyetin 4-5 katı. Olay başına dağılım aynı kalırsa Sharpe 0,97 x kök(1,2..2) = 1,06..1,37; H-0003 seçilmiş ve 21 döneme dayanan bir sonuç olduğu için tahmin merkezini 0,7'ye kırptım, ileri adayın kapıyı geçme olasılığı ~%15.\n\nTestin değeri iki yönlü: geçerse H-0003'ün açık şüphesi (az bağımsız bahis) 10 ay beklemeden daralır; yeterli örneklemle kalırsa H-0003'ün ileri beklentisi düşürülür. 3 barlık gecikme varyantı L-0020'yi (ilk 15 dakikada düşüş sürüyor) baştan tasarlanmış olarak sınar; 0.008 eşiği doz-tepki kontrolüdür (L-0019, L-0026). Vazgeçilen: olayların bir kısmı H-0003 olaylarıyla aynı dalgaya düşeceği için kanıt tam bağımsız değil; 5m koşusu yavaş.",
+  "alternatives": [
+    {
+      "option": "Codex taslağını (sektör momentumu) düzeltip kaydetmek.",
+      "why_not": "Kusur spec'te değil fikirde: fiyat dışı bilgi yok ve beklenen Sharpe aktarılmış yayın rakamının neredeyse tamamının korunmasına bağlı (L-0001, L-0023, L-0028)."
+    },
+    {
+      "option": "Aynı kuralı bütün 5m kapanışlarında çalıştırmak (H-0003 olayları dahil).",
+      "why_not": "Olayların üçte biri H-0003'ün doğrulamada zaten kârlı olduğu bilinen olayları olur; geçiş kısmen mekanik olur ve yeni kanıt taşımaz."
+    },
+    {
+      "option": "Bar içi 1 dakikalık en büyük sapmayı iz olarak kullanmak.",
+      "why_not": "Harness stratejiye yalnız kendi zaman dilimindeki barları ve mark kapanışını verir; 1m koşusu çok yavaş ve maliyet baskın."
+    },
+    {
+      "option": "Hyblock verisi gelene kadar yeni kayıt yapmamak.",
+      "why_not": "İnsan sorusu yanıtsız; bu test düşük olasılıklı yeni bir aile değil, ileri adayın yerel büyüklüğe dayanan tekrarı ve iki sonucu da H-0003 kararını etkiler."
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.5, "high": 2.2, "note": "Merkez 0,7; dört varyantın en iyisi."},
+    {"metric": "validation_net_return", "low": -0.08, "high": 0.15},
+    {"metric": "validation_max_drawdown", "low": 0.01, "high": 0.15},
+    {"metric": "validation_trades", "low": 100, "high": 3000},
+    {"metric": "research_sharpe", "low": -0.5, "high": 1.8},
+    {"metric": "research_net_return", "low": -0.06, "high": 0.2}
+  ],
+  "evidence_refs": ["H-0003", "RC-0016", "D-000006", "L-0001", "L-0010", "L-0016", "L-0017", "L-0018", "L-0019", "L-0020", "L-0023", "L-0026", "L-0028"],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

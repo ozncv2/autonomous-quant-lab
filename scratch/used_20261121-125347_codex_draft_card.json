@@ -1,0 +1,27 @@
+{
+  "title": "Mark altı kapanış izinin 5 dakikalık ara kapanışlarda bağımsız tekrarı: sembol long, evren short",
+  "family": "basis",
+  "mechanism": "Kaybeden: tasfiye edilen long pozisyon sahipleri ve onların ardından panikle satanlar. Tasfiye mark fiyatıyla tetiklenir, emir ise fiyata bakmadan perp emir defterine satılır; bu yüzden perp işlem fiyatı kısa süre mark fiyatının belirgin altına iner. Bu iz yalnız-perp zorunlu satışı ayırır (L-0016). Zorunlu satış sembolün fiyatını evrene göre geçici olarak bastırır; satış bitince göreli fiyat saatler içinde toparlanır. Kazanan, o anda sembolü alıp evren sepetini satarak likidite sağlayandır. Etki kalıcıdır çünkü dalga anında bu riski taşıyacak sermaye kıttır ve düşüşün sürme riski gerçektir; H-0003'te brüt kenar maliyetin 4-5 katıydı (RC-0016). H-0003 izi yalnız 15 dakikalık kapanışlarda, yani her 15 dakikanın tek bir dakikasında gözledi. İz dakikanın bir özelliğidir: aynı mekanizma :05 ve :10 gibi ara kapanışlarda da aynı izi bırakmalıdır. Bu hipotez kuralı H-0003'ün hiç bakmadığı bu zaman noktalarında, H-0003 olayının yakın geçmişte görülmediği sembollerde sınar. Geçerse mekanizma ayrık olaylarda tekrarlanmış olur; kalırsa H-0003'ün 21 dönemlik doğrulama sonucu şans sayılmaya yaklaşır.",
+  "data_inputs": ["mark_1m", "klines_1m"],
+  "timeframes": ["5m"],
+  "universe": "config/universe.toml içindeki 20 sabit Binance USDT-M sözleşmesinin tamamı; olay her sembolde ayrı aranır, korunma bacağı evrenin eşit ağırlıklı sepetidir.",
+  "direction": "both",
+  "signal_components": [
+    "5m kapanışta işlem kapanışının mark kapanışına oranı (dev = close / mark_close - 1)",
+    "Kapanış saatinin çeyrek saate (:00, :15, :30, :45) denk gelmemesi",
+    "Aynı sembolde son 240 dakikada çeyrek saat kapanışında H-0003 olayı (dev <= -0.005) bulunmaması",
+    "Eşit ağırlıklı evren sepeti (korunma bacağı)"
+  ],
+  "entry_logic": [
+    "Çeyrek saate denk gelmeyen bir 5m kapanışında dev <= -thr ise ve sembolde son 48 barda H-0003 olayı yoksa sembol long, eşit ağırlıklı evren short (dolar-nötr); hedef bir sonraki 5m barın açılışında dolar.",
+    "Kontrol varyantında giriş olay barından 3 bar (15 dakika) sonra başlar; çıkış zamanı değişmez."
+  ],
+  "exit_logic": [
+    "Zaman çıkışı: son olay barından 48 bar (240 dakika) sonra pozisyon ve korunma kapanır.",
+    "Fiyat stop'u ve kâr alma yok; risk olay ağırlığı 0,25 ve brüt sınır 1,5 ile sınırlı."
+  ],
+  "mode": "exploit",
+  "parent_id": "H-0003",
+  "novelty_note": "H-0003 ile aynı iz ve aynı pozisyon kuralı, fakat ayrık olay kümesi: yalnız çeyrek saate denk gelmeyen 5m kapanışları ve son 240 dakikada H-0003 olayı görülmemiş semboller. H-0003'ün eşiği, tutma süresi ve korunması değiştirilmez; amaç ayar değil, ileri adayın mekanizmasını H-0003'ün gözlemediği olaylarda tekrar sınamaktır.",
+  "tags": ["mark_sapması", "zorunlu_satış", "tekrar_testi", "dolar_nötr", "5m"]
+}

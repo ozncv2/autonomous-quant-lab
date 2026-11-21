@@ -1,0 +1,111 @@
+{
+  "hypothesis_id": "H-0010",
+  "version": 1,
+  "created": "2026-11-21T13:30:50Z",
+  "author_model": "claude-fable-5-2",
+  "summary": "5m barlarda, çeyrek saate denk gelmeyen bir kapanışta işlem kapanışı mark kapanışının en az thr altındaysa ve sembolde son 48 barda H-0003 olayı yoksa sembolü long al, eşit ağırlıklı evreni short et (dolar-nötr); olay barından sonra 48 bar (240 dk) tut. Olay ağırlığı 0,25, brüt sınır 1,5, fiyat stop'u yok. H-0003 kuralının ayrık olaylarda tekrarı. İleri aday (thr=0.005, entry_delay_bars=0).",
+  "universe": "config/universe.toml içindeki 20 sabit sembolün tamamı. Olay her sembolde ayrı aranır; korunma bacağı o barda kapanış fiyatı sonlu olan tüm sembollere eşit dağıtılır.",
+  "symbols": null,
+  "timeframe": "5m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "signal": "Yalnız ctx.close (5m işlem kapanışı), ctx.mark_close (5m mark kapanışı) ve ctx.index (bar açılış zamanı, int64 ms UTC) kullanılır; hepsi barın kapanışında bilinir. Bütün pencereler 5m bar (satır) sayar, olay saymaz. Sabitler: W_EVENT = 0.25, GROSS_CAP = 1.5, MAX_DEV = 0.10, MIN_VALID = 16, HOLD = 48, PARENT_THR = 0.005, BAR_MS = 300000, QUARTER_MS = 900000. Her bar t ve sembol s için: (1) q[t] = ((index[t] + BAR_MS) % QUARTER_MS == 0), yani bar :00, :15, :30 ya da :45'te kapanıyor. (2) ok[s,t] = close[s,t] ve mark_close[s,t] sonlu ve > 0. dev[s,t] = close[s,t] / mark_close[s,t] - 1 (ok değilse NaN). (3) H-0003 olayı: P[s,t] = q[t] VE ok[s,t] VE dev[s,t] <= -PARENT_THR VE dev[s,t] > -MAX_DEV. PARENT_THR her varyantta 0.005'tir, thr'ye bağlı değildir. (4) recentP[s,t] = t-47 ... t satırlarının (t dahil 48 satır) en az birinde P[s] doğru. (5) Olay: E[s,t] = (q[t] yanlış) VE ok[s,t] VE dev[s,t] <= -thr VE dev[s,t] > -MAX_DEV VE (recentP[s,t] yanlış). Eşitlik: dev tam -thr ise olaydır. (6) Aktiflik: active[s,t] = (t-HOLD+1 ... t-entry_delay_bars satırlarının en az birinde E[s] doğru) VE close[s,t] sonlu. entry_delay_bars=0 için pencere t dahil 48 satır, entry_delay_bars=3 için t-47 ... t-3 arası 45 satırdır. (7) has_px[s,t] = close[s,t] sonlu; n_valid[t] = has_px doğru sembol sayısı; n_act[t] = active doğru sembol sayısı. raw[s,t] = W_EVENT * (active[s,t] - n_act[t] / n_valid[t]) eğer has_px[s,t] ise, değilse 0 (active 1 ya da 0). n_valid[t] < MIN_VALID ya da n_act[t] = 0 ise satırın tüm ağırlıkları 0. (8) gross[t] = sum_s |raw[s,t]|; scale[t] = min(1, GROSS_CAP / gross[t]) (gross 0 ise 1); w[s,t] = raw[s,t] * scale[t]. Her satırda ağırlık toplamı 0'dır. Fonlama ve metrikler sinyalde kullanılmaz.",
+  "pseudocode": "cols = list(ctx.symbols); close = ctx.close.reindex(index=ctx.index, columns=cols).astype(float); mark = ctx.mark_close.reindex(index=ctx.index, columns=cols).astype(float)\nq = pd.Series(((ctx.index.to_numpy().astype('int64') + 300000) % 900000) == 0, index=ctx.index)\nok = np.isfinite(close) & np.isfinite(mark) & (close > 0) & (mark > 0); dev = (close / mark - 1.0).where(ok)\nbelow = lambda x: ok & (dev <= -x) & (dev > -0.10)\nP = below(0.005).mul(q, axis=0).astype(bool)\nrecentP = P.astype(float).rolling(48, min_periods=1).max() > 0\nE = below(thr).mul(~q, axis=0).astype(bool) & ~recentP\nhas_px = np.isfinite(close)\nd = entry_delay_bars  # 0 ya da 3\nrecentE = E.astype(float).shift(d).rolling(48 - d, min_periods=1).max() > 0  # shift(d) geçmişe bakar: satır t, E[t-d] değerini görür\nactive = recentE & has_px\nn_valid = has_px.sum(axis=1); n_act = active.sum(axis=1); frac = (n_act / n_valid.where(n_valid > 0)).fillna(0.0)\nraw = active.astype(float).sub(frac, axis=0).where(has_px, 0.0) * 0.25\nraw.loc[(n_valid < 16) | (n_act == 0)] = 0.0\ngross = raw.abs().sum(axis=1); scale = (1.5 / gross.where(gross > 0)).clip(upper=1.0).fillna(1.0)\nweights = raw.mul(scale, axis=0).fillna(0.0); return weights  # satır t, harness tarafından t+1 barının açılışında uygulanır",
+  "entry_rules": [
+    "Karar her 5m barının kapanışında verilir; harness ağırlığı bir sonraki 5m barın açılışında uygular.",
+    "Olay koşulu (sembol başına): bar çeyrek saatte kapanmıyor (q yanlış), dev = close / mark_close - 1 <= -thr, dev > -0.10 ve aynı sembolde t-47 ... t satırlarında H-0003 olayı (çeyrek saat kapanışında dev <= -0.005 ve dev > -0.10) yok. Mark'ın üstündeki sapmalar olay değildir; short tarafta ayna işlem yok.",
+    "entry_delay_bars=0: olay barı f için sembol f satırından itibaren aktiftir (pozisyon f+1 açılışında açılır). entry_delay_bars=3: sembol f+3 satırından itibaren aktiftir (pozisyon f+4 açılışında açılır).",
+    "Aktif sembolün ham ağırlığı +0.25'tir ve o barda kapanışı sonlu olan her sembolden (aktif olanlar dahil) 0.25 * n_act / n_valid düşülür. Tek aktif sembol ve 20 geçerli sembolle: aktif sembol +0.2375, diğer 19 sembolün her biri -0.0125, brüt 0.475, net 0.",
+    "Birden çok sembol aktifse hepsi aynı formülle ağırlıklanır; brüt 1.5'i aşarsa tüm ağırlıklar aynı oranla küçültülür (scale).",
+    "Aktif bir sembolde yeni olay pozisyonu büyütmez; yalnız tutma penceresini o bardan yeniden başlatır.",
+    "O barda kapanışı sonlu sembol sayısı 16'dan azsa hiçbir pozisyon alınmaz (tüm ağırlıklar 0)."
+  ],
+  "exit_rules": [
+    "Zaman çıkışı: bir sembolün son olay barı f ise en geç f+47 satırında aktiftir; f+48 satırında (arada yeni olay yoksa) aktif değildir ve pozisyon f+49 açılışında kapanır. Tutma süresi entry_delay_bars=0 için 48 bar, entry_delay_bars=3 için 45 bardır; çıkış zamanı iki varyantta aynıdır.",
+    "Olaydan sonra aynı sembolde H-0003 olayı (P) görülmesi açık pozisyonu kapatmaz; yalnız sonraki 48 satırda yeni E olayını engeller.",
+    "Hiçbir sembol aktif değilse tüm ağırlıklar 0'dır; korunma bacağı da kapanır.",
+    "Fiyat tabanlı stop, kâr alma ya da takip eden stop yoktur.",
+    "Aktif bir sembolün kapanışı bir barda NaN ise o barda ağırlığı 0'dır ve sayımlara girmez; sonraki barlarda pencere içinde olay varsa ve fiyat sonluysa yeniden aktif sayılır."
+  ],
+  "position_sizing": "Dolar-nötr. Satır t için w[s,t] = scale[t] * 0.25 * (active[s,t] - n_act[t] / n_valid[t]) (kapanışı sonlu semboller), diğerleri 0. scale[t] = min(1, 1.5 / sum|raw|). Toplam mutlak ağırlık en çok 1.5, ağırlıkların toplamı her satırda 0. Oynaklığa göre ölçekleme ve piramitleme yok.",
+  "leverage": 1.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "thr",
+      "values": [
+        0.005,
+        0.008
+      ]
+    },
+    {
+      "name": "entry_delay_bars",
+      "values": [
+        0,
+        3
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -1.5,
+      "high": 2.2,
+      "note": "Merkez 0,7; dört varyantın en iyisi puanlandığı için seçilim payı dahil. H-0003 araştırma Sharpe'ı 0,97 (RC-0016); olay sayısı 1,2-2 katıysa aynı olay başına dağılımla 1,06-1,37 eder, H-0003'ün seçilmiş varyant olması nedeniyle yarıya yakın kırpıldı. İleri adayın (0.005, 0) kapıyı geçme olasılığı ~%15."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.08,
+      "high": 0.15,
+      "note": "10 ay, olay ağırlığı 0,25. H-0003 doğrulaması +%8,4 idi; merkez +%3."
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.01,
+      "high": 0.15,
+      "note": "H-0003'te %7,0; daha çok olay ve aynı brüt sınır."
+    },
+    {
+      "metric": "validation_trades",
+      "low": 100.0,
+      "high": 3000.0,
+      "note": "Her olay dönemi ~20 sembol-işlemi üretir. thr=0.008 kontrolü en iyi çıkarsa sayı alt uca yakın olur."
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -0.5,
+      "high": 1.8,
+      "note": "Merkez 0,7."
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.06,
+      "high": 0.2,
+      "note": "22 ay; H-0003'te +%9,6."
+    }
+  ],
+  "kill_criteria": [
+    "Uygulama kontrolü (sonuç kartından): (thr=0.005, entry_delay_bars=0) varyantında exposure iki bölgede de yaklaşık %0,5-4 olmalı (H-0003'te %0,97 ve %1,19). %0,1'in altı ya da %10'un üstü uygulama ya da mark hizalama hatası sayılır; önce o soruşturulur, eşik ayarlanmaz.",
+    "Bağımsız dönem sayısı: N = validation.exposure x 87264 / 48 (doğrulamada 303 gün x 288 bar). (0.005, 0) için N < 20 ise mekanizma ölçülememiştir; eşik gevşetilmez (30 bps yeniden denenmez), hipotez 'ölçülemedi' nedeniyle kapatılır ve H-0003 hakkında sonuç çıkarılmaz.",
+    "N >= 20 iken (0.005, 0) ve (0.005, 3) varyantlarının ikisi de kapıdan kalırsa hipotez öldürülür. (0.005, 0) iki bölgede de net <= 0 ise bu, H-0003'ün ileri beklentisini düşüren bulgu olarak insan için not edilir.",
+    "İleri aday sırası (doğrulama sıralamasına bakılmaz): önce (thr=0.005, entry_delay_bars=0), o kalır ve (0.005, 3) geçerse (0.005, 3). thr=0.008 varyantları doz-tepki kontrolüdür ve tek başına ileri alınmaz.",
+    "Doz-tepki okuması: mekanizma doğruysa thr=0.008'de işlem başına brüt kazanç 0.005'tekinden düşük olmamalı. Ters sıra, iki bölgede de görülürse, mekanizma aleyhine ders olarak kaydedilir.",
+    "Doğrulama sonucuna bakarak eşik, tutma süresi, ağırlık ya da H-0003 dışlama penceresi ayarlanmaz; korunma kaldırılmaz, işaret çevrilmez, ayna (short) taraf ya da rejim filtresi eklenmez.",
+    "Bir varyant kapıyı geçerse terfi öncesi: en iyi ay hariç getiri sınırdaysa ya da N < 30 ise sonuç zayıf kanıt sayılır ve insan için not düşülür. Olayların bir kısmı H-0003 olaylarıyla aynı dalgaya düşer; geçiş, H-0003'ten tam bağımsız kanıt olarak sunulmaz."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME = '5m', DATASETS = [] (mark ve kline her zaman yüklenir; fonlama ve metrik sinyalde kullanılmaz), SYMBOLS = None. Dört kombinasyon vardır: thr {0.005, 0.008} x entry_delay_bars {0, 3}.",
+    "Kural, research/H-0003/strategy_v1.py ile aynı iskelettir; farklar: 5m bar, q maskesi, H-0003 olayı dışlaması (recentP), sabit HOLD = 48 ve entry_delay_bars. Sabitler modül düzeyinde: W_EVENT = 0.25, GROSS_CAP = 1.5, MAX_DEV = 0.10, MIN_VALID = 16, HOLD = 48, PARENT_THR = 0.005. Bunlar parametre değildir.",
+    "q yalnız ctx.index'ten hesaplanır: bar açılışı + 300000 ms, 900000'e tam bölünüyorsa bar çeyrek saatte kapanır (açılış dakikası :10, :25, :40, :55). Olay E yalnız q yanlış satırlarda, H-0003 olayı P yalnız q doğru satırlarda oluşabilir.",
+    "Mark fiyatı için yalnız ctx.mark_close kullan. Harness mark verisi eksik barlarda mark_close'u işlem kapanışıyla dolduruyorsa o barlarda dev = 0 olur ve olay oluşmaz; ayrıca işlem yapma. dev yalnız aynı satırın close ve mark_close değerinden hesaplanır.",
+    "shift yalnız pozitif (geçmişe bakan) yönde kullanılır: E.shift(entry_delay_bars). shift(-1), bfill, ffill ve tüm seriyle normalizasyon yok. Pencereler satır sayar; indeksteki eksik barlar için ayrı düzeltme yapma.",
+    "Bölen n_valid'dir (o barda kapanışı sonlu sembol sayısı), sabit 20 değil: ENAUSDT ve TAOUSDT Nisan 2024'ten önce yoktur.",
+    "Her satırda toplam mutlak ağırlığın 1.5'i (artı 1e-9) aşmadığını ve ağırlık toplamının mutlak değerinin 1e-9'dan küçük olduğunu assert ile doğrula. Dönen DataFrame'in indeksi ctx.index, sütunları ctx.symbols olsun; NaN ağırlık bırakma.",
+    "Yalnız bilgi (doğrulaman istenmiyor): H-0003'te araştırma bölgesinde 15m kapanışlarında dev <= -0.005 olan sembol-bar sayısı yaklaşık 87 idi; burada thr=0.005 için kabaca 80-250 olay beklenir."
+  ]
+}

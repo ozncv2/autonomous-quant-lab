@@ -1,0 +1,46 @@
+{
+  "id": "H-0010",
+  "title": "Mark altı kapanış izinin 5 dakikalık ara kapanışlarda bağımsız tekrarı: sembol long, evren short",
+  "created": "2026-11-21T13:29:35Z",
+  "updated": "2026-11-21T13:30:50Z",
+  "status": "spec_ready",
+  "family": "basis",
+  "mechanism": "Kaybeden: tasfiye edilen long pozisyon sahipleri ve onların ardından panikle satanlar. Tasfiye mark fiyatıyla tetiklenir, emir ise fiyata bakmadan perp emir defterine satılır; bu yüzden perp işlem fiyatı kısa süre mark fiyatının belirgin altına iner. Bu iz yalnız-perp zorunlu satışı ayırır (L-0016). Zorunlu satış sembolün fiyatını evrene göre geçici olarak bastırır; satış bitince göreli fiyat saatler içinde toparlanır. Kazanan, o anda sembolü alıp evren sepetini satarak likidite sağlayandır. Etki kalıcıdır çünkü dalga anında bu riski taşıyacak sermaye kıttır ve düşüşün sürme riski gerçektir; H-0003'te brüt kenar maliyetin 4-5 katıydı (RC-0016). H-0003 izi yalnız 15 dakikalık kapanışlarda, yani her 15 dakikanın tek bir dakikasında gözledi. İz dakikanın bir özelliğidir: aynı mekanizma :05 ve :10 gibi ara kapanışlarda da aynı izi bırakmalıdır. Bu hipotez kuralı H-0003'ün hiç bakmadığı bu zaman noktalarında, H-0003 olayının yakın geçmişte görülmediği sembollerde sınar. Geçerse mekanizma ayrık olaylarda tekrarlanmış olur; kalırsa H-0003'ün 21 dönemlik doğrulama sonucu şans sayılmaya yaklaşır.",
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "timeframes": [
+    "5m"
+  ],
+  "universe": "config/universe.toml içindeki 20 sabit Binance USDT-M sözleşmesinin tamamı; olay her sembolde ayrı aranır, korunma bacağı evrenin eşit ağırlıklı sepetidir.",
+  "direction": "both",
+  "signal_components": [
+    "5m_kapanışta_işlem_kapanışının_mark_kapanışına_oranı_(dev_=_close_/_mark_close_1)",
+    "aynı_sembolde_son_240_dakikada_çeyrek_saat_kapanışında_h_0003_olayı_(dev_<=_0.005)_bulunmaması",
+    "eşit_ağırlıklı_evren_sepeti_(korunma_bacağı)",
+    "kapanış_saatinin_çeyrek_saate_(:00,_:15,_:30,_:45)_denk_gelmemesi"
+  ],
+  "entry_logic": [
+    "kontrol_varyantında_giriş_olay_barından_3_bar_(15_dakika)_sonra_başlar;_çıkış_zamanı_değişmez.",
+    "çeyrek_saate_denk_gelmeyen_bir_5m_kapanışında_dev_<=_thr_ise_ve_sembolde_son_48_barda_h_0003_olayı_yoksa_sembol_long,_eşit_ağırlıklı_evren_short_(dolar_nötr);_hedef_bir_sonraki_5m_barın_açılışında_dolar."
+  ],
+  "exit_logic": [
+    "fiyat_stop'u_ve_kâr_alma_yok;_risk_olay_ağırlığı_0,25_ve_brüt_sınır_1,5_ile_sınırlı.",
+    "zaman_çıkışı:_son_olay_barından_48_bar_(240_dakika)_sonra_pozisyon_ve_korunma_kapanır."
+  ],
+  "mode": "exploit",
+  "parent_id": "H-0003",
+  "fingerprint": "7e5359d2de06ada6",
+  "similar_to": [],
+  "novelty_note": "H-0003 ile aynı iz ve aynı pozisyon kuralı, fakat ayrık olay kümesi: yalnız çeyrek saate denk gelmeyen 5m kapanışları ve son 240 dakikada H-0003 olayı görülmemiş semboller. H-0003'ün eşiği, tutma süresi ve korunması değiştirilmez; amaç ayar değil, ileri adayın mekanizmasını H-0003'ün gözlemediği olaylarda tekrar sınamaktır.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "5m",
+    "dolar_nötr",
+    "mark_sapması",
+    "tekrar_testi",
+    "zorunlu_satış"
+  ]
+}
