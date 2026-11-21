@@ -1,31 +1,34 @@
 {
-  "hypothesis_id": "H-0008",
+  "hypothesis_id": "H-0009",
   "kind": "kill",
-  "summary": "H-0008 öldürüldü: üç varyant iki bölgede de zararda (RC-0030..0032); ana24 doğrulama Sharpe -2,03 ve dönem başına getiride iki kontrolden de kötü. Göstergeden çıkışa hizalı geri dönüş yok.",
-  "rationale": "Spec v1'in dördüncü öldürme ölçütü uygulandı: bu tek koşuluk bir yanlışlama testiydi ve geçerli ölçümde ana24 kapıdan kalırsa revizyon yazılmayacaktı. Ölçüm geçerli: üç varyantta da sonuç kartı var, sızıntı kontrolü temiz, uygulama notunda sapma yok. Örneklem yeterli: doğrulamada N = maruziyet x 7272 / 15 ana24 ve plasebo192 için 47, genis24 için 79 dönem (eşik 20); işlem sayıları 188 ve 316. Teşhis kartlardaki net getiri, ücret ve maruziyet alanlarından toplamsal yaklaşıklıkla çıkarıldı. (1) Maliyet beklendiği gibi: ana24 doğrulamada ücret+kayma %2,63, yani dönem başına özkaynağın 5,6 bps'i (0,40 brüt x iki yön x 7 bps). Zararın beşte biri maliyet; kalan ~%9,7 maliyet öncesi kayıp, uzun-kısa fark üzerinden dönem başına yaklaşık -100 bps. Maliyet stresi de bu yüzden sonucu az değiştiriyor (-%13,5). (2) Araştırmada üç varyantın maliyet öncesi sonucu sıfıra yakın (işlem sayısından tahmini maliyet %3,2 / %6,7 / %3,2'ye karşı net -%4,0 / -%7,9 / -%4,3): 57 ve 119 dönemde ne geri dönüş ne devam var. (3) Önceden yazılı tanı olumsuz: dönem başına net getiri P = ln(1+net)/N doğrulamada ana24 -28 bps, genis24 -24 bps, plasebo192 -17 bps. ana24 iki kontrolü de aşmalıydı, ikisinden de kötü. Eşik sıkılaşınca (K>=32'den K>=48'e) sonuç iyileşmedi, yani etki uç hareketlerde yoğunlaşmıyor; kartın açıkça yazdığı tek geçiş yolu buydu. (4) Aynı dört bacak yedi gün kaydırılınca da kaybetti (net -%7,9, maliyet öncesi ~-%5,2): doğrulamadaki zararın büyük kısmı çıkış saatine özgü değil, uç kazanan ve kaybedenler arasındaki farkın bu dönemde günlerce sürmesinden geliyor. ana24 ile plasebo arasındaki ~11 bps/dönem fark 47 dönemde gürültüden ayrılmaz. (5) Bir bar gecikme ana24'ü değiştirmedi (-%12,34'e -%12,36): saatlik giriş zamanlaması önemsiz, bu da saate hizalı bir akış olmadığıyla uyumlu. Tahminle karşılaştırma: puanlanan varyant plasebo192 (RC-0032) için altı aralığın hepsi isabet etti, ama ileri aday ana24'ün doğrulama Sharpe'ı (-2,03) aralığın alt sınırının (-1,6) altında ve net getirisi (-%12,4) alt sınırın (-%12) hemen dışında. ana24 için merkez beklenti ~0 fazla iyimserdi; yerel L-0001'in günlük geri dönüş sonucu (net Sharpe -2,29) doğru önseldi, yayımlanmış katsayının aktarımı (Sharpe ~1,4) değil. D-000015 ön koşul (3)'ün dar anlamda sağlanmadığını yazmıştı; bu koşu o istisnanın karşılığını vermedi. Revizyon hakkı kullanılmadı (revision_count 0). Kaynak makalenin sayıları kayıt sırasında doğrulanamamıştı; bu sonuç makaleyi çürütmez, yalnız etkinin bu 20 likit sözleşmede, saatlik barda ve 15 saatlik tek tutmayla maliyeti aşan bir farka dönüşmediğini gösterir.",
+  "summary": "H-0009 öldürüldü: ileri aday ana40 yeterli örneklemle kapıdan kaldı (RC-0033; araştırma Sharpe -1,26, doğrulama -0,39). Kontrol sırası öngörünün tersi; sinyal yön vermiyor.",
+  "rationale": "Spec v1'in önceden yazılı ölçütü: ana40 kapıdan kalırsa kapat, başka varyantı öne alma. RC-0033 on kontrolün sekizinden kaldı; iki bölge de zararda, yani bu bir doğrulama kayması değil. Ölçüm geçerli: sıklık kuruluşta tasarlandığı gibi (günlerin ~%40'ı; 226 ve 124 işlem, tek sözleşme olduğu için her işlem ayrı bir dönem), maliyet beklenen düzeyde (işlem başına 0,30 x 14 bps). Sonuç kartlarındaki net + ücret + fonlama toplamından işlem başına brüt getiri (notional): ana40 araştırma ~-13 bps, doğrulama ~+6 bps; kuruluş aritmetiği 45 bps varsayıyordu. Mekanizmanın iki kontrolü de aleyhte: yogun20 (daha güçlü sinyal) araştırmada daha kötü (~-20 bps), doğrulamada farksız (~+5); daralma40 (OI azalan günler) iki bölgede de en iyi (~+6/+14 bps). Doğrulamada u sırası daralma40 > ana40 > yogun20, öngörülen sıranın tam tersi; üç varyantta da bölge başına en az 20 işlem var, karşılaştırma geçerli. Yani OI artışı ne yeni pozisyon açılışının yönsel devamını ayırıyor ne de sinyal şiddetiyle ölçekleniyor. Ek gözlem: bir bar gecikme ana40'ı -%3,1'den -%7,3'e, yogun20'yi -%1,9'dan -%4,8'e indirdi, daralma40'ı değiştirmedi; doğrulamadaki küçük brüt artının karar sonrası ilk 15 dakikaya bağlı olduğunu düşündürür, araştırma brütü negatifken üzerine kural kurulmaz. Tahmin: altı aralığın hepsi isabet etti, ama aralıklar genişti ve puanlanan en iyi varyant kontrol (daralma40, Sharpe 0,03) oldu; merkez beklenti 0,5 ve kuruluş Sharpe'ı 1,23 gerçekleşmedi. Kök neden kayıt aşamasında açık şüphe olarak yazılıydı: kilit büyüklük (K33, CME OI artan günlerde +65/-54 bps) doğrulanamamış bir aktarımdı ve başka bir borsanın katılımcı yapısına aitti. Belirli, onarılabilir bir neden yok (maliyet değil, işaret; rejim değil, iki bölge), bu yüzden revizyon hakkı kullanılmadı.",
   "alternatives": [
     {
-      "option": "Revize: işareti çevir (eski kazananları long, kaybedenleri short tut), doğrulamada maliyet öncesi fark ~-100 bps/dönem",
-      "why_not": "Doğrulama sonucuna bakarak işaret çevirmek yasak ve dayanaksız: araştırmada maliyet öncesi fark ~0, yani ters yön 22 ayda kazanmıyor. Plasebo da aynı yönde kaybettiği için bu, göstergeye bağlı bir etki değil, doğrulama dönemine özgü kesitsel devamlılık olurdu; L-0001'de 7 günlük momentum gecikmeyle Sharpe -0,72 verdi."
+      "option": "İşareti çevirip (OI artarken fonlama değişiminin tersine) v2 yazmak",
+      "why_not": "Sonuca bakarak işaret çevirmek kurallarla yasak. Ayrıca araştırmadaki ~13 bps ters yönlü brüt, 14 bps maliyeti karşılamaz; doğrulamada ters işaret maliyet öncesinde de zararda olurdu."
     },
     {
-      "option": "Revize: tutma süresini, giriş saatini ya da bacak sayısını değiştir",
-      "why_not": "Spec bunları sonuçtan sonra değiştirmeyi önceden yasakladı. Sonuçlar düzeltilebilir tek bir kusura işaret etmiyor: maliyet zararın beşte biri, gecikme etkisiz, eşik sıkılaşınca sonuç kötüleşiyor."
+      "option": "daralma40'ı (OI azalan günlerde fonlama değişimi yönü) ileri aday yapmak ya da yeni hipotez olarak kaydetmek",
+      "why_not": "Spec başka varyantın öne alınmasını yasaklıyor; varyant doğrulama sırasına göre seçilmiş olurdu. Brütü en iyi durumda maliyete eşit (+6/+14 bps'e karşı 14 bps), iki bölgede neti negatif ve en iyi ay hariç -%4,1: H-0004'teki kalıbın (L-0019) aynısı."
     },
     {
-      "option": "Park: daha iyi veri (Hyblock) gelince yeniden sına",
-      "why_not": "Hipotez eksik veriye bağlı değil; yalnız fiyat kullanıyor ve ölçüm yeterli örneklemle yapıldı. Daha geniş evrende (küçük, perakende ağırlıklı sözleşmeler) sınamak yeni bir hipotez olur, bu kartın devamı değil."
+      "option": "Karar saatini, tutma süresini ya da yüzdelik eşiğini değiştirerek revize etmek",
+      "why_not": "Sonuçlar belirli bir nedene işaret etmiyor: araştırma brütü negatif, doz-tepki ters. Parametre değiştirmek doğrulamayı kovalamak olur."
+    },
+    {
+      "option": "Gecikme farkına dayanarak gün içi (ilk barlar) sürüm denemek",
+      "why_not": "Tek bir stres koşusundan çıkan, önceden öngörülmemiş bir gözlem; L-0018 olay ortalamasının zamanlama ayrıntısına güvenilmeyeceğini gösterdi. 15 dakikalık ufukta beklenen kazanç 14 bps maliyetin altında kalır."
     }
   ],
-  "prediction": [],
   "evidence_refs": [
-    "RC-0030",
-    "RC-0031",
-    "RC-0032",
-    "L-0027",
+    "RC-0033",
+    "RC-0034",
+    "RC-0035",
+    "H-0009",
     "L-0028",
-    "L-0001",
-    "D-000015"
+    "L-0019",
+    "D-000017"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"

@@ -1,27 +1,18 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-21 (analist, D-000017)
+Son güncelleme: 2026-11-21 (analist, D-000018)
 
 ## Şu anki yön
 
-**H-0009 v1 kayıtlı (D-000017, Codex taslağı):** BTCUSDT'de 24 saatlik OI artışı x günlük fonlama değişimi skoru geçmiş 60 günün %60 eşiğini aşınca fonlama değişimi yönünde 0,30 ağırlıkla ~24 saat taşı (15m, günde tek karar). İleri aday yalnız `ana40`; `yogun20` doz-tepkiyi, `daralma40` (OI azalan günler) yeni pozisyon açılışının katkısını sınar. Evrendeki ilk tek sözleşmeli, yön-simetrik zaman serisi testi. Kuruluş aritmetiği Sharpe 1,23 (işlem başına 45 bps brüt, yılda ~120 işlem); analist merkezi ~0,5.
+Açık hipotez yok; H-0009 kapandı (D-000018). Sıradaki iş yeni bir fikir.
 
-Sonuç gelince: `ana40` kapıdan kalırsa kapat, başka varyantı öne alma. Kapıyı geçse bile doğrulamada işlem başına getiri sırası `yogun20 > ana40 > daralma40` değilse ileri alma (spec'te yazılı).
+Yeni fikrin üç ön koşulu: (1) olay sıklığı kuruluşta bilinmeli: sıralama ya da geçmiş pencere yüzdeliği (L-0021; H-0009'da tuttu, sıklık tasarlandığı gibi ~%40); doğrulamada en az ~20 bağımsız dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli (H-0005). (3) Kuruluş aritmetiğinden beklenen Sharpe 1,0'ın altındaysa kaydetme (L-0024); kilit büyüklük yerel bir sonuca ya da bu evrene ait, analistin kendisinin okuyabildiği bir kaynağa dayanmalı. Aktarılmış, doğrulanamayan ya da başka borsaya ait rakamla kayıt yapma (L-0028, L-0030).
 
-Yeni fikrin üç ön koşulu: (1) olay sıklığı kuruluşta bilinmeli: sıralama ya da geçmiş pencere yüzdeliği (L-0021); doğrulamada en az ~20 bağımsız dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli (H-0005). (3) Kuruluş aritmetiğinden beklenen Sharpe 1,0'ın altındaysa kaydetme (L-0024); kilit büyüklük yerel bir sonuca ya da bu evrene yakın bir kaynağa dayanmalı, yayımlanmış etki yerel dersle çelişiyorsa kaydetme (L-0028).
-
-Pozisyon izleriyle zorunlu akış arama çizgisi Hyblock tasfiye verisine kadar kapalı (L-0019). Yalnız-fiyat kesitsel fikirler günlük ufukta üç kez kaldı (L-0001, H-0007, H-0008).
+Pozisyon izleriyle zorunlu akış arama çizgisi Hyblock tasfiye verisine kadar kapalı (L-0019). Yalnız-fiyat kesitsel fikirler günlük ufukta üç kez kaldı (L-0001, H-0007, H-0008). BTC'de günlük OI x fonlama değişimi yön vermedi (L-0029).
 
 **H-0003 ileri test adayı (`forward_test`, D-000006).** RC-0016, spec v1, `thr=0.005`, `hold_bars=16` (15m; perp işlem kapanışı mark kapanışının en az 50 bps altındaysa sembol long, evren short). Araştırma Sharpe 0,97, doğrulama +%8,4 (Sharpe 1,30), en iyi ay hariç +%3,0. İleri Sharpe beklentisi merkez 0,5 (-1,0..1,5).
 
 ## Açık şüpheler
-
-**H-0009:**
-
-1. K33 Şekil 14 rakamları (CME OI artan günlerde ertesi gün +65/-54 bps) Codex'in aktarımı; PDF araçlarla okunamadı, doğrulanmadı.
-2. 45 bps günlük IC ~0,18 demek; herkese açık veride örneklem dışında küçülmesi beklenir. Yarıya inerse Sharpe ~0,2.
-3. Fonlama sabit kaldığı günlerde skor sıfır: sıklık günlerin %40'ının altına inebilir. Doğrulamada 30 işlemin altı ölçüm yetersizliğidir, ekonomik sonuç değil.
-4. Fonlama değişiminin işareti dünkü fiyat yönüyle ilişkili; salt günlük momentum açıklamasını yalnız `daralma40` ayırır.
 
 **H-0003 (insan için):**
 
@@ -40,6 +31,7 @@ Pozisyon izleriyle zorunlu akış arama çizgisi Hyblock tasfiye verisine kadar 
 
 Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
+- **H-0009** (D-000018): BTC'de OI artışı x fonlama değişimi yönünde 1 gün. İşlem başına brüt -13/+6 bps (varsayım 45, maliyet 14); OI azalan günler kontrolü iki bölgede de daha iyi, doz-tepki yok (L-0029, L-0030). İşareti çevirmek ya da `daralma40`'ı kaydetmek yok: brütü en çok maliyete eşit.
 - **H-0008** (D-000016): 24 saatlik göstergeden çıkan uç hareketi ters al. Üç varyant iki bölgede zararda, plasebo da kaybetti (L-0027, L-0028).
 - **H-0007** (D-000014): işlem sayısı liderinden takipçilere günlük aktarım. Kazanç/maliyet lider hareketiyle ölçeklenmedi (L-0025, L-0026).
 - **H-0006** (D-000012): likidite riski primi sepeti. Araştırma neti ~0, doğrulama kârı tek ayda (L-0023, L-0024).
@@ -65,7 +57,7 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 ## Sonraki adaylar ve açık konular
 
 - **İnsan için (H-0003):** getiri dosyasından (`R-000031`) en iyi 3 dönem ve en iyi sembol hariç kâr. Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
-- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0009 bu türden bir testtir.
+- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0009 bu türden testlerdi; dördü de kaldı.
 - **H-0003 üzerine kurulmayacaklar:** tutma süresini uzatmak, 30 bps eşiğini yeniden denemek, korunmayı kaldırmak, girişi sonradan geciktirmek.
 - Kayıtsız adaylar:
   1. **Hyblock tasfiye verisiyle koşullanan sürüm:** veri gelince ilk sınanacak.
