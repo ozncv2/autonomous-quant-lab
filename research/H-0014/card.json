@@ -1,0 +1,42 @@
+{
+  "id": "H-0014",
+  "title": "Gate’in günlük kaldıraç ayarından sonra güçlü taker akışını DOGE’de tersine işle",
+  "created": "2026-11-21T21:58:38Z",
+  "updated": "2026-11-21T21:58:51Z",
+  "status": "spec_ready",
+  "family": "mean_reversion",
+  "mechanism": "Gate’in DOGE3L ve DOGE3S ürünleri hedef kaldıraçlarına dönerken iki ürün de yükselişten sonra vadeli alım, düşüşten sonra vadeli satış gerektirebilir. Hedefi belirli saatte tutturmanın fiyat etkisini ürün sahipleri taşır. Arbitrajcıların bu emirlerin bir bölümünü Binance’e aktardığı ve karşı tarafın haber riskini taşımak için fiyat tavizi istediği hipotezini sınıyoruz. Yerel gösterge, dengeleme yönündeki net taker hacminin olay öncesi açık pozisyona oranıdır. Güçlü akış günlerinde baskının iki saat içinde çözülmesi, tek bacağın 14 baz puanlık gidiş-dönüş maliyetini karşılayabilir.",
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m",
+    "metrics_5m"
+  ],
+  "timeframes": [
+    "15m"
+  ],
+  "universe": "Binance USDT-M DOGEUSDT sürekli vadeli sözleşmesi.",
+  "direction": "both",
+  "signal_components": [
+    "aynı_saat_ve_fiyat_yönündeki_geçmiş_uygun_günlerin_akış_medyanı",
+    "i̇lk_15_dakikadaki_net_taker_hacminin_olay_öncesi_açık_pozisyon_değerine_oranı",
+    "önceki_günün_aynı_saatinden_beri_doge_mark_getirisi"
+  ],
+  "entry_logic": [
+    "16.00_utc_sonrasındaki_ilk_15_dakikada_taker_akışı_günlük_mark_hareketiyle_aynı_yöndeyse_ve_akış_puanı_geçmiş_medyanı_aşıyorsa_bir_bar_bekle._net_alıştan_sonra_kısa,_net_satıştan_sonra_uzun_pozisyon_aç."
+  ],
+  "exit_logic": [
+    "sekiz_adet_15_dakikalık_bar_sonunda_pozisyonu_kapat._taşıma_sırasında_işlem_kapanışı_veya_hacim_geçersizleşirse_ilk_karar_kapanışında_hedefi_sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "c4e3b3c31e44b5cf",
+  "similar_to": [],
+  "novelty_note": "H-0011 cuma opsiyon vadesindeki fiyat hareketini, H-0013 ADA ödül satışının devamını sınadı. Buradaki olay kaldıraç hedefinin günlük ayarıdır. İki yönde de işlem yapılır ve akış büyüklüğü DOGE açık pozisyonuna göre ölçülür.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "kaldiracli_token",
+    "taker_akisi",
+    "yeniden_dengeleme"
+  ]
+}

@@ -1,0 +1,94 @@
+{
+  "hypothesis_id": "H-0014",
+  "version": 1,
+  "created": "2026-11-21T21:58:51Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "DOGE’de 16.00 UTC dengeleme yönüyle uyumlu güçlü taker akışından sonra bir bar bekle ve iki saat ters pozisyon taşı. Aynı saatte zayıf akış ve 08.00’de güçlü akış iki kontroldür.",
+  "universe": "Sabit evrenden yalnız DOGEUSDT kullanılır.",
+  "symbols": [
+    "DOGEUSDT"
+  ],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m",
+    "metrics_5m"
+  ],
+  "signal": "T, varyantın UTC olay saatidir. e, T'de açılan 15m barıdır. M0 = ctx.mark_close[e-1] ve M1 = ctx.mark_close[e-97], sırasıyla T ve T-24 saat sınırında kapanan barların mark fiyatlarıdır. r = M0/M1 - 1, d = sign(r). O = ctx.metric('oi_value')[e-1], T öncesindeki son bar kapanışında görünen USDT açık pozisyon değeridir. B = ctx.taker_buy_volume[e] ve V = ctx.volume[e], DOGE cinsindendir. F = M0 × (2B-V) / O, net taker akışını olay öncesi fiyatla değerlendirir. d × F > 0 ise gün uygundur. Puan S = min(1, abs(r)/0.01) × d × F. Yüzde birlik hareket, Gate'in yayımladığı endeks koşulunu ölçek olarak kullanır. Binance markı ile önceki takvim günü, Gate'in son fiilî dengeleme endeksinin vekilleridir.",
+  "pseudocode": "Kapanışları zaman sırasıyla işle. Her uygun günde aynı T ve aynı d için önceki 21 uygun günün S değerini al. Bunlar 21 ayrı takvim olayıdır. Tam geçmiş varsa medyanla (sıralı 21 değerin 11.'si) karşılaştır, 21'den az değer varsa işlem açma. Güçlü sınıf S > medyan, zayıf sınıf S < medyandır. Eşitlikte işlem açma. Bugünkü S'yi karşılaştırmadan sonra geçmişe ekle. Isınma günleri ve işlem açılmayan uygun günler de geçmişe girer. Seçilen sınıfta e kapanışında sinyali sakla. e+1 kapanışında hedefi ver. Normal taşımada e+1 ile e+8 dahil aynı hedefi koru, e+9 kapanışında sıfırla. Diğer tüm hedefler sıfırdır.",
+  "entry_rules": [
+    "kurulum=guclu_16 için T=16.00 ve sınıf güçlüdür. zayif_16 aynı saatin zayıf sınıfıdır. guclu_08 için T=08.00 ve sınıf güçlüdür. Bu kontrolün fiyat uçları, akışı ve geçmişi kendi saatinde hesaplanır.",
+    "Bar uzaklıkları UTC açılış ızgarasında sayılır. Gerekli zaman damgaları tam eşleşmeli, M0, M1, O, V ve e barının işlem kapanışı sonlu ve pozitif, B sonlu ve 0 <= B <= V olmalıdır. Geçersiz gün geçmişe girmez. O için harness'in available_ts <= bar kapanışı kuralıyla sunduğu son değer kullanılır. Ek doldurma yapılmaz.",
+    "Yayımlanmış tek seferlik kural geçişlerinin bulunduğu 2025-04-01 ve 2025-07-17 günleri çıkarılır: e barının UTC açılış tarihi bu iki günden biri olan olay, tüm varyantlarda (08.00 kontrolü dahil) ne işlem açar ne puan geçmişine girer. Ertesi günün M1 değeri bundan etkilenmez. Geçmiş araştırmadan doğrulamaya kesintisiz taşınır.",
+    "e+1 bekleme barının işlem kapanışı ve hacmi sonlu ve pozitifse giriş hedefi verilir. Olağan dolum e+2 açılışındadır. Böylece 16.00 varyantı en erken 16.30 UTC’de, 08.00 kontrolü en erken 08.30 UTC’de pozisyon alır.",
+    "Her varyantın günde bir fırsatı vardır. Akış ile mark yönünün günlerin yarısında uyuştuğu ve uygun puanların yarısının geçmiş medyanı aştığı varsayımında, geçmiş hazırken 303 doğrulama gününde yaklaşık 76 giriş beklenir. Uyum payı %20'ye inerse yaklaşık 30 giriş kalır. Bunlar kuruluş tahminidir."
+  ],
+  "exit_rules": [
+    "Normal çıkış e+9 kapanışında verilen sıfır hedefin e+10 açılışında dolmasıdır. Pozisyon sekiz bar taşınır. 16.00 varyantının olağan çıkışı 18.30 UTC, 08.00 kontrolünün çıkışı 10.30 UTC’dir.",
+    "Bekleme barı eksikse girişi iptal et. Açık pozisyonda işlem kapanışı veya hacim sonlu ve pozitif olma koşulunu kaybederse ya da bar ızgarasında boşluk görülürse ilk mevcut kapanışta hedefi sıfırla. Sonraki günlük olaya kadar nakitte kal."
+  ],
+  "position_sizing": "Tüm varyantlarda DOGEUSDT hedef ağırlığı -0.35 × d'dir. Günlük yükseliş ve net taker alışında -0.35, günlük düşüş ve net taker satışında +0.35 kullanılır. Tek pozisyon açılır.",
+  "leverage": 0.35,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kurulum",
+      "values": [
+        "guclu_16",
+        "zayif_16",
+        "guclu_08"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.0,
+      "high": 2.4,
+      "note": ""
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.14,
+      "high": 0.16,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.005,
+      "high": 0.21,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 25.0,
+      "high": 112.0,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.8,
+      "high": 1.8,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.22,
+      "high": 0.24,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Üç geçerli sonuç kartı gerekir. Eksik kartı ledger üzerinden ölçüm hatası olarak ele al. Her varyantta araştırma ve doğrulama için ayrı ayrı en az 30 giriş, ileri adayda ayrıca toplam en az 100 giriş gerekir. Yetersiz örneklemde hipotezi bu gerekçeyle kapat. Tek sembol ve günlük nakit aralığı sayesinde her giriş ayrı bir olay günüdür.",
+    "Tek ileri aday guclu_16'dır. Yeterli örneklemde default kapısının herhangi bir kontrolünden kalırsa hipotezi kapat. Buna 1,5 kat maliyet, bir bar ek gecikme ve en iyi ay hariç getiri kontrolleri dahildir.",
+    "Her bölge ve varyant için karttan giriş başına geometrik net özkaynak getirisini baz puan olarak G = 10000 × ((1 + net_return)^(1/trades) - 1) ile hesapla. guclu_16 her iki bölgede de iki kontrolün her birini kesin olarak aşmalı, ayrıca doğrulamada G >= 4.9 olmalıdır. 4,9 baz puan, 0,35 ağırlığın yaklaşık bir olağan gidiş-dönüş maliyetidir. Koşullardan biri kalırsa hipotezi kapat."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=['DOGEUSDT'], DATASETS=['metrics_5m']. Kline ve mark otomatik yüklenir. O tek bir görünür metrik değeridir. Pencere yalnız takvim olaylarını sayar.",
+    "Mark kapanışında harness'in sunduğu değeri kullan. Eksik mark için işlem kapanışı ikamesi ve sonraki açılıştaki dolum davranışı brifingde lab/harness/bars.py:83 ve lab/harness/simulate.py:82 ile belgelenmiştir.",
+    "Tahmin aralıkları, üç varyant arasında doğrulama Sharpe'ı en yüksek olanın puanlanması içindir. İleri aday seçimi guclu_16 olarak sabittir."
+  ]
+}

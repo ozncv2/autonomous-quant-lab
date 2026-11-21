@@ -1,0 +1,48 @@
+{
+  "hypothesis_id": "H-0014",
+  "kind": "new_hypothesis",
+  "summary": "DOGE’de Gate’in 16.00 UTC kaldıraç ayarı sonrası güçlü taker akışının geri dönüşünü sına. İleri aday guclu_16, kontroller aynı saatte zayıf akış ve 08.00’de güçlü akıştır.",
+  "rationale": "Gate’in ürün ve kural duyuruları günlük kontrol saatini, gün içi ayar olasılığını ve hedef kaldıraç değişikliklerini belgeliyor. Tuzun’un hesabında, sermaye hareketi ve ara ayar yokken W özkaynaklı ve L hedef kaldıraçlı ürünün r getirisi sonrası net alım ihtiyacı W × L × (L-1) × r’dir. L>1 ve L<0 için emir aynı yöndedir. Ivanov ve Lenkey, hisse ETF’lerinde sermaye hareketlerinin bu ihtiyacı azaltabildiğini gösterdi. DOGE’de gerçek emir büyüklüğü ve Binance’e geçen pay bilinmiyor. Bu nedenle yerel akışı ölçüyor, 08.00 kontrolüyle Binance’in diğer bir olağan fonlama saatini eşliyoruz. Maliyet hesabında brüt 30 baz puanlık bir geri dönüş, nominalde 14 baz puan olağan giderden sonra 16, stres giderinden sonra 9 baz puan bırakır. Yılda 91 çakışmayan giriş, yaklaşık bağımsız getiriler, giriş başına 150 baz puan standart sapma ve sıfır net fonlama varsayımında 16 × √91 / 150 yaklaşık 1,02 Sharpe eder. Bu, gereken etki büyüklüğüdür. DOGE’de ölçülmüş bir tahmin bulunmadığından guclu_16 için araştırma Sharpe merkezi 0,0, default kapısını geçme olasılığı öznel olarak yaklaşık %5’tir. Taslak Codex’ten geldi; analist incelemesinde kurallar değişmedi, yalnız çıkarılan iki günün hangi bara göre belirlendiği ve 21 değerlik medyanın tanımı spec’te kesinleştirildi, karar modeli düzeltildi. İnceleme notu: yerel kayıtlar akışı tersine almaya karşı eğilimli (L-0006’da taker satış payı toparlanmayı ayırmadı, L-0020’de zorunlu satışta ilk 15 dakika düşüş sürdü, H-0013’te akış 24 saat devam etti) ve Gate ürünlerinin emir büyüklüğü Binance DOGE hacmine göre küçük olabilir. Fikir yine de kaydedildi, çünkü H-0013 kalıbına uyuyor (takvimden bilinen sıklık, olay anında ölçülen ve geçmiş olaylara göre sıralanan akış, baştan yazılı doz-tepki ve saat plasebosu, bir bar gecikmeli giriş) ve 15 dakikalık akışın iki saatlik geri dönüşü bu evrende takvimli bir olayda henüz ölçülmedi.",
+  "alternatives": [
+    {
+      "option": "Her yüzde birlik Binance mark hareketini gerçekleşmiş Gate emri saymak",
+      "why_not": "Gate’in referansı son fiilî dengelemedeki kendi endeksidir. Gün içi ayarlar bu referansı değiştirebilir. Kesin olay etiketi için gereken veri katalogda bulunmuyor."
+    },
+    {
+      "option": "Yalnız günlük DOGE getirisini tersine almak",
+      "why_not": "L-0006 sembole özgü fiyat şokunda genel bir göreli toparlanma bulmadı. Böyle bir kural dengeleme saatinde hangi yönde ne kadar emir geldiğini ölçmez."
+    },
+    {
+      "option": "DOGE pozisyonunu eşit nominal BTC bacağıyla korumak",
+      "why_not": "İkinci bacak, gerekli brüt göreli hareketi 14’ten 28 baz puana çıkarır. İlk deney iki yönü aynı kuralla işler ve her fiyat yönünün akışını kendi geçmişiyle karşılaştırır."
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -2.0, "high": 2.4},
+    {"metric": "validation_net_return", "low": -0.14, "high": 0.16},
+    {"metric": "validation_max_drawdown", "low": 0.005, "high": 0.21},
+    {"metric": "validation_trades", "low": 25, "high": 112},
+    {"metric": "research_sharpe", "low": -1.8, "high": 1.8},
+    {"metric": "research_net_return", "low": -0.22, "high": 0.24}
+  ],
+  "evidence_refs": [
+    "https://www.gate.com/announcements/article/18653/usdt%20backing",
+    "https://www.gate.com/announcements/article/44111",
+    "https://www.gate.com/announcements/article/46110",
+    "https://www.gate.com/help/trade/leverage_tokens/44090/etf-leveraged-token-rebalancing-mechanism",
+    "https://www.federalreserve.gov/pubs/feds/2013/201348/index.html",
+    "https://www.federalreserve.gov/econres/feds/are-concerns-about-leveraged-etfs-overblown.htm",
+    "https://www.binance.com/en/support/announcement/detail/98d6b24d3e5c4f84a8ed04087997d8d0",
+    "Brifing / Veri kataloğu / Datasets, Zones, How trades are simulated",
+    "Brifing / Kapı eşikleri",
+    "lab/harness/bars.py:83",
+    "lab/harness/simulate.py:82",
+    "L-0006",
+    "L-0028",
+    "L-0032",
+    "L-0034",
+    "L-0038"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

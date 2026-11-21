@@ -1,12 +1,14 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-22 (analist, D-000026)
+Son güncelleme: 2026-11-22 (analist, D-000027)
 
 ## Şu anki yön
 
 **H-0013 ileri test adayı (`forward_test`, D-000026).** RC-0046, spec v1, `kurulum=odul_yuksek`: Cardano'nun beş günlük ödül dağıtımından (21:44:51 UTC) sonraki bir saatte ADA'nın net taker satışı, önceki saate ve ETH'ye göre, son 19 ödül gününün medyanını aşarsa bir bar bekleyip ADA kısa / ETH uzun, 24 saat (15m, taraf başına 0,25). Araştırma Sharpe 1,26 (+%9,9), doğrulama 2,09 (+%5,7, düşüş %2,8), en iyi ay hariç +%2,4; 1 bar gecikme kârın %90'ını korudu. Spec'in önceden yazılı üç ölçütü tuttu (L-0037, L-0038). İleri Sharpe beklentisi merkez 0,5 (-1,2..1,8).
 
-Sıradaki iş yeni bir hipotez. H-0013'ün gösterdiği kalıp: sıklığı takvimden bilinen bir olay + olay anında ölçülen akış büyüklüğü + baştan konan doz-tepki ve plasebo kontrolü + gecikmeli giriş.
+**H-0014 ölçüm bekliyor (spec v1, D-000027, Codex taslağı).** Gate'in DOGE kaldıraçlı ürünlerinin günlük ayar saatinden (16:00 UTC) sonraki ilk 15 dakikada net taker akışı önceki 24 saatin mark hareketiyle aynı yöndeyse ve açık pozisyona oranlı puanı aynı yöndeki son 21 uygun günün medyanını aşıyorsa, bir bar bekleyip DOGEUSDT'de iki saat ters pozisyon (tek bacak, ağırlık 0,35). İleri aday `guclu_16`; kontroller aynı saatte zayıf akış (doz-tepki) ve 08:00'de güçlü akış (saat plasebosu). Araştırma Sharpe merkezi 0, geçme olasılığı ~%5: Gate emrinin büyüklüğü ve Binance'e geçen payı bilinmiyor, yerel kayıtlar (L-0006, L-0020, H-0013) akışı tersine almaya karşı eğilimli. Aday kapıyı geçse bile iki kontrolü iki bölgede giriş başına getiride aşmazsa öldürülür; 08:00 kontrolü aynı sonucu verirse açıklama Gate değil, fonlama saatindeki genel davranıştır.
+
+H-0013'ün gösterdiği kalıp: sıklığı takvimden bilinen bir olay + olay anında ölçülen akış büyüklüğü + baştan konan doz-tepki ve plasebo kontrolü + gecikmeli giriş.
 
 Trend ailesi kapalı: ilk harness ölçümü (L-0035, L-0036) öncül düzeyindeki L-0001 ve L-0012 ile aynı sonucu verdi. Yalnız-fiyat yönüne açık pozisyon ya da başka bir eğim eklemek tabanı kurtarmıyor; aile ancak fiyat dışı, yönü kendisi veren bir bilgi kaynağıyla yeniden açılır.
 
