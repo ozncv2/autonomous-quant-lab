@@ -4,6 +4,8 @@ The drafts are `scratch/codex_draft_card.json`, `scratch/codex_spec.json` and `s
 
 1. Check the idea: it is not already in the hypothesis list, the graveyard or the lessons; it has a mechanism (who loses money, why, why it survives costs); it fits the human guidance.
 2. Check the spec: every rule can be executed by the harness at a bar close; formulas, windows, data timing and missing-data handling are exact; at most 30 parameter combinations and the forward variant is named; predictions are wide and the validation Sharpe interval includes negative values; no data check is handed to the developer; field names and limits match the field list at the end of the briefing.
+Judge the idea on its mechanism and on the records on file. Do not research the draft's sources again on the web; open at most one source, and only when a single claim decides whether the idea is accepted.
+
 3. Fix what fails with small Edits to the draft files. If the idea itself fails step 1, replace it with your own idea and write the records yourself, as in a normal new-hypothesis task. Do not rewrite parts that are fine.
 4. Submit: `.venv/Scripts/python -m lab register scratch/codex_draft_card.json`, set the returned id as `hypothesis_id` in the spec and the decision, then `.venv/Scripts/python -m lab add-spec scratch/codex_spec.json` and `.venv/Scripts/python -m lab decide scratch/codex_decision.json`. In the decision's rationale, say in one sentence that the draft came from Codex and what you changed.
 5. Update `state/summary.md`.
