@@ -1,0 +1,25 @@
+{
+  "title": "Cardano ödül dağıtımından sonra satış baskısı güçlendiğinde ADA’yı ETH’ye karşı sat",
+  "family": "event",
+  "mechanism": "Havuz işletmecileri ödüllerini ADA olarak alır. Nakit giderlerini karşılamak için ödülünü parça parça satan bir işletmeci, sonraki satışlarında daha düşük fiyatı kabul edebilir. Spot alıcılarının taşıdıkları ADA riskini vadeli piyasada satması da bu baskıyı sürekli sözleşmeye aktarabilir. Hipotez, dağıtımdan sonraki ilk saatte ADA’ya özgü satış akışı olağanın üzerindeyse satışların ertesi güne sarkmasıdır. ETH uzun bacağı ortak piyasa hareketini kısmen dengeler. Girişten sonra ETH lehine ortalama 28 baz puanı aşan göreli hareket, fonlama hariç iki bacağın işlem maliyetini karşılar. Ödüllerin ne kadarının satıldığı bilinmiyor.",
+  "data_inputs": ["metrics_5m", "klines_1m"],
+  "timeframes": ["15m"],
+  "universe": "Binance USDT-M sürekli sözleşmelerinden ADAUSDT ve ETHUSDT.",
+  "direction": "both",
+  "signal_components": [
+    "Cardano’nun beş günlük staking ödülü takvimi",
+    "Dağıtım öncesi ve sonrası net taker satış hacmindeki değişimin açık pozisyon değerine oranı",
+    "ETH’deki eşzamanlı satış artışı düşüldükten sonra ADA puanının geçmiş ödül günlerindeki sırası"
+  ],
+  "entry_logic": [
+    "Gerçek ödül gününde puan önceki 19 ödül gününün medyanını aşarsa ilk ölçüm saatinden sonra bir tam 15 dakikalık bar bekle. Sonraki açılışta eşit nominalle ADA kısa ve ETH uzun pozisyon al."
+  ],
+  "exit_logic": [
+    "İki bacağı 24 saat sonra birlikte kapat.",
+    "Açık pozisyon sırasında iki sözleşmeden birinin işlem kapanışı geçersizleşirse ilk karar kapanışında iki hedefi de sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0011, BTC opsiyon vadesinden sonra önceki fiyat hareketinin dönüşünü sınadı. Burada Cardano ödülünün hesaba geçtiği anda gerçekleşen satış hacmi ölçülüyor. Beklenen sonuç ADA’daki göreli satışın devamı. H-0005’teki fiyat emilimi koşulu kullanılmıyor.",
+  "tags": ["staking", "Cardano"]
+}

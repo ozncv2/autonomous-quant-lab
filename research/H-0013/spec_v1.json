@@ -1,0 +1,92 @@
+{
+  "hypothesis_id": "H-0013",
+  "version": 1,
+  "created": "2026-11-21T21:34:19Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "Cardano ödül gününde ADA’nın göreli satış puanı geçmiş ödül günlerinin medyanını aşarsa bir bar bekle, ardından ADA kısa ve ETH uzun pozisyonu 24 saat taşı.",
+  "universe": "ADAUSDT ödül alanı, ETHUSDT piyasa akışı referansı ve eşit nominal korunma bacağıdır.",
+  "symbols": [
+    "ADAUSDT",
+    "ETHUSDT"
+  ],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "signal": "Gerçek ödül sınırları 2020-07-29T21:44:51Z + n × 120 saattir, n sıfırdan başlayan tam sayıdır. Tüm saatler UTC, bar etiketleri açılış zamanıdır. Ölçüm gününde önceki pencere [20:30,21:30), sonraki pencere [21:45,22:45) olup her biri dört kapanmış 15m bar içerir. 21:30 barı ödül sınırını kestiği için iki pencerenin dışındadır. Sembol s ve bar u için F_s(u) = volume_s(u) − 2 × taker_buy_volume_s(u), baz varlık cinsinden net taker satışıdır. C_s ve O_s, 21:15 açılışlı barın kapanışındaki işlem fiyatı ve o anda görünen ctx.metric('oi_value') değeridir. D_s = C_s × (sonraki pencerenin F toplamı − önceki pencerenin F toplamı) / O_s. Aynı referans fiyatı iki pencereye de uygulanır. Puan S = D_ADA − max(D_ETH, 0). Böylece ETH’deki ortak satış artışı puandan düşülür, ETH’deki alış artışı ADA’ya ek puan vermez.",
+  "pseudocode": "odul_yuksek ve odul_dusuk gerçek ödül gününü kullanır. iki_gun_sonra her ödül sınırını tam 48 saat kaydırıp bütün ölçümleri o gün yeniden yapar. Her varyantta M, aynı takvimin önceki 19 ardışık olayındaki S değerlerinin medyanıdır. Bugünkü S medyana girmez. İşlem açılsın veya açılmasın, geçerli her puan sonraki olayların geçmişine girer. odul_yuksek ve iki_gun_sonra için S > M, odul_dusuk için S < M giriş koşuludur. Eşitlikte nakitte kal. Üç varyantta da pozisyon aynıdır: ADAUSDT −0,25, ETHUSDT +0,25; varyantlar yalnız hangi günlerde girildiğini değiştirir. M, 19 değerin sıralı onuncusudur. Adımlar: (1) takvimin olay zamanlarını T_n = 2020-07-29T21:44:51Z + n × 432000 s (iki_gun_sonra için + 172800 s) olarak üret; (2) her olayın UTC gününde iki pencereden S hesapla ya da eksik say; (3) aynı takvimin önceki 19 olayının S değeri tamsa M ile karşılaştır; (4) koşul sağlanırsa o günün 22:45 açılışlı barından başlayarak 96 hedef satırına ağırlıkları yaz, diğer tüm satırlar sıfır.",
+  "entry_rules": [
+    "Her iki sembolde sekiz ölçüm barının tamamı bulunmalı. Hacimler sonlu, volume >= 0 ve 0 <= taker_buy_volume <= volume olmalı. Her dört barlık pencerede toplam hacim pozitif olmalı. C_s ve O_s sonlu ve pozitif olmalı. Bir koşul eksikse o tarihin puanı eksiktir.",
+    "Önceki 19 takvim olayından birinin puanı eksikse o gün işlem açma. Daha eski gözlemle ikame etme. Pencere 15m barları veya ayrı metrik güncellemelerini değil, beş gün aralıklı olayları sayar. Geçmiş araştırmadan doğrulamaya taşınır.",
+    "S, 22:30 açılışlı bar kapanınca bilinir. 22:45 açılışlı barın tamamını bekle. Bu barın kapanışında koşul sağlanıyor ve iki işlem kapanışı da sonlu ve pozitifse hedefleri döndür. Normal dolum 23:00 açılışındadır. Her takvim olayında en fazla bir giriş vardır."
+  ],
+  "exit_rules": [
+    "f, karar verilen 22:45 açılışlı bar olsun. f’den başlayarak 96 ardışık 15m hedef satırında aynı ağırlıkları taşı. f’den 96 bar sonraki kapanışta iki hedefi sıfırla. Normal çıkış ertesi gün 23:00 açılışındadır.",
+    "Taşıma sırasında iki sembolden birinin işlem kapanışı eksik, sonlu olmayan veya sıfır ya da negatif bir değerse o kapanışta iki hedefi sıfırla. Sonraki takvim olayına kadar nakitte kal."
+  ],
+  "position_sizing": "Her girişte ADAUSDT hedefi −0,25 ve ETHUSDT hedefi +0,25 özkaynaktır. Net nominal sıfır, brüt nominal 0,50’dir. Diğer tüm hedefler sıfırdır.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kurulum",
+      "values": [
+        "odul_yuksek",
+        "odul_dusuk",
+        "iki_gun_sonra"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -1.5,
+      "high": 2.2,
+      "note": ""
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.12,
+      "high": 0.16,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.01,
+      "high": 0.19,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 36.0,
+      "high": 88.0,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.6,
+      "high": 1.6,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.19,
+      "high": 0.19,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Her üç varyantın sonuç kartında araştırmada en az 60, doğrulamada en az 40 sembol girişi ve doğrulamada 303 × exposure >= 20 tam günlük taşıma eşdeğeri ara. Bir çift normalde iki işlem sayılır. Bu koşullardan biri eksikse örneklem yetersizliğiyle kapat.",
+    "Örneklem yeterliyse her bölge ve varyant için çift girişi başına bileşik net getiriyi g = max(0, 1 + net_return)^(2/trades) − 1 olarak hesapla. Hem araştırmada hem doğrulamada odul_yuksek değerinin diğer iki varyantın her birinden büyük olması gerekir. Eşitlik veya ters sıralama mekanizmayı desteklemez ve hipotezi kapatır.",
+    "Tek ileri aday odul_yuksek’tir. Örneklem ve kontrol karşılaştırmalarına ek olarak default kapısının tamamını geçmesi gerekir. Kontrol varyantları ileri aday olamaz. Gerekli sonuç kartı üretilemezse bunu ölçüm hatası olarak kaydet."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m' ve DATASETS=['metrics_5m']. Kline alanları stratejinin 15m barlarından gelir. O_s için yalnız available_ts <= bar_close_ts ile görünür son metrik değerini kullan. Tekrarlanan O_s değerinden yeni güncelleme çıkarma.",
+    "Hedefi karar barına yaz. Sonraki açılış dolumunu, fonlamayı ve maliyetleri harness uygular. Eksik açılışın dolumu için brifingde verilen referans lab/harness/simulate.py:82.",
+    "Sıklık hesabı takvimden gelir. Doğrulamadaki 303 gün yaklaşık 61 ayrı fırsat verir. Puan sıraları dönemler arasında değiştirilebilir ve eşitlikler seyrekse medyanın üstüne yaklaşık 30 dönem, yani 60 sembol girişi düşer. Araştırmada 134 fırsattan 19 olaylık ısınma çıkınca yaklaşık 57–58 çift girişi beklenir. Beş gün aralıklı pozisyonlar çakışmaz, getirilerin bağımsızlığı ise varsayımdır."
+  ]
+}

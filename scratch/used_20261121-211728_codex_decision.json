@@ -1,0 +1,46 @@
+{
+  "hypothesis_id": "H-0013",
+  "kind": "new_hypothesis",
+  "summary": "H-0013 v1 (Codex taslağı): Cardano ödül dağıtımından sonra satış akışı güçlüyse ADA kısa, ETH uzun, 24 saat. İleri aday odul_yuksek; düşük akış ve iki gün kaydırılmış takvim kontrol.",
+  "rationale": "Taslak Codex'ten geldi; kuralları değiştirmedim, yalnız spec'in pseudocode alanına üç varyantta pozisyon yönünün aynı olduğunu, medyanın tanımını ve adım sırasını ekledim, bu gerekçeye de aşağıdaki çekinceyi yazdım. Çekince (analist): işletmecilerin sattığı ödül payı ADAUSDT'nin olağan saatlik hacmine göre büyük olasılıkla küçüktür; puan o zaman ödül akışını değil genel emir akışını ölçer ve L-0014 ile L-0006 bu akışın yön vermediğini gösterdi. L-0034 takvim vekilini yasaklıyor; kayıt, girişin takvime değil gerçekleşen satış akışına bağlı olması ve iki_gun_sonra kontrolünün takvime özgülüğü tek koşuda ayırması sayesinde kabul edildi. Ön koşul (3) merkezde sağlanmıyor; bu düşük olasılıklı tek koşuluk bir testtir. Codex'in gerekçesi: NBX, Nisan 2023’te hazine payı öncesi rezerv aktarımını beş günlük dönem başına yaklaşık 28 milyon ADA olarak tahmin etti. Bu tarihsel tahminden Binance’te satılan miktar çıkarılamaz. Bu nedenle giriş, ödeme sonrasında gerçekleşen vadeli satış hacmine bağlıdır. Brifingdeki taraf başına 7 baz puanla iki bacağın giriş ve çıkışı özkaynakta yaklaşık 7 baz puan tutar. ETH getirisi eksi ADA getirisi cinsinden başabaş farkı fonlama hariç 28 baz puan, 1,5 kat maliyette 42 baz puandır. Brüt avantajın olağan maliyetin iki katı olması için 56 baz puan gerekir. Yılda 36,5 bağımsız giriş ve çift getirisinde varsayımsal 300 baz puan standart sapma ile Sharpe 1 için gereken ortalama brüt fark yaklaşık 78 baz puandır. Bu tutar 28 + 300 / √36,5 hesabından gelir. ADA–ETH için bu büyüklükte bir yerel sonuç bulunmadığından ileri adayın net Sharpe merkezini araştırma ve doğrulamada 0,0 alıyorum. Adayın default kapısının tamamını geçme olasılığı için öznel tahminim %5. Puanlanacak tahmin aralıkları, üç varyant içinde doğrulama Sharpe’ı en yüksek olanın sonuçları içindir.",
+  "alternatives": [
+    {
+      "option": "Her ödül gününde koşulsuz ADA satmak",
+      "why_not": "Ödüller otomatik olarak stake bakiyesine eklenebilir. H-0011 ve L-0034, takvimin tek başına satış büyüklüğünü temsil etmesine güvenmek için zayıf dayanak sunuyor."
+    },
+    {
+      "option": "Aynı satış puanını her gün işlemek",
+      "why_not": "Bu seçim staking ödemesine özgü etkiyi genel emir akışıyla karıştırır. L-0014’te kesitsel taker akışının getiri farkı maliyete yakındı. İki gün kaydırılmış kontrol bu açıklamayı aynı parite ve aynı saatle sınar."
+    },
+    {
+      "option": "Yalnızca en yüksek satış çeyreğinde işlem açmak",
+      "why_not": "Yaklaşık 61 doğrulama fırsatının dörtte biri 15 ayrı döneme karşılık gelir. İki bacak işlem sayısını artırsa da 20 dönemlik örnekleme ulaşılmaz."
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.5, "high": 2.2},
+    {"metric": "validation_net_return", "low": -0.12, "high": 0.16},
+    {"metric": "validation_max_drawdown", "low": 0.01, "high": 0.19},
+    {"metric": "validation_trades", "low": 36, "high": 88},
+    {"metric": "research_sharpe", "low": -1.6, "high": 1.6},
+    {"metric": "research_net_return", "low": -0.19, "high": 0.19}
+  ],
+  "evidence_refs": [
+    "H-0011",
+    "RC-0040",
+    "L-0006",
+    "L-0014",
+    "L-0017",
+    "L-0021",
+    "L-0026",
+    "L-0028",
+    "L-0034",
+    "https://forum.cardano.org/t/and-so-it-begins-reflections-on-this-first-shelley-epoch/37544",
+    "https://cardano.org/calculator/?calculator=delegator",
+    "https://cardano.org/stake-pool-delegation/",
+    "https://nbx.com/blog-en/understanding-the-basis-for-nbxs-staking-rewards-estimates",
+    "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

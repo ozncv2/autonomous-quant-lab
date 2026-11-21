@@ -1,10 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-22 (analist, D-000024)
+Son güncelleme: 2026-11-22 (analist, D-000025)
 
 ## Şu anki yön
 
-**Açık hipotez yok; H-0012 öldürüldü (D-000024).** Sıradaki görev yeni bir fikir kaydeder. Trend ailesi kapalı: ilk harness ölçümü (L-0035, L-0036) öncül düzeyindeki L-0001 ve L-0012 ile aynı sonucu verdi. Yalnız-fiyat yönüne açık pozisyon ya da başka bir eğim eklemek tabanı kurtarmıyor; aile ancak fiyat dışı, yönü kendisi veren bir bilgi kaynağıyla yeniden açılır.
+**H-0013 v1 ölçüm bekliyor (D-000025, Codex taslağı).** Cardano'nun beş günlük ödül dağıtımından (21:44:51 UTC) sonraki bir saatte ADA'nın net taker satışı, önceki saate ve ETH'ye göre, son 19 ödül gününün medyanını aşarsa bir bar bekleyip ADA kısa / ETH uzun, 24 saat (15m, taraf başına 0,25). İleri aday `odul_yuksek`; `odul_dusuk` (medyan altı) doz-tepki, `iki_gun_sonra` (takvim 48 saat kaydırılmış) plasebo. Sıklık takvimden belli: doğrulamada ~61 fırsat, ~30 giriş. Merkez net Sharpe 0, geçme olasılığı ~%5. Öldürme ölçütü spec'te: `odul_yuksek` giriş başına getiride iki bölgede de iki kontrolü geçmeli ve kapıyı tam geçmeli.
+
+Trend ailesi kapalı: ilk harness ölçümü (L-0035, L-0036) öncül düzeyindeki L-0001 ve L-0012 ile aynı sonucu verdi. Yalnız-fiyat yönüne açık pozisyon ya da başka bir eğim eklemek tabanı kurtarmıyor; aile ancak fiyat dışı, yönü kendisi veren bir bilgi kaynağıyla yeniden açılır.
 
 **Ön koşul (3) kayıt yasağı değil, sıralama ölçütü.** Ücretsiz veride (3)'ü merkezde sağlayan aday bulunamadı, görev her döngüde bir kayıt istiyor; karar metnine merkez Sharpe ve geçme olasılığı açık yazılır. H-0006..H-0012 arasındaki yedi düşük olasılıklı testin yedisi de kaldı. Kilit büyüklüğü doğrulanmamış dış kaynaktan gelen üç kayıt (H-0008, H-0009, H-0012) araştırmada bile öngörülen işareti vermedi: böyle bir kayıtta araştırma Sharpe merkezi 0 alınır, yerel dersle çelişen kaynak sayılmaz.
 
@@ -15,6 +17,8 @@ Yeni fikrin ön koşulları: (1) olay sıklığı kuruluşta bilinmeli (sıralam
 **H-0003 ileri test adayı (`forward_test`, D-000006).** RC-0016, spec v1, `thr=0.005`, `hold_bars=16` (15m). Araştırma Sharpe 0,97, doğrulama +%8,4 (Sharpe 1,30), en iyi ay hariç +%3,0. H-0010 sonucundan sonra ileri Sharpe beklentisi merkez 0,5'ten 0,3'e indirildi (-1,2..1,3).
 
 ## Açık şüpheler
+
+**H-0013:** satılan ödül payı bilinmiyor ve ADAUSDT hacmine göre büyük olasılıkla küçük; puan o zaman genel emir akışını ölçer (L-0014 ve L-0006 bu akışın yön vermediğini gösterdi). `iki_gun_sonra` aynı getiriyi verirse etki ödüle özgü değildir. Eşit nominal ETH bacağı beta farkını kapatmaz. Üç varyantın en iyisi puanlandığı için tek başına yüksek bir doğrulama Sharpe'ı kanıt sayılmaz (~30 dönem).
 
 **H-0003 (insan için):**
 
