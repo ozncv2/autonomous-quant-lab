@@ -1,0 +1,24 @@
+{
+  "hypothesis_id": "H-0007",
+  "spec_version": 1,
+  "created": "2026-11-21T11:30:00Z",
+  "files": ["research/H-0007/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "H, D ve [t-696, t] satır konumlarıyla tanımlandı; ctx.index kesintisiz saatlik ızgara olduğundan satır farkı saat farkına eşittir. t-696 < 0 olan karar saatlerinde uygun sembol yoktur ve hedefler sıfırdır.",
+    "Harness eksik barlarda Q ve N'yi 0 ile doldurur; bu değerler sonlu ve negatif olmayan sayılır, fakat aynı barda C eksik olduğundan sembol fiyat koşulundan zaten elenir. Blok toplamlarının pozitif olma koşulu ayrıca uygulanır.",
+    "Medyanlar (28 blok ve m[u]) numpy.median ile alındı; çift sayıda değerde ortadaki iki değerin ortalamasıdır.",
+    "OLS kapalı formla hesaplandı: b = sum_H((m-mean m)(r-mean r)) / sum_H((m-mean m)^2), a = mean r - b*mean m. Piyasa varyansı, H içindeki tüm m değerleri eşitse ya da paydası sonlu ve pozitif değilse sıfır sayılır; g paydası tam sıfırsa (== 0) döngü atlanır.",
+    "Karar sırasında lider, takipçiler ve m'yi oluşturan P üyelerinin r değerlerinden biri sonlu değilse döngü atlanır (uygunluk koşulu altında bu durum oluşmaz).",
+    "İptal kontrolü f+1..f+hold_bars-1 kapanışlarında yapılır; f satırında koşul uygunluk gereği zaten sağlanır. İptal edilen kapanış bir karar saatine denk gelirse o saatte yeni karar değerlendirilir (hold_bars=24 ile bu olmaz).",
+    "Tutma sürerken gelen karar saatleri değerlendirilmez (spec: tutma sırasında yeniden seçim yok); hold_bars=24 < 48 olduğundan test edilen değerlerde etkisi yoktur."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "lab validate research/H-0007/impl_v1.json --type implementation_note: OK.",
+    "lab leakcheck H-0007: 'H-0007: leak checks passed' (ihlal yok).",
+    "Kod incelemesi: karar satırı t yalnız [t-696, t] satırlarını okur; iptal kontrolü yalnız o kapanıştaki C ve M'yi kullanır; negatif kaydırma, merkezli pencere, geri doldurma veya tüm seri istatistiği yok. Brüt en çok 8 x 0.05 = 0.40, net sıfır.",
+    "Sentetik veriyle yapısal sınama (döngü uzunluğu, karar saati, bacak sayısı) denendi ama araç izni verilmediği için çalıştırılamadı.",
+    "Spec bilgi notundaki min_below=21 işlem sıklığı veride doğrulanmadı."
+  ]
+}
