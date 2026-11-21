@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 21:59 UTC (00:59 İstanbul)
+Son güncelleme: 2026-11-21 22:00 UTC (01:00 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0014 |
+| implemented | 1 | H-0014 |
 | forward_test | 2 | H-0003, H-0013 |
 | killed | 11 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0014
+harness → H-0014
 
 ## Kapıyı geçen adaylar
 
@@ -48,6 +48,11 @@ developer → H-0014
 
 ## Son olaylar
 
+- 2026-11-21 22:00 · developer · agent_end · H-0014 · `research/H-0014/strategy_v1.py` dosyasını ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`leak checks passed`) ve H-0014 `implemented` durumuna geçti. Soru sormam gerekmedi; tek dikkat çekici varsayım, spec yalnız DOGEUSDT içerdiği için `SYMBOLS = None` kullanmam oldu, bu da aynı
+- 2026-11-21 22:00 · orchestrator · cycle_end · H-0014 · developer_implement: ok; `research/H-0014/strategy_v1.py` dosyasını ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`leak checks passed`) ve H-0014 `implemented` durumuna geçti. Soru sormam gerekmedi; tek dikkat çekici varsayım, spec yalnız DOGEUSDT içerdiği için `SYMBOLS = None` kullanmam oldu, bu da aynı
+- 2026-11-21 22:00 · developer · status_change · H-0014 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-21 21:59 · developer · agent_start · H-0014 · developer_implement
+- 2026-11-21 21:59 · orchestrator · cycle_start · H-0014 · developer_implement
 - 2026-11-21 21:59 · analyst · agent_end · - · H-0014 v1 (Codex taslağı: DOGE'de Gate'in 16:00 UTC kaldıraç ayarından sonra güçlü taker akışını iki saat tersine işleme) kaydedildi ve `spec_ready` durumunda; karar D-000027, `state/summary.md` güncellendi. Kurallar değişmedi, yalnız çıkarılan iki günün tanımı ve 21 değerlik medyan kesinleştirildi,
 - 2026-11-21 21:59 · orchestrator · cycle_end · - · analyst_new: ok; H-0014 v1 (Codex taslağı: DOGE'de Gate'in 16:00 UTC kaldıraç ayarından sonra güçlü taker akışını iki saat tersine işleme) kaydedildi ve `spec_ready` durumunda; karar D-000027, `state/summary.md` güncellendi. Kurallar değişmedi, yalnız çıkarılan iki günün tanımı ve 21 değerlik medyan kesinleştirildi,
 - 2026-11-21 21:58 · analyst · info · H-0014 · Decision D-000027: DOGE’de Gate’in 16.00 UTC kaldıraç ayarı sonrası güçlü taker akışının geri dönüşünü sına. İleri aday guclu_16, kontroller aynı saatte zayıf akış ve 08.00’de güçlü akıştır.
@@ -58,11 +63,6 @@ developer → H-0014
 - 2026-11-21 21:41 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-21 21:40 · orchestrator · cycle_end · H-0013 · analyst_promote: ok; H-0013 v1 `forward_test` durumuna alındı; ileri aday RC-0046 (`kurulum=odul_yuksek`), kayıtlar D-000026, L-0037 ve L-0038, `state/summary.md` güncellendi. Kanıt zayıf (29 doğrulama dönemi, plasebo araştırmada kârlı), bu yüzden yanlışlama ölçütü karara yazıldı; otomatik ileri koşu başlamıyor, sıradak
 - 2026-11-21 21:40 · analyst · agent_end · H-0013 · H-0013 v1 `forward_test` durumuna alındı; ileri aday RC-0046 (`kurulum=odul_yuksek`), kayıtlar D-000026, L-0037 ve L-0038, `state/summary.md` güncellendi. Kanıt zayıf (29 doğrulama dönemi, plasebo araştırmada kârlı), bu yüzden yanlışlama ölçütü karara yazıldı; otomatik ileri koşu başlamıyor, sıradak
-- 2026-11-21 21:40 · analyst · info · - · Lesson L-0038 (active): H-0013 kontrolleri, giriş başına net (arş./doğ., bps): odul_dusuk -5/-7, 48s kaydırılmış plasebo +10/-5, aday +15/+19. Doz-tepki iki bölgede tutarlı, ödüle özgülük yalnız doğrulamada. 29 doğrulama dönemi, deflated 0,30: kanıt zayıf. Baştan yazılı kontroller terfi ölçütünü sabitledi.
-- 2026-11-21 21:40 · analyst · info · - · Lesson L-0037 (active): H-0013 (Cardano ödül günü ADA'nın ETH'ye göre net taker satış puanı medyan üstüyse ADA kısa/ETH uzun): RC-0046 kapıyı geçti (Sharpe 1,26/2,09). Giriş başına net +15/+19 bps, maliyet 7. Fark: sıklık takvimden belli, akış büyüklüğü olay anında ölçülü, giriş 1 bar gecikmeli (kârın %90'ı kaldı).
-- 2026-11-21 21:39 · analyst · info · H-0013 · Decision D-000026: H-0013 ileri test adayı: RC-0046, spec v1, kurulum=odul_yuksek. Kapı, denetim ve önceden yazılı üç ölçüt tamam; kanıt zayıf (29 doğrulama dönemi, plasebo araştırmada kârlı).
-- 2026-11-21 21:39 · analyst · status_change · H-0013 · audit_passed -> forward_test: RC-0046 (spec v1, kurulum=odul_yuksek) kapının tamamını ve denetimi geçti, spec'te önceden yazılı üç ölçüt de sağlandı: örneklem yeterli (62 araştırma, 29 doğrulama çift girişi), giriş başına net getiri iki bölgede de iki kontrolün üstünde, 1 bar gecikme kârın %90'ını ve 1,5 kat maliyet %81'ini korudu; kanıt 29 doğrulama dönemiyle zayıf olduğu için ileri test dönem sayısıyla değerlendirilmeli.
-- 2026-11-21 21:38 · analyst · agent_start · H-0013 · analyst_promote
 
 ## Açık sorular
 

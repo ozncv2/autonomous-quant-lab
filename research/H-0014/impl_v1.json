@@ -1,0 +1,24 @@
+{
+  "hypothesis_id": "H-0014",
+  "spec_version": 1,
+  "created": "2026-11-22T00:00:00Z",
+  "files": ["research/H-0014/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None kullanıldı; spec sembol listesi yalnız DOGEUSDT olduğundan notes_for_developer içindeki SYMBOLS=['DOGEUSDT'] ile aynı sembol kümesi test edilir. Ağırlık yalnız DOGEUSDT sütununa yazılır.",
+    "Puan geçmişi her varyantta d=+1 ve d=-1 için ayrı listelerde tutulur (T varyantla sabit). Medyan, son 21 değerin sıralı 11. elemanıdır; 21'den az değer varsa işlem açılmaz. Bugünkü S karşılaştırmadan sonra eklenir.",
+    "r = 0 (d = 0) olan gün, d × F > 0 koşulunu sağlamadığı için uygun değildir ve geçmişe girmez.",
+    "Geçmiş, harness'in yüklediği ilk bardan başlayarak birikir; araştırma ve doğrulama arasında sıfırlanmaz.",
+    "Dışlanan günler e barının UTC açılış tarihine göre belirlenir (2025-04-01, 2025-07-17); bu günlerin olayı ne işlem açar ne geçmişe girer, ertesi günün M1 değeri etkilenmez.",
+    "Eksik 1m mumu olan barlarda harness hacmi 0 ve kapanışı NaN verir; bu, 'sonlu ve pozitif' koşulunu bozduğu için bar geçersiz sayılır. Izgara boşluğu ayrıca zaman damgası farkıyla (k × 15 dk) kontrol edilir.",
+    "Taşıma sırasında e+2..e+8 barlarından biri geçersizse o barın kapanışından itibaren hedef sıfırdır ve aynı olay için yeniden açılmaz.",
+    "mark_close, harness'in sunduğu değerdir (eksik mark için işlem kapanışı ikamesi dahil); O için ctx.metric('oi_value')[e-1] ek doldurma olmadan kullanılır."
+  ],
+  "data_anomalies": [
+    "state/data_quality.md: DOGEUSDT mark_1m verisinde 1.440 dakikalık bir boşluk var; bu aralıkta harness mark kapanışı yerine işlem kapanışını kullanır. klines_1m'de 131 sıfır hacimli dakika listelenmiş."
+  ],
+  "tests": [
+    "lab leakcheck H-0014: 'H-0014: leak checks passed' (üç kurulum değeri için ihlal yok).",
+    "Spec'teki giriş sayısı tahmini (yaklaşık 76 / 30 giriş) için veri sayımı çalıştırılmadı; yalnız lab komutlarına izin var."
+  ]
+}
