@@ -1,0 +1,94 @@
+{
+  "hypothesis_id": "H-0012",
+  "version": 1,
+  "created": "2026-11-21T21:10:34Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "BTC ve XRP'nin beş günlük trendini izle. Brüt hedefi sabit tutarak, son günün yeni pozisyonlarında karşı tarafın tahmini zararı daha yoğun olan sözleşmeye ağırlık aktar.",
+  "universe": "Yalnız BTCUSDT ve XRPUSDT. İki sözleşme de her günlük karar için gereklidir.",
+  "symbols": [
+    "BTCUSDT",
+    "XRPUSDT"
+  ],
+  "timeframe": "1h",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m",
+    "metrics_5m"
+  ],
+  "signal": "t, UTC açılış saati 23:00 olan kapanmış 1h bardır. Her sembolde C=ctx.close, M=ctx.mark_close, V=ctx.volume, Q=ctx.quote_volume ve O=ctx.metric('oi') al. Yön s=sign(C[t]-mean(C[t],C[t-24],C[t-48],C[t-72],C[t-96])). Son 24 ardışık saatlik barın her biri için P[h]=Q[h]/V[h] ve A[h]=max(O[h]-O[h-1],0) hesapla. O[h-1]=O[h-2] ise A[h]=0 kullan. Böylece sabit kaldıktan sonra değişen bir OI değerinin birikmiş farkını tek saate yükleme. R, M[t] ve 24 adet P[h] değerinin birlikte maksimumu eksi minimumudur. Karşı tarafın saatlik tahmini zararı L[h]=max(0,s*(M[t]-P[h]))/R. Puan=sum(A*L)/sum(A)-sum(V*L)/sum(V). Pozitif puan, karşı tarafın tahmini zararının açık pozisyon artan saatlerde, işlem hacminin genelinde görülenden daha yüksek olduğunu gösterir.",
+  "pseudocode": "Başlangıçta iki hedef sıfırdır. Her 23:00 UTC açılışlı bar kapandığında iki sembolün verisini denetle ve puanlarını hesapla. q=sign(puan_BTC-puan_XRP) al. Karar geçerliyse ve q sıfırdan farklıysa position_sizing formülünü uygula. Aksi durumda iki hedefi sıfırla. Aynı hedefi karar satırına ve onu izleyen 23 saatlik satıra yaz (toplam 24 satır; sonraki 23:00 barında yeni karar verilir). Bir günlük karar barı eksikse önceki hedefin süresini uzatma. Çıktıyı ctx.index ve iki sembolle hizala.",
+  "entry_rules": [
+    "Kararda her sembol için tam 24 saat arayla beş sonlu, pozitif günlük son kapanış, son 24 ardışık saatlik barda sonlu ve pozitif Q ve V, son 26 ardışık saatlik kapanışta sonlu ve pozitif O ve karar anında sonlu, pozitif M gerekir. Zaman farklarını UTC bar açılışlarından doğrula.",
+    "Her iki sembolde s sıfırdan farklı, R>0 ve sum(A)>0 olmalıdır. Sıralamada mutlak puan eşiği yoktur. Geçerlilik ve eşitlik kuralları üç varyantta aynıdır.",
+    "OI pencereleri saatlik bar kapanışlarında görülebilen son değerleri sayar. Ham metrik güncellemelerini sayma. ctx'nin available_ts kuralını kullan. Eksik değeri doldurma. Takvim ve geçmiş pencereler bölge sınırında devam eder."
+  ],
+  "exit_rules": [
+    "Yeni günlük hedef öncekinin yerini alır. İşaret değişikliği kapanışta kararlaştırılır ve sonraki saatlik açılışta uygulanır.",
+    "Herhangi bir geçerlilik koşulu bozulursa veya puanlar eşitse günlük karar iki hedefi sıfırlar. Yeniden giriş ilk geçerli günlük kararda mümkündür."
+  ],
+  "position_sizing": "a=agirlik_aktarimi olmak üzere w_BTC=s_BTC*(0.24+a*q), w_XRP=s_XRP*(0.10-a*q). Geçerli kararda brüt nominal özkaynağın 0,34'üdür; leverage alanındaki 0.5 yalnız üst sınırdır. İki yön aynı olabilir. Temel ağırlıklar, kaynakta verilen BTC ve XRP oynaklıklarıyla yaklaşık eşit risk katkısı verir. İleri aday a=0.03, sabit ağırlık kontrolü a=0, ters sıralama kontrolü a=-0.03'tür.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "agirlik_aktarimi",
+      "values": [
+        0.03,
+        0,
+        -0.03
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -1.6,
+      "high": 2.0,
+      "note": "Merkez ~0,3. Üç varyant neredeyse aynı pozisyonu taşır; puanlanan, doğrulama Sharpe'ı en yüksek olandır."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.2,
+      "high": 0.26,
+      "note": "Brüt 0,34; yıllık oynaklık varsayımı ~%16."
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.03,
+      "high": 0.25,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 60.0,
+      "high": 240.0,
+      "note": "Harness yalnız sıfırdan girişi ve işaret değişimini sayar; ağırlık aktarımı sayılmaz."
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -0.8,
+      "high": 2.0,
+      "note": "Merkez ~0,5."
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.25,
+      "high": 0.75,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "İleri adayın doğrulama trades değeri 60'ın veya iki bölgenin toplamı 100'ün altındaysa sonuç ölçüm sayılmaz ve terfi yoktur; neden veri eksikliğiyse spec onarılır.",
+    "Örtüşmeyen örnekler için doğrulamanın başlangıcından itibaren 50 tam altı günlük blok al. Her bloğun ilk beş günü sinyal geçmişi, altıncı günü pozisyon günüdür. Hedefler tam UTC günü boyunca birlikte açık veya kapalı olduğundan, sonuç kartındaki doğrulama exposure değeri ile ihtiyatlı alt sınır N=max(0,50-ceil(303*(1-exposure))-1) olur. Son bir blok sınır payıdır. N<20 ise terfi yoktur ve sonuç ölçüm sayılmaz. Bu sayım dönemlerin istatistiksel bağımsızlığını garanti etmez.",
+    "Yalnız a=0.03 terfi edebilir. Hem default kapısının tamamını geçmeli hem araştırma ve doğrulamanın her birinde net getiriler a=0.03 > a=0 > a=-0.03 sırasında olmalıdır. Yeterli örneklemde bu koşullardan biri kalırsa hipotezi kapat. a=0 ya da a=-0.03 kapıyı geçse bile ileri aday olmaz. Eksik sonuç kartını ölçüm hatası olarak ele al."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='1h', SYMBOLS=['BTCUSDT','XRPUSDT'], DATASETS=['metrics_5m']. Günlük kapanışları saatlik çerçeveden seç. Hedefe ek kaydırma uygulama: harness bar k ağırlığını k+1 açılışında doldurur.",
+    "P[h], net yeni sözleşmelerin ortalama giriş fiyatı için vekildir. OI yayım gecikmesi ve son bilinen değerin taşınması nedeniyle kesin işlem zamanını göstermez. Mark kapanışında ctx.mark_close kullan; M[t] eksikse o günün kararı geçersizdir.",
+    "spec.leverage (0.5) yalnız üst sınırdır, kayan nokta payı bırakır. Geçerli kararda toplam mutlak ağırlık 0,34'tür; ağırlıkları 0.5'e ölçekleme.",
+    "Yalnız bilgi, doğrulama istenmez: doğrulamada 303 günlük karar fırsatı vardır. Günlük ~%22 yön değişimi varsayımıyla iki bacakta yaklaşık 132 doğrulama ve 289 araştırma girişi beklenir."
+  ]
+}

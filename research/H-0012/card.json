@@ -1,0 +1,41 @@
+{
+  "id": "H-0012",
+  "title": "BTC ve XRP trendinde, karşı tarafın yeni açtığı pozisyonlar zarardayken ağırlığı artır",
+  "created": "2026-11-21T21:09:59Z",
+  "updated": "2026-11-21T21:10:34Z",
+  "status": "spec_ready",
+  "family": "trend",
+  "mechanism": "Yükselen piyasada düşükten short açan yatırımcı, düşen piyasada ise yüksekten long açan yatırımcı teminatını korumak için pozisyon küçültebilir. Bu kapanışlar mevcut hareket yönünde emir üretir. Hipotez, son günün açık pozisyon artışları özellikle karşı tarafın bugün zararda olduğu fiyatlarda gerçekleştiğinde bu talebin ertesi güne sarkmasıdır. Ölçü, açık pozisyon artışıyla ağırlıklandırılan tahmini zararı aynı saatlerin işlem hacmiyle ağırlıklandırılan zararıyla karşılaştırır. Kaybeden: trendin tersine yeni pozisyon açıp zararda kalan kaldıraçlı yatırımcılar ve trend dönüşünü erken fiyatlayanlar. Günlük karar sıklığı ve yönün birden fazla gün korunabilmesi işlem maliyetini sınırlar: beklenen maliyet özkaynağın günde yaklaşık 2 baz puanıdır. Aleyhte yerel kanıt: 20 günlük kırılmada short taraf araştırma bölgesinde zarar etti (L-0012) ve BTC'de toplam açık pozisyon artışı devamı güçlendirmedi (L-0030). Temel trend yalnız fiyata dayanır; açık pozisyonun konumu ek bilgidir ve sabit ağırlık ile ters sıralama kontrolleriyle ayrı ölçülür.",
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m",
+    "metrics_5m"
+  ],
+  "timeframes": [
+    "1h"
+  ],
+  "universe": "Binance USDT-M BTCUSDT ve XRPUSDT sürekli vadeli sözleşmeleri.",
+  "direction": "both",
+  "signal_components": [
+    "karşı_tarafın_mark_fiyatıyla_hesaplanan_tahmini_zararında_açık_pozisyon_ve_hacim_ağırlıkları_arasındaki_fark",
+    "saatlik_açık_pozisyon_artışı_sırasında_oluşan_hacim_ağırlıklı_işlem_fiyatı",
+    "son_kapanışın_beş_günlük_ortalamaya_göre_yönü"
+  ],
+  "entry_logic": [
+    "her_utc_gününün_sonunda_iki_sözleşmenin_yönünü_ayrı_belirle._karşı_tarafın_tahmini_zarar_puanı_daha_yüksek_olan_sözleşmeye_daha_fazla_nominal_ayır."
+  ],
+  "exit_logic": [
+    "bir_sonraki_günlük_kararda_yön_değişirse_ilgili_bacağı_tersine_çevir._ölçüm_geçersizse_veya_puanlar_eşitse_iki_bacağı_da_kapat."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "e72a81565ff0999e",
+  "similar_to": [],
+  "novelty_note": "H-0009, BTC’de toplam açık pozisyon artışı ile fonlama değişiminden yön çıkardı. Burada yön her sözleşmenin kendi trendinden gelir. Açık pozisyonun hangi fiyatlarda büyüdüğü yalnızca iki sözleşme arasındaki ağırlığı belirler.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "açık_pozisyon",
+    "zaman_serisi_momentumu"
+  ]
+}

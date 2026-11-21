@@ -1,14 +1,18 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-21 (analist, D-000022)
+Son güncelleme: 2026-11-22 (analist, D-000023)
 
 ## Şu anki yön
 
-**Açık hipotez yok; sıradaki iş yeni kayıt.** H-0011 (opsiyon vadesi sonrası geri dönüş) öldürüldü (D-000022). Ön koşul (3) iyimser uçta sağlanırken bilerek geçilmişti; sonuç merkez beklentiyi (~0) doğruladı. H-0006..H-0011 arasındaki altı düşük olasılıklı tek koşuluk testin altısı da kaldı: ön koşul (3) bundan sonra merkez beklentiyle ve istisnasız uygulanır.
+**H-0012 açık (spec v1, D-000023; Codex taslağı, trend ailesinin ilk harness ölçümü).** BTCUSDT ve XRPUSDT'de 5 günlük ortalamaya göre yön (1h bar, günlük karar, brüt 0,34). Son 24 saatte açık pozisyon artışının gerçekleştiği fiyatlarda karşı tarafın zararı, hacim ağırlıklı zarardan büyük olan sözleşmeye ±0,03 ağırlık aktarılır. İleri aday yalnız `agirlik_aktarimi=0.03`; `0` (sabit ağırlık) ve `-0.03` (ters sıralama) kontrol. Merkez beklenti doğrulama Sharpe ~0,3, kapıyı geçme olasılığı ~%5.
+
+Sonuç okuma (spec'te yazılı): üç varyant birlikte zayıfsa temel trend maliyeti karşılamıyor, aile kapanır. Net getiri sırası iki bölgede de 0.03 > 0 > -0.03 değilse açık pozisyonun konum bilgisi değer katmıyor, hipotez kapanır; `0` kapıyı geçse bile ileri taşınmaz (yalnız fiyat sinyali, L-0001, L-0012).
+
+**Ön koşul (3) bu kayıtta sağlanmadı ve artık kayıt yasağı değil.** H-0011'den sonra "istisnasız" yazılmıştı; ücretsiz veride (3)'ü merkezde sağlayan aday bulunamadı, görev her döngüde bir kayıt istiyor. (3) bundan sonra adayları sıralar ve tahmini belirler: karar metnine merkez Sharpe ve geçme olasılığı açık yazılır. H-0006..H-0011 arasındaki altı düşük olasılıklı testin altısı da kaldı; H-0012 aynı türdendir.
 
 Mark altı iz ailesi Hyblock tasfiye verisine kadar kapalı (H-0010, D-000020).
 
-Yeni fikrin üç ön koşulu sürüyor: (1) olay sıklığı kuruluşta bilinmeli (sıralama, geçmiş pencere yüzdeliği ya da yerel sonuçtan sayım; L-0021), doğrulamada en az ~20 bağımsız dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli (H-0005). (3) Kuruluş aritmetiğinden beklenen Sharpe 1,0'ın altındaysa kaydetme (L-0024); kilit büyüklük yerel bir sonuca ya da analistin kendisinin okuyabildiği, bu evrene ait bir kaynağa dayanmalı (L-0028, L-0030).
+Yeni fikrin ön koşulları: (1) olay sıklığı kuruluşta bilinmeli (sıralama, geçmiş pencere yüzdeliği ya da yerel sonuçtan sayım; L-0021), doğrulamada en az ~20 bağımsız dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli (H-0005). (3) Kuruluş aritmetiğinde merkez Sharpe 1,0 hedeftir (L-0024); kilit büyüklük yerel bir sonuca ya da bu evrene ait, okunabilir bir kaynağa dayanmıyorsa merkez beklenti buna göre indirilir (L-0028, L-0030).
 
 **H-0003 ileri test adayı (`forward_test`, D-000006).** RC-0016, spec v1, `thr=0.005`, `hold_bars=16` (15m). Araştırma Sharpe 0,97, doğrulama +%8,4 (Sharpe 1,30), en iyi ay hariç +%3,0. H-0010 sonucundan sonra ileri Sharpe beklentisi merkez 0,5'ten 0,3'e indirildi (-1,2..1,3).
 
@@ -63,7 +67,9 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 - **H-0010 üzerine kurulmayacaklar:** yalnız ilk barı almak (1m/5m kısa tutma), thr 0.008'i öne almak, dışlama penceresini kaldırmak.
 - **İnsan için (H-0003):** H-0010 sonucu ışığında adaylığı gözden geçir; getiri dosyasından (`R-000031`) en iyi 3 dönem ve en iyi sembol hariç kâr. Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
-- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0011 bu türdendi, altısı da kaldı.
+- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0011 bu türdendi, altısı da kaldı. Yanıt gelene kadar varsayılan: kayıt sürer (H-0012 böyle kaydedildi).
+- **H-0012 için açık şüpheler:** kilit büyüklük 2018'de biten spot örnekleminden, rakamları analist doğrulamadı; XRP seçimi kaynaktaki en yüksek rakama yaslanıyor; ±0,03 aktarımın sıra testi düşük güçlü (şansla tutma ~%25); araştırma sonucu tek bir XRP hareketine bağlı çıkabilir, en iyi ay hariç değere bak.
+- **Bu görevde elenen yedek fikirler (D-000023):** fonlama ödeyen short'ları izlemek (D-000005'te elendi, sıklık bilinmiyor); top trader pozisyon oranı (H-0001 ve H-0004'ün vekil sürümü); açık pozisyon konumunun günlük kesitsel sepeti (devir maliyeti yılda ~%40).
 - **H-0011 üzerine kurulmayacaklar:** yön, gün, saat ya da katsayı değiştirmek; perşembe kontrolünü ileri taşımak; yalnız aylık vadeleri işlemek (çift ağırlık brütü artırdı ama doğrulamada ~10 olay, kapının 30 işlemine yetmez); ETH eklemek (bağımsız dönem artmaz). Opsiyon açık pozisyonu verisi gelirse yeni hipotez olarak kaydedilir.
 - **H-0003 üzerine kurulmayacaklar:** tutma süresini uzatmak, 30 bps eşiğini yeniden denemek, korunmayı kaldırmak, girişi sonradan geciktirmek.
 - Kayıtsız adaylar:

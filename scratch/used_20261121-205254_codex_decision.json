@@ -1,0 +1,60 @@
+{
+  "hypothesis_id": "H-0012",
+  "kind": "new_hypothesis",
+  "summary": "H-0012 v1 (Codex taslağı): BTC ve XRP 5 günlük trendinde açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı. İleri aday a=0.03; sabit ağırlık ve ters sıralama kontrol.",
+  "rationale": "Taslak Codex'ten; işlem kurallarına dokunmadım, şunları değiştirdim: tahmin aralıklarını daralttım ve merkezi indirdim, leverage üst sınırını 0,34'ten 0,5'e aldım (kayan nokta payı; brüt hedef 0,34 kalır), beklenen işlem sayısını giriş kurallarından geliştirici notuna taşıdım, örneklem ölçütlerini 'öldür' yerine 'ölçüm sayılmaz' yaptım, karta kaybeden tarafı ve aleyhte yerel kanıtı ekledim. Mekanizma: trendin tersine yeni açılan kaldıraçlı pozisyonlar zarardayken teminat baskısıyla kapanır ve hareket yönünde emir üretir; ölçü, son 24 saatte açık pozisyon artışının hangi fiyatlarda gerçekleştiğini aynı saatlerin hacim ağırlıklı fiyatıyla karşılaştırır. Codex'in kuruluş aritmetiği (rakamları ben doğrulamadım): Detzel vd. Tablo 6C ve 9A'dan 2018'de biten spot örnekleminde iki yönlü 5 günlük ortalama kuralının yıllık brüt ortalaması BTC %113, XRP %342; bunun %50'si ve oynaklığın %70'i korunursa brüt 8,4, maliyet ve fonlama 2,0 baz puan/gün, net Sharpe ~1,06. Benim merkez beklentim farklı: araştırma bölgesinde BTC güçlü yukarı sürüklenme taşıyor ve L-0012 short tarafın bu dönemde zarar ettiğini gösterdi; kuralın al-tut getirisinin ~%30'unu brüt bırakması ve günlük %22 devrin maliyeti ile temel trendin net Sharpe'ı ~0,3-0,4. Açık pozisyon bilgisinin katkısına sıfır yazıyorum (L-0030: BTC'de açık pozisyon artışı devamı güçlendirmedi); ±0,03 aktarımın iki bölgede ayırt edilebilir fark üretme gücü düşük, sıra koşulunun şansla tutma olasılığı ~%25. Kapıyı geçme olasılığı ~%5, terfi olasılığı ~%2. Özetteki ön koşul (3) yani merkezde Sharpe 1,0 sağlanmıyor ve kilit büyüklük bu evrene ait değil (L-0028). Yine de kaydettim: ücretsiz veride (3)'ü merkezde sağlayan bir aday bulamadım (web taraması fonlama, açık pozisyon ve akış sinyalleri için maliyet sonrası güçlü bir sonuç vermedi), görev her döngüde bir kayıt istiyor, trend ailesi harness'te hiç ölçülmedi (L-0012 harness dışı ve 20 günlük kırılmaydı), olay sıklığı kuruluşta belli (günlük karar, ~50 örtüşmeyen blok), maliyet günde ~2 baz puan ve üç varyant temel trend ile açık pozisyon konum bilgisini ayrı ölçüyor. Codex'in sektör momentumu taslağını D-000019'da reddetmiştim; fark şu: o sinyal elenenler listesindeydi ve yerine yerel büyüklüğe dayanan bir fikrim vardı, burada ikisi de yok. Sonuç okuma: üç varyant birlikte zayıfsa temel trend maliyeti karşılamıyor ve aile kapanır; sıra iki bölgede tutmazsa açık pozisyon konum bilgisi değer katmıyor ve hipotez kapanır, a=0 ileri taşınmaz.",
+  "alternatives": [
+    {
+      "option": "Taslağı reddedip bu döngüde kayıt yapmamak (ön koşul 3'ü istisnasız uygulamak)",
+      "why_not": "Görev reddedilen taslağın yerine kayıt istiyor ve insan döngünün durmasını istemiyor. Ön koşul (3)'ü merkezde sağlayan aday olmadığı için kural kayıt yasağı olarak uygulanamıyor; bundan sonra tahmin ve sıralama ölçütü olarak kullanılır, karar metninde merkez beklenti açık yazılır."
+    },
+    {
+      "option": "Taslağı kendi fikrimle değiştirmek (fonlama ödeyen short'ları izlemek, top trader pozisyon oranı, kesitsel açık pozisyon konumu)",
+      "why_not": "Fonlama ödeyenleri izlemek D-000005'te elendi ve olay sıklığı bilinmiyor (L-0011). Top trader oranı H-0001 ve H-0004'ün vekil sürümü. Kesitsel günlük sürümde devir maliyeti yılda ~%40 olur. Hiçbiri taslaktan daha iyi bir merkez beklenti vermiyor; taslağın sıklığı ve maliyeti kuruluşta belli."
+    },
+    {
+      "option": "Toplam açık pozisyon artışından doğrudan işlem yönü üretmek",
+      "why_not": "H-0009'un araştırma ve doğrulama sonuçlarında daha güçlü OI artışı beklenen devamı üretmedi. Yeni kural yönü ayrı belirler ve OI artışının hangi fiyatlarda gerçekleştiğini kullanır."
+    },
+    {
+      "option": "Beş günlük trendi sabit ağırlıkla ileri taşımak",
+      "why_not": "Yalnız fiyata dayanan sinyal; L-0001 ve L-0012 nedeniyle tek başına ileri aday olmaz. Yeni mekanizmanın katkısını ayırmak için kontrol olarak tutulur."
+    },
+    {
+      "option": "Puan farkı yalnızca çok büyükken işlem açmak",
+      "why_not": "Bu iki sözleşmede mutlak farkın sıklığı bilinmiyor (L-0021). Günlük sıralama işlem fırsatlarını korur. Ters sıralama aynı gün ve yönlerde ağırlık aktarımının işaretini sınar."
+    },
+    {
+      "option": "ETH ya da başka semboller eklemek",
+      "why_not": "Taslağın aritmetiği kaynaktaki BTC ve XRP ölçümlerine dayanıyor; sembol eklemek kuralı değiştirir. XRP seçiminin kaynaktaki en yüksek rakama yaslanması bir seçim yanlılığıdır, tahminde hesaba katıldı."
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.6, "high": 2.0, "note": "Merkez ~0,3; puanlanan en iyi doğrulama Sharpe'lı varyant."},
+    {"metric": "validation_net_return", "low": -0.2, "high": 0.26},
+    {"metric": "validation_max_drawdown", "low": 0.03, "high": 0.25},
+    {"metric": "validation_trades", "low": 60, "high": 240},
+    {"metric": "research_sharpe", "low": -0.8, "high": 2.0, "note": "Merkez ~0,5."},
+    {"metric": "research_net_return", "low": -0.25, "high": 0.75}
+  ],
+  "evidence_refs": [
+    "https://apps.olin.wustl.edu/faculty/liuh/Papers/Bitcoin_DLSZZ11.pdf",
+    "https://bryanvine.github.io/alpha-research/paper2.html",
+    "H-0009",
+    "D-000005",
+    "D-000019",
+    "L-0001",
+    "L-0011",
+    "L-0012",
+    "L-0017",
+    "L-0021",
+    "L-0024",
+    "L-0026",
+    "L-0028",
+    "L-0029",
+    "L-0030",
+    "config/data_catalog.md"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}
