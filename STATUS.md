@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 11 |
-| Toplam deneme (ledger satırı) | 78 |
+| Toplam deneme (ledger satırı) | 84 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 9 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0011 |
+| gate_failed | 1 | H-0011 |
 | forward_test | 1 | H-0003 |
 | killed | 9 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010 |
 
 ## Sıradaki iş
 
-harness → H-0011
+analyst → H-0011
 
 ## Kapıyı geçen adaylar
 
@@ -47,21 +47,21 @@ harness → H-0011
 
 ## Son olaylar
 
+- 2026-11-21 14:20 · orchestrator · cycle_end · H-0011 · harness: ok; Harness completed
+- 2026-11-21 14:20 · harness · status_change · H-0011 · implemented -> gate_failed: Best variant p03: failed research_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return
+- 2026-11-21 14:20 · harness · harness_run · H-0011 · Completed 3 variants; 0 errors
+- 2026-11-21 14:20 · harness · gate_run · H-0011 · Best variant p03: failed research_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return
+- 2026-11-21 14:20 · orchestrator · gate_run · H-0011 · RC-0040: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 14:20 · orchestrator · gate_run · H-0011 · RC-0041: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 14:20 · orchestrator · gate_run · H-0011 · RC-0042: passed=False; failed checks=research_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return
+- 2026-11-21 14:20 · orchestrator · cycle_start · H-0011 · harness
+- 2026-11-21 14:20 · harness · harness_run · H-0011 · Starting backtest
 - 2026-11-21 14:20 · orchestrator · cycle_end · H-0011 · developer_implement: ok; `research/H-0011/strategy_v1.py` dosyasını ve `impl_v1.json` notunu yazdım; sızıntı kontrolü üç varyantın hepsinde ihlal bulmadı (`leak checks passed`) ve hipotezin durumu `implemented` oldu. Soru sormam gerekmedi; spec'in çözmediği küçük noktaları (eksik satırın nasıl anlaşıldığı, tutma süresince y
 - 2026-11-21 14:20 · developer · agent_end · H-0011 · `research/H-0011/strategy_v1.py` dosyasını ve `impl_v1.json` notunu yazdım; sızıntı kontrolü üç varyantın hepsinde ihlal bulmadı (`leak checks passed`) ve hipotezin durumu `implemented` oldu. Soru sormam gerekmedi; spec'in çözmediği küçük noktaları (eksik satırın nasıl anlaşıldığı, tutma süresince y
 - 2026-11-21 14:20 · developer · status_change · H-0011 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-21 14:19 · orchestrator · cycle_start · H-0011 · developer_implement
 - 2026-11-21 14:19 · developer · agent_start · H-0011 · developer_implement
 - 2026-11-21 14:19 · analyst · agent_end · - · H-0011 v1 (Codex taslağı: BTC opsiyonlarının cuma 08:00 UTC vadesinden sonra son saat hareketini BTCUSDT'de tersine alma) kaydedildi, durumu `spec_ready`, karar D-000021; ders yazılmadı, `state/summary.md` güncellendi. Sırada geliştiricinin uygulaması ve üç varyantın koşusu var.  Yayındaki katsayıyı
-- 2026-11-21 14:19 · orchestrator · cycle_end · - · analyst_new: ok; H-0011 v1 (Codex taslağı: BTC opsiyonlarının cuma 08:00 UTC vadesinden sonra son saat hareketini BTCUSDT'de tersine alma) kaydedildi, durumu `spec_ready`, karar D-000021; ders yazılmadı, `state/summary.md` güncellendi. Sırada geliştiricinin uygulaması ve üç varyantın koşusu var.  Yayındaki katsayıyı
-- 2026-11-21 14:18 · analyst · info · H-0011 · Decision D-000021: H-0011 v1 (Codex taslağı): BTC opsiyonlarının cuma 08:00 UTC vadesinden sonra son saat hareketini BTCUSDT’de tersine işle. İleri aday cuma_vade; perşembe ve sabit katsayı kontrol.
-- 2026-11-21 14:18 · cli · spec_added · H-0011 · Added spec: H-0011-v1
-- 2026-11-21 14:18 · cli · registered · H-0011 · Registered hypothesis: BTC opsiyonlarının cuma vadesinden sonra BTCUSDT’de son saat hareketinin geri dönüşü
-- 2026-11-21 14:13 · analyst · agent_start · - · analyst_new
-- 2026-11-21 14:13 · orchestrator · info · - · Codex draft ready (astra/max, account hesap3)
-- 2026-11-21 13:39 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 13:38 · analyst · agent_end · H-0010 · H-0010 v1 öldürüldü (`killed`): örneklem yeterliyken (~32 doğrulama dönemi) ileri aday ve gecikmeli varyant kapıdan kaldı (RC-0036, RC-0037), maliyeti aşan kazanç yalnızca olaydan sonraki ilk 5 dakikalık barda çıktı. Kayıtlar D-000020, L-0031 ve L-0032; `state/summary.md` güncellendi, H-0003'ün iler
-- 2026-11-21 13:38 · orchestrator · cycle_end · H-0010 · analyst_review: ok; H-0010 v1 öldürüldü (`killed`): örneklem yeterliyken (~32 doğrulama dönemi) ileri aday ve gecikmeli varyant kapıdan kaldı (RC-0036, RC-0037), maliyeti aşan kazanç yalnızca olaydan sonraki ilk 5 dakikalık barda çıktı. Kayıtlar D-000020, L-0031 ve L-0032; `state/summary.md` güncellendi, H-0003'ün iler
 
 ## Açık sorular
 
