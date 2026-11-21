@@ -38,7 +38,7 @@ def setup(root, tmp_path, monkeypatch, reply=REPLY, exit_code=0):
     config.write_text(text[:start] + f'route_script = "{script.as_posix()}"' + text[end:], encoding="utf-8")
     (root / "prompts").mkdir(exist_ok=True)
     (root / "prompts" / "codex_draft_new.md").write_text(
-        "PLAN max {{max_web_searches}} | {{analyst_rules}} | {{example}} | {{unknown}} | {{briefing}}", encoding="utf-8")
+        "PLAN | {{analyst_rules}} | {{example}} | {{unknown}} | {{briefing}}", encoding="utf-8")
     calls = []
 
     def run(command, **kwargs):
@@ -64,7 +64,7 @@ def test_a_draft_is_written_from_the_codex_reply(tmp_root, tmp_path_factory, mon
     plan = (tmp_root / ".codex-tasks").glob("draft-*/plan.md")
     text = next(plan).read_text(encoding="utf-8")
     # One self-contained message: the briefing is inlined, so Codex has nothing to look up.
-    assert text.startswith("PLAN max 10 | (not available) | (not available) | {{unknown}} | # Brifing")
+    assert text.startswith("PLAN | (not available) | (not available) | {{unknown}} | # Brifing")
     assert "## Kayıt alanları" in text and not list((tmp_root / ".codex-tasks").glob("draft-*/briefing.md"))
     # An existing draft is not replaced.
     assert codex_draft.make_draft(tmp_root, run=run) is None and len(calls) == 1

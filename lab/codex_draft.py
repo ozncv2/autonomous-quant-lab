@@ -62,7 +62,6 @@ def build_task(root: Path) -> str:
     """The whole drafting task as one message."""
     config = load_system_config(root).codex
     values = {
-        "max_web_searches": str(config.max_web_searches),
         "analyst_rules": _text(root / ".claude" / "agents" / "analyst.md"),
         "strategy_contract": _text(root / "templates" / "strategy.example.README.md"),
         "example": _example(root, config.example_hypothesis),

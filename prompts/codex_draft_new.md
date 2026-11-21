@@ -13,9 +13,8 @@ perpetual futures. Another model will review your draft and submit it; write it 
   from them is already below, and reading them again only repeats it.
 - One exception: if a rule of your spec depends on a harness detail this message does not state, you may read
   at most three files under `lab/harness/`.
-- At most {{max_web_searches}} web searches in total. Search to find or confirm one mechanism and one source,
-  not to browse. An idea that follows from market structure you already know needs no search. Stop searching
-  as soon as you have one idea whose mechanism you can state: who loses money, why, and why it survives costs.
+- Web search is open and has no limit: research the literature and market structure as much as the idea
+  needs. The idea must end with a mechanism you can state: who loses money, why, and why it survives costs.
 - Never read market data, never look up how the market moved in the holdout period given in the data
   catalogue, and never run backtests or `lab` commands.
 - Choose a family and data inputs that are little explored (coverage table and graveyard in the briefing).

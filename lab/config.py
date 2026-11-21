@@ -89,7 +89,6 @@ class CodexConfig:
     model: str
     effort: str
     timeout_minutes: int
-    max_web_searches: int
     example_hypothesis: str
 
 
