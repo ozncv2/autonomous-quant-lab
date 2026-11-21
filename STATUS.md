@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 16 |
-| Toplam deneme (ledger satırı) | 108 |
+| Toplam deneme (ledger satırı) | 114 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 13 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0016 |
+| gate_failed | 1 | H-0016 |
 | forward_test | 2 | H-0003, H-0013 |
 | killed | 13 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0016
+analyst → H-0016
 
 ## Kapıyı geçen adaylar
 
@@ -48,21 +48,21 @@ harness → H-0016
 
 ## Son olaylar
 
+- 2026-11-21 22:56 · harness · status_change · H-0016 · implemented -> gate_failed: Best variant p01: failed research_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation
+- 2026-11-21 22:56 · harness · harness_run · H-0016 · Completed 3 variants; 0 errors
+- 2026-11-21 22:56 · harness · gate_run · H-0016 · Best variant p01: failed research_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation
+- 2026-11-21 22:56 · orchestrator · gate_run · H-0016 · RC-0055: passed=False; failed checks=research_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation
+- 2026-11-21 22:56 · orchestrator · gate_run · H-0016 · RC-0056: passed=False; failed checks=validation_sharpe, trades_validation, cost_stress_net_return, ex_best_month_net_return
+- 2026-11-21 22:56 · orchestrator · gate_run · H-0016 · RC-0057: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 22:56 · orchestrator · cycle_end · H-0016 · harness: ok; Harness completed
+- 2026-11-21 22:56 · orchestrator · cycle_start · H-0016 · harness
+- 2026-11-21 22:56 · harness · harness_run · H-0016 · Starting backtest
 - 2026-11-21 22:56 · developer · agent_end · H-0016 · `research/H-0016/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0016: leak checks passed`), not doğrulamadan geçti ve hipotez `implemented` durumuna alındı. Soru sormadım; en önemli varsayım, harness'in eksik barlara yazdığı 0 hacmi gerçek veri saymamam
 - 2026-11-21 22:56 · orchestrator · cycle_end · H-0016 · developer_implement: ok; `research/H-0016/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0016: leak checks passed`), not doğrulamadan geçti ve hipotez `implemented` durumuna alındı. Soru sormadım; en önemli varsayım, harness'in eksik barlara yazdığı 0 hacmi gerçek veri saymamam
 - 2026-11-21 22:56 · developer · status_change · H-0016 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-21 22:53 · developer · agent_start · H-0016 · developer_implement
 - 2026-11-21 22:53 · orchestrator · cycle_start · H-0016 · developer_implement
 - 2026-11-21 22:53 · analyst · agent_end · - · H-0016 v1 (Lido'nun öğle çekim penceresinde ETH'ye özgü satış güçlüyse ETH kısa / BTC uzun, 20 saat) kaydedildi ve `spec_ready` durumunda; karar D-000031, özet güncellendi, yeni ders ya da sonuç kartı yok. Codex taslağında aileyi `event` yaptım, mekanizmaya kaybeden tarafı ve iki zayıflatıcı durumu
-- 2026-11-21 22:53 · orchestrator · cycle_end · - · analyst_new: ok; H-0016 v1 (Lido'nun öğle çekim penceresinde ETH'ye özgü satış güçlüyse ETH kısa / BTC uzun, 20 saat) kaydedildi ve `spec_ready` durumunda; karar D-000031, özet güncellendi, yeni ders ya da sonuç kartı yok. Codex taslağında aileyi `event` yaptım, mekanizmaya kaybeden tarafı ve iki zayıflatıcı durumu
-- 2026-11-21 22:53 · analyst · info · H-0016 · Decision D-000031: Lido’nun öğle çekim penceresindeki güçlü ETH satışını BTC’ye karşı 20 saat izle. Tek ileri aday oglen_yuksek. Zayıf satış ve iki saat kaydırılmış güçlü satış kontrol.
-- 2026-11-21 22:53 · cli · spec_added · H-0016 · Added spec: H-0016-v1
-- 2026-11-21 22:53 · cli · registered · H-0016 · Registered hypothesis: Lido’nun çekim penceresinde satış yoğunlaşınca ETH’yi BTC’ye karşı sat
-- 2026-11-21 22:51 · orchestrator · info · - · Codex draft ready (astra/max, account hesap3)
-- 2026-11-21 22:51 · analyst · agent_start · - · analyst_new
-- 2026-11-21 22:28 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 22:28 · analyst · agent_end · H-0015 · H-0015 (spec v1) öldürüldü (`killed`): aday `yüksek_tahsilat` yeterli örneklemle maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü çıktı (RC-0052, RC-0053, RC-0054). Karar D-000030 ve dersler L-0041, L-0042 kaydedildi, `state/summary.md` güncellendi; sırada yeni bir hipotez kaydı var,
-- 2026-11-21 22:28 · orchestrator · cycle_end · H-0015 · analyst_review: ok; H-0015 (spec v1) öldürüldü (`killed`): aday `yüksek_tahsilat` yeterli örneklemle maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü çıktı (RC-0052, RC-0053, RC-0054). Karar D-000030 ve dersler L-0041, L-0042 kaydedildi, `state/summary.md` güncellendi; sırada yeni bir hipotez kaydı var,
 
 ## Açık sorular
 
