@@ -1,14 +1,16 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-22 (analist, D-000025)
+Son güncelleme: 2026-11-22 (analist, D-000026)
 
 ## Şu anki yön
 
-**H-0013 v1 ölçüm bekliyor (D-000025, Codex taslağı).** Cardano'nun beş günlük ödül dağıtımından (21:44:51 UTC) sonraki bir saatte ADA'nın net taker satışı, önceki saate ve ETH'ye göre, son 19 ödül gününün medyanını aşarsa bir bar bekleyip ADA kısa / ETH uzun, 24 saat (15m, taraf başına 0,25). İleri aday `odul_yuksek`; `odul_dusuk` (medyan altı) doz-tepki, `iki_gun_sonra` (takvim 48 saat kaydırılmış) plasebo. Sıklık takvimden belli: doğrulamada ~61 fırsat, ~30 giriş. Merkez net Sharpe 0, geçme olasılığı ~%5. Öldürme ölçütü spec'te: `odul_yuksek` giriş başına getiride iki bölgede de iki kontrolü geçmeli ve kapıyı tam geçmeli.
+**H-0013 ileri test adayı (`forward_test`, D-000026).** RC-0046, spec v1, `kurulum=odul_yuksek`: Cardano'nun beş günlük ödül dağıtımından (21:44:51 UTC) sonraki bir saatte ADA'nın net taker satışı, önceki saate ve ETH'ye göre, son 19 ödül gününün medyanını aşarsa bir bar bekleyip ADA kısa / ETH uzun, 24 saat (15m, taraf başına 0,25). Araştırma Sharpe 1,26 (+%9,9), doğrulama 2,09 (+%5,7, düşüş %2,8), en iyi ay hariç +%2,4; 1 bar gecikme kârın %90'ını korudu. Spec'in önceden yazılı üç ölçütü tuttu (L-0037, L-0038). İleri Sharpe beklentisi merkez 0,5 (-1,2..1,8).
+
+Sıradaki iş yeni bir hipotez. H-0013'ün gösterdiği kalıp: sıklığı takvimden bilinen bir olay + olay anında ölçülen akış büyüklüğü + baştan konan doz-tepki ve plasebo kontrolü + gecikmeli giriş.
 
 Trend ailesi kapalı: ilk harness ölçümü (L-0035, L-0036) öncül düzeyindeki L-0001 ve L-0012 ile aynı sonucu verdi. Yalnız-fiyat yönüne açık pozisyon ya da başka bir eğim eklemek tabanı kurtarmıyor; aile ancak fiyat dışı, yönü kendisi veren bir bilgi kaynağıyla yeniden açılır.
 
-**Ön koşul (3) kayıt yasağı değil, sıralama ölçütü.** Ücretsiz veride (3)'ü merkezde sağlayan aday bulunamadı, görev her döngüde bir kayıt istiyor; karar metnine merkez Sharpe ve geçme olasılığı açık yazılır. H-0006..H-0012 arasındaki yedi düşük olasılıklı testin yedisi de kaldı. Kilit büyüklüğü doğrulanmamış dış kaynaktan gelen üç kayıt (H-0008, H-0009, H-0012) araştırmada bile öngörülen işareti vermedi: böyle bir kayıtta araştırma Sharpe merkezi 0 alınır, yerel dersle çelişen kaynak sayılmaz.
+**Ön koşul (3) kayıt yasağı değil, sıralama ölçütü.** Ücretsiz veride (3)'ü merkezde sağlayan aday bulunamadı, görev her döngüde bir kayıt istiyor; karar metnine merkez Sharpe ve geçme olasılığı açık yazılır. H-0006..H-0013 arasındaki sekiz düşük olasılıklı testin yedisi kaldı, biri (H-0013) geçti. Kilit büyüklüğü doğrulanmamış dış kaynaktan gelen üç kayıt (H-0008, H-0009, H-0012) araştırmada bile öngörülen işareti vermedi: böyle bir kayıtta araştırma Sharpe merkezi 0 alınır, yerel dersle çelişen kaynak sayılmaz.
 
 Mark altı iz ailesi Hyblock tasfiye verisine kadar kapalı (H-0010, D-000020).
 
@@ -18,7 +20,14 @@ Yeni fikrin ön koşulları: (1) olay sıklığı kuruluşta bilinmeli (sıralam
 
 ## Açık şüpheler
 
-**H-0013:** satılan ödül payı bilinmiyor ve ADAUSDT hacmine göre büyük olasılıkla küçük; puan o zaman genel emir akışını ölçer (L-0014 ve L-0006 bu akışın yön vermediğini gösterdi). `iki_gun_sonra` aynı getiriyi verirse etki ödüle özgü değildir. Eşit nominal ETH bacağı beta farkını kapatmaz. Üç varyantın en iyisi puanlandığı için tek başına yüksek bir doğrulama Sharpe'ı kanıt sayılmaz (~30 dönem).
+**H-0013 (insan için):**
+
+1. Bağımsız bahis az: 29 doğrulama dönemi, t ~1,9, deflated Sharpe 0,30; 46 denemeden sonraki geçiş şans payı taşır.
+2. Ödüle özgülük araştırmada ayrışmadı: 48 saat kaydırılmış plasebo araştırmada giriş başına +10 bps net (aday +15), doğrulamada -5 (aday +19). Doz-tepki (yüksek > düşük akış) iki bölgede tutarlı. Etki ödül satışı değil, ADA'ya özgü akşam satış akışının devamı olabilir.
+3. Tek çift: ADA'nın ETH'ye göre dönem boyu seyri sonucu taşıyabilir; `odul_dusuk` aynı pozisyonla iki bölgede kaybetti, bu salt sürüklenmeyi zayıflatır ama dışlamaz.
+4. Doğrulama kârının %57'si tek ayda; satılan ödül payı bilinmiyor.
+
+İleri test en az 20 girişle değerlendirilir (~10 günde bir giriş, ~7 ay). Yanlışlama: ilk 20 girişte maliyet sonrası getiri <= 0, ya da `iki_gun_sonra` takviminin giriş başına getirisi adayınkine eşit ya da üstünde.
 
 **H-0003 (insan için):**
 
@@ -33,7 +42,8 @@ Yeni fikrin ön koşulları: (1) olay sıklığı kuruluşta bilinmeli (sıralam
 
 ## Ne işe yaradı
 
-- **Tek kapı geçişi: H-0003 / RC-0016.** Ayırt edenler (L-0016): zorunlu satışı ayıran yapısal ölçü; dolar-nötr; kenar maliyetin ~4-5 katı.
+- **H-0003 / RC-0016.** Ayırt edenler (L-0016): zorunlu satışı ayıran yapısal ölçü; dolar-nötr; kenar maliyetin ~4-5 katı.
+- **H-0013 / RC-0046.** Ayırt edenler (L-0037, L-0038): takvimden bilinen sıklık; olay anında ölçülen, geçmiş olaylara göre sıralanan akış büyüklüğü; dolar-nötr çift; tasarımda 1 bar gecikme; maliyet öncesi kazanç maliyetin ~3-4 katı; sonuçtan önce yazılmış doz-tepki ve plasebo ölçütü.
 
 ## Ne işe yaramadı ve neden
 
@@ -68,9 +78,11 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 ## Sonraki adaylar ve açık konular
 
+- **H-0013 üzerine kurulmayacaklar:** medyan penceresini, ölçüm saatlerini ya da tutma süresini ayarlamak; korunma bacağını değiştirmek; plaseboyu ya da ödül koşulsuz genel akış kuralını aday yapmak; aynı doğrulama bölgesinde ek kontrol varyantı koşmak. Başka bir zincire ancak ödülün tek ve bilinen bir anda dağıtıldığı okunabilir bir kaynak varsa, yeni hipotez olarak taşınır.
+- **İnsan için (H-0013):** getiri dosyasından (`R-000091`, `R-000092`) en iyi 3 giriş hariç kâr ve girişlerin aylara dağılımı terfiyi sağlamlaştırır.
 - **H-0010 üzerine kurulmayacaklar:** yalnız ilk barı almak (1m/5m kısa tutma), thr 0.008'i öne almak, dışlama penceresini kaldırmak.
 - **İnsan için (H-0003):** H-0010 sonucu ışığında adaylığı gözden geçir; getiri dosyasından (`R-000031`) en iyi 3 dönem ve en iyi sembol hariç kâr. Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
-- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0012 bu türdendi, yedisi de kaldı. Yanıt gelene kadar varsayılan: kayıt sürer.
+- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0013 bu türdendi, yedisi kaldı, H-0013 geçti. Yanıt gelene kadar varsayılan: kayıt sürer.
 - **H-0012 üzerine kurulmayacaklar:** eğimin işaretini çevirmek (ters sıralama araştırmada en iyi, doğrulamada en kötü; ikisi aynı bahsin aynası); trend penceresini ya da karar sıklığını değiştirmek (zarar maliyet öncesinde); sembol değiştirmek ya da eklemek; sabit ağırlıklı trendi ileri taşımak. Saatlik OI artışını o saatin ortalama fiyatıyla konumlayan ölçü başka bir kuruluşta da kullanılmaz; gerçek tasfiye seviyesi verisi gelirse sıkışan taraf yeni hipotez olarak, trend tabanı olmadan sınanır.
 - **D-000023'te elenen yedek fikirler:** fonlama ödeyen short'ları izlemek (sıklık bilinmiyor); top trader pozisyon oranı (H-0001 ve H-0004'ün vekil sürümü); açık pozisyon konumunun günlük kesitsel sepeti (devir maliyeti yılda ~%40).
 - **H-0011 üzerine kurulmayacaklar:** yön, gün, saat ya da katsayı değiştirmek; perşembe kontrolünü ileri taşımak; yalnız aylık vadeleri işlemek (çift ağırlık brütü artırdı ama doğrulamada ~10 olay, kapının 30 işlemine yetmez); ETH eklemek (bağımsız dönem artmaz). Opsiyon açık pozisyonu verisi gelirse yeni hipotez olarak kaydedilir.
@@ -81,3 +93,4 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
   3. **Diğer aileler** (carry_funding, volatility, gün içi pairs): yalnız büyük kenarlı, sıklığı kuruluşta belli yapısal bir olay bulunursa.
   4. **Fonlama aralığı değişimi / fonlama sınırı olayları:** yapısal ama bu 20 sembolde çok nadir.
   5. **Evren genişlerse:** likidite riski primi, gösterge çıkışı etkisi ve sektör momentumu yeni hipotez olarak sınanabilir.
+  6. **Takvimli arz olayı + ölçülen akış (H-0013 kalıbı):** evrendeki başka sembollerde saati önceden bilinen arz olayları (kilit açılımı, dönemsel ödül); akış puanı olay anında ölçülür, doz-tepki ve kaydırılmış plasebo baştan konur. Doğrulamada en az ~20 olay gerekir.
