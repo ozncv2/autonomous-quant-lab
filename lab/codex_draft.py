@@ -3,6 +3,10 @@
 Drafting is the most expensive part of the analyst's work. Codex runs on its own accounts, so a
 draft costs nothing against the Claude usage limit. Any failure here leaves no draft, and the
 analyst then writes the hypothesis itself as before.
+
+Codex pays for every new token that enters its context, and it explores when it has to look
+things up. The task is therefore one self-contained message: rules, contract, example, data
+quality and briefing are inlined, so there is nothing left to read in the repository.
 """
 
 from collections.abc import Callable
@@ -15,11 +19,15 @@ from uuid import uuid4
 
 from lab.config import load_system_config
 from lab.context import build_context
+from lab.paths import paths_for
 from lab.timeutil import utcnow
 
 
 FILES = {"card": "codex_draft_card.json", "spec": "codex_spec.json",
          "decision": "codex_decision.json", "notes": "codex_notes.md"}
+# Set by the registry, never written in a draft.
+REGISTRY_FIELDS = ("id", "created", "updated", "status", "fingerprint", "similar_to",
+                   "revision_count", "current_spec_version")
 
 
 def _blocks(text: str) -> dict[str, str]:
@@ -29,6 +37,40 @@ def _blocks(text: str) -> dict[str, str]:
         if key in FILES and key not in found:
             found[key] = body.strip() + "\n"
     return found
+
+
+def _text(path: Path) -> str:
+    return path.read_text(encoding="utf-8").strip() if path.is_file() else "(not available)"
+
+
+def _example(root: Path, hid: str) -> str:
+    """One accepted card and spec, compact and shaped like a draft."""
+    paths = paths_for(root)
+    card_path, spec_path = paths.card_path(hid), paths.spec_path(hid, 1)
+    if not (card_path.is_file() and spec_path.is_file()):
+        return "(not available)"
+    card = {key: value for key, value in json.loads(card_path.read_text(encoding="utf-8")).items()
+            if key not in REGISTRY_FIELDS}
+    spec = {key: value for key, value in json.loads(spec_path.read_text(encoding="utf-8")).items()
+            if key != "created"}
+    spec["hypothesis_id"] = "H-NEW"
+    compact = {"ensure_ascii": False, "separators": (",", ":")}
+    return f"Card:\n{json.dumps(card, **compact)}\n\nSpec:\n{json.dumps(spec, **compact)}"
+
+
+def build_task(root: Path) -> str:
+    """The whole drafting task as one message."""
+    config = load_system_config(root).codex
+    values = {
+        "max_web_searches": str(config.max_web_searches),
+        "analyst_rules": _text(root / ".claude" / "agents" / "analyst.md"),
+        "strategy_contract": _text(root / "templates" / "strategy.example.README.md"),
+        "example": _example(root, config.example_hypothesis),
+        "data_quality": _text(paths_for(root).state / "data_quality.md"),
+        "briefing": build_context(root, "analyst"),
+    }
+    template = (root / "prompts" / "codex_draft_new.md").read_text(encoding="utf-8")
+    return re.sub(r"\{\{(\w+)\}\}", lambda match: values.get(match[1], match[0]), template)
 
 
 def make_draft(root: Path, *, run: Callable = subprocess.run) -> str | None:
@@ -43,11 +85,8 @@ def make_draft(root: Path, *, run: Callable = subprocess.run) -> str | None:
     task = root / ".codex-tasks" / f"draft-{utcnow():%Y%m%d-%H%M%S}-{uuid4().hex[:6]}"
     try:
         task.mkdir(parents=True)
-        (task / "briefing.md").write_text(build_context(root, "analyst"), encoding="utf-8")
         plan = task / "plan.md"
-        template = (root / "prompts" / "codex_draft_new.md").read_text(encoding="utf-8")
-        plan.write_text(template.replace("{{briefing}}", (task / "briefing.md").relative_to(root).as_posix()),
-                        encoding="utf-8")
+        plan.write_text(build_task(root), encoding="utf-8")
         done = run(
             ["pwsh", "-NoProfile", "-File", str(script), "run", "-PlanFile", str(plan),
              "-WorkDir", str(root), "-Kind", "research", "-Model", config.model, "-Effort", config.effort],
