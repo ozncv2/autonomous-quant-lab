@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0008",
+  "spec_version": 1,
+  "created": "2026-11-21T12:30:00Z",
+  "files": ["research/H-0008/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "Sınır u'daki fiyat, açılış etiketi u-h olan satırın close ve mark_close değeridir; ctx.index içinde bu etiket yoksa o sınırda fiyat eksik sayılır (D kararında plan geçersiz, taşıma sırasında olay iptal).",
+    "Fiyat eksikliğiyle iptal kontrolü spec'teki 'girişte veya taşıma sırasında' ifadesine göre yalnız T ile T+14h arasındaki karar sınırlarında yapılır; plan ile T arasındaki bekleme süresindeki eksiklik olayı iptal etmez.",
+    "Aynı işaret koşulu: c_s ile m_s'nin ikisi de sıfırsa x_s=0 olur; bu formülün sonucuyla aynıdır.",
+    "Sıralamada eşit x_s değerleri Python dize sıralamasıyla sembol adına göre çözülür.",
+    "Olaylar ağırlık olarak toplanır; spec kuralları altında 48 saatlik plan aralığı ve 15 saatlik tutma nedeniyle olaylar çakışmaz, brüt hedef 0.40 kalır."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Statik inceleme: tüm hesaplar karar satırına kadar olan satırları kullanır (D planı D-25h..D-h etiketleri, iptal kontrolü aynı satır); negatif kaydırma, merkezli pencere, geriye doldurma veya tüm seri istatistiği yok.",
+    "lab leakcheck H-0008: 'H-0008: leak checks passed' (ihlal yok; ana24, genis24, plasebo192)."
+  ]
+}

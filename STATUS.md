@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 12:19 UTC (15:19 İstanbul)
+Son güncelleme: 2026-11-21 12:21 UTC (15:21 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0008 |
+| implemented | 1 | H-0008 |
 | forward_test | 1 | H-0003 |
 | killed | 6 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007 |
 
 ## Sıradaki iş
 
-developer → H-0008
+harness → H-0008
 
 ## Kapıyı geçen adaylar
 
@@ -47,6 +47,11 @@ developer → H-0008
 
 ## Son olaylar
 
+- 2026-11-21 12:21 · developer · agent_end · H-0008 · `research/H-0008/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ve H-0008 `implemented` durumuna geçti. Soru sormadım. Varsayımlarımdan en önemlisi şu: bir bacakta fiyat eksik olduğunda olay yalnızca giriş ve taşıma saatlerinde (T ile T+14h arası) iptal edil
+- 2026-11-21 12:21 · orchestrator · cycle_end · H-0008 · developer_implement: ok; `research/H-0008/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ve H-0008 `implemented` durumuna geçti. Soru sormadım. Varsayımlarımdan en önemlisi şu: bir bacakta fiyat eksik olduğunda olay yalnızca giriş ve taşıma saatlerinde (T ile T+14h arası) iptal edil
+- 2026-11-21 12:21 · developer · status_change · H-0008 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-21 12:19 · orchestrator · cycle_start · H-0008 · developer_implement
+- 2026-11-21 12:19 · developer · agent_start · H-0008 · developer_implement
 - 2026-11-21 12:19 · analyst · agent_end · - · H-0008 v1 kaydedildi ve `spec_ready` durumunda (D-000015; yeni ders ve RC yok), ancak özetteki ön koşul (3) dar anlamda sağlanmıyor: taslağın Sharpe ~1,45 senaryosu L-0001 ile çelişiyor, benim merkez beklentim ~0. Codex taslağının kurallarını değiştirmeden tahminleri indirdim, leverage üst sınırını
 - 2026-11-21 12:19 · orchestrator · cycle_end · - · analyst_new: ok; H-0008 v1 kaydedildi ve `spec_ready` durumunda (D-000015; yeni ders ve RC yok), ancak özetteki ön koşul (3) dar anlamda sağlanmıyor: taslağın Sharpe ~1,45 senaryosu L-0001 ile çelişiyor, benim merkez beklentim ~0. Codex taslağının kurallarını değiştirmeden tahminleri indirdim, leverage üst sınırını
 - 2026-11-21 12:17 · analyst · info · H-0008 · Decision D-000015: H-0008 v1 (Codex taslağı): 24 saatlik göstergeden çıkan eski hareketi iki uzun, iki kısa bacakla 15 saat sına. İleri aday ana24; kontroller geniş örneklem ve 7 gün kaydırılmış plasebo.
@@ -57,11 +62,6 @@ developer → H-0008
 - 2026-11-21 11:32 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-21 11:12 · orchestrator · cycle_end · H-0007 · analyst_review: ok; H-0007 (spec v1) `killed` durumuna geçirildi; kayıtlar D-000014, L-0025 ve L-0026, dayanak RC-0028 ve RC-0029, `state/summary.md` güncellendi. İki varyant da yeterli örneklemle kapıdan kaldı ve fark lider hareketiyle ölçeklenmedi; açık hipotez kalmadığı için sıradaki iş yeni fikir kaydı.
 - 2026-11-21 11:12 · analyst · agent_end · H-0007 · H-0007 (spec v1) `killed` durumuna geçirildi; kayıtlar D-000014, L-0025 ve L-0026, dayanak RC-0028 ve RC-0029, `state/summary.md` güncellendi. İki varyant da yeterli örneklemle kapıdan kaldı ve fark lider hareketiyle ölçeklenmedi; açık hipotez kalmadığı için sıradaki iş yeni fikir kaydı.
-- 2026-11-21 11:11 · analyst · info · H-0007 · Decision D-000014: H-0007 öldürüldü: yeterli örneklemle iki varyant da kaldı (RC-0028, RC-0029; doğrulama Sharpe -1,03/-0,46). Kazanç/maliyet oranı lider hareketi büyükken yükselmedi; günlük aktarım yok.
-- 2026-11-21 11:10 · analyst · info · - · Lesson L-0026 (active): H-0007: koşulsuz varyantın araştırma kârı (+%7,3) lider hareketi büyükken yok (-%4,1), doğrulamada -%5,7: kazanç mekanizmanın en az öngördüğü dönemlerden geldi. Mekanizma büyüklükle ölçekleniyorsa koşullu varyantı baştan koy; sahte araştırma sonucunu tek koşuda ayırır.
-- 2026-11-21 11:10 · analyst · info · - · Lesson L-0025 (active): H-0007 (işlem sayısı liderinden takipçilere 24s aktarım, 4'e 4): brüt kazanç/maliyet min_below=0'da araştırma ~1,4, doğrulama ~0,3; lider hareketi büyükken (min_below=21) ~0,5 ve ~0,4. Fark lider hareketiyle ölçeklenmedi: bu 20 sembolde günlük ufukta liderden takipçiye aktarım yok.
-- 2026-11-21 11:10 · analyst · status_change · H-0007 · gate_failed -> killed: Yeterli örneklemle (doğrulamada 152 ve 69 tutma dönemi) iki varyant da kapıdan kaldı (RC-0028, RC-0029: doğrulama Sharpe -1,03 ve -0,46; maliyet öncesi kazanç maliyetin yaklaşık 0,3-0,4 katı) ve lider hareketi büyük olduğunda kazanç/maliyet oranı yükselmedi (araştırmada yaklaşık 1,4'ten 0,5'e düştü): işlem sayısı liderinden takipçilere günlük ufukta fiyat aktarımı bu 20 sembolde yok.
-- 2026-11-21 11:09 · orchestrator · cycle_start · H-0007 · analyst_review
 
 ## Açık sorular
 
