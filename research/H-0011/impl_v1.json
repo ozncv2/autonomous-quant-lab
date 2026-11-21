@@ -1,0 +1,23 @@
+{
+  "hypothesis_id": "H-0011",
+  "spec_version": 1,
+  "created": "2026-11-21T14:30:00Z",
+  "files": ["research/H-0011/strategy_v1.py", "research/H-0011/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "Saatler ctx.bar_close_ts (bar açılışı + 300000 ms) üzerinden UTC alınır; haftanın günü kapanış zamanının UTC tarihinden hesaplanır. Karar satırı kapanışı 08:05 olan (08:00 açılışlı) bardır.",
+    "Bir kapanışın 'mevcut' olması, o kapanış zamanına sahip satırın ctx.index içinde bulunmasıdır. Harness düzenli bir 5m ızgara kurduğundan pratikte eksik satır yerine NaN fiyat görülür; NaN veya pozitif olmayan mark (07:00-08:00) ya da işlem kapanışı (08:05) girişi engeller.",
+    "Aktif pencerede (08:05-09:55 kapanışları) yalnız ctx.close (işlem kapanışı) geçerliliği kontrol edilir; spec mark geçerliliğini yalnız 07:00-08:00 kapanışları için istiyor. Geçersiz veya eksik ilk satırdan itibaren o günün kalan hedefleri 0 kalır, yeniden giriş yoktur.",
+    "Ayın son cuması: referans cuma F ile F+7 gün farklı takvim ayındaysa k = 2 (cuma_vade ve persembe_kontrol). persembe_kontrol için F = işlem gününün ertesi takvim günüdür ve getiri perşembenin kendi 07:00-08:00 mark kapanışlarından hesaplanır. cuma_tek_katsayi için k her zaman 1.",
+    "ctx.mark_close harness tarafından işlem kapanışıyla doldurulmuş seri olarak olduğu gibi kullanılır; strateji ek doldurma yapmaz.",
+    "Ağırlıklar yalnız BTCUSDT sütununa yazılır; diğer ctx.symbols sütunları (varsa) 0'dır. |w| en çok 0.60 olduğundan satır toplamı leverage 0.6'yı aşmaz."
+  ],
+  "data_anomalies": [
+    "Veri üzerinde ayrı bir kontrol veya olay sayımı çalıştırılmadı (geliştirici yetkisi dışında)."
+  ],
+  "tests": [
+    "lab validate research/H-0011/impl_v1.json --type implementation_note: OK.",
+    "lab leakcheck H-0011 (üç takvim varyantı): 'H-0011: leak checks passed', ihlal yok.",
+    "Kod incelemesi: karar satırı yalnız 07:00-08:05 kapanışlarını (karar barı dahil, öncesi) okur; tutma satırları yalnız kendi ve önceki kapanışların varlığını/geçerliliğini kullanır; negatif kaydırma, merkezli pencere, geri doldurma veya tüm seri istatistiği yok."
+  ]
+}
