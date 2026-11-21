@@ -1,38 +1,33 @@
 {
-  "hypothesis_id": "H-0015",
+  "hypothesis_id": "H-0016",
   "kind": "kill",
-  "summary": "H-0015 öldürüldü: yeterli örneklemle üç varyant iki bölgede zararda (RC-0052..0054). İleri aday yüksek_tahsilat maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü.",
-  "rationale": "Ölçüm geçerli: üç sonuç kartı var, sapma ve veri anomalisi yok, işlem sayıları araştırma 102/128/96, doğrulama 134/130/102 (çift giriş olarak 51/64/48 ve 67/65/51; kuruluş varsayımı doğrulamada 43-82 giriş). Doğrulama ücreti bacak başına tam 3,5 özkaynak bps (0,25 x 14 bps), fonlama 0: sıklık ve maliyet tasarlandığı gibi, sonuç uygulama kusuru değil. Spec'in önceden yazılı ölçütleri: örneklem koşulu (bölge başına >= 40 işlem) sağlandı; G karşılaştırması ve kapı sağlanmadı. G (bacak başına net, özkaynak bps, araştırma/doğrulama): yüksek_tahsilat -9,3/-8,6; düşük_tahsilat -7,0/-7,3; ara_saat -8,4/-4,6. Aday dört karşılaştırmanın dördünde kontrolün altında ve doğrulamada G >= 7 koşulundan 16 bps uzak; kapının yedi kontrolünden kaldı (RC-0052). Teşhis: zarar yalnız maliyet değil. Net + ücret ile maliyet öncesi toplam (araştırma ücreti işlem x 3,5 bps ile hesaplandı): yüksek -%1,1/-%0,9, düşük +%0,1/-%0,1, ara_saat -%0,6/+%1,2. Çift giriş başına nominalde yüksek yük yaklaşık -8/-5 bps, düşük yük ~0, kaydırılmış akış -5/+10 bps; başabaş 28 bps. Mekanizmanın iki ayırt edici öngörüsü de tutmadı: (1) doz-tepki ters, yüksek tahsilat yükü iki bölgede düşük yükten kötü, yani oran x açık pozisyon / hacim teminat satışını ayırmıyor; (2) ödeme barındaki satış, iki saat sonraki herhangi bir barın satışından daha çok devam etmiyor. Üç varyantın maliyet öncesi sonuçları sıfır çevresinde dağılıyor: BTC'ye göre tek bir 15 dakikalık net taker satışı sonraki 60 dakikanın yönünü vermiyor. Bu, D-000007'nin maliyet itirazını (tahsilatın kendisi birkaç bps) ve D-000029'un merkez Sharpe 0 / geçme olasılığı ~%5 beklentisini doğruluyor. 1 bar ek gecikme adayın zararını 1,3 puan azalttı, ara_saat'i sıfıra getirdi: giriş zamanlaması sorunu değil, gürültü. Tahmin: puanlanan varyant en yüksek doğrulama Sharpe'lı kontrol ara_saat (RC-0054); altı aralığın beşi isabet, doğrulama Sharpe -2,19 alt sınırın (-1,8) altında. Neden: 60 dakikalık tutmada 28 bps maliyet giriş oynaklığının ~0,4 katı; kenar sıfırken Sharpe maliyet/oynaklık oranıyla belirlenir ve -2..-4 çıkar, aralık bu aritmetikten kurulmamıştı (L-0042). Yön için sonuç: H-0013 kalıbının (yapısal olay + olay anında ölçülen akış, devam yönünde) ikinci uygulaması kaldı; fark, akışın tek 15m barla ölçülmesi, tutmanın 60 dk olması ve olayın (rutin fonlama tahsilatı) kendi büyüklüğünün birkaç bps kalması. Revizyon hakkı kullanılmadı (0/10): sonuç düzeltilebilir bir kusura işaret etmiyor.",
+  "summary": "H-0016 öldürüldü: doğrulamada üç kolda 8/9/2 çift dönemi (yazılı alt sınır 20); araştırmada aday maliyet öncesinde de kaybetti, doz-tepki ters, kaydırılmış kontrol aynı zararda.",
+  "rationale": "Spec v1'in önceden yazılı ölçütü iki ayrı yoldan kapatıyor. (1) Örneklem: N=floor(trades/2) doğrulamada aday 8, zayıf satış 9, kaydırılmış kol 2 (RC-0055..0057); ölçüt her kolda en az 20 istiyordu, kapının trades_validation>=30 koşulu da üç kolda kaldı. Doğrulama rakamları (aday Sharpe 0,58, +%0,36) 8 dönemle hiçbir şey söylemez. (2) Mekanizma, örneklemin yeterli olduğu araştırmada (58/74/60 çift dönemi) reddedildi: aday net -%10,1 (Sharpe -2,0), ücret %4,0, yani maliyet öncesi ~-%6,0; giriş başına çift nominalinde ~-41 bps, maliyet 28. Zayıf satış kolu aynı pozisyonla maliyet öncesi ~+32 bps (net +%0,8); iki saat kaydırılmış güçlü satış ~-37 bps (net -%9,7). Yani güçlü ETH'ye özgü satıştan sonraki 20 saatte ETH BTC'ye göre geri aldı, zayıf satıştan sonra geriledi: doz-tepki mekanizmanın öngördüğünün tersi ve etki 12:00'ye özgü değil, 14:00'te aynı. Lido raporuna bağlı bir satış devamı yok; kuruluşta yazılan en olası başarısızlık (çekim boyu ETH hacmine göre küçük, arbitrajcı teslimde vadeli alım yapar) ile uyumlu. Ölçütün g koşulu da kalıyor: aday araştırmada g ~-18 bps (özkaynak), zayıf kol ~+1, kaydırılmış ~-17; doğrulamada aday g ~+4,5 < 7. Revizyon için düzeltilebilir neden yok: sıklığı düşüren büyük olasılıkla mutlak oynaklık tabanı (üç kolda birden aylık giriş 3 kat ve üstü azaldı, L-0044), ama tabanı kaldırmak yalnız doğrulama örneklemini büyütür; araştırmadaki ters işareti düzeltmez ve L-0042 maliyet/oynaklık koşulunu bozar. Tahmin: dört isabet, iki ıska. validation_trades 16 (alt sınır 24): sıklık zinciri üç varsayımın çarpımıydı ve mutlak taban rejime bağlıydı. research_sharpe -2,004 (alt sınır -2,0): alt sınır kenar sıfır aritmetiğine (~-0,85) pay eklenerek kurulmuştu, gerçekleşen maliyet öncesi kenar -41 bps çıktı. H-0013 kalıbının iki uygulaması (H-0015, H-0016) kaldı; günlük, rutin, büyüklüğü Binance verisinde görülmeyen zincir olayları kapanır.",
   "alternatives": [
     {
-      "option": "Revize: tutma süresini uzat (4-24 saat) ki maliyet oynaklığa göre küçülsün",
-      "why_not": "Maliyet öncesi kazanç adayda iki bölgede negatif; maliyeti küçültmek sıfırın altındaki kenarı kurtarmaz. Tutma süresini sonuçtan sonra değiştirmek spec'te ve kurallarda yasak, ayrıca uzun tutmada sonraki fonlama ödemeleri pozisyona girer ve mekanizma (ödeme sonrası kademeli teminat satışı) bir saatin ötesini öngörmüyor."
+      "option": "Revize: oynaklık tabanını kaldırıp ya da geçmiş yüzdeliğe çevirip doğrulama örneklemini büyütmek",
+      "why_not": "Örneklemin yeterli olduğu araştırmada aday maliyet öncesi ~-41 bps ve doz-tepki ters; filtreyi gevşetmek bu nedeni gidermez, yalnız revizyon bütçesi harcar."
     },
     {
-      "option": "Revize: işareti çevir (yüksek yükten sonra sözleşme uzun / BTC kısa)",
-      "why_not": "Ters işaretin maliyet öncesi kazancı nominal 5-8 bps, maliyet 28 bps; doğrulamaya bakarak işaret çevirmek de yasak (L-0039 akışı tersine almayı ayrıca kapattı)."
+      "option": "Revize: işareti çevirip güçlü ETH satışından sonra ETH uzun / BTC kısa",
+      "why_not": "Araştırmadaki ters yön kazancı ~41 bps, maliyet 28: oran ~1,5 (<2). Doğrulamada 8 girişte işaret öbür yönde. Sonuca bakarak işaret çevirmek ve taker akışını tersine almak yerleşik kurallarla yasak (L-0039)."
     },
     {
-      "option": "Revize: eşiği sıkılaştır (medyan yerine üst çeyrek yük) ya da akış ölçümünü bir saate uzat",
-      "why_not": "Doz-tepki ters: yük arttıkça sonuç kötüleşti, eşiği sıkılaştırmak zararı büyütür ve girişi kapının 30 doğrulama işlemine yaklaştırır. Akış penceresini değiştirmek yeni bir kural olur ve elde onu destekleyen sonuç yok; ara_saat kontrolü olay barının özel olmadığını gösterdi."
+      "option": "Zayıf satış kolunu (oglen_dusuk) aday yapmak",
+      "why_not": "Spec kontrol varyantının terfi edemeyeceğini baştan yazdı; kol zaten kapıdan kaldı (araştırma Sharpe 0,15, doğrulama 0,12, en iyi ay hariç iki bölgede negatif)."
     },
     {
-      "option": "Park: teminattan düşülen fonlama ya da tasfiye verisi (Hyblock) gelene kadar beklet",
-      "why_not": "Hyblock verisi tasfiye olaylarını verir, fonlamanın teminattan düşülmesini değil; sınanacak yerel etki de görünmüyor (yük sıralaması ters). Tasfiye koşullu fikirler zaten kayıtsız adaylar listesinde ayrı duruyor."
+      "option": "Park: zincir üstü çekim hacmi verisi gelene kadar beklemek",
+      "why_not": "Araştırmada 12:00 ile 14:00 kolları aynı davrandı; saate özgü bir etki görülmedi, çekim hacmiyle koşullamanın kurtaracağı bir sinyal yok. Böyle bir veri de planlanmış değil."
     }
   ],
-  "prediction": [],
   "evidence_refs": [
-    "RC-0052",
-    "RC-0053",
-    "RC-0054",
-    "D-000029",
-    "D-000007",
-    "L-0041",
-    "L-0042",
-    "L-0037",
-    "L-0039",
-    "L-0014"
+    "RC-0055",
+    "RC-0056",
+    "RC-0057",
+    "L-0043",
+    "L-0044",
+    "D-000031"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
