@@ -1,0 +1,21 @@
+{
+  "title": "Lido’nun çekim penceresinde satış yoğunlaşınca ETH’yi BTC’ye karşı sat",
+  "family": "event",
+  "mechanism": "Lido’nun günlük raporu, uygun stETH çekim talepleri için ETH anaparasını ayırır. Hak sahipleri bundan sonra ETH’yi teslim alabilir. Hipotez, nakde ihtiyaç duyanların bir bölümünün teslim ve borsaya transfer tamamlandıkça satış yapmasıdır. Bu satıcılar işlemi ertelemenin maliyetini taşıdıkları için daha düşük fiyatı kabul edebilir. Binance’te öğle penceresinde başlayan ETH’ye özgü satış yeterince büyükse sonraki satışlar, ilk 90 dakikayı kaçıran bir işlemin bile maliyetini karşılayabilir. Ölçülen büyüklük, Binance vadeli piyasasındaki fazla net taker satışının önceki günlük hacme oranıdır. Zincirde çekilen ve borsada satılan ETH miktarı bilinmiyor. Kaybeden taraf, satışın ilk bölümünü karşılayıp devamında zararda kalan alıcılar ve geç kalan satıcılardır. Mekanizmayı zayıflatan iki durum: acil nakit isteyen stETH’yi ikincil piyasada beklemeden satabilir; stETH iskontosunu toplayan arbitrajcı ise vadeli kısa pozisyonla korunmuştur ve teslimde vadeli tarafta alım yapar. Bu yüzden kural takvime değil, Binance’te ölçülen satışa koşulludur ve saate özgülük kaydırılmış pencereyle sınanır.",
+  "data_inputs": ["metrics_5m", "klines_1m"],
+  "timeframes": ["15m"],
+  "universe": "Binance USDT-M ETHUSDT ve BTCUSDT sürekli vadeli sözleşmeleri.",
+  "direction": "both",
+  "signal_components": [
+    "Açık pozisyon değerine göre ölçeklenmiş BTC satışını aşan ETH net taker satışı",
+    "Fazla satışın önceki 24 saatlik ETH işlem hacmindeki payı",
+    "Aynı saatin son 31 pozitif gözlemine göre satış şiddeti",
+    "20 saatlik çift oynaklığına göre gidiş-dönüş maliyeti"
+  ],
+  "entry_logic": ["UTC 12.00–13.30 satış puanı geçmiş pozitif puanların medyanını aşarsa ve çift oynaklığı maliyeti karşılayacak ölçekteyse bir tam 15 dakikalık bar bekle. ETH kısa, BTC uzun gir."],
+  "exit_logic": ["İki bacağı 20 saat sonra birlikte kapat. Açık pozisyonda iki fiyattan biri geçersizleşirse ilk karar kapanışında çifti kapat."],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0013 Cardano ödül dağıtımını izledi. Buradaki olay stETH çekim anaparasının kullanılabilir hâle gelmesidir. H-0015’teki tahsilat yükünün yerine gerçekleşen satış hacmi ölçülür. BTC açık pozisyonu ortak satış bileşenini ölçekler.",
+  "tags": ["staking", "çekim_kuyruğu", "açık_pozisyon", "dolar_nötr"]
+}

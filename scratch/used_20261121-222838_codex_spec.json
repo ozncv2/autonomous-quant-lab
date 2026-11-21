@@ -1,0 +1,49 @@
+{
+  "hypothesis_id": "H-0016",
+  "version": 1,
+  "author_model": "gpt-6.2-astra",
+  "summary": "Lido’nun öğle rapor penceresinde Binance’te ETH’ye özgü net satış güçlendiğinde ETH kısa ve BTC uzun gir. Bir bar gecikmeyle açılan çifti 20 saat taşı. Zayıf satış ve iki saat sonraki güçlü satış kontrol olsun.",
+  "universe": "ETHUSDT işlem bacağı, BTCUSDT ortak satış referansı ve korunma bacağıdır.",
+  "symbols": ["ETHUSDT", "BTCUSDT"],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": ["metrics_5m", "klines_1m"],
+  "signal": "Her UTC gününde A ölçüm başlangıcıdır. oglen_yuksek ve oglen_dusuk için A=12.00, iki_saat_sonra için A=14.00. Her sembolde [A,A+90dk) aralığında açılan altı bar için U = toplam(quote_volume - 2 × taker_buy_quote_volume) hesapla. Pozitif U net taker satışıdır. O, A’dan hemen önceki 15m barının kapanışında ctx.metric('oi_value') üzerinden görünen USDT açık pozisyon değeridir. D, ETH’nin [A-24saat,A) aralığındaki 96 barının toplam quote_volume değeridir. S = (U_ETH - max(0,U_BTC) × O_ETH/O_BTC) / D. Böylece BTC’deki alım tek başına ETH satış sinyali üretemez. M, aynı A saatinde bugünden önce görülen son 31 geçerli ve kesin pozitif S değerinin medyanıdır. Bunlar 31 ayrı takvim günüdür. İşlem açılmayan günler de geçmişe girer.",
+  "pseudocode": "Başlangıçta iki hedefi sıfırla. Her gün altıncı ölçüm barı kapandığında S’yi geçmişteki M ile karşılaştır, ardından bugünkü pozitif S’yi geçmişe ekle. Oynaklık ve giriş koşulları sağlanırsa kararı sakla. İzleyen 15m barı kapanınca iki hedefi birlikte ver. Normal giriş saati öğle kollarında 13.45, kaydırılmış kolda 15.45 UTC’dir. İlk hedef satırı k ise k..k+79 aynı ağırlıkları, k+80 sıfır ağırlıkları taşır. Diğer satırlarda hedef sıfırdır. Araştırma ve doğrulama sınırında geçmişi veya açık pozisyonu sıfırlama.",
+  "entry_rules": [
+    "oglen_yuksek ve iki_saat_sonra için S > M gerekir. oglen_dusuk için 0 < S <= M gerekir. Her kol kendi saatinin geçmişini kullanır. 31 önceki pozitif gözlem birikene kadar giriş yapma.",
+    "Oynaklığı aynı kolun bugünden önceki 28 takvim günündeki (gün sayılır, bar değil) varsayımsal tutma pencerelerinden hesapla. Her geçmiş gün için e=A+105dk ve x=e+20saat olsun. C_s(u), tam u anında kapanan, yani açılışı u-15dk olan 15m barının ctx.close değeridir. G = (C_BTC(x)/C_BTC(e)-1) - (C_ETH(x)/C_ETH(e)-1). Dört kapanıştan biri yoksa ya da sonlu ve pozitif değilse o günün G değeri geçersizdir; başka barla ikame etme. Sigma, bu 28 günün geçerli G değerlerinin nüfus standart sapmasıdır. Geçerli G sayısı 20’den azsa sigma eksiktir. Yalnız sigma >= 0.0028/0.15 (= 0.018667) ise gir. Güncel gün kullanılamaz. Önceki günün x değeri bugünkü A’dan öncedir.",
+    "Ölçümün altı barı iki sembolde de bulunmalı. Her birinde quote_volume sonlu ve pozitif, taker_buy_quote_volume sonlu ve [0,quote_volume] içinde olmalı. İki O sonlu ve pozitif olmalı. D için 96 ardışık, sonlu ve negatif olmayan hacim ile pozitif toplam gerekir. Bu koşullardan biri sağlanmazsa S geçersizdir. Geçersiz S’yi geçmişe ekleme. Yalnız sigma eksikse geçerli S’yi sakla ve o gün işlem açma.",
+    "Bekleme barı yoksa veya kapanışında iki fiyattan biri sonlu ve pozitif değilse girişi iptal et. Eksik barı daha eski barla ikame etme. Her varyant günde en fazla bir çift açar."
+  ],
+  "exit_rules": [
+    "Normal çıkış öğle kollarında ertesi gün 09.45, kaydırılmış kolda 11.45 UTC açılışıdır. Sıfır hedefini hemen önceki bar kapanışında ver. Üç kol da bir sonraki öğle rapor penceresinden önce kapanır.",
+    "Taşıma sırasında iki kapanıştan biri geçersizleşirse veya ardışık bar açılışları arasında 15 dakikadan fazla boşluk görülürse ilk mevcut kapanışta iki hedefi sıfırla. Sonraki günlük kurulumdan önce yeniden girme."
+  ],
+  "position_sizing": "Her girişte ETHUSDT hedefi -0.25, BTCUSDT hedefi +0.25. Net dolar hedefi sıfır, brüt hedef 0.50’dir. İki ağırlığı çıkışa kadar sabit tut.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {"name": "kurulum", "values": ["oglen_yuksek", "oglen_dusuk", "iki_saat_sonra"]}
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -2.4, "high": 2.3},
+    {"metric": "validation_net_return", "low": -0.14, "high": 0.17},
+    {"metric": "validation_max_drawdown", "low": 0.005, "high": 0.21},
+    {"metric": "validation_trades", "low": 24, "high": 158},
+    {"metric": "research_sharpe", "low": -2.0, "high": 1.8},
+    {"metric": "research_net_return", "low": -0.22, "high": 0.28}
+  ],
+  "kill_criteria": [
+    "Tek ileri aday v1, kurulum=oglen_yuksek. Üç varyantın geçerli sonuç kartları gerekli. Eksik kartı ölçüm hatası olarak ele al ve nedeni ledger’dan belirle.",
+    "Her varyant ve bölge için N=floor(trades/2) kullan. Normal bir çift iki sembol girişidir. Herhangi bir kolda araştırma veya doğrulamada N < 20 ise örneklem yetersizliğiyle kapat.",
+    "Örneklem yeterliyse aday default kapısının tamamını geçmeli. Her bölgede R=net_return için çift dönemi başına net özkaynak kazancını g=10000 × ((1+R)^(1/N)-1) baz puan olarak hesapla. Adayın g değeri her iki bölgede de iki kontrolün her birini aşmalı. Ayrıca adayın doğrulama g değeri en az 7 baz puan olmalı. Koşullardan biri kalırsa hipotezi kapat. Kontrol varyantı terfi edemez."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "DATASETS=['metrics_5m']. Kline alanları otomatik yüklenir. O için yalnız ilgili bar kapanışında görünür olan son değeri kullan. Tekrarlanan O değeri yeni metrik olayı sayılmaz. Hedefe ayrıca kaydırma uygulama.",
+    "Sıklık hesabı veri ölçümü değildir. Günlerin %30–50’sinde S’nin pozitif olduğunu, bunların yaklaşık yarısının güçlü gruba girdiğini ve o grubun %60–80’inin oynaklık koşulunu sağladığını varsayıyorum. 303 doğrulama gününde yaklaşık 27–61 çakışmayan çift dönemi, yani 54–122 sembol girişi beklenir. Seri bağımlılığı dönemlerin istatistiksel bağımsızlığını azaltabilir.",
+    "Tahmin aralıkları, puanlama kuralı gereği doğrulama Sharpe’ı en yüksek varyant içindir. İleri aday seçimi önceden sabittir."
+  ]
+}

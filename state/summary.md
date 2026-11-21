@@ -1,6 +1,6 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-22 (analist, D-000030)
+Son güncelleme: 2026-11-22 (analist, D-000031)
 
 ## Şu anki yön
 
@@ -8,11 +8,9 @@ Son güncelleme: 2026-11-22 (analist, D-000030)
 
 **H-0003 ileri test adayı (`forward_test`, D-000006).** RC-0016, spec v1, `thr=0.005`, `hold_bars=16` (15m). Araştırma Sharpe 0,97, doğrulama 1,30 (+%8,4), en iyi ay hariç +%3,0. H-0010 sonucundan sonra ileri Sharpe beklentisi merkez 0,3 (-1,2..1,3).
 
-**H-0015 öldürüldü (D-000030).** ENA/TAO'nun dört saatlik fonlama tahsilatından sonra BTC'ye göre net taker satışını 60 dakika izlemek, yeterli örneklemle (51/67 çift giriş) maliyet öncesinde de kaybetti; aday (yüksek tahsilat yükü) iki bölgede hem düşük yük hem iki saat kaydırılmış akış kontrolünden kötü (L-0041). Fonlama tahsilatı çizgisi kapandı. H-0013 kalıbının ikinci uygulamasıydı; kaldığı yerler kalıbı daraltıyor:
+**H-0016 sırada (`spec_ready`, D-000031, Codex taslağı).** H-0013 kalıbının üçüncü uygulaması: Lido'nun günlük raporundan (~12:00 UTC) sonraki 90 dakikada ETH'nin BTC'yi aşan net taker satışı, son 31 pozitif günün medyanını aşarsa bir bar bekleyip ETH kısa / BTC uzun, 20 saat. İleri aday `oglen_yuksek`; kontroller zayıf satış ve iki saat kaydırılmış pencere. Merkez Sharpe 0, geçme olasılığı ~%8. En olası başarısızlık: çekim boyu ETH hacmine göre küçük, acil satıcı stETH'yi beklemeden satar, arbitrajcı teslimde vadeli alım yapar. Kalırsa günlük, rutin zincir olayları da kapanır.
 
-- Olayın kendi büyüklüğü maliyetin altındaydı (tahsilat birkaç bps, başabaş 28). H-0013'te olay yeni arzdı.
-- Akış tek 15m barla ölçüldü, tutma 60 dakikaydı: maliyet giriş oynaklığının ~0,4 katı. H-0013'te bir saatlik akış, 24 saat tutma, maliyet oynaklığın <0,1 katı (L-0042).
-- Yük ölçüsü (oran x açık pozisyon / hacim) satışı ayırmadı; doz-tepki ters çıktı.
+**H-0015 öldürüldü (D-000030).** ENA/TAO fonlama tahsilatı sonrası satışı 60 dakika izlemek maliyet öncesinde de kaybetti, iki kontrolden kötü (L-0041, L-0042): olay birkaç bps, ufuk kısa, yük ölçüsü satışı ayırmadı. Fonlama tahsilatı çizgisi kapandı.
 
 Taker akışı için elde kalan: kısa ufukta geri dönmüyor (L-0006, L-0020, L-0039), olaysız ya da küçük olaylı devam da maliyeti aşmıyor (L-0014, L-0041). **Akışı tersine alan kurulum ve bir saatten kısa tutmalı korunmalı akış kurulumu kaydedilmez.**
 

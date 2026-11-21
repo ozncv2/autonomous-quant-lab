@@ -1,0 +1,37 @@
+{
+  "hypothesis_id": "H-0016",
+  "kind": "new_hypothesis",
+  "summary": "Lido’nun öğle çekim penceresindeki güçlü ETH satışını BTC’ye karşı 20 saat izle. Tek ileri aday oglen_yuksek. Zayıf satış ve iki saat kaydırılmış güçlü satış kontrol.",
+  "rationale": "Lido normalde UTC 12.00 civarında başlayan her rapor döneminde tek bir referans anı kullanır. Raporun zincire yazılması gecikebilir ve kesinleşen çekim listesi boş olabilir. Çekilebilir ETH’nin teslimi hak sahibinin ayrıca talepte bulunmasına bağlıdır. Lido’nun 5.000 ETH örneği olası talep ölçeğini gösterir. Gerçekte satılan miktarı göstermediği için karar Binance’te gerçekleşen, günlük hacme oranlanmış fazla satışa dayanır. H-0013’te güçlü akış zayıf akışı iki bölgede geçti. H-0015’te küçük tahsilat olayı aynı ayrımı üretemedi. Buradaki ekonomik fark, anaparanın nakde çevrilebilmesidir. Tek bacağın nominaline göre çiftin gidiş-dönüş maliyeti yaklaşık 28 baz puan, stres maliyeti 42 baz puandır. Taraf başına 0,25 ağırlıkta bunlar özkaynağın 7 ve 10,5 baz puanıdır. Kuruluş senaryosunda yılda 51 giriş ve 240 baz puanlık çift oynaklığı varsayılırsa, fonlama sıfırken Sharpe 1 için giriş başına yaklaşık 62 baz puan brüt göreli getiri gerekir. Brüt kenar sıfırsa aynı hesap Sharpe’ı -0,83 verir. Bu ETH etkisi yerelde ölçülmedi. Adayın araştırma ve doğrulama Sharpe merkezini 0,0, default kapısını geçme olasılığını %8, ek kontrollerle terfi olasılığını %4 alıyorum. Bunlar sonuç öncesi tahmindir. Taslak Codex’ten geldi; ben aileyi event yaptım, mekanizmaya kaybeden tarafı ve iki zayıflatıcı durumu ekledim (acil satıcı stETH’yi ikincil piyasada bekletmeden satar; iskonto arbitrajcısı teslimde vadeli kısasını kapatır, yani alım yapar), oynaklık penceresinde bar tanımını kesinleştirip 28 günün en az 20 geçerli gözlemini yeterli saydım, kararın model alanını düzelttim. Kural, eşik ve tahmin aralıkları değişmedi. Bu zayıflatıcılar nedeniyle çekim büyüklüğünün günlük ETH hacmine göre küçük kalması en olası başarısızlık nedenidir (H-0015’teki küçük olay kalıbı, L-0041); kayıt, özetteki 1 numaralı aday sınıfının ETH’deki tek koşuluk, düşük olasılıklı testidir.",
+  "alternatives": [
+    {"option": "Her gün öğlen koşulsuz ETH kısa açmak", "why_not": "Çekim listesi boş olabilir ve teslim alan kişi ETH tutabilir. Koşulsuz kural, ETH/BTC sürüklenmesini muhtemel nakit satışından ayıramaz."},
+    {"option": "2Miners’in öğle ZEC→BTC dönüşümünü izlemek", "why_not": "Havuz gerçekten dönüşüm yapıyor, ancak yalnız BTC ödemesini seçip eşiği geçen bakiyeleri topluyor ve üç borsa kullanıyor. Bu alt kümenin Binance hacmine göre ekonomik büyüklüğünü katalogdan dayandıramıyorum."},
+    {"option": "INJ yakımını haftalık takvimle işlemek", "why_not": "Injective eski ihalenin yerine aylık Community BuyBack programını getirdi. İlk aylık etkinlik 29 Ekim 2025 olduğundan yeni mekanizma doğrulama sonuna kadar en fazla dokuz aylık gözlem sağlar."}
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -2.4, "high": 2.3},
+    {"metric": "validation_net_return", "low": -0.14, "high": 0.17},
+    {"metric": "validation_max_drawdown", "low": 0.005, "high": 0.21},
+    {"metric": "validation_trades", "low": 24, "high": 158},
+    {"metric": "research_sharpe", "low": -2.0, "high": 1.8},
+    {"metric": "research_net_return", "low": -0.22, "high": 0.28}
+  ],
+  "evidence_refs": [
+    "https://docs.lido.fi/contracts/accounting-oracle/#report-cycle",
+    "https://docs.lido.fi/contracts/withdrawal-queue-erc721/#finalization",
+    "https://blog.lido.fi/just-how-fast-are-ethereum-withdrawals-using-the-lido-protocol/",
+    "https://developers.binance.com/en/docs/catalog/core-trading-derivatives-trading-usd-s-m-futures/api/rest-api/market-data",
+    "https://2miners.com/blog/get-paid-in-bitcoin-for-altcoin-mining-btc-payouts-for-gpu-mined-etc-ergo-rvn/",
+    "https://injective.com/blog/introducing-the-inj-community-buy-back",
+    "RC-0046",
+    "L-0017",
+    "L-0038",
+    "L-0041",
+    "L-0042",
+    "H-0013",
+    "H-0015",
+    "config/data_catalog.md"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}
