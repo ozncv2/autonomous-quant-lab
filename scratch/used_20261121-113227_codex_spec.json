@@ -1,0 +1,50 @@
+{
+  "hypothesis_id": "H-0008",
+  "version": 1,
+  "author_model": "gpt-6.2-astra",
+  "summary": "Önceki UTC gününün iki yarısında eski kazananlarla kaybedenleri belirle. Farkın daha büyük olduğu yarıyı ve dört sözleşmeyi önceden sabitle. Güçlü olaylarda tam 24 saat sonra eski kaybedenleri uzun, kazananları kısa tut. Tutma süresi 15 saattir.",
+  "universe": "Sabit 20 sözleşmenin tamamı adaydır. İki yarıyı aynı uygun sembol kümesinde karşılaştır. En az 16 uygun sembol gerekir.",
+  "symbols": null,
+  "timeframe": "1h",
+  "extra_timeframes": [],
+  "data_inputs": ["klines_1m", "mark_1m"],
+  "signal": "h=3.600.000 ms. Saat sınırı u için C_s(u) ve M_s(u), açılış etiketi u-h olan tamamlanmış barın işlem ve mark kapanışlarıdır. D, Unix çağından bu yana UTC gün numarası çift olan günlerin 00.00 sınırıdır. D kararında ortak uygun küme, D-24h ile D arasındaki 25 saat sınırının tamamında her iki kapanışı sonlu ve pozitif olan sembollerdir. Küme 16'dan küçükse plan geçersizdir. İki eski pencerenin başlangıcı a=D-24h ve a=D-12h'dir. Her birinde c_s=ln(C_s(a+12h)/C_s(a)), m_s=ln(M_s(a+12h)/M_s(a)). c_s ve m_s aynı işaretliyse x_s=sign(c_s)*min(abs(c_s),abs(m_s)), diğer durumlarda x_s=0. Sembolleri (x_s, sembol adı) artan sırada diz. İlk ikisi L, son ikisi U. G=ortalama(x_U)-ortalama(x_L). G'si büyük pencereyi seç, eşitlikte erken pencereyi al. Seçilen G, a, L ve U o anda sabitlenir. K, önceki 63 geçerli planın G değerlerinden bugünkü G'den kesin olarak küçük olanların sayısıdır. Bunlar 63 ayrı karar dönemidir. Geçmişe, işlem açılmayan geçerli planlar da girer. Bugünkü G sıralamadan sonra eklenir.",
+  "pseudocode": "Her D kapanışında iki eski pencereyi puanla. Plan geçersizse geçmişi değiştirmeden geç. Önceki 63 geçerli G varsa K'yi hesapla. Eşik genis24 için 32, diğerleri için 48. K eşiği karşılıyorsa T=a+24h olarak planla. plasebo192 için yalnızca T'ye 168h ekle. Bugünkü G'yi geçmişe ekle. Her bar kapanış sınırı u için, önceden planlanmış ve iptal edilmemiş bir olayda T <= u < T+15h ise L'ye +0.10, U'ya -0.10 yaz. Diğer tüm hücrelere sıfır yaz. Seçili fiyat eksikliğinde dört hedefi birlikte sıfırla ve o olayı iptal et.",
+  "entry_rules": [
+    "D planı, açılış etiketi D-h olan bar kapandığında kurulur. Geç yarı seçilirse o yarının ertesi günkü fiyatı, sıralaması veya hacmiyle seçim yenilenmez.",
+    "ana24 ve plasebo192 için K>=48, genis24 için K>=32 gerekir. İlk 63 geçerli plan yalnız ısınma içindir. Araştırma ve doğrulama arasında geçmiş veya bekleyen planlar sıfırlanmaz.",
+    "T sınırında hedef, T-h etiketli barın kapanışında verilir ve motor tarafından T açılışında uygulanır. Giriş anında dört bacağın işlem ve mark kapanışlarının tamamı sonlu ve pozitif olmalıdır."
+  ],
+  "exit_rules": [
+    "T+15h sınırındaki karar hedefi sıfırdır. Böylece sonraki açılış uygulamasıyla T'den T+15h'ye kadar 15 tam saat taşınır. Son üç saat, eski pencerenin son saatlerindeki hareketin gecikmeli tepkisi içindir.",
+    "Girişte veya taşıma sırasında dört bacağın herhangi birinde işlem ya da mark kapanışı eksik, sonsuz veya sıfır ve altındaysa tüm sepetin hedefi o kapanışta sıfırlanır. Olay içinde yeniden giriş ve sembol ikamesi yapılmaz."
+  ],
+  "position_sizing": "İki uzun bacağın her biri özkaynağın +0.10'u, iki kısa bacağın her biri -0.10'udur. Aktif satırda net hedef sıfır, brüt hedef 0.40'tır. Diğer satırlarda tüm hedefler sıfırdır.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {"name": "varyant", "values": ["ana24", "genis24", "plasebo192"]}
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.6, "high": 2.4, "note": "Üç varyantın en yüksek doğrulama Sharpe'ı puanlanır; plasebo da olabilir. Ana varyant için merkez beklenti yaklaşık 0'dır: yayımlanmış katsayının tam aktarımı 1,4 verir, yerel günlük geri dönüş sonucu (L-0001) bunu desteklemez. Üçün en iyisi için merkez yaklaşık 0,3'tür."},
+    {"metric": "validation_net_return", "low": -0.12, "high": 0.18},
+    {"metric": "validation_max_drawdown", "low": 0.01, "high": 0.18},
+    {"metric": "validation_trades", "low": 100, "high": 380, "note": "Bir tam dönem dört kapanmış sembol işlemi üretir. Merkez beklenti ana varyantta ve plaseboda yaklaşık 36, geniş varyantta 75 dönemdir."},
+    {"metric": "research_sharpe", "low": -2.2, "high": 1.6},
+    {"metric": "research_net_return", "low": -0.22, "high": 0.18}
+  ],
+  "kill_criteria": [
+    "İleri aday yalnız ana24'tür. Diğer iki varyant tanı içindir. Ana24 default kapısını geçemezse başka bir varyant ileri alınmaz.",
+    "Sonuç kartında yaklaşık tam dönem sayısı N=exposure*B/15 olarak hesaplanır. B araştırmada 16080, doğrulamada 7272 saatlik bardır. Ana24 doğrulamada N<20 ise örneklem yetersizliğiyle kapat. Dört bacağı ayrı bahis sayma.",
+    "N pozitifken dönem başına net getiri ölçüsü P=ln(1+net_return)/N'dir. Ana24 doğrulamada hem genis24 hem plasebo192 değerini kesin olarak aşmalıdır. Bir kontrolün doğrulama N değeri 20'nin altındaysa tanı yetersizdir. Bu koşullardan biri sağlanmazsa terfi etme. Özkaynağı tükenen varyant başarısız sayılır.",
+    "Bu tek koşuluk bir yanlışlama testidir: geçerli ölçümde ana24 kapıdan kalırsa hipotez kapatılır, revizyon yazılmaz. Saat, yön, sıralama, tutma süresi veya semboller değiştirilmez. Üç varyantta da geçerli sonuç kartı oluşmazsa ledger hatası ölçüm sorunu olarak ele alınır."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='1h', SYMBOLS=None, DATASETS=[]. Kline ve mark otomatik yüklenir. Girdiler ctx.close ve ctx.mark_close'dur. Çıktı ctx.index ve ctx.symbols ile aynı hizadadır. Kaynaklar templates/strategy.example.README.md:7 ve research/H-0003/strategy_v1.py:27.",
+    "Takvim hesabında u=barın UTC açılış etiketi+h kullanılır. İlave ağırlık kaydırması uygulanmaz. Fonlama, ücret ve kayma motora aittir. Kaynaklar config/data_catalog.md:40 ve config/data_catalog.md:44-46.",
+    "leverage=0.5 yalnız üst sınırdır; hedef brüt 0.40 değişmez, ağırlıklar ölçeklenmez. Erken pencere seçildiğinde T=D'dir: plan ve ilk hedef aynı bar kapanışında (etiket D-h) yazılır, önce plan kurulur. plasebo192'de aynı anda birden çok bekleyen plan bulunur; planları liste olarak tut.",
+    "plasebo192 aynı D'de seçilen dört ismi, yönü ve sırayı korur. Plan tam yedi gün gecikmeyle uygulanır. Bölge sınırlarında bu kayma, sonuç kartlarındaki olay sayılarını az miktarda farklılaştırabilir."
+  ]
+}

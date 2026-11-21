@@ -1,0 +1,47 @@
+{
+  "hypothesis_id": "H-0008",
+  "kind": "new_hypothesis",
+  "summary": "H-0008 v1 (Codex taslağı): 24 saatlik göstergeden çıkan eski hareketi iki uzun, iki kısa bacakla 15 saat sına. İleri aday ana24; kontroller geniş örneklem ve 7 gün kaydırılmış plasebo.",
+  "rationale": "Taslak Codex'ten geldi. Kuralları değiştirmedim; kuruluş aritmetiğine yerel dersle çelişen kısmı ekledim, tahmin merkezini indirdim (doğrulama Sharpe üst sınırı 3,4'ten 2,4'e), kartın mekanizma ve yenilik notuna L-0001 farkını yazdım, spec'te leverage üst sınırını 0,4'ten 0,5'e aldım (hedef brüt 0,40 aynı) ve testi revizyonsuz tek koşuya bağladım.\nMekanizma. Binance USDⓈ-M fiyat değişimini kayan 24 saat üzerinden raporlar; eski bir hareket pencereden çıkarken gösterge yeni bilgi olmadan değişir. Fracassi, Lee ve Kogan (2025, 'Pure Momentum in Cryptocurrency Markets') yatırımcıların bu değişime aynı yönde tepki verdiğini bildirir. Kaybeden, göstergeyi kovalayan yatırımcıdır. Makalenin varlığını ve özetini doğruladım. Taslaktaki sayıları (24 saat önceki %1'lik saatlik yükselişten sonra ilk saatte -3,4 bps, 24-27. saat toplamı yaklaşık -0,09, saatlik ikiye-iki portföy maliyet sonrası zararda) PDF metni okunamadığı için doğrulayamadım.\nTaslağın kuruluş senaryosu. 0,09 katsayısı tam aktarılırsa seçili olayda eski 12 saatlik fark ~%18,5, brüt ~167 bps, maliyet ~31 bps, 15 saatlik sepet riski ~%6,3, yılda ~46 olay: Sharpe ~1,45. Katsayı 0,067'nin altındaysa 1'in altına iner.\nDüzeltmem. Doğrusal aktarım yerel kayıtla çelişiyor. Aynı etki günlük yenilenen 1 günlük kesitsel geri dönüş sepetinde de görünmeliydi: oluşum saatlerinin ~%85'inin 24-27 saat gecikmesi tutma gününe düşer, beşe beş sepette günde ~100 bps brüt beklenirdi. L-0001'de bu sepetin net Sharpe'ı -2,29; tam devir maliyeti (en çok 28 bps/gün, sepet oynaklığı ~318 bps/gün, L-0005) geri eklenince brüt de sıfırın altında kalır. Buna göre doğrusal katsayı bu evrende en çok ~0,01-0,02'dir ve brüt ~25 bps maliyeti karşılamaz. Fikir yalnız etki en uç hareketlerde (kazanan ve kaybeden listelerine giren semboller) yoğunlaşıyorsa geçer; bu sürümün büyüklük dayanağı yok ve L-0001 ile 1-2 standart hata gerilimde. Ana varyant için merkez beklentim Sharpe ~0, kapıyı geçme olasılığı ~%5. Özetteki ön koşul (3) bu nedenle dar anlamda sağlanmıyor.\nNeden yine de kayıt. Ücretsiz veride üç ön koşulu birlikte sağlayan kayıtsız fikir bulamadım (alternatifler). Dikkat/gösterge ailesi harness'te hiç sınanmadı. Olay saati ve dört bacak işlemden önce sabit, sıklık sıralamayla belli (doğrulamada ~36 dönem). Plasebo ve doz-tepki kontrolü sahte sonucu tek koşuda ayırır (L-0026). Kapıdan kalırsa revizyon yazılmaz.",
+  "alternatives": [
+    {
+      "option": "Taslağı reddedip hiçbir şey kaydetmemek",
+      "why_not": "Özetteki kurallara en uygun seçenek buydu. Ancak ön koşul (3) ücretsiz veride yeni kaydı fiilen kapatıyor ve döngü durur. Üç denemelik plasebo kontrollü test ucuzdur ve sonucu her iki yönde aileyi kapatan ya da açan bir ders bırakır."
+    },
+    {
+      "option": "Taslağı kendi fikrimle değiştirmek: aşırı negatif fonlamalı sembolü sepete karşı short tutmak (L-0011'in aynası), kesitsel taker akışı (L-0014) ya da H-0003 kardeşi",
+      "why_not": "L-0011 olaylarının %70'i iki sembolde ve etki eşiğe göre tekdüze değil. L-0014'te getiri farkının t değeri ~1,2, beklenen net Sharpe ~0,5. H-0003 kardeşleri (30 bps eşik, gecikmeli giriş, uzun tutma) özetteki yasak listesinde. Hiçbiri bu taslaktan daha iyi dayanaklı değil."
+    },
+    {
+      "option": "Yayımlanmış ikiye-iki portföyü her saat yenilemek",
+      "why_not": "Taslağın aktardığı yıllık brüt 5,38 getiri saat başına yaklaşık 6,1 bps eder; dört bacağın tam yenilenmesi fark üzerinden 28 bps tutar."
+    },
+    {
+      "option": "Eski kaybedeni fiyat düştüğü anda almak",
+      "why_not": "Bu giriş 24 saatlik göstergenin değişeceği saati sınamaz. Yerel üç sigma saatlik şoklarda sembolün piyasaya göre sonraki getirisi sıfıra yakındı (L-0006)."
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.6, "high": 2.4, "note": "Üç varyantın en yüksek doğrulama Sharpe'ı puanlanır; plasebo da olabilir. Ana varyant için merkez yaklaşık 0, üçün en iyisi için yaklaşık 0,3."},
+    {"metric": "validation_net_return", "low": -0.12, "high": 0.18},
+    {"metric": "validation_max_drawdown", "low": 0.01, "high": 0.18},
+    {"metric": "validation_trades", "low": 100, "high": 380, "note": "Bir tam dönem dört kapanmış sembol işlemi üretir. Merkez beklenti ana varyantta ve plaseboda yaklaşık 36, geniş varyantta 75 dönemdir."},
+    {"metric": "research_sharpe", "low": -2.2, "high": 1.6},
+    {"metric": "research_net_return", "low": -0.22, "high": 0.18}
+  ],
+  "evidence_refs": [
+    "L-0001",
+    "L-0005",
+    "L-0006",
+    "L-0011",
+    "L-0014",
+    "L-0024",
+    "L-0026",
+    "D-000014",
+    "https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/24hr-Ticker-Price-Change-Statistics",
+    "https://cesare-fracassi.github.io/files/pdf/Research/Fracassi_Lee_Kogan_2025.pdf.pdf",
+    "https://cesare-fracassi.github.io/publications/"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

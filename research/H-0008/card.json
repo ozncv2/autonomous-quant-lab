@@ -1,0 +1,44 @@
+{
+  "id": "H-0008",
+  "title": "Dünkü fiyat hareketi 24 saatlik getiri göstergesinden çıkarken eski kaybedenleri al, kazananları sat",
+  "created": "2026-11-21T12:16:52Z",
+  "updated": "2026-11-21T12:17:08Z",
+  "status": "spec_ready",
+  "family": "seasonality",
+  "mechanism": "Binance'in günlük fiyat değişimi kayan 24 saat üzerinden hesaplanır. Eski bir düşüş pencereden çıkarken aynı güncel fiyat daha yüksek günlük getiri gösterir. Eski bir yükseliş çıktığında gösterge ters yönde değişir. Hipotez, ekrandaki değişimi yeni talep veya satış sanan yatırımcıların hareketi kovalayıp daha kötü fiyatlardan işlem yaptığıdır. Strateji hangi eski fiyatların ne zaman çıkacağını önceden bilir ve bu akıştan önce pozisyon alır. Kaynak Fracassi, Lee ve Kogan (2025), 'Pure Momentum in Cryptocurrency Markets': yatırımcılar yeni bilgi içermeyen gösterge değişimine aynı yönde tepki verir. Taslağın aktardığına göre tepki tam 24 saatlik gecikmede belirginleşir, birkaç saate yayılır ve her saat işlem yapan stratejinin kârını maliyet tüketir. Buradaki maliyet avantajı, büyük bir eski hareketin 12 saat boyunca pencereden çıkışını tek giriş ve çıkışla taşımaktan gelir. Karşılığında strateji 15 saat boyunca yeni haberlere ve semboller arası fiyat riskine açıktır. Zayıf nokta: yerel günlük kesitsel geri dönüş sepeti maliyet öncesinde de kazanmadı (L-0001), yani etki her büyüklükteki harekette doğrusal değil. Maliyeti ancak en uç hareketlerde (kazanan ve kaybeden listelerine giren semboller) yoğunlaşıyorsa aşar; sınanan budur.",
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "timeframes": [
+    "1h"
+  ],
+  "universe": "config/universe.toml içindeki 20 Binance USDT-M sözleşmesi. Her olayda iki uzun ve iki kısa bacak seçilir.",
+  "direction": "both",
+  "signal_components": [
+    "24_saatlik_gostergeden_cikacak_12_saatlik_getiri",
+    "iki_kazanan_ile_iki_kaybeden_arasindaki_farkin_gecmis_sirasi",
+    "islem_ve_mark_fiyatinin_ortak_yonlu_hareketi"
+  ],
+  "entry_logic": [
+    "her_48_saatte_bir,_tamamlanmış_önceki_günün_iki_yarısından_sepet_farkı_daha_büyük_olanı_seç.",
+    "seçilen_eski_hareket_24_saatlik_göstergeden_çıkmaya_başlarken_iki_eski_kaybedeni_al_ve_iki_eski_kazananı_sat."
+  ],
+  "exit_logic": [
+    "dört_bacağı_girişten_15_saat_sonra_birlikte_kapat.",
+    "seçili_bir_bacağın_karar_fiyatı_eksilirse_o_olayın_tüm_hedeflerini_sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "41f62cb338f73f1d",
+  "similar_to": [],
+  "novelty_note": "L-0001'deki günlük geri dönüş sepeti her gün beşe beş yenileniyordu. Burada yalnız fark sırası geçmişin üst çeyreğindeki olaylarda, en uç ikişer sembol, göstergeden çıkış saatine hizalı tek giriş ve çıkışla tutulur. H-0007'de bir liderin hareketi başka sözleşmelerde izleniyordu. Burada her sözleşmenin kendi eski fiyatı ve göstergeden çıkış saati kullanılır. Aynı dört bacağın bir hafta kaydırılmış işlemi zamanlama kontrolüdür.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "event_time",
+    "investor_attention",
+    "market_neutral",
+    "rolling_24h_return"
+  ]
+}
