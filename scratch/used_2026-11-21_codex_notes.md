@@ -1,0 +1,3 @@
+H-0005 doğrulamada yalnız bir olay üretti. Bu taslakta gözlem fırsatını sekiz günlük takvim belirliyor. Yaklaşık 38 fırsatın kaçı ayrı bir risk deneyimi sayılabilir? Aynı isimlerin tekrar seçilmesi ve ortak likidite şokları bu sayıyı düşürebilir. (state/lessons.jsonl:21, config/data_catalog.md:16)
+
+En büyük açık soru, geniş bir varlık örneklemindeki günlük ölçünün hacme göre seçilmiş 20 vadeli sözleşmede altı saatlik veriye taşınmasıdır. Haber kaynaklı fiyat hareketi veya eksik dakikalarla toplanmış hacim de puanı yükseltebilir. Yeterli dönem oluştuğu hâlde maliyet stresi kârı siliyorsa öğrenilen, bu evrende ölçünün işlem giderlerine dayanacak bir primi ayıramadığıdır. (config/universe.toml:4, lab/harness/bars.py:33, config/data_catalog.md:49)

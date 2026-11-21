@@ -1,0 +1,41 @@
+{
+  "hypothesis_id": "H-0006",
+  "kind": "new_hypothesis",
+  "summary": "Likidite riski primini tek varyantla sına. Her sekiz günde bir BTC betası eşleşen dört uzun ve dört kısa sözleşme seç, yedi gün taşı.",
+  "rationale": "Taslak Codex'ten geldi; kuralları değiştirmedim, kartta mekanizmaya primi kimin ödediğini ekledim, bu kararda doğrulayamadığım SSRN kaynağını ve dosya:satır göndermelerini çıkarıp ders kimliklerine çevirdim ve aşağıdaki iki çekinceyi yazdım. Kaynak makalenin (Volatility of Liquidity and Cross-Section of Cryptocurrency Returns) yalnız özetine ulaşabildim: ölçü Amihud oranının değişim katsayısı, ilişki pozitif, yüksek-eksi-düşük sepetin haftalık üç faktör alfası en çok %1,70 ve prim büyüklük, likidite ve yaş gruplarında sürüyor; aşağıdaki örneklem ve ham getiri sayıları Codex'in aktarımıdır, sayfa otomatik okumaya kapalı olduğu için teyit edemedim. Çekince 1: taslaktaki aritmetik tutsa bile dönem başına 11 baz puan net katkı yılda yaklaşık %5, sepet oynaklığı yılda yaklaşık %10 demektir; beklenen Sharpe 0,5 dolayında, kapının 1,0 eşiğinin altında, yani geçiş olasılığı düşük ve tek varyantlı ucuz bir keşif olarak kaydediyorum. Çekince 2: puan dilim başına yedi gözlemden hesaplanıyor, sıralama gürültülü olabilir; pencereyi doğrulamadan sonra uzatmak ayar olur, o yüzden kuruluşta olduğu gibi bırakıyorum. Codex'in gerekçesi: Yadav'ın 2014–2024 döneminde 1.347 kripto varlığı kapsayan çalışmasında, fiyat etkisi değişkenliği en yüksek ve en düşük beşte birlik sepetlerin haftalık ham getirileri %2,77 ve %1,01'dir. Fark 176 baz puandır. Hansen, Kim ve Kimbrough BTC ve ETH hacminde gün içi dönemlilik bulur. Bu taslakta aynı UTC saatlerini karşılaştırmak, düzenli saat farklarının risk puanına girmesini azaltır. Binance'e aktarım için iki ölçülmemiş varsayım kullanıyorum: haftalık ham farkın %40'ı korunur ve yedi günlük net fonlama gideri tek taraf nominalinin 5 baz puanıdır. Böylece beklenen brüt fark 70,4 baz puandır. Aynı nominal üzerinden iki tarafın açılış ve kapanış maliyeti 4 × 7 = 28 baz puan, fonlamayla toplam 33 baz puandır. Brüt fark maliyetin 2,13 katı, beklenen net katkı dönem başına özkaynağın 0,30 × (70,4 - 33) = 11,22 baz puanıdır. Yayımlanmış farkın yalnız %18,75'i korunursa başabaş noktasına gelinir. L-0021 nedeniyle bir mutlak sinyal eşiği koymadım. Doğrulamanın 303 gününde takvim yaklaşık 38 başlangıç verir. Ardışık seçimlerin puan pencereleri ve ardışık pozisyonların taşıma pencereleri kendi aralarında örtüşmez. Aynı sözleşmelerin yeniden seçilmesi dönem getirilerini yine ilişkili kılabilir.",
+  "alternatives": [
+    {
+      "option": "Düşük fiyat oynaklığını alıp yüksek fiyat oynaklığını satmak",
+      "why_not": "L-0015'te beta-nötr haftalık fark -4 baz puandı. USDT hacmi başına fiyat hareketinin ne kadar değiştiği ayrı bir ölçülebilir risk sunuyor."
+    },
+    {
+      "option": "Yalnız USDT işlem hacminin değişkenliğini sıralamak",
+      "why_not": "Aynı hacim değişimi çok farklı fiyat hareketleriyle gerçekleşebilir; çıkış maliyetinin belirsizliğini hacim tek başına ölçmez. Bu alternatif başka bir mekanizmayı sınar."
+    },
+    {
+      "option": "Aşırı negatif fonlamayı sepetle korunarak toplamak",
+      "why_not": "L-0011'de 24 saatte toplanan 17 baz puan fonlamaya karşı göreli fiyat kaybı 56 baz puandı."
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.6, "high": 2.1},
+    {"metric": "validation_net_return", "low": -0.22, "high": 0.26},
+    {"metric": "validation_max_drawdown", "low": 0.015, "high": 0.29},
+    {"metric": "validation_trades", "low": 144, "high": 304},
+    {"metric": "research_sharpe", "low": -1.4, "high": 1.9},
+    {"metric": "research_net_return", "low": -0.32, "high": 0.43}
+  ],
+  "evidence_refs": [
+    "https://www.sciencedirect.com/science/article/abs/pii/S1544612326013875",
+    "https://www.sciencedirect.com/science/article/pii/S1386418101000246",
+    "https://arxiv.org/abs/2109.12142",
+    "L-0001",
+    "L-0011",
+    "L-0015",
+    "L-0017",
+    "L-0021",
+    "H-0005"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

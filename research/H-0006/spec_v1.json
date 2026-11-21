@@ -1,0 +1,86 @@
+{
+  "hypothesis_id": "H-0006",
+  "version": 1,
+  "created": "2026-11-21T09:41:00Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "Her sekiz günde bir, hacim başına fiyat hareketinin değişkenliğine göre dört uzun ve dört kısa sözleşme seç. BTC betalarını eşitle, yedi gün taşı ve bir gün nakitte kal.",
+  "universe": "config/universe.toml içindeki 20 sabit sözleşmenin tamamı. BTCUSDT hem aday hem de beta referansıdır.",
+  "symbols": null,
+  "timeframe": "6h",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "signal": "C = ctx.close, V = ctx.quote_volume, M = ctx.mark_close. Her sembol ve 6h barı u için A[u] = abs(C[u]/C[u-1] - 1) / (V[u]/1000000) ve m[u] = M[u]/M[u-1] - 1. Karar barı t dahil son lookback_bars = 28 ardışık barı kullan. A değerlerini barın UTC açılış saatine göre 00, 06, 12 ve 18 olarak ayır. Her dilimdeki yedi A değerinin nüfus standart sapmasını aritmetik ortalamasına böl. Puan, dört bölümün aritmetik ortalamasıdır. Aynı 28 barda x = BTCUSDT mark getirisi olmak üzere beta[s] = sum((m[s]-mean(m[s]))*(x-mean(x))) / sum((x-mean(x))^2). Bütün pencereler kapanmış 6h bar sayar.",
+  "pseudocode": "Başlangıç hedefi sıfırdır. Her kapanışta p = floor(ctx.bar_close_ts[t]/21600000) mod 32 hesapla. p=0 olduğunda uygun sembolleri (beta, sembol) artan sırasına diz. İlk floor(n/2) sembol düşük beta grubudur, kalanı yüksek beta grubudur. Her grubu (puan, sembol) artan sırasına diz. İlk iki kısa, son iki uzun adayıdır. position_sizing ile hedefleri bir kez hesapla. p=1..27 boyunca geçerli hedefi kopyala. Erken çıkıştan sonra p=0 gelene kadar sıfır tut. p=28..31 için sıfır döndür. Her satırı ctx.index ve ctx.symbols ile hizala. Sembol eşitlik anahtarı alfabetiktir.",
+  "entry_rules": [
+    "Takvim UTC Unix başlangıcına sabittir. Pencere ve takvim araştırmadan doğrulamaya geçerken devam eder. Karar yalnız p=0 barının kapanışında verilir ve hedef sonraki barın açılışında uygulanır.",
+    "Bir sembol için 29 ardışık sonlu, pozitif C ve M kapanışı, son 28 barda sonlu, pozitif V ve dört saat diliminin her birinde pozitif A ortalaması gerekir. Sıfır getiri geçerlidir. Eksik gözlemi doldurma veya daha eski barla ikame etme.",
+    "BTC'nin 28 mark getirisi eksikse, beta paydası sıfırsa veya 16'dan az sembol uygunsa dönem boyunca nakitte kal. Diğer durumlarda seçim yalnız sıralamayla yapılır."
+  ],
+  "exit_rules": [
+    "Karar barı f ise f..f+27 satırları aynı hedefi taşır. f+28 kapanışında hedef sıfırdır. Normal dolumlarla f+1 açılışından f+29 açılışına kadar 28 bar pozisyon taşınır, ardından dört bar nakitte kalınır.",
+    "Ağırlığı sıfırdan farklı herhangi bir sembolde C veya V sonlu ve pozitif olma koşulunu kaybederse o kapanışta bütün hedefleri sıfırla. Bir sonraki p=0 kararına kadar yeniden girme."
+  ],
+  "position_sizing": "Her tarafta toplam nominal özkaynağın 0,30'udur. B, tüm uygun sembollerin medyan betasıdır. Uzun ve kısa taraf için ayrı ayrı, seçilen ikililerin ortalama betaları düşük grupta bL ve yüksek grupta bH olsun. Yüksek gruba ayrılan pay h = (B-bL)/(bH-bL), bH=bL ise h=0,5. Yuvarlama hatası için h'yi [0,1] arasına sınırla. Yüksek gruptaki iki sembolün her birine işaret × 0,30 × h/2, düşük gruptaki ikisine işaret × 0,30 × (1-h)/2 ver. Uzun işareti +1, kısa işareti -1, diğer ağırlıklar sıfırdır. B iki grubun arasında kaldığından kuruluşta her iki tarafın ağırlıklı ortalama betası B, net dolar hedefi sıfır ve brüt hedef 0,60'tır.",
+  "leverage": 0.6,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "lookback_bars",
+      "values": [
+        28
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -1.6,
+      "high": 2.1,
+      "note": ""
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.22,
+      "high": 0.26,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.015,
+      "high": 0.29,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 144.0,
+      "high": 304.0,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.4,
+      "high": 1.9,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.32,
+      "high": 0.43,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Geçerli sonuç kartında doğrulama için tam tutma süresi eşdeğerini 1212 × exposure / 28 olarak hesapla. Bu değer 20'nin altındaysa veya trades < 160 ise örneklem yetersizliğiyle kapat. Bir dönemde en çok sekiz sembol girişi vardır.",
+    "Örneklem yeterliyken tek varyant default kapısını geçemezse hipotezi kapat ve başarısız kontrolü kaydet. Olağan doğrulama net getirisi pozitifken 1,5 kat maliyet stresinde sıfıra veya altına inmesi, maliyet payının yetersizliği olarak kaydedilir.",
+    "Tek ileri aday v1, lookback_bars=28'dir. Terfi için hem örneklem koşulu hem default kapısının tamamı geçmelidir. Sonuç kartı üretilemeyen koşu ölçüm hatası olarak ele alınır."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='6h', SYMBOLS=None, DATASETS=[]. Kline ve mark otomatik yüklenir. ctx.mark_close, eksik mark kapanışında harness'in sağladığı işlem kapanışını içerir. Kaynaklar: templates/strategy.example.README.md:5, lab/harness/bars.py:83.",
+    "Hedefe ek kaydırma uygulama. Sonraki açılış eksikse mevcut pozisyonun fiilî dolumunu simülatör yönetir. Kaynak: lab/harness/simulate.py:82."
+  ]
+}

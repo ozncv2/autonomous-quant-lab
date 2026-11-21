@@ -1,0 +1,37 @@
+{
+  "id": "H-0006",
+  "title": "Likidite riski primi: hacim başına fiyat hareketi değişken sözleşmeleri BTC betası eşleşen sepete karşı al",
+  "created": "2026-11-21T09:40:55Z",
+  "updated": "2026-11-21T09:41:00Z",
+  "status": "spec_ready",
+  "family": "volatility",
+  "mechanism": "Beklenmedik bir anda nakde veya teminata ihtiyaç duyabilecek yatırımcı, çıkış maliyeti öngörülebilen sözleşmeye daha yüksek fiyat ödemeye razı olabilir. Çıkış maliyeti değişken sözleşmeyi taşıyan taraf ise iskonto ister. Primi ödeyen, öngörülebilir çıkış için daha düşük beklenen getiriye razı olan bu yatırımcıdır; kazanan, çıkış maliyeti belirsiz sözleşmeyi taşımayı üstlenen taraftır. Hipotez, bu iskontonun bir bölümünün sonraki yedi günde göreli getiri olarak kazanılabileceğidir. Arbitrajcı da likiditenin çekildiği anda pozisyon azaltmak zorunda kalabileceği için prim sürebilir. Gözlenebilir vekil, aynı UTC saat diliminde bir milyon USDT hacim başına mutlak fiyat hareketinin günler arası değişkenliğidir. Maliyet sonrası gerekçe, karar kaydındaki 70,4 baz puanlık brüt fark ve 33 baz puanlık toplam maliyet varsayımıdır.",
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "timeframes": [
+    "6h"
+  ],
+  "universe": "config/universe.toml içindeki 20 Binance USDT-M sürekli vadeli sözleşmesi.",
+  "direction": "both",
+  "signal_components": [
+    "aynı_utc_saat_diliminde_usdt_hacmi_başına_mutlak_getirinin_değişim_katsayısı",
+    "mark_getirilerinden_hesaplanan_btc_betası"
+  ],
+  "entry_logic": [
+    "her_sekiz_günde_bir,_iki_beta_grubunun_her_birinde_puanı_en_yüksek_iki_sözleşmeyi_al_ve_en_düşük_ikisini_sat._i̇ki_tarafın_tahmini_btc_betasını_eşitle."
+  ],
+  "exit_logic": [
+    "açık_bir_bacağın_kapanışı_veya_hacmi_geçersizleşirse_tüm_sepeti_ilk_karar_kapanışında_sıfırla.",
+    "yedi_gün_sonunda_iki_sepeti_birlikte_kapat_ve_bir_gün_nakitte_kal."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "926d60737bfb6dda",
+  "similar_to": [],
+  "novelty_note": "L-0015 fiyat oynaklığını sıraladı. H-0005 baz hacimde taker satışını aradı. Burada sıralanan özellik, USDT hacmi başına fiyat hareketinin aynı saatlerde ne kadar değiştiğidir. Mark fiyatı beta eşleştirmesinde kullanılır.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": []
+}

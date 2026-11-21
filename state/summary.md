@@ -1,10 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-21 (analist, D-000010)
+Son güncelleme: 2026-11-21 (analist, D-000011)
 
 ## Şu anki yön
 
-**H-0005 öldürüldü (D-000010); sırada yeni hipotez.** Yeni fikrin iki ön koşulu var: (1) olay sıklığı kuruluşta bilinmeli: eşik, geçmiş pencerenin sıralamasına ya da yüzdeliğine göre tanımlanır (dönem başına en uç k olay), mutlak tabanlar üst üste konmaz (L-0021); doğrulamada en az ~20 bağımsız dönem beklenmiyorsa kaydetme. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli: H-0005'te 120 bps kalan iskonto hem maliyet aritmetiğinin dayanağı hem nadirliğin kaynağıydı.
+**H-0006 v1 sırada (D-000011, taslak Codex'ten).** Likidite riski primi: 6h barda, aynı UTC saat diliminde USDT hacmi başına mutlak getirinin değişim katsayısı (Amihud oranının değişkenliği) en yüksek sözleşmeler long, en düşükler short; iki BTC-beta grubunda 2'şer sembol, beta eşleşmiş, dolar-nötr, brüt 0,60; 8 günlük sabit takvim (7 gün taşı, 1 gün nakit), tek varyant (`lookback_bars=28`). Sıklık kuruluşta sabit: doğrulamada ~38 dönem. Açık şüpheler: (a) yayımlanmış prim 1.347 varlıklı örneklemden, bu 20 likit sözleşmeye taşınan pay varsayım (%40); kaynak makalenin yalnız özeti doğrulandı. (b) Aritmetik tutsa bile beklenen Sharpe ~0,5, kapı eşiği 1,0: geçiş olasılığı düşük. (c) Puan dilim başına 7 gözlemden; sıralama gürültülü olabilir. Kalırsa pencereyi uzatarak ya da sepeti değiştirerek yeniden deneme yok; öğrenilen, bu evrende ölçünün maliyeti aşan prim ayırmadığıdır. Dönemler aynı isimlerin yeniden seçilmesiyle ilişkili olabilir: sonuçta dönem sayısını (1212 x exposure / 28) bağımsız sayma.
+
+**H-0005 öldürüldü (D-000010).** Yeni fikrin iki ön koşulu var: (1) olay sıklığı kuruluşta bilinmeli: eşik, geçmiş pencerenin sıralamasına ya da yüzdeliğine göre tanımlanır (dönem başına en uç k olay), mutlak tabanlar üst üste konmaz (L-0021); doğrulamada en az ~20 bağımsız dönem beklenmiyorsa kaydetme. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli: H-0005'te 120 bps kalan iskonto hem maliyet aritmetiğinin dayanağı hem nadirliğin kaynağıydı.
 
 Ücretsiz metrik verisindeki pozisyon izleriyle (OI, taker payı, hesap payı) zorunlu akış arama çizgisi Hyblock tasfiye verisine kadar kapalı (L-0019). Yeni fikir denenmemiş bir aileden ve başka bir bilgi kaynağından gelmeli (adaylar "Açık konular"da); kenar/maliyet oranı en az ~2 beklenmiyorsa kaydetme.
 
