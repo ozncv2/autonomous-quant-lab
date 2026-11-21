@@ -1,0 +1,24 @@
+{
+  "hypothesis_id": "H-0005",
+  "spec_version": 1,
+  "created": "2026-11-21T09:30:00Z",
+  "files": ["research/H-0005/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "ctx cerceveleri ctx.index ve ctx.symbols ile yeniden indekslenir; harness indeksi tam UTC 15m izgarasidir, eksik barlarda fiyat NaN ve hacim 0 gelir, bu yuzden eksik barlar V>0 kosulunu ve U uyeligini kaybeder.",
+    "'Pencerenin 672 satiri olusmamissa' kosulu e barinin satir konumu >= 672 olarak uygulanir; rolling(672, min_periods=600) ayrica 600 gecerli cift sartini saglar.",
+    "M, yalniz gecerli (V,B) ciftlerindeki V degerlerinin medyanidir (gecersiz cift satirlarinda V NaN yapilir).",
+    "ort_H(x) her aday icin U'dan aday cikarildiktan sonra kalan uyeler uzerinde dogrudan aritmetik ortalama olarak hesaplanir.",
+    "Sapma sifir kontrolu pandas rolling std(ddof=0) sonucunun > 0 olmasi ile yapilir; kayan nokta artigi olarak cok kucuk pozitif deger cikmasi durumu ayrica ele alinmaz.",
+    "Esit z degerlerinde tam kayan nokta esitligi aranir ve sembol adi artan alfabetik siraya gore secilir (ctx.symbols sirasindan bagimsiz).",
+    "Acik donemde cikis kontrolu d+1..d+16 satirlarinda long bacak ve girişte sabitlenen H uyelerinin hepsi icin yapilir; d+16 satiri her durumda sifirdir ve o satirda yeni aday secilmez."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Statik inceleme: yalniz pozitif shift(1) ve gecmise bakan rolling (672, min_periods=600) kullanildi; ffill, bfill, negatif shift, center ve tum seriyle normalizasyon yok. Durum makinesi ileri yonlu tek gecistir ve i satirinda yalniz i, i-1, i-17 satirlarini okur.",
+    "Modulde assert ile her satirda brut <= 0.50 + 1e-9, net |toplam| < 1e-9 ve NaN agirlik olmadigi dogrulaniyor; leakcheck calistirmalarinda assert hatasi olmadi.",
+    "lab validate research/H-0005/impl_v1.json --type implementation_note: OK.",
+    "lab leakcheck H-0005: 'H-0005: leak checks passed' (ihlal yok).",
+    "Olay sikligi olculmedi (spec dogrulama istemiyor)."
+  ]
+}

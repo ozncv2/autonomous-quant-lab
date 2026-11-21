@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-20 10:39 UTC (13:39 İstanbul)
+Son güncelleme: 2026-11-21 09:17 UTC (12:17 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0005 |
+| implemented | 1 | H-0005 |
 | forward_test | 1 | H-0003 |
 | killed | 3 | H-0001, H-0002, H-0004 |
 
 ## Sıradaki iş
 
-developer → H-0005
+harness → H-0005
 
 ## Kapıyı geçen adaylar
 
@@ -46,6 +46,11 @@ developer → H-0005
 
 ## Son olaylar
 
+- 2026-11-21 09:17 · developer · agent_end · H-0005 · Stratejiyi `research/H-0005/strategy_v1.py` dosyasına, uygulama notunu `research/H-0005/impl_v1.json` dosyasına yazdım; `lab leakcheck H-0005` ihlal bulmadı ve hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor, bunlardan biri e barının satır konumunun en az 672 olması ge
+- 2026-11-21 09:17 · orchestrator · cycle_end · H-0005 · developer_implement: ok; Stratejiyi `research/H-0005/strategy_v1.py` dosyasına, uygulama notunu `research/H-0005/impl_v1.json` dosyasına yazdım; `lab leakcheck H-0005` ihlal bulmadı ve hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor, bunlardan biri e barının satır konumunun en az 672 olması ge
+- 2026-11-21 09:16 · developer · status_change · H-0005 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-21 09:13 · orchestrator · cycle_start · H-0005 · developer_implement
+- 2026-11-21 09:13 · developer · agent_start · H-0005 · developer_implement
 - 2026-11-20 10:39 · analyst · agent_end · - · H-0005 (satış emilimi, order_flow) spec v1 ile `spec_ready` durumunda; karar D-000009 kaydedildi, `state/summary.md` güncellendi, bu görevde ders yazılmadı. Codex taslağının fikri ve kuralları aynen kaldı (karta kaybeden taraf ve aleyhte kanıt eklendi, `leverage` üst sınırı 1.0 yapıldı, geliştirici
 - 2026-11-20 10:39 · orchestrator · cycle_end · - · analyst_new: ok; H-0005 (satış emilimi, order_flow) spec v1 ile `spec_ready` durumunda; karar D-000009 kaydedildi, `state/summary.md` güncellendi, bu görevde ders yazılmadı. Codex taslağının fikri ve kuralları aynen kaldı (karta kaybeden taraf ve aleyhte kanıt eklendi, `leverage` üst sınırı 1.0 yapıldı, geliştirici
 - 2026-11-20 10:39 · analyst · info · H-0005 · Decision D-000009: H-0005 v1: yüksek hacimli taker satışına rağmen düşmeyen sembolü, bir bar bekleyip sepete göre en az 120 bps iskonto kalıyorsa 16 bar sepete karşı long tut; iki satış eşiği (z 2,0/2,5).
@@ -56,11 +61,6 @@ developer → H-0005
 - 2026-11-20 09:51 · analyst · agent_end · H-0004 · H-0004 (spec v1) öldürüldü: sekiz varyantın hepsinde doğrulama Sharpe 0,3'ün altında kaldı (en iyi RC-0023, 0,10), yani spec'te önceden yazılı öldürme ölçütü gerçekleşti. Kayıtlar: karar D-000008, dersler L-0019 ve L-0020, sonuç kartları RC-0017..RC-0024; `state/summary.md` güncellendi.  Sırada hipo
 - 2026-11-20 09:51 · orchestrator · cycle_end · H-0004 · analyst_review: ok; H-0004 (spec v1) öldürüldü: sekiz varyantın hepsinde doğrulama Sharpe 0,3'ün altında kaldı (en iyi RC-0023, 0,10), yani spec'te önceden yazılı öldürme ölçütü gerçekleşti. Kayıtlar: karar D-000008, dersler L-0019 ve L-0020, sonuç kartları RC-0017..RC-0024; `state/summary.md` güncellendi.  Sırada hipo
 - 2026-11-20 09:50 · analyst · info · H-0004 · Decision D-000008: H-0004 öldürüldü: sekiz varyantta doğrulama Sharpe < 0,3 (en iyi 0,10, RC-0023); long tarafın maliyet öncesi kazancı en iyi durumda maliyete eşit, ayna taraf maliyet öncesinde de zararda.
-- 2026-11-20 09:50 · analyst · status_change · H-0004 · gate_failed -> killed: Sekiz varyantın hepsinde doğrulama Sharpe 0,3'ün altında kaldı (en iyi 0,10; spec'te önceden yazılı öldürme ölçütü): long tarafın maliyet öncesi kazancı en iyi durumda maliyete eşit, ayna taraf doğrulamada maliyet öncesinde de zararda; hesap payı ve OI değişimi zorunlu satışı işlenebilir biçimde ayırmıyor.
-- 2026-11-20 09:50 · analyst · info · - · Lesson L-0020 (active): H-0004: 1 bar gecikme dört mirror=0 varyantında doğrulamayı iyileştirdi (p07 +%0,3 yerine +%5,0), H-0003'te de (L-0018): zorunlu satış olayında ilk 15 dk düşüş sürüyor; gecikmeli girişi baştan tasarla, sonradan ekleme. Ayna (short) tarafı doğrulamada maliyet öncesi de zararda (L-0010).
-- 2026-11-20 09:50 · analyst · info · - · Lesson L-0019 (active): H-0004 (düşüş + long hesap payı ve OI düşüşü; sembol long, evren short): 16 barda maliyet öncesi kazanç maliyete eşit (doğrulama p07 +%7,3'e %7,1; p03 +%14,0'a %13,9), 4 barda 0,25-0,57 katı. Eşik 2,5'ten 3,5'e çıkınca oran 1'i aşmadı: hesap payı zorunlu akışı ayırmıyor (L-0006).
-- 2026-11-20 09:48 · orchestrator · cycle_start · H-0004 · analyst_review
-- 2026-11-20 09:48 · analyst · agent_start · H-0004 · analyst_review
 
 ## Açık sorular
 
@@ -68,4 +68,4 @@ Yok.
 
 ## Uyarılar
 
-- Son 24 saatte 1 döngü yarıda kesildi (çökme, kapanma ya da elle durdurma)
+Yok.
