@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 10:19 UTC (13:19 İstanbul)
+Son güncelleme: 2026-11-21 10:20 UTC (13:20 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 6 |
-| Toplam deneme (ledger satırı) | 52 |
+| Toplam deneme (ledger satırı) | 54 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 4 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0006 |
+| gate_failed | 1 | H-0006 |
 | forward_test | 1 | H-0003 |
 | killed | 4 | H-0001, H-0002, H-0004, H-0005 |
 
 ## Sıradaki iş
 
-harness → H-0006
+analyst → H-0006
 
 ## Kapıyı geçen adaylar
 
@@ -47,6 +47,13 @@ harness → H-0006
 
 ## Son olaylar
 
+- 2026-11-21 10:20 · harness · status_change · H-0006 · implemented -> gate_failed: Best variant p01: failed research_net_return, validation_sharpe, ex_best_month_net_return
+- 2026-11-21 10:20 · harness · harness_run · H-0006 · Completed 1 variants; 0 errors
+- 2026-11-21 10:20 · harness · gate_run · H-0006 · Best variant p01: failed research_net_return, validation_sharpe, ex_best_month_net_return
+- 2026-11-21 10:20 · orchestrator · gate_run · H-0006 · RC-0027: passed=False; failed checks=research_net_return, validation_sharpe, ex_best_month_net_return
+- 2026-11-21 10:20 · orchestrator · cycle_end · H-0006 · harness: ok; Harness completed
+- 2026-11-21 10:19 · orchestrator · cycle_start · H-0006 · harness
+- 2026-11-21 10:19 · harness · harness_run · H-0006 · Starting backtest
 - 2026-11-21 10:19 · developer · agent_end · H-0006 · `research/H-0006/strategy_v1.py` ve `research/H-0006/impl_v1.json` dosyalarını yazdım; sızıntı kontrolü ihlal bulmadı ve H-0006 `implemented` durumuna geçirildi. Ağırlıkları araştırma verisi üzerinde üretip özetleyecek ayrı denemeyi çalıştırma izni verilmediği için bu kontrol yapılmadı; bu durum ve
 - 2026-11-21 10:19 · orchestrator · cycle_end · H-0006 · developer_implement: ok; `research/H-0006/strategy_v1.py` ve `research/H-0006/impl_v1.json` dosyalarını yazdım; sızıntı kontrolü ihlal bulmadı ve H-0006 `implemented` durumuna geçirildi. Ağırlıkları araştırma verisi üzerinde üretip özetleyecek ayrı denemeyi çalıştırma izni verilmediği için bu kontrol yapılmadı; bu durum ve
 - 2026-11-21 10:19 · developer · status_change · H-0006 · spec_ready -> implemented: strategy_v1 ready
@@ -55,13 +62,6 @@ harness → H-0006
 - 2026-11-21 09:41 · analyst · agent_end · - · H-0006 v1 (likidite riski primi; taslak Codex'ten, kurallar değiştirilmeden) kaydedildi ve `spec_ready` durumunda; karar D-000011, ders yok, `state/summary.md` güncellendi. Kaynak makalenin yalnız özetini doğrulayabildim (sayfa otomatik okumaya kapalı), SSRN kaynağını doğrulayamadığım için çıkardım;
 - 2026-11-21 09:41 · orchestrator · cycle_end · - · analyst_new: ok; H-0006 v1 (likidite riski primi; taslak Codex'ten, kurallar değiştirilmeden) kaydedildi ve `spec_ready` durumunda; karar D-000011, ders yok, `state/summary.md` güncellendi. Kaynak makalenin yalnız özetini doğrulayabildim (sayfa otomatik okumaya kapalı), SSRN kaynağını doğrulayamadığım için çıkardım;
 - 2026-11-21 09:41 · analyst · info · H-0006 · Decision D-000011: Likidite riski primini tek varyantla sına. Her sekiz günde bir BTC betası eşleşen dört uzun ve dört kısa sözleşme seç, yedi gün taşı.
-- 2026-11-21 09:41 · cli · spec_added · H-0006 · Added spec: H-0006-v1
-- 2026-11-21 09:40 · cli · registered · H-0006 · Registered hypothesis: Likidite riski primi: hacim başına fiyat hareketi değişken sözleşmeleri BTC betası eşleşen sepete karşı al
-- 2026-11-21 09:38 · orchestrator · info · - · Codex draft ready (astra/max, account hesap1)
-- 2026-11-21 09:38 · analyst · agent_start · - · analyst_new
-- 2026-11-21 09:22 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 09:22 · analyst · agent_end · H-0005 · H-0005 spec v1 öldürüldü (`killed`): `z_sell` 2,0'da bölge başına tek olay dönemi, 2,5'te sıfır olay çıktı, yani kenar ölçülemedi. Önceden yazılı hacim revizyonunu (2 kattan 1,5 kata) bilerek kullanmadım; ~20 katlık açığı kapatamayacağı gerekçesi D-000010'da yazılı.  Kayıtlar: karar D-000010, dersle
-- 2026-11-21 09:22 · orchestrator · cycle_end · H-0005 · analyst_review: ok; H-0005 spec v1 öldürüldü (`killed`): `z_sell` 2,0'da bölge başına tek olay dönemi, 2,5'te sıfır olay çıktı, yani kenar ölçülemedi. Önceden yazılı hacim revizyonunu (2 kattan 1,5 kata) bilerek kullanmadım; ~20 katlık açığı kapatamayacağı gerekçesi D-000010'da yazılı.  Kayıtlar: karar D-000010, dersle
 
 ## Açık sorular
 
