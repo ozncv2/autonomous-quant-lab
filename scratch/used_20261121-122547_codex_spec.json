@@ -1,0 +1,49 @@
+{
+  "hypothesis_id": "H-0009",
+  "version": 1,
+  "author_model": "gpt-6.2-astra",
+  "summary": "BTCUSDT’de açık pozisyon artışıyla birlikte değişen fonlamanın yönünde 23 saat 45 dakika pozisyon taşı. Önceden seçilen ileri aday ana40. Diğer iki varyant sinyal şiddetini ve açık pozisyon artışının katkısını sınar.",
+  "universe": "Yalnız Binance USDT-M BTCUSDT sürekli vadeli sözleşmesi.",
+  "symbols": ["BTCUSDT"],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": ["metrics_5m", "funding", "klines_1m"],
+  "signal": "Her UTC günü d için t, 00:00 açılışlı ve 00:15 kapanışlı 15m bardır. Tüm bar gecikmeleri sabit UTC ızgarasındadır. O[k]=ctx.metric('oi')[k] kontrat adedidir. t ve t-96 uçlarının her birinde, o uçta biten son dört 15m barın O değerleri sonlu, pozitif ve en az iki farklı değer içermelidir. g=ln(O[t]/O[t-96]). Her k için r[k]=8*ctx.funding_rate[k]/ctx.funding_interval_hours[k]. Oran sonlu ve süre sonlu, pozitif olmalıdır. F[d]=(r[t]+r[t-32]+r[t-64])/3. Bunlar sekiz saat arayla alınan üç bar kapanışı örneğidir. Aynı oran yeniden gözlenirse örnek korunur. h=F[d]-F[d-1], mutlak değeri 1e-12 veya altındaysa h=0 alınır. B[d]=max(g,0)*abs(h), D[d]=max(-g,0)*abs(h). Gerekli zaman damgası veya girdi eksikse ya da t kapanış fiyatı sonlu ve pozitif değilse o gün iki skor da eksiktir. Geçerli günlerdeki sıfırlar korunur.",
+  "pseudocode": "Her günlük karar tarihinde (skor,q) çiftini ana40 için (B,0.60), yogun20 için (B,0.80), daralma40 için (D,0.60) seç. Önceki 60 UTC takvim günündeki aynı skorun sonlu değerlerini küçükten büyüğe sırala. Tam 60 günlük takvim geçmişi ve bu pencerede en az 48 geçerli değer gerekir. n geçerli değer varsa eşik, birden başlayan sırayla ceil(q*n) numaralı değerdir. Bugünü pencereye katma. Bugünkü skor sonlu ve eşikten kesin büyükse t satırındaki hedef 0.30*sign(h), aksi halde sıfırdır. Açılan hedefi t ile t+94 dahil arasında sürdür. t+95 satırında sıfır ver.",
+  "entry_rules": [
+    "Günde bir karar ver. 00:15 UTC kapanışında üretilen hedefi motor bir sonraki 15m barın açılışında uygular.",
+    "Üç varyantta da yön sign(h) ile belirlenir. Eşikte eşitlik, sıfır skor, eksik gün veya yetersiz geçmiş halinde giriş yapılmaz.",
+    "Fonlama için yalnız kapanıştan kesin önceki ödeme, OI için available_ts değeri kapanışa eşit veya daha eski olan son metrik görünür. ctx değerlerine ek zaman kaydırması veya veri doldurma uygulama."
+  ],
+  "exit_rules": [
+    "Olağan çıkışta t+95 kapanışında verilen sıfır hedefi ertesi gün 00:00 UTC açılışında uygulanır. Bir sonraki karar 00:15 UTC kapanışındadır.",
+    "Taşıma sırasında ilk sonlu olmayan veya pozitif olmayan işlem kapanışında hedefi sıfırla ve sonraki günlük karara kadar sıfır tut. Ara barlarda OI veya fonlama değişimi açık pozisyonun süresini ya da yönünü değiştirmez."
+  ],
+  "position_sizing": "Her girişte özkaynağın %30'u kadar tek BTCUSDT pozisyonu. Uzun hedef +0.30, kısa hedef -0.30, nakit hedefi 0. Azami brüt ağırlık 0.30.",
+  "leverage": 0.3,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {"name": "varyant", "values": ["ana40", "yogun20", "daralma40"]}
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.6, "high": 2.6, "note": "Üç varyantın en yüksek doğrulama Sharpe'ı puanlanır; merkez ~0,5 (seçilim payı dahil). Ana varyantın kuruluş senaryosu 1,23, kaynak rakamı yarıya inerse ~0,2."},
+    {"metric": "validation_net_return", "low": -0.16, "high": 0.22},
+    {"metric": "validation_max_drawdown", "low": 0.02, "high": 0.20},
+    {"metric": "validation_trades", "low": 15, "high": 135, "note": "Tek sözleşme ve aradaki nakit barı sayesinde işlem sayısı ayrı pozisyon dönemlerini sayar. Fonlama sabit kaldığı günlerde skor sıfırdır: sıklık günlerin %40'ının altında kalabilir."},
+    {"metric": "research_sharpe", "low": -1.3, "high": 2.2},
+    {"metric": "research_net_return", "low": -0.25, "high": 0.35}
+  ],
+  "kill_criteria": [
+    "İleri aday yalnız ana40'tır. Geçerli sonuç kartında ana40 varsayılan kapıdan kalırsa hipotezi kapat. Başka varyantı onun yerine seçme.",
+    "Mekanizma karşılaştırması için her bölge ve varyantta sonuç kartından u=ln(1+net_return)/trades hesaplanır. Üç varyantın her birinde araştırmada ve doğrulamada en az 20 işlem ve net_return>-1 gerekir. Bu koşul sağlanmazsa karşılaştırma yetersiz örneklem olarak kapanır.",
+    "Ana40 kapıyı geçse bile doğrulamada u(yogun20)>u(ana40)>u(daralma40) sıralaması sağlanmazsa ileri alma. İlk eşitsizlik doz tepkisini, ikincisi yeni pozisyon açılışının katkısını sınar. Uygulama hatası nedeniyle sonuç kartı üretilemeyen koşu ekonomik başarısızlık sayılmaz."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=['BTCUSDT'], DATASETS=['metrics_5m','funding']. Fiyat geçerliliği için ctx.close kullanılır. Ücret, kayma, gerçek fonlama ödemeleri ve eksik açılıştaki dolum davranışı motor tarafından uygulanır.",
+    "Eşik sırasını tam sayı aritmetiğiyle hesapla: q=0.60 için (3*n+4)//5, q=0.80 için (4*n+4)//5. Kayan noktalı ceil kullanma.",
+    "Skor günde bir kez, yalnız t barında hesaplanır; 60 günlük pencere bar değil UTC takvim günü sayar ve eksik günler pencereyi uzatmaz.",
+    "Isınma ve günlük skor geçmişi araştırmadan doğrulamaya kesintisiz taşınır. Üç parametre birleşimi vardır. Araştırma veya doğrulama sıralaması ileri adayı değiştirmez."
+  ]
+}

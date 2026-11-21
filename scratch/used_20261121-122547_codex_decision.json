@@ -1,0 +1,33 @@
+{
+  "hypothesis_id": "H-0009",
+  "kind": "new_hypothesis",
+  "summary": "BTCUSDT’de açık pozisyon artarken fonlama değişiminin yönünde ertesi gün devamını sına. İleri aday ana40. Yoğun sinyal ve açık pozisyon daralması iki kontroldür.",
+  "rationale": "Taslak Codex'ten geldi; kuralları değiştirmedim, tahmin aralıklarını daralttım (merkez ~0,5), eşik sırası için tam sayı aritmetiği ve pencere notu ekledim, yenilik notunu ve kanıt listesini düzelttim. Mekanizma: BTC'de emrini zamana yayan büyük alıcı ya da satıcıya ilk emirlerde karşı taraf olan likidite sağlayıcıları, kalan emirler geldikçe kaybeder; OI artışı yeni risk alımını, fonlama değişimi yönü gösterir. Ön koşullar: sıklık geçmiş 60 günün yüzdeliğiyle üstten sınırlı (günlerin en çok %40'ı), kenar yastığı sıklığı yok eden bir koşuldan gelmiyor, kilit büyüklük aynı varlığın (BTC) günlük ufuktaki kaynağına dayanıyor ve bunu çürüten yerel ders yok (L-0001, L-0005, L-0006, L-0019 kesitsel ya da altcoin şoku üzerineydi). Analist çekinceleri: (a) K33 PDF'i araçlarla okunamadı, Şekil 14 rakamları Codex'in aktarımıdır ve doğrulanmadı; (b) 45 baz puan günlük IC ~0,18 demektir, herkese açık veriden bu büyüklük örneklem dışında büyük olasılıkla küçülür; rakam yarıya inerse beklenen Sharpe ~0,2 olur, bu yüzden merkez tahminim kapı eşiğinin altında; (c) fonlama sabit kaldığı günlerde skor sıfırdır, sıklık %40'ın altına inebilir; (d) fonlama değişiminin işareti dünkü fiyat yönüyle ilişkilidir, salt günlük momentum açıklamasını daralma40 kontrolü ayırır. Kayıt gerekçesi: evrende ilk tek sözleşmeli yön-simetrik zaman serisi testi, açık pozisyon ailesinde ilk kayıt, tek koşu ve önceden yazılı iki kontrol (L-0026). Codex'in kuruluş aritmetiği: K33 Şekil 14’te CME açık pozisyonu artan günler için ertesi gün BTC getirisinin ortalaması baz yükselirken +65, düşerken -54 baz puandır. Medyanlar +39 ve -31’dir. İşlem yönüne göre düzeltilip iki tarafa eşit ağırlık verildiğinde referans ortalama 59,5, medyanların ortalaması 35 baz puandır. Gorton vd. Tablo A.5, Binance BTCUSDT fonlama düzeyiyle CME vadeli fiyatından türetilen BTC getiri göstergesinin düzeyi arasında 0,65 korelasyon bildirir. Günlük değişimlerin yön uyumu ve emir akışının Binance’te ne kadar sürdüğü açık kalır. Binance’in fonlama formülü, prim değişse bile oranın sabit kalmasına izin verir. Kuruluş varsayımı işlem başına 45 baz puan brüt fiyat avantajıdır. Katalogdaki 14 baz puan gidiş-dönüş ve varsayılan 3 baz puan net fonlama gideriyle 28 baz puan kalır. Brüt avantaj toplam varsayılan maliyetin 2,65 katıdır. Ana yüzdelik, kararlı ve sürekli bir dağılımda doğrulamanın 303 gününde yaklaşık 121 fırsat verir. Sıfır skorlar, eşitlikler ve boşluklar için yılda 120, doğrulamada yaklaşık 100 çakışmasız işlem varsaydım. Fidelity’nin BTC için bildirdiği %46 yıllık oynaklık günlük yaklaşık 241 baz puana karşılık gelir. İşlem günleri için 250 baz puan ve bağımsız getiriler varsayımıyla beklenen yıllık Sharpe yaklaşık 28*sqrt(120)/250=1,23’tür. Aynı hesapta kapı için gereken brüt avantaj yaklaşık 40 baz puandır. Binance’e yalnız 35 baz puan taşınırsa Sharpe 0,79’a iner. Bu büyüklükler test öncesi tahmindir.",
+  "alternatives": [
+    {"option": "En düşük fonlamalı altcoinleri alıp en yüksekleri satmak", "why_not": "L-0005 aynı evrende taşıma bileşenini yaklaşık 5 baz puan/gün ve yalnız taşıma Sharpe’ını yaklaşık 0,3 buldu."},
+    {"option": "OI düşüşü ve fiyat şokundan sonra geri dönüş almak", "why_not": "H-0004 ve L-0019 bu koşullarda pozisyon kapanışının maliyeti aşan zorunlu akışı ayırmadığını gösterdi."},
+    {"option": "Fonlama değişiminin yönünü açık pozisyon koşulu olmadan izlemek", "why_not": "Bu seçim yeni risk alımının katkısını ayıramaz. Daralma40 aynı yön kuralını açık pozisyon azalan günlere uygulayarak bu açıklamayı doğrudan sınar."}
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.6, "high": 2.6, "note": "Üç varyantın en yüksek doğrulama Sharpe'ı puanlanır; merkez ~0,5 (seçilim payı dahil). Ana varyantın kuruluş senaryosu 1,23, kaynak rakamı yarıya inerse ~0,2."},
+    {"metric": "validation_net_return", "low": -0.16, "high": 0.22},
+    {"metric": "validation_max_drawdown", "low": 0.02, "high": 0.20},
+    {"metric": "validation_trades", "low": 15, "high": 135, "note": "Tek sözleşme ve aradaki nakit barı sayesinde işlem sayısı ayrı pozisyon dönemlerini sayar. Fonlama sabit kaldığı günlerde skor sıfırdır: sıklık günlerin %40'ının altında kalabilir."},
+    {"metric": "research_sharpe", "low": -1.3, "high": 2.2},
+    {"metric": "research_net_return", "low": -0.25, "high": 0.35}
+  ],
+  "evidence_refs": [
+    "https://assets.ctfassets.net/i0qyt2j9snzb/6b4sqo2R1dInSzodFjCW5F/2b2d8b59842450743512a2276a7930bf/Ahead_of_the_curve_-_September_26_2023.pdf",
+    "https://jfqa.org/wp-content/uploads/2025/02/Leverage_and_Stablecoin_Pegs_1.22.2025.pdf",
+    "https://www.fidelitydigitalassets.com/research-and-insights/closer-look-bitcoins-volatility",
+    "https://www.binance.com/en/support/faq/detail/360033525031",
+    "https://arxiv.org/abs/1412.4503",
+    "H-0004",
+    "L-0005",
+    "L-0019",
+    "L-0026",
+    "L-0028"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

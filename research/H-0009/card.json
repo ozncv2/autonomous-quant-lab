@@ -1,0 +1,38 @@
+{
+  "id": "H-0009",
+  "title": "BTC’de açık pozisyon artarken fonlama değişiminin yönünde ertesi gün devamı",
+  "created": "2026-11-21T12:46:29Z",
+  "updated": "2026-11-21T12:46:40Z",
+  "status": "spec_ready",
+  "family": "open_interest",
+  "mechanism": "Hedef BTC pozisyonunu tek seferde açmak fiyatı aleyhine oynatacak kadar büyük olan yatırımcı, emrini zamana yayabilir. Hipoteze göre açık pozisyondaki artış yeni risk alımını, gerçekleşmiş fonlamadaki değişim ise hangi tarafın prim ödemeye daha istekli olduğunu gösterir. İlk emirleri karşılayıp ters yönde envanter taşıyan likidite sağlayıcıları, kalan emirler aynı yönde geldikçe kaybeder. Beklenen avantaj, bu fiyat hareketinin yaklaşık bir güne yayılması ve onu izlemek için tek sözleşmede bir gidiş-dönüşün yeterli olmasıdır.",
+  "data_inputs": [
+    "funding",
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "timeframes": [
+    "15m"
+  ],
+  "universe": "Binance USDT-M BTCUSDT sürekli vadeli sözleşmesi.",
+  "direction": "both",
+  "signal_components": [
+    "açık_pozisyon_artışı_ile_mutlak_fonlama_değişiminin_çarpımının_geçmiş_60_gündeki_sırası",
+    "kontrat_adedi_cinsinden_açık_pozisyonun_24_saatlik_log_değişimi",
+    "sekiz_saate_normalleştirilmiş_gerçekleşmiş_fonlamanın_iki_ardışık_günlük_ortalaması_arasındaki_fark"
+  ],
+  "entry_logic": [
+    "her_gün_00:15_utc_kapanışında_ana_skor_önceki_60_günün_yüzde_60_eşiğini_aşarsa_fonlama_değişimi_pozitifken_uzun,_negatifken_kısa_hedef_ver."
+  ],
+  "exit_logic": [
+    "sonraki_açılışta_gir,_95_adet_15_dakikalık_bar_taşı_ve_ertesi_gün_00:00_utc_açılışında_çık._sonraki_girişten_önce_bir_bar_boş_kalır."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "f524ebcbf6ec36ce",
+  "similar_to": [],
+  "novelty_note": "H-0004 fiyat şoku sırasında açık pozisyonu azalan altcoinlerde toparlanma arıyordu. Burada tek BTC sözleşmesinde yeni pozisyon açılışının yönsel devamı sınanıyor. Fonlamanın seviyesi veya semboller arası taşıma farkı işlem yönünü belirlemiyor. L-0019 ile kapatılan zorunlu akış arayışı değil: gönüllü pozisyon kurulumunun devamı aranıyor. Evrendeki ilk tek sözleşmeli, yön-simetrik zaman serisi testi; önceki sekiz hipotezin hepsi sepet ya da kesitsel kurulumdu.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": []
+}

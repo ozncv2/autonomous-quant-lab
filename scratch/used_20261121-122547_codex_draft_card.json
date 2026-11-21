@@ -1,0 +1,22 @@
+{
+  "title": "BTC’de açık pozisyon artarken fonlama değişiminin yönünde ertesi gün devamı",
+  "family": "open_interest",
+  "mechanism": "Hedef BTC pozisyonunu tek seferde açmak fiyatı aleyhine oynatacak kadar büyük olan yatırımcı, emrini zamana yayabilir. Hipoteze göre açık pozisyondaki artış yeni risk alımını, gerçekleşmiş fonlamadaki değişim ise hangi tarafın prim ödemeye daha istekli olduğunu gösterir. İlk emirleri karşılayıp ters yönde envanter taşıyan likidite sağlayıcıları, kalan emirler aynı yönde geldikçe kaybeder. Beklenen avantaj, bu fiyat hareketinin yaklaşık bir güne yayılması ve onu izlemek için tek sözleşmede bir gidiş-dönüşün yeterli olmasıdır.",
+  "data_inputs": ["metrics_5m", "funding", "klines_1m"],
+  "timeframes": ["15m"],
+  "universe": "Binance USDT-M BTCUSDT sürekli vadeli sözleşmesi.",
+  "direction": "both",
+  "signal_components": [
+    "Kontrat adedi cinsinden açık pozisyonun 24 saatlik log değişimi",
+    "Sekiz saate normalleştirilmiş gerçekleşmiş fonlamanın iki ardışık günlük ortalaması arasındaki fark",
+    "Açık pozisyon artışı ile mutlak fonlama değişiminin çarpımının geçmiş 60 gündeki sırası"
+  ],
+  "entry_logic": [
+    "Her gün 00:15 UTC kapanışında ana skor önceki 60 günün yüzde 60 eşiğini aşarsa fonlama değişimi pozitifken uzun, negatifken kısa hedef ver."
+  ],
+  "exit_logic": [
+    "Sonraki açılışta gir, 95 adet 15 dakikalık bar taşı ve ertesi gün 00:00 UTC açılışında çık. Sonraki girişten önce bir bar boş kalır."
+  ],
+  "mode": "explore",
+  "novelty_note": "H-0004 fiyat şoku sırasında açık pozisyonu azalan altcoinlerde toparlanma arıyordu. Burada tek BTC sözleşmesinde yeni pozisyon açılışının yönsel devamı sınanıyor. Fonlamanın seviyesi veya semboller arası taşıma farkı işlem yönünü belirlemiyor. L-0019 ile kapatılan zorunlu akış arayışı değil: gönüllü pozisyon kurulumunun devamı aranıyor. Evrendeki ilk tek sözleşmeli, yön-simetrik zaman serisi testi; önceki sekiz hipotezin hepsi sepet ya da kesitsel kurulumdu."
+}
