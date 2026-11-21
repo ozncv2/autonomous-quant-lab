@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 5 |
-| Toplam deneme (ledger satırı) | 48 |
+| Toplam deneme (ledger satırı) | 52 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 3 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0005 |
+| gate_failed | 1 | H-0005 |
 | forward_test | 1 | H-0003 |
 | killed | 3 | H-0001, H-0002, H-0004 |
 
 ## Sıradaki iş
 
-harness → H-0005
+analyst → H-0005
 
 ## Kapıyı geçen adaylar
 
@@ -46,6 +46,14 @@ harness → H-0005
 
 ## Son olaylar
 
+- 2026-11-21 09:17 · orchestrator · cycle_end · H-0005 · harness: ok; Harness completed
+- 2026-11-21 09:17 · harness · status_change · H-0005 · implemented -> gate_failed: Best variant p02: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 09:17 · harness · harness_run · H-0005 · Completed 2 variants; 0 errors
+- 2026-11-21 09:17 · harness · gate_run · H-0005 · Best variant p02: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 09:17 · orchestrator · gate_run · H-0005 · RC-0025: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 09:17 · orchestrator · gate_run · H-0005 · RC-0026: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 09:17 · orchestrator · cycle_start · H-0005 · harness
+- 2026-11-21 09:17 · harness · harness_run · H-0005 · Starting backtest
 - 2026-11-21 09:17 · developer · agent_end · H-0005 · Stratejiyi `research/H-0005/strategy_v1.py` dosyasına, uygulama notunu `research/H-0005/impl_v1.json` dosyasına yazdım; `lab leakcheck H-0005` ihlal bulmadı ve hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor, bunlardan biri e barının satır konumunun en az 672 olması ge
 - 2026-11-21 09:17 · orchestrator · cycle_end · H-0005 · developer_implement: ok; Stratejiyi `research/H-0005/strategy_v1.py` dosyasına, uygulama notunu `research/H-0005/impl_v1.json` dosyasına yazdım; `lab leakcheck H-0005` ihlal bulmadı ve hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor, bunlardan biri e barının satır konumunun en az 672 olması ge
 - 2026-11-21 09:16 · developer · status_change · H-0005 · spec_ready -> implemented: strategy_v1 ready
@@ -53,14 +61,6 @@ harness → H-0005
 - 2026-11-21 09:13 · developer · agent_start · H-0005 · developer_implement
 - 2026-11-20 10:39 · analyst · agent_end · - · H-0005 (satış emilimi, order_flow) spec v1 ile `spec_ready` durumunda; karar D-000009 kaydedildi, `state/summary.md` güncellendi, bu görevde ders yazılmadı. Codex taslağının fikri ve kuralları aynen kaldı (karta kaybeden taraf ve aleyhte kanıt eklendi, `leverage` üst sınırı 1.0 yapıldı, geliştirici
 - 2026-11-20 10:39 · orchestrator · cycle_end · - · analyst_new: ok; H-0005 (satış emilimi, order_flow) spec v1 ile `spec_ready` durumunda; karar D-000009 kaydedildi, `state/summary.md` güncellendi, bu görevde ders yazılmadı. Codex taslağının fikri ve kuralları aynen kaldı (karta kaybeden taraf ve aleyhte kanıt eklendi, `leverage` üst sınırı 1.0 yapıldı, geliştirici
-- 2026-11-20 10:39 · analyst · info · H-0005 · Decision D-000009: H-0005 v1: yüksek hacimli taker satışına rağmen düşmeyen sembolü, bir bar bekleyip sepete göre en az 120 bps iskonto kalıyorsa 16 bar sepete karşı long tut; iki satış eşiği (z 2,0/2,5).
-- 2026-11-20 10:39 · cli · spec_added · H-0005 · Added spec: H-0005-v1
-- 2026-11-20 10:38 · cli · registered · H-0005 · Registered hypothesis: Yoğun satışa rağmen fiyatını koruyan sözleşmede sepete karşı toparlanma
-- 2026-11-20 10:36 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-20 10:36 · analyst · agent_start · - · analyst_new
-- 2026-11-20 09:51 · analyst · agent_end · H-0004 · H-0004 (spec v1) öldürüldü: sekiz varyantın hepsinde doğrulama Sharpe 0,3'ün altında kaldı (en iyi RC-0023, 0,10), yani spec'te önceden yazılı öldürme ölçütü gerçekleşti. Kayıtlar: karar D-000008, dersler L-0019 ve L-0020, sonuç kartları RC-0017..RC-0024; `state/summary.md` güncellendi.  Sırada hipo
-- 2026-11-20 09:51 · orchestrator · cycle_end · H-0004 · analyst_review: ok; H-0004 (spec v1) öldürüldü: sekiz varyantın hepsinde doğrulama Sharpe 0,3'ün altında kaldı (en iyi RC-0023, 0,10), yani spec'te önceden yazılı öldürme ölçütü gerçekleşti. Kayıtlar: karar D-000008, dersler L-0019 ve L-0020, sonuç kartları RC-0017..RC-0024; `state/summary.md` güncellendi.  Sırada hipo
-- 2026-11-20 09:50 · analyst · info · H-0004 · Decision D-000008: H-0004 öldürüldü: sekiz varyantta doğrulama Sharpe < 0,3 (en iyi 0,10, RC-0023); long tarafın maliyet öncesi kazancı en iyi durumda maliyete eşit, ayna taraf maliyet öncesinde de zararda.
 
 ## Açık sorular
 
