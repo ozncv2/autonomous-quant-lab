@@ -1,0 +1,24 @@
+{
+  "hypothesis_id": "H-0015",
+  "spec_version": 1,
+  "created": "2026-11-22T00:00:00Z",
+  "files": ["research/H-0015/strategy_v1.py", "research/H-0015/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "Gün sembolü ve kullanılmış gün, ödeme anı e'nin UTC Unix gün numarasıyla (e_ms // 86400000) belirlenir; bütün a ve çıkış barları aynı UTC gününe düşer.",
+    "Satış teyidi akış barı a'da hesaplanamıyorsa (volume <= 0, sonlu değil ya da taker_buy_volume aralık dışı; harness eksik barlarda hacmi 0 yapar) fırsat atlanır ve gün kullanılmış sayılmaz.",
+    "Gün kullanılmış sayma yalnız sınıf ve a barındaki satış teyidinin birlikte gerçekleşmesine bağlıdır; e kapanışından karar kapanışına (a+15 açılışlı bar) kadar oran/aralık koşulu ya da close/volume koşulu bozulursa sinyal iptal edilir ve gün yine kullanılmış kalır (ara_saat'te koşulun a'dan önce bozulması da bu kapsamdadır).",
+    "'Karar ve bekleme barları' a ve a+15 açılışlı barlar olarak okunmuştur; ara_saat'te e ile a arasındaki barlar için yalnız oran r1 ve aralık (s 4, BTC 8) koşulu aranır, close/volume koşulu aranmaz.",
+    "Açıkken yapılan çıkış kontrolü (iki bacakta close ve volume pozitif ve sonlu, s aralığı 4, BTC aralığı 8) a+30, a+45 ve a+60 açılışlı satırlarda yapılır; bozulursa o satır ve sonrası sıfırdır. a+75 satırı her durumda sıfırdır.",
+    "Oran eşitlikleri (r1 != r0 ve bekleme süresince oran = r1) ve aralık koşulları (4.0, 8.0) tam kayan nokta karşılaştırmasıyla yapılır.",
+    "O, harness'ın e−30 dk açılışlı barın kapanışına kadar available_ts <= kapanış olan son oi_value değeridir; ek bayatlık sınırı uygulanmaz (spec bunu istemiyor).",
+    "Medyan, aynı sembol ve saatteki son 21 geçerli olayın sıralı 11. değeridir; geçmiş, günün sembolü, varyant ve işlemden bağımsız olarak her geçerli olayda büyür ve kesintisiz taşınır. D > medyan ise yüksek, aksi halde düşük sınıftır."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Spec notlarında geçen sinyal sıklığı varsayımları ölçülmedi; veri sayımı yapılmadı.",
+    "Kod incelemesi: her satırın ağırlığı yalnız o satırın kapanışına kadar bilinen bar, fonlama ve metrik değerlerini kullanır; negatif kaydırma, merkezli pencere veya geriye doldurma yoktur.",
+    "Brüt ağırlık her satırda en çok 0,25 + 0,25 = 0,50 olup spec kaldıracına eşittir.",
+    "lab leakcheck H-0015: 'H-0015: leak checks passed' (üç kurulum varyantı, ihlal yok)."
+  ]
+}
