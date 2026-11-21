@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0010",
+  "spec_version": 1,
+  "created": "2026-11-21T13:40:00Z",
+  "files": ["research/H-0010/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "ctx.close ve ctx.mark_close, ctx.index ve list(ctx.symbols) ile yeniden indekslenir (reindex); harness zaten hizalı verdiğinden değerler değişmez, yalnızca sütun sırası sabitlenir.",
+    "q, ctx.index değerleri int64 ms bar açılışı olarak np.asarray(ctx.index, dtype='int64') ile okunarak hesaplanır (sözleşmedeki indeks tanımı).",
+    "thr params'tan float(), entry_delay_bars int() ile okunur; spec değerleri zaten bu türdedir.",
+    "entry_delay_bars=3 için ilk 3 satırda shift NaN üretir; rolling(min_periods=1).max() tümü NaN pencerede NaN verir ve NaN > 0 yanlış sayılır, yani o satırlar aktif değildir (spec'teki t-47 .. t-3 penceresinde olay yok demektir)."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Statik inceleme: negatif shift, bfill, ffill, center=True ve tüm seriyle normalizasyon yok; dev yalnızca aynı satırın close ve mark_close değerinden, q yalnızca aynı satırın bar açılış zamanından hesaplanır; recent_parent = rolling(48) t-47..t, recent_event = shift(entry_delay_bars).rolling(48 - entry_delay_bars) t-47..t-entry_delay_bars satırlarına bakar; n_valid, n_act ve gross satır içi kesitsel toplamlardır.",
+    "Kod içi assert'ler: her satırda toplam mutlak ağırlık <= GROSS_CAP 1.5 + 1e-9 (= spec leverage 1.5), ağırlık toplamının mutlak değeri < 1e-9, NaN ağırlık yok. Leak check'in 4 parametre kombinasyonunu tam bağlamda çalıştırması sırasında bu assert'ler hata vermedi.",
+    "Spec'teki bilgi amaçlı olay sayımı (thr=0.005 için ~80-250 olay) çalıştırılmadı; keşif betiği çalıştırmak bu rolde izinli değil.",
+    "lab leakcheck H-0010 çalıştırıldı: 'H-0010: leak checks passed', ihlal yok."
+  ]
+}
