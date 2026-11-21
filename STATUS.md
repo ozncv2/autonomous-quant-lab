@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 21:11 UTC (00:11 İstanbul)
+Son güncelleme: 2026-11-21 21:14 UTC (00:14 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0012 |
+| implemented | 1 | H-0012 |
 | forward_test | 1 | H-0003 |
 | killed | 10 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011 |
 
 ## Sıradaki iş
 
-developer → H-0012
+harness → H-0012
 
 ## Kapıyı geçen adaylar
 
@@ -47,6 +47,11 @@ developer → H-0012
 
 ## Son olaylar
 
+- 2026-11-21 21:14 · developer · agent_end · H-0012 · `research/H-0012/strategy_v1.py` modülünü yazdım; sızıntı kontrolünde ihlal çıkmadı ("leak checks passed") ve H-0012 `implemented` durumuna geçti. Soru sormadım ama bir veri sorununu not ettim: harness eksik mark barını işlem kapanışıyla dolduruyor, bu yüzden BTCUSDT ve XRPUSDT'deki bir günlük mark
+- 2026-11-21 21:14 · orchestrator · cycle_end · H-0012 · developer_implement: ok; `research/H-0012/strategy_v1.py` modülünü yazdım; sızıntı kontrolünde ihlal çıkmadı ("leak checks passed") ve H-0012 `implemented` durumuna geçti. Soru sormadım ama bir veri sorununu not ettim: harness eksik mark barını işlem kapanışıyla dolduruyor, bu yüzden BTCUSDT ve XRPUSDT'deki bir günlük mark
+- 2026-11-21 21:14 · developer · status_change · H-0012 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-21 21:11 · orchestrator · cycle_start · H-0012 · developer_implement
+- 2026-11-21 21:11 · developer · agent_start · H-0012 · developer_implement
 - 2026-11-21 21:11 · analyst · agent_end · - · H-0012 v1 (Codex taslağı: BTC ve XRP'de 5 günlük trend, açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı) kaydedildi ve `spec_ready` durumunda; karar D-000023, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Sırada geliştiricinin uygulaması ve üç varyantın koşusu var;
 - 2026-11-21 21:11 · orchestrator · cycle_end · - · analyst_new: ok; H-0012 v1 (Codex taslağı: BTC ve XRP'de 5 günlük trend, açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı) kaydedildi ve `spec_ready` durumunda; karar D-000023, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Sırada geliştiricinin uygulaması ve üç varyantın koşusu var;
 - 2026-11-21 21:11 · analyst · info · H-0012 · Decision D-000023: H-0012 v1 (Codex taslağı): BTC ve XRP 5 günlük trendinde açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı. İleri aday a=0.03; sabit ağırlık ve ters sıralama kontrol.
@@ -57,11 +62,6 @@ developer → H-0012
 - 2026-11-21 20:52 · orchestrator · cycle_end · - · analyst_new: interrupted
 - 2026-11-21 20:52 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-21 20:34 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 14:23 · analyst · agent_end · H-0011 · H-0011 v1 öldürüldü (`killed`): yeterli örneklemle (96/43 işlem) ileri aday `cuma_vade` kapıdan kaldı (RC-0040) ve perşembe plasebosu (RC-0042) doğrulamada ondan iyi çıktı. Kayıtlar D-000022, L-0033 ve L-0034; `state/summary.md` güncellendi (kelime sayısını ölçmedim, 1000 sınırına yakın olabilir), s
-- 2026-11-21 14:23 · orchestrator · cycle_end · H-0011 · analyst_review: ok; H-0011 v1 öldürüldü (`killed`): yeterli örneklemle (96/43 işlem) ileri aday `cuma_vade` kapıdan kaldı (RC-0040) ve perşembe plasebosu (RC-0042) doğrulamada ondan iyi çıktı. Kayıtlar D-000022, L-0033 ve L-0034; `state/summary.md` güncellendi (kelime sayısını ölçmedim, 1000 sınırına yakın olabilir), s
-- 2026-11-21 14:22 · analyst · info · H-0011 · Decision D-000022: H-0011 öldürüldü: yeterli örneklemle (96/43 işlem) ileri aday cuma_vade kapıdan kaldı (RC-0040). Maliyet öncesi kazanç maliyetin altında; perşembe plasebosuyla sıra bölgeler arasında döndü.
-- 2026-11-21 14:22 · analyst · info · - · Lesson L-0034 (active): H-0011: aylık vadeye çift ağırlık brütü iki bölgede artırdı (ek nominalde ~+21/+41 bps) ama ~22/10 olay; kapının 30 doğrulama işlemine yetmez, üzerine kurma. Plasebo doğrulama Sharpe 0,63: 43 işlemde gürültü bu boyda. Akış büyüklüğünü ölçen veri (opsiyon OI) yokken takvim vekiliyle kaydetme.
-- 2026-11-21 14:22 · analyst · info · - · Lesson L-0033 (active): H-0011 (cuma 08:00 UTC opsiyon vadesi sonrası 07-08 hareketini BTCUSDT'de ters al, 115 dk): cuma_vade net -%0,6/-%0,9 (arş./doğ., 96/43 işlem). İşlem başına maliyet öncesi +10/-1 bps, maliyet 14. Perşembe plasebosu 0/+19 bps: sıra bölgeler arasında döndü. Vadeye özgü geri dönüş yok.
 
 ## Açık sorular
 

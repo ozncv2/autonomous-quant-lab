@@ -1,0 +1,25 @@
+{
+  "hypothesis_id": "H-0012",
+  "spec_version": 1,
+  "created": "2026-11-21T21:30:00Z",
+  "files": ["research/H-0012/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None kullanıldı (geliştirici kuralı); spec sembolleri BTCUSDT ve XRPUSDT olduğundan notes_for_developer içindeki açık listeyle aynı sembol kümesi test edilir. ctx.symbols bu ikisinden birini içermezse tüm ağırlıklar 0 döner.",
+    "Karar barı, açılış zamanı ts % 86400000 == 23*3600000 olan 1h bardır. Satır k, açılışı k'den önce veya k'ye eşit olan en son 23:00 UTC karar barının hedefini alır (k - karar < 24 saat); bu, karar satırı + izleyen 23 satır demektir. Karar satırı indekste yoksa hedef 0'dır, önceki hedef uzatılmaz.",
+    "Zaman aralıkları konumsal gecikmeyle alınır ve ts[i] - ts[i-96] == 96 saat kontrolüyle doğrulanır; indeks kesin artan saatlik açılışlardan oluştuğu için bu, 96 adımın her birinin tam 1 saat olduğunu, dolayısıyla C[t-24..t-96], son 24 Q/V barı ve son 26 OI kapanışının ardışık olduğunu garanti eder.",
+    "O = ctx.metric('oi') harness'in available_ts <= bar_close_ts as-of hizalamasıyla olduğu gibi kullanıldı; ek doldurma yapılmadı. NaN veya pozitif olmayan OI kararı geçersiz kılar.",
+    "M = ctx.mark_close; M[t] 'eksik' ise yalnızca ctx.mark_close[t] sonlu ve pozitif değilse anlamında uygulandı (spec M'yi ctx.mark_close olarak tanımlıyor).",
+    "Eşitlik q = sign(puan_BTC - puan_XRP) == 0 kesin kayan nokta eşitliğidir; a=0 varyantında da q=0 iki hedefi sıfırlar (geçerlilik ve eşitlik kuralları üç varyantta aynı).",
+    "Sonlu olmayan puan (teorik olarak sum(V)>0, sum(A)>0, R>0 koşullarında oluşmaz) kararı geçersiz sayar."
+  ],
+  "data_anomalies": [
+    "lab/harness/bars.py mark_close'u eksik mark barında işlem kapanışıyla dolduruyor (mark['close'].fillna(trade['close'])). state/data_quality.md BTCUSDT ve XRPUSDT için mark_1m'de 1.440 dakikalık bir boşluk bildiriyor; o günün 23:00 barında ctx.mark_close işlem kapanışını taşır ve strateji bunu eksik M olarak göremez, kararı geçersiz saymaz.",
+    "state/data_quality.md klines_1m'de BTCUSDT için 225, XRPUSDT için 130 sıfır hacimli dakika bildiriyor; bir saatlik barın V veya Q değeri 0 olursa o günün kararı geçersiz olur."
+  ],
+  "tests": [
+    "`.venv/Scripts/python -m lab leakcheck H-0012` -> 'H-0012: leak checks passed' (statik kontrol, tüm parametre kombinasyonları için çökme/kaldıraç, ilk ve son kombinasyon için kesilmiş veri eşitliği).",
+    "Elle nedensellik incelemesi: karar barı i yalnızca konum <= i olan C, Q, V, O, M değerlerini kullanır; satır k yalnızca açılışı <= k olan karar barını okur; negatif kaydırma, merkezli pencere, geri doldurma veya tüm seri istatistiği yok. Isınma döneminde (i < 96) ve eksik veride hedef 0.",
+    "Spec'teki bilgi amaçlı sayımlar (303 doğrulama kararı, beklenen giriş sayıları) çalıştırılmadı; geliştiriciye betik çalıştırma izni yok."
+  ]
+}
