@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 13:34 UTC (16:34 İstanbul)
+Son güncelleme: 2026-11-21 13:35 UTC (16:35 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 10 |
-| Toplam deneme (ledger satırı) | 70 |
+| Toplam deneme (ledger satırı) | 78 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 8 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0010 |
+| gate_failed | 1 | H-0010 |
 | forward_test | 1 | H-0003 |
 | killed | 8 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009 |
 
 ## Sıradaki iş
 
-harness → H-0010
+analyst → H-0010
 
 ## Kapıyı geçen adaylar
 
@@ -47,21 +47,21 @@ harness → H-0010
 
 ## Son olaylar
 
+- 2026-11-21 13:35 · harness · harness_run · H-0010 · Completed 4 variants; 0 errors
+- 2026-11-21 13:35 · harness · gate_run · H-0010 · Best variant p01: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 13:35 · orchestrator · gate_run · H-0010 · RC-0036: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 13:35 · orchestrator · gate_run · H-0010 · RC-0037: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 13:35 · orchestrator · gate_run · H-0010 · RC-0038: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 13:35 · orchestrator · gate_run · H-0010 · RC-0039: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 13:35 · orchestrator · cycle_end · H-0010 · harness: ok; Harness completed
+- 2026-11-21 13:35 · harness · status_change · H-0010 · implemented -> gate_failed: Best variant p01: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 13:34 · harness · harness_run · H-0010 · Starting backtest
+- 2026-11-21 13:34 · orchestrator · cycle_start · H-0010 · harness
 - 2026-11-21 13:34 · orchestrator · cycle_end · H-0010 · developer_implement: ok; `research/H-0010/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı ("H-0010: leak checks passed"), not doğrulamadan geçti ve hipotez `implemented` durumuna alındı. Soru sormam gerekmedi; spec'teki bilgi amaçlı olay sayımı bu rolde betik çalıştırmak yasak olduğu
 - 2026-11-21 13:34 · developer · agent_end · H-0010 · `research/H-0010/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı ("H-0010: leak checks passed"), not doğrulamadan geçti ve hipotez `implemented` durumuna alındı. Soru sormam gerekmedi; spec'teki bilgi amaçlı olay sayımı bu rolde betik çalıştırmak yasak olduğu
 - 2026-11-21 13:34 · developer · status_change · H-0010 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-21 13:31 · orchestrator · cycle_start · H-0010 · developer_implement
 - 2026-11-21 13:31 · developer · agent_start · H-0010 · developer_implement
-- 2026-11-21 13:31 · analyst · agent_end · - · H-0010 v1 kaydedildi ve `spec_ready` durumunda; karar D-000019 yazıldı, `state/summary.md` güncellendi, bu görevde ders (L-) ya da sonuç kartı (RC-) yok.  Codex'in sektör momentumu taslağı birinci adımda kaldı (yalnız-fiyat sinyal, yayından aktarılmış kilit büyüklük), bu yüzden yerine kendi fikrimi
-- 2026-11-21 13:31 · orchestrator · cycle_end · - · analyst_new: ok; H-0010 v1 kaydedildi ve `spec_ready` durumunda; karar D-000019 yazıldı, `state/summary.md` güncellendi, bu görevde ders (L-) ya da sonuç kartı (RC-) yok.  Codex'in sektör momentumu taslağı birinci adımda kaldı (yalnız-fiyat sinyal, yayından aktarılmış kilit büyüklük), bu yüzden yerine kendi fikrimi
-- 2026-11-21 13:30 · analyst · info · H-0010 · Decision D-000019: H-0010 v1: mark altı kapanış izini 5m barlarda, H-0003'ün bakmadığı ara kapanışlarda ve H-0003 olayı olmayan sembollerde sına. İleri aday (thr=0.005, gecikme 0); 0.008 ve 3 bar gecikme kontrol.
-- 2026-11-21 13:30 · cli · spec_added · H-0010 · Added spec: H-0010-v1
-- 2026-11-21 13:29 · cli · registered · H-0010 · Registered hypothesis: Mark altı kapanış izinin 5 dakikalık ara kapanışlarda bağımsız tekrarı: sembol long, evren short
-- 2026-11-21 13:23 · analyst · agent_start · - · analyst_new
-- 2026-11-21 13:23 · orchestrator · info · - · Codex draft ready (astra/max, account hesap2)
-- 2026-11-21 12:53 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 12:52 · analyst · agent_end · H-0009 · H-0009 (spec v1) öldürüldü: önceden seçilen ileri aday `ana40` yeterli örneklemle kapıdan kaldı (RC-0033; RC-0034 ve RC-0035 de kaldı) ve kontrol sırası öngörünün tersi çıktı. Karar D-000018, dersler L-0029 ve L-0030 kaydedildi, `state/summary.md` güncellendi; açık hipotez kalmadı, sıradaki iş yeni
-- 2026-11-21 12:52 · orchestrator · cycle_end · H-0009 · analyst_review: ok; H-0009 (spec v1) öldürüldü: önceden seçilen ileri aday `ana40` yeterli örneklemle kapıdan kaldı (RC-0033; RC-0034 ve RC-0035 de kaldı) ve kontrol sırası öngörünün tersi çıktı. Karar D-000018, dersler L-0029 ve L-0030 kaydedildi, `state/summary.md` güncellendi; açık hipotez kalmadı, sıradaki iş yeni
 
 ## Açık sorular
 
