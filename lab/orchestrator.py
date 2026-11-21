@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import threading
 
+from lab import codex_draft
 from lab.agents import AgentCall, run_claude
 from lab.config import load_system_config
 from lab.context import build_context
@@ -224,7 +225,7 @@ def _commit_message(root: Path, situation: str, hid: str | None, ok: bool, messa
 
 
 def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
-                dry_run: bool) -> CycleResult:
+                dry_run: bool, drafter: Callable | None = None) -> CycleResult:
     paths = paths_for(root)
     config = load_system_config(root)
     start = as_utc(now())
@@ -270,6 +271,10 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
                 message = "Leak check rejected the implementation: " + "; ".join(
                     text for texts in outcome.violations.values() for text in texts)[:300]
         else:
+            if situation == "analyst_new":
+                note = (drafter or codex_draft.make_draft)(root)
+                if note:
+                    _event(root, "info", note)
             prompt = _prompt(root, actor, hid, version, situation)
             preparing = False
             _event(root, "agent_start", situation, hid, actor=actor)
@@ -332,7 +337,8 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
 
 
 def run_cycle(root: Path, *, runner: Callable = run_claude, git: Callable = git_commit_push,
-              now: Callable = utcnow, dry_run: bool = False) -> CycleResult:
+              now: Callable = utcnow, dry_run: bool = False,
+              drafter: Callable | None = None) -> CycleResult:
     paths = paths_for(root)
     if paths.stop.exists():
         if not dry_run:
@@ -358,7 +364,7 @@ def run_cycle(root: Path, *, runner: Callable = run_claude, git: Callable = git_
 
     threading.Thread(target=keep_lock_fresh, daemon=True).start()
     try:
-        return _run_locked(root, runner=runner, git=git, now=now, dry_run=False)
+        return _run_locked(root, runner=runner, git=git, now=now, dry_run=False, drafter=drafter)
     finally:
         finished.set()
         lock.release()

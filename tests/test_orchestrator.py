@@ -55,6 +55,7 @@ def no_external_processes(monkeypatch):
         pytest.fail("These tests must use injected process and git fakes")
     monkeypatch.setattr(subprocess, "Popen", forbidden)
     monkeypatch.setattr(subprocess, "run", forbidden)
+    monkeypatch.setattr(orchestrator.codex_draft, "make_draft", lambda root: None)
 
 
 @pytest.mark.parametrize("status,situation,target", [

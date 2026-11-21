@@ -83,6 +83,15 @@ class UniverseConfig:
 
 
 @dataclass(frozen=True)
+class CodexConfig:
+    draft_new_hypothesis: bool
+    route_script: str
+    model: str
+    effort: str
+    timeout_minutes: int
+
+
+@dataclass(frozen=True)
 class SystemConfig:
     paths: PathConfig
     models: ModelConfig
@@ -91,6 +100,7 @@ class SystemConfig:
     trading: TradingConfig
     universe: UniverseConfig
     harness: HarnessConfig
+    codex: CodexConfig
 
 
 @dataclass(frozen=True)
@@ -142,6 +152,7 @@ def load_system_config(root: Path) -> SystemConfig:
         trading=_section(data, "trading", TradingConfig),
         universe=_section(data, "universe", UniverseConfig),
         harness=_section(data, "harness", HarnessConfig),
+        codex=_section(data, "codex", CodexConfig),
     )
 
 
