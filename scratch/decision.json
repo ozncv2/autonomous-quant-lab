@@ -1,36 +1,40 @@
 {
-  "hypothesis_id": "H-0006",
+  "hypothesis_id": "H-0007",
   "kind": "kill",
-  "summary": "H-0006 öldürüldü: örneklem yeterli (~38 doğrulama dönemi), tek varyant kapıdan kaldı (RC-0027). Araştırma net -%1,4, doğrulama Sharpe 0,87, en iyi ay hariç -%4,2; kalıcı prim yok.",
-  "rationale": "Spec'in önceden yazılı ikinci öldürme ölçütü uygulandı. Örneklem koşulu sağlandı: doğrulamada 1212 x 0,8746 / 28 = 37,9 tutma dönemi (eşik 20) ve 304 işlem (eşik 160). Tek varyant (lookback_bars=28) default kapıda üç kontrolden kaldı: research_net_return -0,014 (> 0 gerekli), validation_sharpe 0,866 (>= 1,0 gerekli), ex_best_month_net_return -0,042 (> 0 gerekli). Teşhis: (1) Sorun maliyet değil. Maliyet stresi (+%9,4) ve bir bar gecikme (kârın %94'ü kaldı) geçti; gerçekleşen maliyet dönem başına taraf nominali üzerinden ~29 bps (araştırma ücret %6,93 + fonlama %0,31, ~83 dönem), kuruluştaki 33 bps varsayımına yakın. (2) Eksik olan primin kendisi. Araştırmada maliyet öncesi kazanç ~%5,8, yani dönem başına ~23 bps fark: varsayılan 70,4 bps'in üçte biri ve maliyetin altında. Doğrulamada aynı ölçü ~128 bps. İki bölge arasındaki bu fark bir primden çok örneklem gürültüsüne benziyor: 10 aylık Sharpe'ın standart hatası ~1,1 (L-0004), yani 0,87 sıfırdan ayırt edilemez; 32 ayın tamamında Sharpe kabaca 0,3. (3) Kâr tek aya bağlı. Doğrulamada en iyi ay tek başına ~+%15 getirdi, kalan dokuz ay toplamda -%4,2; araştırmada en iyi ay hariç -%13,9. Taraf başına dört sembollük sepette sonuç, primden değil birkaç ismin sembole özgü hareketinden geliyor; araştırmada brüt 0,60 ile %23 düşüş de bunu gösteriyor. Tahminle karşılaştırma: altı aralığın hepsi isabet etti, ama aralıklar genişti; asıl bilgi, D-000011'deki merkez beklentinin (Sharpe ~0,5, geçiş olasılığı düşük) doğrulanmasıdır. Mekanizma açısından: yayımlanmış likidite riski primi 1.347 varlıklı, büyük kısmı likit olmayan bir kesitten ölçülmüştü; bu 20 sözleşme evrenin en likit ucudur ve aralarındaki çıkış maliyeti belirsizliği farkı fiyatlanacak kadar büyük değil. Revizyon hakkı kullanılmadı (revision_count 0), çünkü sonuçlar düzeltilebilir tek bir kusura işaret etmiyor ve D-000011'de pencereyi uzatarak ya da sepeti değiştirerek yeniden denememe kararı sonuçtan önce yazılmıştı.",
+  "summary": "H-0007 öldürüldü: yeterli örneklemle iki varyant da kaldı (RC-0028, RC-0029; doğrulama Sharpe -1,03/-0,46). Kazanç/maliyet oranı lider hareketi büyükken yükselmedi; günlük aktarım yok.",
+  "rationale": "Spec'in önceden yazılı üçüncü öldürme ölçütü uygulandı: yeterli örneklemli hiçbir varyant default kapısını geçmedi. Örneklem koşulu iki varyantta da sağlandı: doğrulamada 303 x 0,5017 = 152 dönem ve 1216 işlem (min_below=0), 303 x 0,2277 = 69 dönem ve 552 işlem (min_below=21); eşikler 20 dönem ve 160 işlem. Sonuç bu yüzden ölçüm eksikliği değil, mekanizmaya karşı kanıttır. Teşhis, kartlardaki net getiri, ücret ve fonlama alanlarından toplamsal yaklaşıklıkla (bileşik etki ihmal edildi) çıkarıldı: (1) Maliyet beklendiği gibiydi: dönem başına özkaynağın 5,6 bps'i (0,40 brüt x iki yön x 7 bps), yani uzun-kısa fark üzerinden 28 bps. (2) Maliyet öncesi kazancın maliyete oranı: min_below=0 araştırmada ~1,4 (brüt ~%25'e ücret %17,9), doğrulamada ~0,3 (brüt ~%2,9'a ücret %8,5); min_below=21 araştırmada ~0,5 (brüt ~%4,9'a ücret %9,2), doğrulamada ~0,4 (brüt ~%1,7'ye ücret %3,8). Dört bölge sonucunun üçünde brüt fark maliyetin yarısından az. (3) D-000013'te sonuçtan önce yazılan ana tanı olumsuz: lider hareketi kendi 28 günlük geçmişinin en az 21'ini aştığında oran yükselmedi; araştırmada ~1,4'ten ~0,5'e düştü, doğrulamadaki 0,3'e 0,4 farkı 69 dönemde gürültüden ayrılmaz ve iki değer de 1'in altında. Araştırmadaki koşulsuz kârın (+%7,3, Sharpe 0,59) kabaca beşte dördü lider hareketinin küçük olduğu ~156 dönemden geldi. Mekanizma tersini öngörür: aktarılan fark liderin hareketiyle büyümeli. Dolayısıyla araştırma kârı aktarımın izi değil, g sıralamasına bağlı başka bir tesadüfi yük ya da gürültüdür; doğrulamada işaret değiştirmesi (Sharpe -1,03, en iyi ay hariç -%9,3) bununla uyumlu. (4) Bir bar gecikme sonucu değiştirmedi (-%5,7 yerine -%6,7; -%2,1 yerine -%2,2): zarar giriş zamanlamasından gelmiyor. Tahminle karşılaştırma: altı aralığın hepsi isabet etti, ama aralıklar genişti ve merkez (Sharpe ~0,5) fazla iyimserdi; gerçekleşen en iyi doğrulama Sharpe'ı -0,46. Taslağın 0,25 aktarım payı varsayımı yerel hiçbir sonuca dayanmıyordu ve tutmadı: doğrulamada gerçekleşen fark dönem başına ~10 bps, maliyetin üçte biri. Revizyon hakkı kullanılmadı (revision_count 0): sonuçlar düzeltilebilir tek bir kusura işaret etmiyor ve spec pencere, yön, min_below ve sembol seçimini doğrulamaya göre değiştirmeyi önceden yasaklamıştı.",
   "alternatives": [
     {
-      "option": "Revize: puan penceresini uzat (28 yerine 56 ya da 84 bar) ki sıralama gürültüsü azalsın",
-      "why_not": "Sonuç kartında sıralama gürültüsünü öbür nedenlerden ayıran bir ölçü yok; yalnız parametre değeri değiştirmek olur ve D-000011'de sonuçtan önce reddedildi. Araştırmada 83 dönemin ortalaması maliyetin altında: gürültülü sıralama ortalamayı sıfıra çeker ama bölgeler arası 23'e 128 bps farkı açıklamaz."
+      "option": "Revize: tutma süresini kısalt (24 saat yerine 1-4 saat), aktarım gün içinde tamamlanıyor olabilir",
+      "why_not": "Sonuç kartında aktarımın daha kısa ufukta var olduğunu gösteren bir ölçü yok; gecikme stresi yalnız bir saatlik kaydırmayı sınar ve sonucu değiştirmedi. Maliyet tutma süresinden bağımsız 28 bps; 24 saatte brüt fark ~10-40 bps iken birkaç saatte bunu aşması için dayanak yok. Pencereyi sonuçtan sonra değiştirmek spec'te yasaklanmıştı."
     },
     {
-      "option": "Revize: sepeti genişlet (grup başına 2 yerine 3-4 sembol) ki tek ay ve tek isim bağımlılığı azalsın",
-      "why_not": "Çeşitlendirme varyansı düşürür, ortalamayı yükseltmez: araştırmada maliyet öncesi fark zaten maliyetin altında. 20 sembolde daha geniş sepet uçlar arasındaki puan farkını da daraltır. Sepet değişikliği de önceden reddedilmişti."
+      "option": "Revize: yalnız min_below=0 kuralını koru, araştırmadaki +%7,3'e dayan",
+      "why_not": "Doğrulamada Sharpe -1,03 ve maliyet stresiyle -%9,6. Araştırma kârı lider hareketinin küçük olduğu dönemlerden geliyor, yani mekanizmayla çelişiyor; spec'in ileri aday kuralı da min_below=21 pozitif değilse hipotezin sonlandırılmasını yazıyordu."
     },
     {
-      "option": "Revize: yalnız primin göründüğü rejimde işlem yap (örneğin piyasa oynaklığı ya da likidite stresi filtresi)",
-      "why_not": "Hangi rejimin seçileceği doğrulama sonucuna bakılarak belirlenirdi; önceden yazılmış bir mekanizma dayanağı yok. Doğrulama sonucuna bakarak filtre eklemek kurallarda yasak."
+      "option": "Revize: lider seçimini değiştir (işlem sayısı yerine hacim, taker dengesizliği ya da sabit BTC/ETH lider)",
+      "why_not": "Sonuç, lider seçiminin mi yoksa aktarımın mı eksik olduğunu ayırmıyor; yeni bir lider ölçüsü seçmek dayanaksız ikinci bir deneme olur. Fark lider hareketinin büyüklüğüyle ölçeklenmediği için sorun seçimden çok aktarımın günlük ufukta bulunmamasına işaret ediyor."
     },
     {
-      "option": "Park: daha geniş bir evren (yüzlerce sözleşme) gelene kadar beklet",
-      "why_not": "Park, tarihi belli bir veri bağımlılığı içindir (Hyblock tasfiye verisi gibi); evren insana ait ve bu aşamada sabit, genişleme planı yok. Fikir bu evrende ölçüldü ve kaldı; evren büyürse yeni hipotez olarak, yeni tahminle kaydedilir."
+      "option": "Revize: sepeti genişlet ya da brütü düşür ki maliyet payı azalsın",
+      "why_not": "Maliyet/kazanç oranı ölçekten bağımsızdır: fark üzerinden 28 bps maliyete karşı ~10-15 bps brüt fark, pozisyon büyüklüğü ya da sepet genişliğiyle değişmez."
     },
     {
-      "option": "Doğrulama sonucuna (+%11,1, Sharpe 0,87) dayanarak yakın bir varyantla kapıyı zorlamak",
-      "why_not": "Araştırma bölgesi 22 ayda sıfır getirdi ve doğrulama kârı tek aydan; 0,87'yi 1,0'a taşıyacak her ayar doğrulamaya uydurma olur. Deflated Sharpe 0,09."
+      "option": "Park: daha ince veri (emir defteri, tasfiye) gelene kadar beklet",
+      "why_not": "Fikir eldeki veriyle tam ölçüldü ve kaldı; eksik olan veri değil etki. Park, belirli bir veri bağımlılığı içindir."
     }
   ],
   "evidence_refs": [
-    "RC-0027",
-    "R-000053",
-    "R-000054",
-    "H-0006",
-    "D-000011"
+    "RC-0028",
+    "RC-0029",
+    "R-000055",
+    "R-000056",
+    "R-000057",
+    "R-000058",
+    "H-0007",
+    "D-000013",
+    "L-0025"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"

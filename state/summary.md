@@ -1,12 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-21 (analist, D-000013)
+Son güncelleme: 2026-11-21 (analist, D-000014)
 
 ## Şu anki yön
 
-**H-0007 v1 ölçüm bekliyor (D-000013; taslak Codex'ten, analist gözden geçirdi).** Çiftler ailesi, 1h: her 48 saatte bir likit yarıda göreli işlem sayısı en yüksek lider seçilir; liderin piyasadan arındırılmış 24 saatlik hareketi yönünde, lidere duyarlılığı yüksek dört takipçi long, düşük dört takipçi short, 24 saat. İki varyant: her karar saatinde (`min_below=0`) ya da lider hareketi kendi 28 geçmiş günlük bloğunun en az 21'ini aşınca (`min_below=21`). **Neden şimdi:** çiftler ailesi sınanmadı, işlem sayısı lider seçimi için fiyat dışı gözlem, takvim sıklığı kuruluşta belli. **Açık şüphe:** taslağın Sharpe 1,45 aritmetiği 0,25 aktarım payına dayanıyor ve bu pay yerel hiçbir sonuca dayanmıyor; analistin merkezi ~0,5, yani ön koşul (3) yalnız taslağın varsayımıyla sağlanıyor. İşlem artışı ortak haberi değil yalnız liderde parçalanan emirleri yansıtıyor olabilir; takipçiler de aynı gün içinde fiyatlanmış olabilir. **Sonucu okuma:** ana tanı, `min_below=21` varyantının kazanç/maliyet oranının `min_below=0`'dan yüksek olup olmadığı (L-0019); yükselmiyorsa aile bu evrende günlük ufukta kapanır. Maliyet stresi kârı silerse fark uygulanabilir büyüklükte değildir; yalnız 1 bar gecikme silerse aktarım penceresi günden kısadır. İleri aday kuralı spec'te sonuçtan önce sabit. Pencere, yön ya da `min_below` doğrulamaya göre değiştirilmez.
+**H-0007 öldürüldü (D-000014); kayıtlı açık hipotez yok, sıradaki iş yeni fikir.** Çiftler ailesi bu evrende günlük ufukta kapandı: örneklem yeterliydi (doğrulamada 152 ve 69 dönem), fark lider hareketiyle ölçeklenmedi. Üç sürekli/takvimli kesitsel kurulum (H-0001, H-0006, H-0007) kaldı; yeni fikir nadir, yapısal ve büyük kenarlı bir olaydan gelmeli. Ön koşul (3) H-0007'de yalnız taslağın dayanaksız 0,25 aktarım payıyla sağlanmıştı ve tutmadı: beklenen Sharpe aritmetiğindeki kilit büyüklük yerel bir sonuca (RC, ders) ya da bu evrene yakın bir kaynağa dayanmıyorsa koşul sağlanmış sayılmaz.
 
-**H-0006 öldürüldü (D-000012).** Sıklığı kuruluşta sabitlemek ölçümü geçerli kıldı (doğrulamada ~38 dönem), ama sürekli taşınan kesitsel prim yine kalmadı. Yeni fikrin üç ön koşulu: (1) olay sıklığı kuruluşta bilinmeli: eşik sıralamayla ya da geçmiş pencere yüzdeliğiyle tanımlanır, mutlak tabanlar üst üste konmaz (L-0021); doğrulamada en az ~20 bağımsız dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli (H-0005). (3) Kuruluştaki aritmetikten beklenen Sharpe kapı eşiğinin (1,0) altındaysa kaydetme (L-0024); H-0006 ~0,5 beklentiyle kaydedilmişti.
+**H-0006 öldürüldü (D-000012).** Yeni fikrin üç ön koşulu: (1) olay sıklığı kuruluşta bilinmeli: eşik sıralamayla ya da geçmiş pencere yüzdeliğiyle tanımlanır, mutlak tabanlar üst üste konmaz (L-0021); doğrulamada en az ~20 bağımsız dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli (H-0005). (3) Kuruluştaki aritmetikten beklenen Sharpe kapı eşiğinin (1,0) altındaysa kaydetme (L-0024); H-0006 ~0,5 beklentiyle kaydedilmişti.
 
 Pozisyon izleriyle (OI, taker payı, hesap payı) zorunlu akış arama çizgisi Hyblock tasfiye verisine kadar kapalı (L-0019). Yeni fikir başka bir bilgi kaynağından gelmeli; kenar/maliyet oranı en az ~2 beklenmiyorsa kaydetme.
 
@@ -27,6 +27,7 @@ Pozisyon izleriyle (OI, taker payı, hesap payı) zorunlu akış arama çizgisi 
 
 ## Ne işe yaramadı ve neden
 
+- **H-0007** (D-000014, RC-0028, RC-0029): 1h, 48 saatte bir işlem sayısı lideri yönünde lidere duyarlı dört takipçi long, duyarsız dört takipçi short, 24 saat. Doğrulama Sharpe -1,03 (`min_below=0`) ve -0,46 (`min_below=21`). Brüt kazanç/maliyet araştırmada ~1,4, lider hareketi büyükken ~0,5, doğrulamada ~0,3-0,4: araştırma kârı aktarımın izi değil (L-0025, L-0026). Başka lider ölçüsü, tutma süresi ya da sepetle yeniden kaydedilmez.
 - **H-0006** (D-000012, RC-0027): likidite riski primi; 6h barda hacim başına mutlak getirinin değişim katsayısına göre beta eşleşmiş 4'e 4 sepet, 8 günlük takvim, tek varyant. Araştırma net -%1,4 (Sharpe 0,02), doğrulama +%11,1 (Sharpe 0,87), en iyi ay hariç -%4,2. Maliyet beklendiği gibiydi (~29 bps/dönem); eksik olan prim: araştırmada brüt fark ~23 bps, doğrulama kârının tamamından fazlası tek aydan (L-0023, L-0024). Pencere, sepet genişliği ya da rejim filtresiyle yeniden kaydedilmez.
 - **H-0005** (D-000010, RC-0025, RC-0026): 15m'de yüksek hacimli taker satışına rağmen düşmeyen, sepete göre en az 120 bps iskontolu sembol long, evren short. Bölge başına tek olay dönemi (`z_sell` 2,0), 2,5'te sıfır: kenar ölçülemedi, mekanizma çürütülmedi. Önceden yazılı hacim revizyonu ~20 katlık açığı kapatamazdı, kullanılmadı (L-0022).
 - **H-0004** (D-000008, RC-0017..RC-0024): 15m'de sert düşüş + long hesap payı ve OI düşüşünde sembol long, evren short. Sekiz varyantta doğrulama Sharpe -3,4..0,10; long tarafın maliyet öncesi kazancı en iyi durumda maliyete eşit, eşiği sıkılaştırmak oranı yükseltmedi. Başka eşik ya da gecikmeyle yeniden kaydedilmez.
@@ -47,6 +48,7 @@ Pozisyon izleriyle (OI, taker payı, hesap payı) zorunlu akış arama çizgisi 
 - Sıkışmayı karşılayan ayna (short) tarafı olay stratejisine ekleme: iki kez boş ya da zararlı çıktı (L-0010, L-0020).
 - Olay koşulunun ayırt ettiğini gösteren işaret: eşik sıkılaştıkça kazanç/maliyet oranı artmalı; artmıyorsa koşul bilgi taşımıyor (L-0019).
 - Geniş kesitte yayımlanmış primi bu 20 likit sözleşmeye taşıma payı varsayımdır; H-0006'da taşınmadı (L-0023).
+- Mekanizma bir büyüklükle ölçekleniyorsa koşullu (doz-tepki) varyantı baştan koy: H-0007'de koşulsuz varyantın araştırma kârının sahte olduğunu tek koşuda gösterdi (L-0026).
 
 ## Açık konular
 
@@ -55,7 +57,7 @@ Pozisyon izleriyle (OI, taker payı, hesap payı) zorunlu akış arama çizgisi 
 - Sonraki fikir adayları (kayıtlı değil, mekanizma ve maliyet aritmetiği yazılmadan kaydedilmez):
   1. **Hyblock tasfiye verisiyle koşullanan sürüm:** veri gelince ilk sınanacak; H-0003 ve H-0004 vekildi.
   2. **Doğrudan gözlenen emilim:** emir defteri derinliği ya da tasfiye verisi gelirse yeni hipotez; H-0005'in mum vekili gevşek eşikle yeniden kaydedilmez.
-  3. **Diğer denenmemiş aileler** (carry_funding, seasonality; pairs H-0007 ile sınanıyor): öncül ya da maliyet engeli yukarıda; yalnız büyük kenarlı ve sıklığı kuruluşta belli yapısal bir olay bulunursa değer. Volatility ailesinde de yalnız olay tabanlı biçim açık.
+  3. **Diğer denenmemiş aileler** (carry_funding, seasonality; pairs H-0007 ile günlük ufukta kapandı, gün içi sürüm 28 bps maliyeti aşacak dayanak olmadan kaydedilmez): öncül ya da maliyet engeli yukarıda; yalnız büyük kenarlı ve sıklığı kuruluşta belli yapısal bir olay bulunursa değer. Volatility ailesinde de yalnız olay tabanlı biçim açık.
   4. **Fonlama aralığı değişimi / fonlama sınırına dayanma olayları:** yapısal ama bu 20 sembolde çok nadir.
   5. **Evren genişlerse:** likidite riski primi geniş kesitte yeni hipotez olarak sınanabilir; bu 20 sembolde kapalı.
-- Genel gözlem: bu 20 sembol ve ücretsiz veriyle sürekli taşınan sinyaller kapıyı geçmedi (H-0001, H-0006); geçen tek aday nadir, büyük kenarlı olaylara dayanıyor. Bedeli düşük örneklem.
+- Genel gözlem: bu 20 sembol ve ücretsiz veriyle sürekli taşınan sinyaller kapıyı geçmedi (H-0001, H-0006, H-0007); geçen tek aday nadir, büyük kenarlı olaylara dayanıyor. Bedeli düşük örneklem.
