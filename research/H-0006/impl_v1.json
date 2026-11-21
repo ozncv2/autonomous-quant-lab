@@ -1,0 +1,22 @@
+{
+  "hypothesis_id": "H-0006",
+  "spec_version": 1,
+  "created": "2026-11-21T10:30:00Z",
+  "files": ["research/H-0006/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "Medyan beta B için standart medyan kullanıldı (np.median; çift sayıda uygun sembolde ortadaki iki değerin ortalaması).",
+    "Uygunluk penceresi: C ve M için t-L..t satırları (L+1=29 kapanış), V ve A için t-L+1..t satırları (L=28); her saat dilimindeki A değerleri barın UTC açılış saatine göre seçildi.",
+    "BTC beta referansı için 28 mark getirisinin sonlu olması şartı arandı; BTCUSDT aday olarak uygun olmasa bile referans olarak kullanılabilir.",
+    "Erken çıkış kontrolü hedefi taşıyan p=1..27 satırlarında, yalnızca ağırlığı sıfırdan farklı sembollerin C ve V değerleri üzerinde yapılır; p=0 satırında seçilen semboller zaten uygunluk gereği geçerlidir.",
+    "Veri p=0 dışında bir barda başlıyorsa ilk p=0 kararına kadar hedef sıfırdır.",
+    "BTCUSDT ctx.symbols içinde yoksa tüm satırlar sıfırdır."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Statik inceleme: yalnızca t ve öncesi satırlar (t-L..t) okunur; getiriler yalnızca u ve u-1 satırlarını kullanır, negatif kaydırma, merkezli pencere, geriye doldurma veya tüm seri istatistiği yok.",
+    "Kaldıraç: her taraf 0,30 (h + 1 - h), satır başı brüt toplam en çok 0,60.",
+    "python -m lab leakcheck H-0006: 'H-0006: leak checks passed' (ihlal yok).",
+    "Araştırma verisiyle ağırlık özetini çıkaracak ayrı bir deneme betiği çalıştırma izni verilmedi; bu işlevsel kontrol yapılmadı."
+  ]
+}

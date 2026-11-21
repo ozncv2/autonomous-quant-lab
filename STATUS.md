@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 09:41 UTC (12:41 İstanbul)
+Son güncelleme: 2026-11-21 10:19 UTC (13:19 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0006 |
+| implemented | 1 | H-0006 |
 | forward_test | 1 | H-0003 |
 | killed | 4 | H-0001, H-0002, H-0004, H-0005 |
 
 ## Sıradaki iş
 
-developer → H-0006
+harness → H-0006
 
 ## Kapıyı geçen adaylar
 
@@ -47,6 +47,11 @@ developer → H-0006
 
 ## Son olaylar
 
+- 2026-11-21 10:19 · developer · agent_end · H-0006 · `research/H-0006/strategy_v1.py` ve `research/H-0006/impl_v1.json` dosyalarını yazdım; sızıntı kontrolü ihlal bulmadı ve H-0006 `implemented` durumuna geçirildi. Ağırlıkları araştırma verisi üzerinde üretip özetleyecek ayrı denemeyi çalıştırma izni verilmediği için bu kontrol yapılmadı; bu durum ve
+- 2026-11-21 10:19 · orchestrator · cycle_end · H-0006 · developer_implement: ok; `research/H-0006/strategy_v1.py` ve `research/H-0006/impl_v1.json` dosyalarını yazdım; sızıntı kontrolü ihlal bulmadı ve H-0006 `implemented` durumuna geçirildi. Ağırlıkları araştırma verisi üzerinde üretip özetleyecek ayrı denemeyi çalıştırma izni verilmediği için bu kontrol yapılmadı; bu durum ve
+- 2026-11-21 10:19 · developer · status_change · H-0006 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-21 10:15 · developer · agent_start · H-0006 · developer_implement
+- 2026-11-21 10:15 · orchestrator · cycle_start · H-0006 · developer_implement
 - 2026-11-21 09:41 · analyst · agent_end · - · H-0006 v1 (likidite riski primi; taslak Codex'ten, kurallar değiştirilmeden) kaydedildi ve `spec_ready` durumunda; karar D-000011, ders yok, `state/summary.md` güncellendi. Kaynak makalenin yalnız özetini doğrulayabildim (sayfa otomatik okumaya kapalı), SSRN kaynağını doğrulayamadığım için çıkardım;
 - 2026-11-21 09:41 · orchestrator · cycle_end · - · analyst_new: ok; H-0006 v1 (likidite riski primi; taslak Codex'ten, kurallar değiştirilmeden) kaydedildi ve `spec_ready` durumunda; karar D-000011, ders yok, `state/summary.md` güncellendi. Kaynak makalenin yalnız özetini doğrulayabildim (sayfa otomatik okumaya kapalı), SSRN kaynağını doğrulayamadığım için çıkardım;
 - 2026-11-21 09:41 · analyst · info · H-0006 · Decision D-000011: Likidite riski primini tek varyantla sına. Her sekiz günde bir BTC betası eşleşen dört uzun ve dört kısa sözleşme seç, yedi gün taşı.
@@ -57,11 +62,6 @@ developer → H-0006
 - 2026-11-21 09:22 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-21 09:22 · analyst · agent_end · H-0005 · H-0005 spec v1 öldürüldü (`killed`): `z_sell` 2,0'da bölge başına tek olay dönemi, 2,5'te sıfır olay çıktı, yani kenar ölçülemedi. Önceden yazılı hacim revizyonunu (2 kattan 1,5 kata) bilerek kullanmadım; ~20 katlık açığı kapatamayacağı gerekçesi D-000010'da yazılı.  Kayıtlar: karar D-000010, dersle
 - 2026-11-21 09:22 · orchestrator · cycle_end · H-0005 · analyst_review: ok; H-0005 spec v1 öldürüldü (`killed`): `z_sell` 2,0'da bölge başına tek olay dönemi, 2,5'te sıfır olay çıktı, yani kenar ölçülemedi. Önceden yazılı hacim revizyonunu (2 kattan 1,5 kata) bilerek kullanmadım; ~20 katlık açığı kapatamayacağı gerekçesi D-000010'da yazılı.  Kayıtlar: karar D-000010, dersle
-- 2026-11-21 09:21 · analyst · status_change · H-0005 · gate_failed -> killed: Olay ölçülemeyecek kadar nadir çıktı (z_sell 2,0'da araştırma ve doğrulamada birer olay dönemi, N16=1,0; z_sell 2,5'te sıfır; RC-0025, RC-0026): kenar yastığını kuran koşullar (120 bps kalan iskonto, mutlak satış payı, 2 kat hacim, düşmeyen kapanış) olayı yok ediyor, önceden yazılı hacim revizyonu ~20 katlık açığı kapatamaz ve koşulları gevşetmek beklenen etkiyi maliyetin altındaki koşulsuz geri dönüşe indirir; mekanizma sınanamadı, emir defteri ya da tasfiye verisiyle doğrudan gözlenen emilim yeni hipotez olur.
-- 2026-11-21 09:21 · analyst · info · H-0005 · Decision D-000010: H-0005 öldürüldü: olay ölçülemeyecek kadar nadir (z 2,0'da bölge başına 1 olay, N16=1,0; z 2,5'te 0). Önceden yazılı hacim revizyonu 20 katlık açığı kapatamaz.
-- 2026-11-21 09:20 · analyst · info · - · Lesson L-0022 (active): H-0005: önceden yazılı nadirlik revizyonu (hacim katı 2'den 1,5'e) olayı tahminen birkaç kat artırır, açık 20 kattı; kullanılmadı. Tek olay 20 işlem sayılır: kapının 100 işlemi 5 olayla dolar, bu kanıt olmaz. Nadirlik revizyonunu 20 bağımsız dönemi hedefleyecek ölçekte yaz.
-- 2026-11-21 09:20 · analyst · info · - · Lesson L-0021 (active): H-0005 (satış emilimi): z eşiği üstüne dört mutlak koşul (I>=0,20, V>=2M, r>=0, G>=120 bps) bölge başına 1 olay verdi (z 2,0; N16=1,0), z 2,5'te 0: mekanizma ölçülemedi. Sıklık ölçülemiyorsa koşul yığma; olayı sıralamayla tanımla (dönem başına en uç k), sıklık kuruluşta sabit olsun.
-- 2026-11-21 09:18 · analyst · agent_start · H-0005 · analyst_review
 
 ## Açık sorular
 
