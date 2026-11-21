@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 8 |
-| Toplam deneme (ledger satırı) | 58 |
+| Toplam deneme (ledger satırı) | 64 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 6 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0008 |
+| gate_failed | 1 | H-0008 |
 | forward_test | 1 | H-0003 |
 | killed | 6 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007 |
 
 ## Sıradaki iş
 
-harness → H-0008
+analyst → H-0008
 
 ## Kapıyı geçen adaylar
 
@@ -47,21 +47,21 @@ harness → H-0008
 
 ## Son olaylar
 
+- 2026-11-21 12:21 · orchestrator · gate_run · H-0008 · RC-0031: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:21 · orchestrator · gate_run · H-0008 · RC-0032: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:21 · orchestrator · cycle_end · H-0008 · harness: ok; Harness completed
+- 2026-11-21 12:21 · harness · status_change · H-0008 · implemented -> gate_failed: Best variant p03: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:21 · harness · harness_run · H-0008 · Completed 3 variants; 0 errors
+- 2026-11-21 12:21 · harness · gate_run · H-0008 · Best variant p03: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:21 · orchestrator · gate_run · H-0008 · RC-0030: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 12:21 · harness · harness_run · H-0008 · Starting backtest
+- 2026-11-21 12:21 · orchestrator · cycle_start · H-0008 · harness
 - 2026-11-21 12:21 · developer · agent_end · H-0008 · `research/H-0008/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ve H-0008 `implemented` durumuna geçti. Soru sormadım. Varsayımlarımdan en önemlisi şu: bir bacakta fiyat eksik olduğunda olay yalnızca giriş ve taşıma saatlerinde (T ile T+14h arası) iptal edil
 - 2026-11-21 12:21 · orchestrator · cycle_end · H-0008 · developer_implement: ok; `research/H-0008/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ve H-0008 `implemented` durumuna geçti. Soru sormadım. Varsayımlarımdan en önemlisi şu: bir bacakta fiyat eksik olduğunda olay yalnızca giriş ve taşıma saatlerinde (T ile T+14h arası) iptal edil
 - 2026-11-21 12:21 · developer · status_change · H-0008 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-21 12:19 · orchestrator · cycle_start · H-0008 · developer_implement
 - 2026-11-21 12:19 · developer · agent_start · H-0008 · developer_implement
 - 2026-11-21 12:19 · analyst · agent_end · - · H-0008 v1 kaydedildi ve `spec_ready` durumunda (D-000015; yeni ders ve RC yok), ancak özetteki ön koşul (3) dar anlamda sağlanmıyor: taslağın Sharpe ~1,45 senaryosu L-0001 ile çelişiyor, benim merkez beklentim ~0. Codex taslağının kurallarını değiştirmeden tahminleri indirdim, leverage üst sınırını
-- 2026-11-21 12:19 · orchestrator · cycle_end · - · analyst_new: ok; H-0008 v1 kaydedildi ve `spec_ready` durumunda (D-000015; yeni ders ve RC yok), ancak özetteki ön koşul (3) dar anlamda sağlanmıyor: taslağın Sharpe ~1,45 senaryosu L-0001 ile çelişiyor, benim merkez beklentim ~0. Codex taslağının kurallarını değiştirmeden tahminleri indirdim, leverage üst sınırını
-- 2026-11-21 12:17 · analyst · info · H-0008 · Decision D-000015: H-0008 v1 (Codex taslağı): 24 saatlik göstergeden çıkan eski hareketi iki uzun, iki kısa bacakla 15 saat sına. İleri aday ana24; kontroller geniş örneklem ve 7 gün kaydırılmış plasebo.
-- 2026-11-21 12:17 · cli · spec_added · H-0008 · Added spec: H-0008-v1
-- 2026-11-21 12:16 · cli · registered · H-0008 · Registered hypothesis: Dünkü fiyat hareketi 24 saatlik getiri göstergesinden çıkarken eski kaybedenleri al, kazananları sat
-- 2026-11-21 12:02 · orchestrator · info · - · Codex draft ready (astra/max, account hesap3)
-- 2026-11-21 12:02 · analyst · agent_start · - · analyst_new
-- 2026-11-21 11:32 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 11:12 · orchestrator · cycle_end · H-0007 · analyst_review: ok; H-0007 (spec v1) `killed` durumuna geçirildi; kayıtlar D-000014, L-0025 ve L-0026, dayanak RC-0028 ve RC-0029, `state/summary.md` güncellendi. İki varyant da yeterli örneklemle kapıdan kaldı ve fark lider hareketiyle ölçeklenmedi; açık hipotez kalmadığı için sıradaki iş yeni fikir kaydı.
-- 2026-11-21 11:12 · analyst · agent_end · H-0007 · H-0007 (spec v1) `killed` durumuna geçirildi; kayıtlar D-000014, L-0025 ve L-0026, dayanak RC-0028 ve RC-0029, `state/summary.md` güncellendi. İki varyant da yeterli örneklemle kapıdan kaldı ve fark lider hareketiyle ölçeklenmedi; açık hipotez kalmadığı için sıradaki iş yeni fikir kaydı.
 
 ## Açık sorular
 
