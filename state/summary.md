@@ -1,12 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-21 (analist, D-000015)
+Son güncelleme: 2026-11-21 (analist, D-000016)
 
 ## Şu anki yön
 
-**H-0008 v1 kayıtlı (D-000015, Codex taslağı): 24 saatlik fiyat değişimi göstergesinden çıkan eski hareket.** 1h; 48 saatte bir, önceki günün iki yarısından farkı büyük olanda en uç ikişer sembol; fark geçmiş 63 planın üst çeyreğindeyse 24 saat sonra eski kaybedenler long, kazananlar short, 15 saat. İleri aday `ana24`; `genis24` doz-tepki, `plasebo192` zamanlama kontrolü. Ön koşul (3) dar anlamda sağlanmıyor: Sharpe ~1,45 senaryosu yayımlanmış katsayının tam aktarımına dayanıyor, L-0001'deki günlük geri dönüş sepetinin brütü ise negatif. Fikir yalnız etki en uç hareketlerde yoğunlaşıyorsa geçer; merkez beklenti Sharpe ~0. Kapıdan kalırsa revizyon yok, öldür. Terfi için `ana24` dönem başına getiride iki kontrolü de aşmalı.
+**H-0008 öldürüldü (D-000016); kayıtlı açık hipotez yok.** Ön koşul (3) dar anlamda sağlanmadan kaydedilen tek koşuluk test karşılığını vermedi: yayımlanmış katsayı Sharpe ~1,4 öngörüyordu, yerel L-0001 tersini; yerel ders haklı çıktı (L-0028). Bundan sonra ön koşul (3) istisnasız uygulanır: beklenen Sharpe aritmetiğindeki kilit büyüklük yerel bir sonuca (RC, ders) ya da bu evrene yakın bir kaynağa dayanmalı; yayımlanmış etki yerel dersle çelişiyorsa kaydetme.
 
-**H-0007 öldürüldü (D-000014).** Çiftler ailesi günlük ufukta kapandı. Beklenen Sharpe aritmetiğindeki kilit büyüklük yerel bir sonuca (RC, ders) ya da bu evrene yakın bir kaynağa dayanmıyorsa ön koşul (3) sağlanmış sayılmaz. Yayımlanmış katsayıyı kullanmadan önce yerel derslerle tutarlılığını sına (H-0008'de L-0001 ile çelişti).
+Yalnız-fiyat kesitsel geri dönüş ve aktarım fikirleri günlük ufukta üç kez kaldı (L-0001, H-0007, H-0008): sıradaki fikir fiyat dışı, yapısal bir ölçüden gelmeli.
 
 Yeni fikrin üç ön koşulu: (1) olay sıklığı kuruluşta bilinmeli: eşik sıralamayla ya da geçmiş pencere yüzdeliğiyle tanımlanır (L-0021); doğrulamada en az ~20 bağımsız dönem. (2) Kenar yastığı sıklığı yok eden koşuldan gelmemeli (H-0005). (3) Kuruluştaki aritmetikten beklenen Sharpe kapı eşiğinin (1,0) altındaysa kaydetme (L-0024).
 
@@ -29,6 +29,7 @@ Pozisyon izleriyle (OI, taker payı, hesap payı) zorunlu akış arama çizgisi 
 
 ## Ne işe yaramadı ve neden
 
+- **H-0008** (D-000016): 1h, 24 saatlik fiyat değişimi göstergesinden çıkan uç hareketi ters al, 2'ye 2, 15 saat. Üç varyant iki bölgede de zararda; `ana24` doğrulama Sharpe -2,03 (47 dönem), zararın beşte dördü maliyet öncesi. 7 gün kaydırılmış plasebo da kaybetti, eşik sıkılaşınca sonuç iyileşmedi (L-0027, L-0028). İşaret çevrilmez: araştırma brütü ~0. Yeniden kaydedilmez.
 - **H-0007** (D-000014): 1h, işlem sayısı liderinden takipçilere 24 saatlik aktarım, 4'e 4. Doğrulama Sharpe -1,03 ve -0,46; kazanç/maliyet lider hareketi büyükken yükselmedi (L-0025, L-0026). Yeniden kaydedilmez.
 - **H-0006** (D-000012): likidite riski primi, beta eşleşmiş 4'e 4 sepet, 8 günlük takvim. Araştırma net -%1,4, doğrulama Sharpe 0,87, en iyi ay hariç -%4,2; eksik olan prim (L-0023, L-0024). Yeniden kaydedilmez.
 - **H-0005** (D-000010): 15m'de yüksek hacimli taker satışına rağmen düşmeyen sembol long, evren short. Bölge başına tek olay dönemi: kenar ölçülemedi (L-0021, L-0022).
@@ -55,12 +56,11 @@ Pozisyon izleriyle (OI, taker payı, hesap payı) zorunlu akış arama çizgisi 
 ## Açık konular
 
 - **İnsan için (H-0003):** getiri dosyasından (`R-000031`) en iyi 3 dönem ve en iyi sembol hariç kâr. Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
-- **İnsan için (soru):** ücretsiz veride üç ön koşulu birlikte sağlayan kayıtsız fikir kalmadı (D-000015). Hyblock gelene kadar H-0008 gibi düşük olasılıklı, kontrollü tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi?
-- **H-0008:** makaledeki sayılar doğrulanamadı (PDF okunamadı); yalnız varlığı ve özeti doğrulandı.
+- **İnsan için (soru):** ücretsiz veride üç ön koşulu birlikte sağlayan kayıtsız fikir kalmadı (D-000015); düşük olasılıklı tek koşuluk test H-0008 de kaldı (D-000016). Hyblock gelene kadar bu tür testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? Analistin önerisi: ön koşul (3) sağlanmadan kayıt yok.
 - **H-0003 üzerine kurulmayacaklar:** tutma süresini uzatmak, 30 bps eşiğini yeniden denemek, korunmayı kaldırmak, girişi sonradan geciktirmek.
 - Sonraki fikir adayları (kayıtlı değil):
   1. **Hyblock tasfiye verisiyle koşullanan sürüm:** veri gelince ilk sınanacak.
   2. **Doğrudan gözlenen emilim:** emir defteri ya da tasfiye verisi gelirse; H-0005'in mum vekili yeniden kaydedilmez.
   3. **Diğer aileler** (carry_funding, volatility, gün içi pairs): yalnız büyük kenarlı, sıklığı kuruluşta belli yapısal bir olay bulunursa. D-000015'te elenenler: aşırı negatif fonlamalı sembolü short tutmak (L-0011'in aynası, iki sembole bağlı), kesitsel taker akışı (L-0014, beklenen net Sharpe ~0,5).
   4. **Fonlama aralığı değişimi / fonlama sınırına dayanma olayları:** yapısal ama bu 20 sembolde çok nadir.
-  5. **Evren genişlerse:** likidite riski primi geniş kesitte yeni hipotez olarak sınanabilir.
+  5. **Evren genişlerse:** likidite riski primi ve gösterge çıkışı etkisi (küçük, perakende ağırlıklı sözleşmelerde) yeni hipotez olarak sınanabilir.
