@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 11:08 UTC (14:08 İstanbul)
+Son güncelleme: 2026-11-21 11:09 UTC (14:09 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 7 |
-| Toplam deneme (ledger satırı) | 54 |
+| Toplam deneme (ledger satırı) | 58 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
 | Mezarlıktaki fikir | 5 |
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0007 |
+| gate_failed | 1 | H-0007 |
 | forward_test | 1 | H-0003 |
 | killed | 5 | H-0001, H-0002, H-0004, H-0005, H-0006 |
 
 ## Sıradaki iş
 
-harness → H-0007
+analyst → H-0007
 
 ## Kapıyı geçen adaylar
 
@@ -47,6 +47,14 @@ harness → H-0007
 
 ## Son olaylar
 
+- 2026-11-21 11:09 · orchestrator · cycle_end · H-0007 · harness: ok; Harness completed
+- 2026-11-21 11:09 · harness · harness_run · H-0007 · Completed 2 variants; 0 errors
+- 2026-11-21 11:09 · harness · gate_run · H-0007 · Best variant p02: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 11:09 · orchestrator · gate_run · H-0007 · RC-0028: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 11:09 · orchestrator · gate_run · H-0007 · RC-0029: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 11:09 · harness · status_change · H-0007 · implemented -> gate_failed: Best variant p02: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-21 11:09 · orchestrator · cycle_start · H-0007 · harness
+- 2026-11-21 11:09 · harness · harness_run · H-0007 · Starting backtest
 - 2026-11-21 11:08 · orchestrator · cycle_end · H-0007 · developer_implement: ok; `research/H-0007/strategy_v1.py` ile `research/H-0007/impl_v1.json` dosyalarını yazdım; sızıntı kontrolü ihlal bulmadı, not doğrulamadan geçti ve H-0007 `implemented` durumuna alındı. Soru sormam gerekmedi, sonucu değiştirmeyen varsayımlar notta yazılı; sentetik veriyle yapı sınamasına izin verilmed
 - 2026-11-21 11:08 · developer · agent_end · H-0007 · `research/H-0007/strategy_v1.py` ile `research/H-0007/impl_v1.json` dosyalarını yazdım; sızıntı kontrolü ihlal bulmadı, not doğrulamadan geçti ve H-0007 `implemented` durumuna alındı. Soru sormam gerekmedi, sonucu değiştirmeyen varsayımlar notta yazılı; sentetik veriyle yapı sınamasına izin verilmed
 - 2026-11-21 11:08 · developer · status_change · H-0007 · spec_ready -> implemented: strategy_v1 ready
@@ -54,14 +62,6 @@ harness → H-0007
 - 2026-11-21 11:04 · developer · agent_start · H-0007 · developer_implement
 - 2026-11-21 11:03 · analyst · agent_end · - · H-0007 v1 (Codex taslağı, çiftler ailesi: işlem sayısı hızlanan likit liderden takipçilere 24 saatlik fiyat aktarımı) kaydedildi ve `spec_ready` durumunda; karar D-000013, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Taslakta özetten doğrulanamayan makale rakamını çıkardım, dosya
 - 2026-11-21 11:03 · orchestrator · cycle_end · - · analyst_new: ok; H-0007 v1 (Codex taslağı, çiftler ailesi: işlem sayısı hızlanan likit liderden takipçilere 24 saatlik fiyat aktarımı) kaydedildi ve `spec_ready` durumunda; karar D-000013, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Taslakta özetten doğrulanamayan makale rakamını çıkardım, dosya
-- 2026-11-21 11:03 · analyst · info · H-0007 · Decision D-000013: H-0007 v1: işlem sayısı hızlanan likit liderin arındırılmış hareketini, lidere duyarlılığı farklı sekiz takipçide sına. 48 saatte bir karar, 24 saat tutma; iki varyant (min_below 0/21).
-- 2026-11-21 11:03 · cli · spec_added · H-0007 · Added spec: H-0007-v1
-- 2026-11-21 11:02 · cli · registered · H-0007 · Registered hypothesis: Göreli işlem sayısı en yüksek likit sözleşmeden takipçilere ertesi gün fiyat aktarımı
-- 2026-11-21 10:58 · orchestrator · info · - · Codex draft ready (astra/max, account hesap2)
-- 2026-11-21 10:58 · analyst · agent_start · - · analyst_new
-- 2026-11-21 10:37 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-21 10:23 · analyst · agent_end · H-0006 · H-0006 v1 öldürüldü (`killed`): örneklem yeterliyken tek varyant kapıdan kaldı (RC-0027) ve önceden yazılı öldürme ölçütü uygulandı. Kayıtlar D-000012, L-0023 ve L-0024; `state/summary.md` güncellendi.  Sırada kayıtlı hipotez yok; sonraki adım, sıklığı kuruluşta sabit ve beklenen Sharpe'ı kapı eşiği
-- 2026-11-21 10:23 · orchestrator · cycle_end · H-0006 · analyst_review: ok; H-0006 v1 öldürüldü (`killed`): örneklem yeterliyken tek varyant kapıdan kaldı (RC-0027) ve önceden yazılı öldürme ölçütü uygulandı. Kayıtlar D-000012, L-0023 ve L-0024; `state/summary.md` güncellendi.  Sırada kayıtlı hipotez yok; sonraki adım, sıklığı kuruluşta sabit ve beklenen Sharpe'ı kapı eşiği
 
 ## Açık sorular
 
