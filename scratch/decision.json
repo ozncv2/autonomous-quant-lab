@@ -1,40 +1,41 @@
 {
-  "hypothesis_id": "H-0011",
+  "hypothesis_id": "H-0012",
   "kind": "kill",
-  "summary": "H-0011 öldürüldü: yeterli örneklemle (96/43 işlem) ileri aday cuma_vade kapıdan kaldı (RC-0040). Maliyet öncesi kazanç maliyetin altında; perşembe plasebosuyla sıra bölgeler arasında döndü.",
-  "rationale": "Spec v1'in önceden yazılı ölçütleri sırayla: (1) Sıklık hedefi tuttu: üç varyantta araştırma 96, doğrulama 43 işlem, toplam 139; sonuç 'yetersiz örneklem' değil. Uygulama notunda sapma yok, sızıntı kontrolü temiz, maruziyet %1,1 (haftada 115 dakika ile uyumlu). (2) Yeterli işlemle ileri aday cuma_vade default kapısından kaldı (RC-0040: yedi kontrol; araştırma net -%0,6, doğrulama net -%0,9, doğrulama Sharpe -0,98, en iyi ay hariç -%1,2); ölçüt 'kapat' diyor. (3) Q = net_return / fees_paid: cuma_vade araştırmada -0,32, doğrulamada -1,07; persembe_kontrol -0,99 ve +0,37. Ana aday araştırmada plasebonun üstünde, doğrulamada altında: sıra iki bölgede aynı değil, vade mekanizması desteklenmiyor. Mekanizma okuması: fees_paid ücret ve kaymayı birlikte içeriyor (1,5 kat maliyet koşusundaki fark tam yarısı kadar), dolayısıyla net + fees_paid maliyet öncesi getiridir. İşlem başına, nominal üzerinden (araştırma/doğrulama): cuma_vade ~+10/-1 bps, cuma_tek_katsayi ~+8/-5 bps, persembe_kontrol ~0/+19 bps; maliyet 14 bps. Cuma etkisi en iyi bölgede bile maliyetin ~0,7 katı ve doğrulamada yok; plasebonun doğrulamadaki +19 bps'i (Sharpe 0,63) aynı büyüklükte bir sonucun yalnız gürültüden çıkabildiğini gösteriyor (43 işlemde işlem başına standart hata kabaca 10 bps). Kayıp yapısı maliyet sürüklenmesidir: yön bilgisi yokken beklenen Sharpe -0,85 olarak yazılmıştı, gerçekleşen -0,41 ve -0,98. Bir bar gecikme ana adayın doğrulamasını -%0,9'dan -%1,5'e indirdi; alınamayan bir ilk bar kazancı da yok. Aylık vade ağırlığı: çift katsayı iki bölgede de brütü artırdı (ek nominalde tur başına ~+21 ve ~+41 bps), ama bu fark araştırmada ~22, doğrulamada ~10 olaya dayanıyor ve spec bunu baştan 'yalnız derse yazılır' diye sınırladı; yalnız aylık vadeleri işleyen bir kural kapının 30 doğrulama işlemi şartını yapısal olarak karşılayamaz. Tahmin: altı aralığın beşi isabet (puanlanan kart en iyi doğrulama Sharpe'lı persembe_kontrol, RC-0042); en büyük düşüş ıska (%0,38, alt sınır %0,5): alt sınır, puanlanan kartın doğrulamada kazançlı bir kontrol olabileceğini hesaba katmadı. Merkez beklenti (~0) ve kayıt sırasındaki 'düşük olasılıklı test' değerlendirmesi doğrulandı; kayıt koşulu (3) iyimser uçta sağlanıyordu ve bilerek geçilmişti, sonuç o kuralı gevşetmemek gerektiğini gösteriyor. Belirli, onarılabilir bir neden yok: maliyet tek bacakla zaten en düşük düzeyde, kazanç maliyet öncesinde de yetersiz, ve katalogda vade akışının büyüklüğünü ölçecek veri (opsiyon açık pozisyonu, başka borsa) bulunmuyor. Revizyon hakkı kullanılmadı.",
+  "summary": "H-0012 öldürüldü: yeterli örneklemle üç varyant kaldı (RC-0043..0045). Temel 5 günlük trend araştırmada maliyet öncesi de zararda; açık pozisyon eğiminin katkısı bölgeler arasında döndü.",
+  "rationale": "Örneklem ölçüm için yeterli: doğrulama 162 işlem (eşik 60), toplam 534 (eşik 100), doğrulama maruziyeti 0,9967 ile spec'teki blok sayımı N=48 (eşik 20). Spec'in önceden yazılı iki kapatma koşulu da gerçekleşti. (1) İleri aday a=0.03 kapının sekiz kontrolünden kaldı (RC-0043): araştırma net -%31,5 (Sharpe -1,21, düşüş %33,4), doğrulama net -%0,5 (Sharpe 0,04), maliyet stresi -%2,9, en iyi ay hariç -%5,2. (2) Net getiri sırası araştırmada öngörünün tam tersi (-0.03 > 0 > 0.03), doğrulamada öngörülen yönde; sıra bölgeler arasında döndü. Teşhis iki katmanlı. Temel trend: sabit ağırlıklı a=0 (RC-0044) araştırmada net -%22,7; ücret %9,0 ve fonlama %1,5 geri eklenince maliyet öncesi yaklaşık -%12, yani zarar maliyetten değil sinyalden. Doğrulamada maliyet öncesi yaklaşık +%3, ücret %3,9 hepsini yedi. Maliyet varsayımı tuttu (günde ~1,3 bps, kuruluşta ~2), yanlış olan brüt getiri beklentisiydi: araştırma Sharpe merkezi +0,5 iken -0,81; iki araştırma tahmini de ıskaladı, dört doğrulama tahmini isabet. Kilit büyüklük 2018'de biten spot örnekleminden alınmış ve doğrulanmamıştı; L-0028 ve L-0030'dan sonra üçüncü kez yayımlanmış büyüklük bu evrene taşınmadı, yerel L-0001 ve L-0012 ise sonucu doğru işaret ediyordu. Açık pozisyon eğimi: a=0'a göre maliyet öncesi katkı araştırmada +0.03 için yaklaşık -7 puan, -0.03 için +8,5 puan; doğrulamada +1,1 ve -1,1 puan. İki eğim aynı bahsin aynası olduğundan bu tek bir kanıttır ve işareti bölgeler arasında dönüyor. Kaba bir büyüklük kıyası (0,03'lük iki bacak, günlük oynaklık varsayımı BTC ~%2,5 ve XRP ~%4,5) araştırma farkını gürültünün ~2 katı, doğrulama farkını ~0,4 katı gösterir: ne öngörülen yönü ne tersini destekler. Eğim ayrıca devri %22 artırdı (ücret araştırmada +1,9, doğrulamada +0,9 puan). Mekanizma açısından: saatlik OI artışını o saatin hacim ağırlıklı fiyatıyla konumlamak, zararda kalan karşı tarafın kapanış talebini ayırmıyor; H-0009'da toplam OI artışının devamı güçlendirmemesiyle (L-0030) aynı yönde ikinci sonuç. Düzeltilebilir tek bir neden yok: zarar maliyet öncesinde, temel sinyalde ve iki bölgede farklı işaretli bir eğimde. Trend ailesinin bu evrendeki ilk harness ölçümü öncül düzeyindeki L-0001 ve L-0012 ile aynı sonucu verdi; aile yeni bir fiyat dışı bilgi kaynağı gelene kadar kapalı.",
   "alternatives": [
     {
-      "option": "v2: yalnız aylık (ayın son cuması) vadeleri işlemek ya da katsayıyı büyütmek",
-      "why_not": "Spec ve özet bunu sonuçtan önce yasakladı. Doğrulamada ~10 olay kapının 30 işlem şartını karşılayamaz; iki cuma varyantının farkı ~22/10 olaya dayanan, gürültüden ayrılamayan bir gözlemdir ve onu öne almak sonuca göre seçimdir."
+      "option": "Revize: eğimin işaretini çevir (a=-0.03 ileri aday)",
+      "why_not": "Araştırmada en iyi olan ters sıralama doğrulamada en kötü (net -%2,8, Sharpe -0,14) ve o da iki bölgede zararda. İşareti sonuca bakarak çevirmek kural dışı; ters yönün mekanizması yok."
     },
     {
-      "option": "v2: yönü çevirmek (vade öncesi hareketin devamı) ya da günü, saati, tutma süresini değiştirmek",
-      "why_not": "Spec'te yasak (sonuca göre yön, gün, katsayı, saat değişmez). Ters yön de maliyeti aşmaz: maliyet öncesi getiri araştırmada +10, doğrulamada -1 bps; işaret çevrilince iki bölgede maliyet öncesi <= +1 bps kalır."
+      "option": "Revize: trend penceresini uzat (ör. 20-50 gün) ya da karar sıklığını düşür",
+      "why_not": "Zarar araştırmada maliyet öncesinde; devri azaltmak onu gidermez. Pencereyi sonuca göre seçmek parametre ayarıdır, L-0012 20 günlük kırılmanın da yön-simetrik çalışmadığını göstermişti."
     },
     {
-      "option": "persembe_kontrol varyantını ileri taşımak (doğrulama net +%0,3, Sharpe 0,63)",
-      "why_not": "Plasebodur, mekanizması yok; araştırmada net -%1,6 (Sharpe -1,72) ve kapıdan dört kontrolle kaldı. Spec kontrolü ileri taşımayı yasaklıyor."
+      "option": "Revize: sembol kümesini değiştir ya da genişlet",
+      "why_not": "Sembolleri sonuca bakarak seçmek aşırı uyum; L-0001 20 sembolde yalnız-fiyat momentumunun maliyeti karşılamadığını zaten gösterdi."
     },
     {
-      "option": "Opsiyon açık pozisyonu verisi gelene kadar park etmek",
-      "why_not": "Kural mevcut veriyle tam ölçüldü ve kaldı. Katalog başka borsa verisini 'yok' sayıyor ve opsiyon açık pozisyonunun geleceğine dair bir kayıt yok; gelişi belirsiz veriyi beklemek için park edilmez. Böyle bir veri eklenirse fikir yeni hipotez olarak, akış büyüklüğüyle koşullanarak kaydedilir."
+      "option": "Park: Hyblock tasfiye seviyeleri gelene kadar beklet",
+      "why_not": "Temel trend veri eksikliğinden değil sinyalden kaybediyor. Gerçek tasfiye seviyesi verisiyle sıkışan tarafı ölçmek farklı bir ölçü ve farklı bir kuruluş olur; gelirse yeni hipotez olarak, yalnız-fiyat trend tabanı olmadan kaydedilir."
     },
     {
-      "option": "ETHUSDT'yi ekleyip olay sayısını artırmak",
-      "why_not": "ETH ve BTC aynı saatte, yüksek korelasyonla hareket eder; işlem sayısı artar, bağımsız dönem sayısı artmaz (L-0017). Maliyet öncesi kazanç BTC'de maliyetin altındayken ikinci sembol aritmetiği değiştirmez."
+      "option": "a=0 (sabit ağırlık) varyantını ileri taşı",
+      "why_not": "Spec bunu baştan yasakladı ve varyant kapıdan kaldı (araştırma Sharpe -0,81, doğrulama 0,02)."
     }
   ],
   "evidence_refs": [
-    "RC-0040",
-    "RC-0041",
-    "RC-0042",
-    "H-0011",
-    "D-000021",
-    "L-0033",
-    "L-0034",
-    "L-0024",
-    "L-0028"
+    "RC-0043",
+    "RC-0044",
+    "RC-0045",
+    "L-0035",
+    "L-0036",
+    "L-0001",
+    "L-0012",
+    "L-0028",
+    "L-0030",
+    "D-000023"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"

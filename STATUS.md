@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 21:14 UTC (00:14 İstanbul)
+Son güncelleme: 2026-11-21 21:17 UTC (00:17 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -11,20 +11,19 @@ Durum: ÇALIŞIYOR
 | Toplam deneme (ledger satırı) | 90 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
-| Mezarlıktaki fikir | 10 |
-| Aktif ders | 34 |
+| Mezarlıktaki fikir | 11 |
+| Aktif ders | 36 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| gate_failed | 1 | H-0012 |
 | forward_test | 1 | H-0003 |
-| killed | 10 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011 |
+| killed | 11 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-analyst → H-0012
+analyst → yeni hipotez
 
 ## Kapıyı geçen adaylar
 
@@ -34,6 +33,7 @@ analyst → H-0012
 
 ## Son kararlar
 
+- D-000024 · 2026-11-21 21:16 · H-0012 · kill · H-0012 öldürüldü: yeterli örneklemle üç varyant kaldı (RC-0043..0045). Temel 5 günlük trend araştırmada maliyet öncesi de zararda; açık pozisyon eğiminin katkısı bölgeler arasında döndü.
 - D-000023 · 2026-11-21 21:11 · H-0012 · new_hypothesis · H-0012 v1 (Codex taslağı): BTC ve XRP 5 günlük trendinde açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı. İleri aday a=0.03; sabit ağırlık ve ters sıralama kontrol.
 - D-000022 · 2026-11-21 14:22 · H-0011 · kill · H-0011 öldürüldü: yeterli örneklemle (96/43 işlem) ileri aday cuma_vade kapıdan kaldı (RC-0040). Maliyet öncesi kazanç maliyetin altında; perşembe plasebosuyla sıra bölgeler arasında döndü.
 - D-000021 · 2026-11-21 14:18 · H-0011 · new_hypothesis · H-0011 v1 (Codex taslağı): BTC opsiyonlarının cuma 08:00 UTC vadesinden sonra son saat hareketini BTCUSDT’de tersine işle. İleri aday cuma_vade; perşembe ve sabit katsayı kontrol.
@@ -43,10 +43,17 @@ analyst → H-0012
 - D-000017 · 2026-11-21 12:47 · H-0009 · new_hypothesis · BTCUSDT’de açık pozisyon artarken fonlama değişiminin yönünde ertesi gün devamını sına. İleri aday ana40. Yoğun sinyal ve açık pozisyon daralması iki kontroldür.
 - D-000016 · 2026-11-21 12:22 · H-0008 · kill · H-0008 öldürüldü: üç varyant iki bölgede de zararda (RC-0030..0032); ana24 doğrulama Sharpe -2,03 ve dönem başına getiride iki kontrolden de kötü. Göstergeden çıkışa hizalı geri dönüş yok.
 - D-000015 · 2026-11-21 12:17 · H-0008 · new_hypothesis · H-0008 v1 (Codex taslağı): 24 saatlik göstergeden çıkan eski hareketi iki uzun, iki kısa bacakla 15 saat sına. İleri aday ana24; kontroller geniş örneklem ve 7 gün kaydırılmış plasebo.
-- D-000014 · 2026-11-21 11:11 · H-0007 · kill · H-0007 öldürüldü: yeterli örneklemle iki varyant da kaldı (RC-0028, RC-0029; doğrulama Sharpe -1,03/-0,46). Kazanç/maliyet oranı lider hareketi büyükken yükselmedi; günlük aktarım yok.
 
 ## Son olaylar
 
+- 2026-11-21 21:17 · analyst · agent_end · H-0012 · H-0012 (spec v1) öldürüldü: üç varyant da kapıdan kaldı, temel 5 günlük trend araştırmada maliyet öncesi de zararda ve açık pozisyon eğiminin katkısı bölgeler arasında işaret değiştirdi (RC-0043, RC-0044, RC-0045). Karar D-000024, dersler L-0035 ve L-0036 kaydedildi, `state/summary.md` güncellendi;
+- 2026-11-21 21:17 · orchestrator · cycle_end · H-0012 · analyst_review: ok; H-0012 (spec v1) öldürüldü: üç varyant da kapıdan kaldı, temel 5 günlük trend araştırmada maliyet öncesi de zararda ve açık pozisyon eğiminin katkısı bölgeler arasında işaret değiştirdi (RC-0043, RC-0044, RC-0045). Karar D-000024, dersler L-0035 ve L-0036 kaydedildi, `state/summary.md` güncellendi;
+- 2026-11-21 21:16 · analyst · info · H-0012 · Decision D-000024: H-0012 öldürüldü: yeterli örneklemle üç varyant kaldı (RC-0043..0045). Temel 5 günlük trend araştırmada maliyet öncesi de zararda; açık pozisyon eğiminin katkısı bölgeler arasında döndü.
+- 2026-11-21 21:16 · analyst · status_change · H-0012 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırma 372, doğrulama 162 işlem, 48 doğrulama bloğu) ileri aday a=0.03 kapıdan kaldı (RC-0043: araştırma net -%31,5, Sharpe -1,21, düşüş %33; doğrulama net -%0,5, Sharpe 0,04); sabit ağırlıklı temel trend araştırmada maliyet öncesi de zararda (RC-0044) ve açık pozisyon eğiminin katkısı bölgeler arasında işaret değiştirdi (araştırmada ters sıralama en iyi, doğrulamada en kötü; RC-0045).
+- 2026-11-21 21:15 · analyst · info · - · Lesson L-0036 (active): H-0012 OI konum eğimi (±0,03): a=0'a göre maliyet öncesi katkı araştırmada +0.03 için ~-7, -0.03 için ~+8,5 puan; doğrulamada +1,1/-1,1: işaret döndü. Eğim devri %22 artırdı. Saatlik OI artışını VWAP ile konumlamak zarardaki tarafı ayırmıyor; işareti çevirip yeniden deneme.
+- 2026-11-21 21:15 · analyst · info · - · Lesson L-0035 (active): H-0012 (BTC+XRP, 5 günlük ortalamaya göre yön, günlük karar): sabit ağırlık a=0 araştırma net -%22,7, maliyet öncesi ~-%12 (Sharpe -0,81; kuruluş merkezi +0,5, kaynak 2018'de biten spot); doğrulama net -%0,8, maliyet öncesi ~+%3. Kısa pencereli fiyat trendi maliyet öncesi de kazanmıyor.
+- 2026-11-21 21:14 · analyst · agent_start · H-0012 · analyst_review
+- 2026-11-21 21:14 · orchestrator · cycle_start · H-0012 · analyst_review
 - 2026-11-21 21:14 · orchestrator · gate_run · H-0012 · RC-0044: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, max_drawdown, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-21 21:14 · orchestrator · gate_run · H-0012 · RC-0045: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-21 21:14 · orchestrator · cycle_end · H-0012 · harness: ok; Harness completed
@@ -54,14 +61,6 @@ analyst → H-0012
 - 2026-11-21 21:14 · harness · harness_run · H-0012 · Completed 3 variants; 0 errors
 - 2026-11-21 21:14 · harness · gate_run · H-0012 · Best variant p01: failed research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, max_drawdown, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-21 21:14 · orchestrator · gate_run · H-0012 · RC-0043: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, max_drawdown, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-21 21:14 · orchestrator · cycle_start · H-0012 · harness
-- 2026-11-21 21:14 · harness · harness_run · H-0012 · Starting backtest
-- 2026-11-21 21:14 · developer · agent_end · H-0012 · `research/H-0012/strategy_v1.py` modülünü yazdım; sızıntı kontrolünde ihlal çıkmadı ("leak checks passed") ve H-0012 `implemented` durumuna geçti. Soru sormadım ama bir veri sorununu not ettim: harness eksik mark barını işlem kapanışıyla dolduruyor, bu yüzden BTCUSDT ve XRPUSDT'deki bir günlük mark
-- 2026-11-21 21:14 · orchestrator · cycle_end · H-0012 · developer_implement: ok; `research/H-0012/strategy_v1.py` modülünü yazdım; sızıntı kontrolünde ihlal çıkmadı ("leak checks passed") ve H-0012 `implemented` durumuna geçti. Soru sormadım ama bir veri sorununu not ettim: harness eksik mark barını işlem kapanışıyla dolduruyor, bu yüzden BTCUSDT ve XRPUSDT'deki bir günlük mark
-- 2026-11-21 21:14 · developer · status_change · H-0012 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-21 21:11 · orchestrator · cycle_start · H-0012 · developer_implement
-- 2026-11-21 21:11 · developer · agent_start · H-0012 · developer_implement
-- 2026-11-21 21:11 · analyst · agent_end · - · H-0012 v1 (Codex taslağı: BTC ve XRP'de 5 günlük trend, açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı) kaydedildi ve `spec_ready` durumunda; karar D-000023, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Sırada geliştiricinin uygulaması ve üç varyantın koşusu var;
 
 ## Açık sorular
 

@@ -1,14 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-22 (analist, D-000023)
+Son güncelleme: 2026-11-22 (analist, D-000024)
 
 ## Şu anki yön
 
-**H-0012 açık (spec v1, D-000023; Codex taslağı, trend ailesinin ilk harness ölçümü).** BTCUSDT ve XRPUSDT'de 5 günlük ortalamaya göre yön (1h bar, günlük karar, brüt 0,34). Son 24 saatte açık pozisyon artışının gerçekleştiği fiyatlarda karşı tarafın zararı, hacim ağırlıklı zarardan büyük olan sözleşmeye ±0,03 ağırlık aktarılır. İleri aday yalnız `agirlik_aktarimi=0.03`; `0` (sabit ağırlık) ve `-0.03` (ters sıralama) kontrol. Merkez beklenti doğrulama Sharpe ~0,3, kapıyı geçme olasılığı ~%5.
+**Açık hipotez yok; H-0012 öldürüldü (D-000024).** Sıradaki görev yeni bir fikir kaydeder. Trend ailesi kapalı: ilk harness ölçümü (L-0035, L-0036) öncül düzeyindeki L-0001 ve L-0012 ile aynı sonucu verdi. Yalnız-fiyat yönüne açık pozisyon ya da başka bir eğim eklemek tabanı kurtarmıyor; aile ancak fiyat dışı, yönü kendisi veren bir bilgi kaynağıyla yeniden açılır.
 
-Sonuç okuma (spec'te yazılı): üç varyant birlikte zayıfsa temel trend maliyeti karşılamıyor, aile kapanır. Net getiri sırası iki bölgede de 0.03 > 0 > -0.03 değilse açık pozisyonun konum bilgisi değer katmıyor, hipotez kapanır; `0` kapıyı geçse bile ileri taşınmaz (yalnız fiyat sinyali, L-0001, L-0012).
-
-**Ön koşul (3) bu kayıtta sağlanmadı ve artık kayıt yasağı değil.** H-0011'den sonra "istisnasız" yazılmıştı; ücretsiz veride (3)'ü merkezde sağlayan aday bulunamadı, görev her döngüde bir kayıt istiyor. (3) bundan sonra adayları sıralar ve tahmini belirler: karar metnine merkez Sharpe ve geçme olasılığı açık yazılır. H-0006..H-0011 arasındaki altı düşük olasılıklı testin altısı da kaldı; H-0012 aynı türdendir.
+**Ön koşul (3) kayıt yasağı değil, sıralama ölçütü.** Ücretsiz veride (3)'ü merkezde sağlayan aday bulunamadı, görev her döngüde bir kayıt istiyor; karar metnine merkez Sharpe ve geçme olasılığı açık yazılır. H-0006..H-0012 arasındaki yedi düşük olasılıklı testin yedisi de kaldı. Kilit büyüklüğü doğrulanmamış dış kaynaktan gelen üç kayıt (H-0008, H-0009, H-0012) araştırmada bile öngörülen işareti vermedi: böyle bir kayıtta araştırma Sharpe merkezi 0 alınır, yerel dersle çelişen kaynak sayılmaz.
 
 Mark altı iz ailesi Hyblock tasfiye verisine kadar kapalı (H-0010, D-000020).
 
@@ -37,6 +35,7 @@ Yeni fikrin ön koşulları: (1) olay sıklığı kuruluşta bilinmeli (sıralam
 
 Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
+- **H-0012**: BTC ve XRP 5 günlük trendi, açık pozisyonun büyüdüğü fiyatlara göre ±0,03 ağırlık aktarımı. Temel trend araştırmada maliyet öncesi ~-%12; eğimin katkısı bölgeler arasında işaret değiştirdi (L-0035, L-0036).
 - **H-0011**: cuma opsiyon vadesinden sonra BTCUSDT'de son saat hareketini ters al. Maliyet öncesi işlem başına +10/-1 bps (arş./doğ.), maliyet 14; perşembe plasebosu doğrulamada daha iyi (L-0033, L-0034).
 - **H-0010**: mark altı iz, 5m ara kapanışlar, H-0003 olayı olmayan semboller. Doğrulama -%4,3; 1 bar gecikmeyle -%14,4: kâr alınamayan ilk barda, sonrası düşüşün devamı (L-0031, L-0032).
 - **H-0009**: BTC'de OI artışı x fonlama değişimi yönünde 1 gün. Brüt en çok maliyete eşit, doz-tepki yok (L-0029, L-0030).
@@ -67,9 +66,9 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 - **H-0010 üzerine kurulmayacaklar:** yalnız ilk barı almak (1m/5m kısa tutma), thr 0.008'i öne almak, dışlama penceresini kaldırmak.
 - **İnsan için (H-0003):** H-0010 sonucu ışığında adaylığı gözden geçir; getiri dosyasından (`R-000031`) en iyi 3 dönem ve en iyi sembol hariç kâr. Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
-- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0011 bu türdendi, altısı da kaldı. Yanıt gelene kadar varsayılan: kayıt sürer (H-0012 böyle kaydedildi).
-- **H-0012 için açık şüpheler:** kilit büyüklük 2018'de biten spot örnekleminden, rakamları analist doğrulamadı; XRP seçimi kaynaktaki en yüksek rakama yaslanıyor; ±0,03 aktarımın sıra testi düşük güçlü (şansla tutma ~%25); araştırma sonucu tek bir XRP hareketine bağlı çıkabilir, en iyi ay hariç değere bak.
-- **Bu görevde elenen yedek fikirler (D-000023):** fonlama ödeyen short'ları izlemek (D-000005'te elendi, sıklık bilinmiyor); top trader pozisyon oranı (H-0001 ve H-0004'ün vekil sürümü); açık pozisyon konumunun günlük kesitsel sepeti (devir maliyeti yılda ~%40).
+- **İnsan için (soru, yanıtsız):** Hyblock gelene kadar düşük olasılıklı tek koşuluk testler sürsün mü, yoksa yeni kayıt veri ya da evren genişleyene kadar beklesin mi? H-0006..H-0012 bu türdendi, yedisi de kaldı. Yanıt gelene kadar varsayılan: kayıt sürer.
+- **H-0012 üzerine kurulmayacaklar:** eğimin işaretini çevirmek (ters sıralama araştırmada en iyi, doğrulamada en kötü; ikisi aynı bahsin aynası); trend penceresini ya da karar sıklığını değiştirmek (zarar maliyet öncesinde); sembol değiştirmek ya da eklemek; sabit ağırlıklı trendi ileri taşımak. Saatlik OI artışını o saatin ortalama fiyatıyla konumlayan ölçü başka bir kuruluşta da kullanılmaz; gerçek tasfiye seviyesi verisi gelirse sıkışan taraf yeni hipotez olarak, trend tabanı olmadan sınanır.
+- **D-000023'te elenen yedek fikirler:** fonlama ödeyen short'ları izlemek (sıklık bilinmiyor); top trader pozisyon oranı (H-0001 ve H-0004'ün vekil sürümü); açık pozisyon konumunun günlük kesitsel sepeti (devir maliyeti yılda ~%40).
 - **H-0011 üzerine kurulmayacaklar:** yön, gün, saat ya da katsayı değiştirmek; perşembe kontrolünü ileri taşımak; yalnız aylık vadeleri işlemek (çift ağırlık brütü artırdı ama doğrulamada ~10 olay, kapının 30 işlemine yetmez); ETH eklemek (bağımsız dönem artmaz). Opsiyon açık pozisyonu verisi gelirse yeni hipotez olarak kaydedilir.
 - **H-0003 üzerine kurulmayacaklar:** tutma süresini uzatmak, 30 bps eşiğini yeniden denemek, korunmayı kaldırmak, girişi sonradan geciktirmek.
 - Kayıtsız adaylar:
