@@ -1,0 +1,27 @@
+{
+  "hypothesis_id": "H-0016",
+  "spec_version": 1,
+  "created": "2026-11-22T00:00:00Z",
+  "files": ["research/H-0016/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "TIMEFRAME='15m', DATASETS=['metrics_5m'], SYMBOLS=None (spec sembolleri ETHUSDT ve BTCUSDT miras alınır). Tek parametre params['kurulum']; 31, 28, 20, 0.0028/0.15, 80 bar ve 0.25 spec'te sabit olduğu için modül sabitidir.",
+    "Bar varlığı: harness ızgarası tamdır ve eksik barlarda hacmi 0, kapanışı NaN yapar. Bir bar, kapanışı NaN değilse 'bulunuyor' sayılır. D'nin 96 barından biri bulunmuyorsa (harness'in doldurduğu 0 hacim gerçek bir gözlem sayılmaz) S geçersizdir.",
+    "Karar satırı: altı ölçüm barı A..A+75dk açılışlıdır; S, A+75dk satırının kapanışında (A+90dk) hesaplanır. Bekleme barı A+90dk açılışlı satırdır (k); ağırlıklar k..k+79 satırlarında, k+80 sıfırdır. Harness yürütmesiyle giriş A+105dk (13.45 / 15.45), çıkış ertesi gün 09.45 / 11.45 açılışındadır.",
+    "O, A-15dk açılışlı satırdaki ctx.metric('oi_value') değeridir (available_ts <= A olan son değer); bayatlık sınırı uygulanmadı, spec son görünür değeri istiyor.",
+    "M, kolun bugünden önceki son 31 geçerli ve kesin pozitif S değerinin np.median'ıdır. Bugünkü S karşılaştırmadan sonra, pozitifse, sigma veya bekleme barı durumundan bağımsız olarak geçmişe eklenir. Geçersiz S eklenmez.",
+    "Sigma: bugünden önceki 28 takvim gününün her biri için e=gün+A+105dk, x=e+20saat; C_s(u) u-15dk açılışlı barın kapanışıdır. Veri başlangıcından önceki günler geçersiz G sayılır. np.std(ddof=0); geçerli G < 20 ise işlem yok.",
+    "Taşıma çıkışı: k+1..k+79 satırlarında iki kapanıştan biri sonlu-pozitif değilse veya ardışık satır açılışları arasında 15 dakikadan fazla fark varsa, o satırdan itibaren her iki kapanışın geçerli olduğu ilk satırda ve sonrasında hedef sıfırdır. Aynı gün yeniden giriş yapılmaz; sonraki giriş en erken ertesi günün kurulumundadır.",
+    "Ölçüm barlarında fiyatın pozitifliği ayrıca aranmaz; spec yalnız barın bulunmasını ve hacim koşullarını istiyor. Bekleme barında iki kapanışın sonlu ve pozitif olması aranır.",
+    "Gün sınırları UTC gece yarısıdır (ts // 86400000). Araştırma/doğrulama sınırında geçmiş veya pozisyon sıfırlanmaz."
+  ],
+  "data_anomalies": [
+    "state/data_quality.md: ETHUSDT ve BTCUSDT klines_1m için eksik oran 0,00 ve boşluk yok; bu yüzden bar eksikliği ve boşluk çıkış kuralı pratikte tetiklenmeyebilir. metrics_5m eksik oranı iki sembolde %0,04."
+  ],
+  "tests": [
+    "`.venv/Scripts/python -m lab leakcheck H-0016` -> 'H-0016: leak checks passed' (üç kurulum varyantı).",
+    "Elle nedensellik incelemesi: S yalnız [A-24saat, A+90dk) barlarını ve A kapanışındaki OI'yi kullanır; M yalnız önceki günlerin S'sini; sigma yalnız önceki 28 günün x <= bugünkü A-2saat15dk kapanışlarını; hedef satırı k=A+90dk kendi kapanışını kullanır. Negatif kaydırma, merkezli pencere, geri doldurma veya tüm seri istatistiği yok.",
+    "Satır başına brüt ağırlık en fazla 0.50 (= spec leverage); günler arasında taşıma penceresi (k..k+79) ertesi günün giriş satırından (k+96) önce biter.",
+    "Spec'teki sıklık/olay sayımı veri kontrolü çalıştırılmadı (geliştirici betik çalıştıramaz)."
+  ]
+}

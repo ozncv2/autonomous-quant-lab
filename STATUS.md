@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 22:53 UTC (01:53 İstanbul)
+Son güncelleme: 2026-11-21 22:56 UTC (01:56 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -18,13 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0016 |
+| implemented | 1 | H-0016 |
 | forward_test | 2 | H-0003, H-0013 |
 | killed | 13 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0016
+harness → H-0016
 
 ## Kapıyı geçen adaylar
 
@@ -48,6 +48,11 @@ developer → H-0016
 
 ## Son olaylar
 
+- 2026-11-21 22:56 · developer · agent_end · H-0016 · `research/H-0016/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0016: leak checks passed`), not doğrulamadan geçti ve hipotez `implemented` durumuna alındı. Soru sormadım; en önemli varsayım, harness'in eksik barlara yazdığı 0 hacmi gerçek veri saymamam
+- 2026-11-21 22:56 · orchestrator · cycle_end · H-0016 · developer_implement: ok; `research/H-0016/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0016: leak checks passed`), not doğrulamadan geçti ve hipotez `implemented` durumuna alındı. Soru sormadım; en önemli varsayım, harness'in eksik barlara yazdığı 0 hacmi gerçek veri saymamam
+- 2026-11-21 22:56 · developer · status_change · H-0016 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-21 22:53 · developer · agent_start · H-0016 · developer_implement
+- 2026-11-21 22:53 · orchestrator · cycle_start · H-0016 · developer_implement
 - 2026-11-21 22:53 · analyst · agent_end · - · H-0016 v1 (Lido'nun öğle çekim penceresinde ETH'ye özgü satış güçlüyse ETH kısa / BTC uzun, 20 saat) kaydedildi ve `spec_ready` durumunda; karar D-000031, özet güncellendi, yeni ders ya da sonuç kartı yok. Codex taslağında aileyi `event` yaptım, mekanizmaya kaybeden tarafı ve iki zayıflatıcı durumu
 - 2026-11-21 22:53 · orchestrator · cycle_end · - · analyst_new: ok; H-0016 v1 (Lido'nun öğle çekim penceresinde ETH'ye özgü satış güçlüyse ETH kısa / BTC uzun, 20 saat) kaydedildi ve `spec_ready` durumunda; karar D-000031, özet güncellendi, yeni ders ya da sonuç kartı yok. Codex taslağında aileyi `event` yaptım, mekanizmaya kaybeden tarafı ve iki zayıflatıcı durumu
 - 2026-11-21 22:53 · analyst · info · H-0016 · Decision D-000031: Lido’nun öğle çekim penceresindeki güçlü ETH satışını BTC’ye karşı 20 saat izle. Tek ileri aday oglen_yuksek. Zayıf satış ve iki saat kaydırılmış güçlü satış kontrol.
@@ -58,11 +63,6 @@ developer → H-0016
 - 2026-11-21 22:28 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-21 22:28 · analyst · agent_end · H-0015 · H-0015 (spec v1) öldürüldü (`killed`): aday `yüksek_tahsilat` yeterli örneklemle maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü çıktı (RC-0052, RC-0053, RC-0054). Karar D-000030 ve dersler L-0041, L-0042 kaydedildi, `state/summary.md` güncellendi; sırada yeni bir hipotez kaydı var,
 - 2026-11-21 22:28 · orchestrator · cycle_end · H-0015 · analyst_review: ok; H-0015 (spec v1) öldürüldü (`killed`): aday `yüksek_tahsilat` yeterli örneklemle maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü çıktı (RC-0052, RC-0053, RC-0054). Karar D-000030 ve dersler L-0041, L-0042 kaydedildi, `state/summary.md` güncellendi; sırada yeni bir hipotez kaydı var,
-- 2026-11-21 22:27 · analyst · info · H-0015 · Decision D-000030: H-0015 öldürüldü: yeterli örneklemle üç varyant iki bölgede zararda (RC-0052..0054). İleri aday yüksek_tahsilat maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü.
-- 2026-11-21 22:26 · analyst · info · - · Lesson L-0042 (active): H-0015: 60 dk korunmalı çiftte 28 bps maliyet giriş oynaklığının ~0,4 katı (H-0013, 24 saat: <0,1). Kenar sıfırken Sharpe ~ -(maliyet/oynaklık) x kök(yıllık giriş): -2,2..-4,3 çıktı, tahmin alt sınırı -1,8 ıskaladı. Kısa tutmalı olayda alt sınırı bu aritmetikten kur.
-- 2026-11-21 22:26 · analyst · info · - · Lesson L-0041 (active): H-0015 (ENA/TAO 4s fonlama tahsilatı sonrası BTC'ye göre taker satışını 60 dk izle): üç varyant iki bölgede zararda. Giriş başına maliyet öncesi (arş./doğ., nominal bps): yüksek yük -8/-5, düşük ~0/~0, 2s kaydırılmış -5/+10; maliyet 28. Yük sıralaması ters, tahsilata bağlı devam yok.
-- 2026-11-21 22:26 · analyst · status_change · H-0015 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırma 102, doğrulama 134 işlem) ileri aday yüksek_tahsilat kapıdan kaldı (RC-0052: araştırma net -%4,6, doğrulama net -%5,6, Sharpe -4,32), giriş başına maliyet öncesinde de iki bölgede zararda ve iki bölgede iki kontrolden (RC-0053, RC-0054) kötü; fonlama tahsilat yükü satışın devamını ayırmıyor.
-- 2026-11-21 22:25 · orchestrator · cycle_start · H-0015 · analyst_review
 
 ## Açık sorular
 
