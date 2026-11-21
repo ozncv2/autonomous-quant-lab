@@ -1,0 +1,54 @@
+{
+  "hypothesis_id": "H-0007",
+  "kind": "new_hypothesis",
+  "summary": "H-0007 v1: işlem sayısı hızlanan likit liderin arındırılmış hareketini, lidere duyarlılığı farklı sekiz takipçide sına. 48 saatte bir karar, 24 saat tutma; iki varyant (min_below 0/21).",
+  "rationale": "Taslak Codex'ten (gpt-6.2-astra) geldi; ben doğrulanamayan makale rakamını çıkardım, dosya-satır kaynaklarını ders kimlikleriyle değiştirdim, lider hareketinin büyüklük sırasına bağlı ikinci varyantı (min_below=21) ile sonuçtan önce sabit ileri aday kuralını ekledim ve işlem sayısı tahminini buna göre genişlettim.\nBilinen bulgu: Guo, Härdle ve Tao kripto ağı üzerinde kurulan kesitsel 'inter-crypto momentum' portföyü için %1,08 günlük getiri bildiriyor (özetten; evren genişliği ve maliyet varsayımı doğrulanamadı). Guo, Sang, Tu ve Wang Binance verisinde diğer kriptoların gecikmeli getirilerinin odak kriptoyu öngördüğünü, bunu ortak şok ve sınırlı dikkatten doğan yavaş bilgi yayılımıyla açıklıyor; özet getiri rakamı vermiyor. İkisi de burada tanımlanan işlem sayısı sıralamasını ölçmedi. Yerelde yalnız-fiyat sepetleri zayıf kaldı ve geniş evrenden aktarılan son prim bu 20 sözleşmede tekrarlanmadı (L-0001, L-0023).\nTaslağın merkez aritmetiği: seçilen liderin mutlak 24 saatlik artık getirisi ortalama %3, bunun 0,25 katı ertesi gün güçlü ile zayıf takipçiler arasındaki farka yansır; taraf nominali üzerinden ~75 bps brüt. İki bacağın açılıp kapanması 4 × 7 = 28 bps, olumsuz net fonlama payı 4 bps; brüt/maliyet 2,34, net 43 bps, özkaynakta dönem başına ~8,6 bps. Dönemlik fark standart sapması 400 bps varsayımıyla (L-0005'teki 318 bps/gün yalnız ölçek referansı) yıllık net Sharpe ~(43/400) × sqrt(365/2) = 1,45.\nBenim çekincem: 0,25 aktarım payı yerel hiçbir sonuca dayanmıyor. Pay, güçlü ile zayıf takipçinin g farkı ile ertesi güne sarkan oranın çarpımıdır; g farkı ~0,3 ve sarkma ~0,15 olursa brüt fark ~15 bps'e iner ve maliyeti karşılamaz. Bu yüzden kendi merkezim taslağınkinden düşük (doğrulama Sharpe ~0,5) ve L-0024 ön koşulu yalnız taslağın varsayımı altında sağlanıyor. Kaydı yine de seçtim: payı yalnız harness ölçebilir, çiftler ailesi hiç sınanmadı, takvim sıklığı kuruluşta belli (doğrulamada en çok 152 dönem) ve iki denemelik ölçüm aile için net bir ders bırakır.\nEklenen varyantın gerekçesi: mekanizma doğruysa fark lider hareketiyle orantılı, maliyet ise sabittir. min_below=21, lider hareketi kendi 28 geçmiş günlük blok hareketinin en az 21'ini aşınca işlem açar; sıra tabanlı olduğu için sıklığın tabanı kuruluşta bellidir (değişebilirlik altında 8/29, doğrulamada ~42 dönem; lider seçimi büyük hareketle ilişkili olduğundan muhtemelen daha çok). Sıkılaştırma kazanç/maliyet oranını yükseltmezse koşul bilgi taşımıyor demektir (L-0019); bu, sonuç kartlarından okunacak ana tanıdır.",
+  "alternatives": [
+    {
+      "option": "Taslağı reddedip kendi fikrimle değiştirmek",
+      "why_not": "Fikir listede, mezarlıkta ve derslerde yok; mekanizması ve kaybeden tarafı yazılı. Anlaşmazlık yalnız aktarım payının büyüklüğünde, bu da analistin değil harness'in ölçeceği bir nicelik. Özetteki diğer adayların hepsi veri ya da nadirlik engelinde."
+    },
+    {
+      "option": "Taslaktaki gibi tek varyant (her karar saatinde işlem)",
+      "why_not": "Küçük lider hareketlerinde yön işareti gürültüdür ve 28 bps sabit maliyet ödenir. Koşulsuz sürekli taşıma bu evrende iki kez kaldı (H-0001, H-0006). Tek varyant, etkinin lider hareketiyle ölçeklenip ölçeklenmediğini de göstermez."
+    },
+    {
+      "option": "Liderin kendi sözleşmesinde momentum işlemi açmak",
+      "why_not": "Bu işlem başka bir sözleşmeye bilgi aktarımını ölçmez. Yerel fiyat momentumu keşfinde yedi günlük sinyalin net Sharpe'ı 0,44, gecikmeli sonucu -0,72 idi (L-0001)."
+    },
+    {
+      "option": "Aktarımı dakika ölçeğinde iki bacağı açıp kapatarak izlemek",
+      "why_not": "Literatürdeki dakika ölçekli öngörülebilirlik çok sık yeniden dengeleme gerektirir; buradaki tam iki bacaklı işlem 28 bps tutuyor ve 1m/5m çalıştırmada maliyet baskın (veri kataloğu)."
+    },
+    {
+      "option": "Lider için mutlak asgari fiyat hareketi ve mutlak asgari işlem sayısı artışını birlikte şart koşmak",
+      "why_not": "İki mutlak eşik gerçekleşen olay sayısını belirsizleştirir; H-0005'te koşulların kesişimi bölge başına bir dönem üretmişti (L-0021). Bunun yerine tek, sıra tabanlı koşul ikinci varyant olarak eklendi."
+    }
+  ],
+  "prediction": [
+    {"metric": "validation_sharpe", "low": -1.6, "high": 3.4, "note": "İki varyant; puanlanan en iyi doğrulama Sharpe'lı olan. Taslağın aritmetiği 0,25 aktarım payıyla 1,45 veriyor; pay yerel bir sonuca dayanmadığı için merkez ~0,5."},
+    {"metric": "validation_net_return", "low": -0.22, "high": 0.45},
+    {"metric": "validation_max_drawdown", "low": 0.02, "high": 0.32},
+    {"metric": "validation_trades", "low": 240, "high": 1216, "note": "Dönem başına sekiz bacak. min_below=0: 80–152 dönem (152 olası giriş saati). min_below=21: taban sıklık 8/29, ~30–110 dönem."},
+    {"metric": "research_sharpe", "low": -1.4, "high": 2.9},
+    {"metric": "research_net_return", "low": -0.35, "high": 0.75}
+  ],
+  "evidence_refs": [
+    "https://arxiv.org/abs/2108.11921",
+    "https://www.sciencedirect.com/science/article/pii/S0165188924000551",
+    "https://ideas.repec.org/a/eee/dyncon/v163y2024ics0165188924000551.html",
+    "L-0001",
+    "L-0005",
+    "L-0017",
+    "L-0019",
+    "L-0021",
+    "L-0023",
+    "L-0024",
+    "H-0003",
+    "H-0005",
+    "H-0006",
+    "RC-0027"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

@@ -1,0 +1,28 @@
+{
+  "title": "Göreli işlem sayısı en yüksek likit sözleşmeden takipçilere ertesi gün fiyat aktarımı",
+  "family": "pairs",
+  "mechanism": "Birden fazla varlığı ilgilendiren bilgi önce daha likit sözleşmede fiyatlanabilir. Hipoteze göre, işlem sayısının kendi olağan düzeyine göre yükselmesi ve mark fiyatının piyasadan ayrılması bu bilgi akışının vekilidir. Olumlu haberde ilişkili takipçiyi eski göreli fiyattan satan, olumsuz haberde eski göreli fiyattan alan taraf sonraki fiyat düzeltmesinin maliyetini taşır. Aktarımın tamamlanmasını bekleyen yatırımcı ise haberin yalnızca lidere özgü çıkması ve takipçilerin birbirinden ayrışması riskini üstlenir. Bu risk, fiyat farkının işlem maliyetlerinden sonra da kalabilmesinin gerekçesidir. Sınanacak büyüklük, aynı olaydan sonra lidere güçlü ve zayıf tepki veren takipçiler arasındaki getiri farkıdır.",
+  "data_inputs": ["mark_1m", "klines_1m"],
+  "timeframes": ["1h"],
+  "universe": "config/universe.toml içindeki 20 Binance USDT-M sözleşmesi. Her kararda geçmiş USDT hacmine göre likit yarıdan bir lider seçilir. İşlemler diğer yarıdaki sekiz takipçide yapılır.",
+  "direction": "both",
+  "signal_components": [
+    "Lider seçiminde son 24 saatlik işlem sayısının geçmiş günlük medyana oranı",
+    "Liderin piyasa hareketinden arındırılmış mark getirisi",
+    "Takipçinin olay öncesinde lidere özgü getiriye duyarlılığı",
+    "Liderin son 24 saatlik arındırılmış hareketinin, kendi geçmiş 28 günlük blok hareketleri içindeki büyüklük sırası (koşullu varyant)"
+  ],
+  "entry_logic": [
+    "Her 48 saatte bir lider seç. Pozitif lider hareketinde güçlü bağlı takipçileri al, zayıf bağlıları sat. Negatif harekette yönleri tersine çevir.",
+    "Piyasa betasına göre iki takipçi grubu kur. Her grupta iki uzun ve iki kısa pozisyon aç.",
+    "İki varyant: her karar saatinde işlem (min_below=0) ya da yalnız liderin hareketi geçmiş 28 günlük bloğunun en az 21'inden büyükse işlem (min_below=21)."
+  ],
+  "exit_logic": [
+    "24 saatlik tutma sonunda tüm hedefleri sıfırla.",
+    "Seçili bir takipçinin kapanış fiyatı geçersizleşirse tüm sepeti o döngü için kapat."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0003 aynı sözleşmenin işlem-mark iskontosunu, H-0006 ise sözleşmenin kendi likidite riskini işliyordu. Burada işlem yönünü başka bir sözleşmedeki güncel hareket ve olaydan önce ölçülen ikili ilişki belirler.",
+  "tags": ["ciftler", "fiyat_aktarimi", "islem_sayisi", "dolar_notr"]
+}

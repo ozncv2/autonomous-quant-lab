@@ -1,0 +1,97 @@
+{
+  "hypothesis_id": "H-0007",
+  "version": 1,
+  "created": "2026-11-21T11:03:04Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "Her 48 saatte bir, likit sözleşmeler içinden göreli işlem sayısı en yüksek lideri seç. Liderin piyasadan arındırılmış hareketi yönünde, lidere duyarlılığı yüksek ve düşük takipçiler arasında 24 saatlik dolar-nötr sepet kur. İki varyant: her karar saatinde işlem (min_below=0) ya da yalnız liderin hareketi kendi geçmiş 28 günlük bloğunun en az 21'inden büyükse işlem (min_below=21).",
+  "universe": "config/universe.toml içindeki sabit 20 sembol. Yeni listelenen semboller aşağıdaki geçmiş veri koşulunu tamamlayınca seçime girer.",
+  "symbols": null,
+  "timeframe": "1h",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "signal": "M=ctx.mark_close, C=ctx.close, Q=ctx.quote_volume, N=ctx.trades. t karar barıdır. Uçları dahil H=[t-695,t-24] geçmiş 672 saatlik barı, D=[t-23,t] son 24 saatlik barı kapsar. H'yi kronolojik olarak 28 ayrık 24 barlık bloğa ayır. Uygun bir sembolde [t-696,t] boyunca M ve C sonlu ve pozitif, H ve D boyunca Q ve N sonlu ve negatif olmayan değerler olmalıdır. Her geçmiş blokta ve D'de hem Q hem N toplamı pozitif olmalıdır. Eksik saat veya yetersiz geçmiş sembolü o karardan çıkarır. En az 16 uygun sembol gerekir.\nHer sembol için q, 28 geçmiş bloğun Q toplamlarının medyanı, h ise D'deki N toplamının 28 geçmiş bloğun N toplamları medyanına oranıdır. Uygun sembolleri azalan q ve ardından artan sembol koduyla sırala. İlk floor(n/2) sembol P lider havuzu, kalanlar F takipçileridir. L, P içinde h değeri en yüksek semboldür. Eşitlikte alfabetik ilk kodu seç. Mutlak faaliyet eşiği yoktur.\nH ve D'deki her u için r[i,u]=ln(M[i,u]/M[i,u-1]). m[u], P içindeki L hariç sembollerin r[i,u] medyanıdır. L ve her takipçi için yalnız H üzerinde sabit terimli en küçük karelerle r[i,u]=a[i]+b[i]*m[u]+e[i,u] modelini kur. Aynı a ve b ile D'de de e[i,u]=r[i,u]-a[i]-b[i]*m[u] hesaplanır. Lider yönü d=sign(sum_D e[L,u]). Her takipçinin lidere duyarlılığı g[i]=sum_H(e[i,u]*e[L,u])/sum_H(e[L,u]^2). Piyasa getirisinin H içi varyansı veya g paydası sıfırsa, hesap sonlu değilse ya da d=0 ise o döngünün bütün hedefleri sıfırdır.\nLider hareketinin büyüklük sırası: S_D=sum_D e[L,u]. H'nin 28 bloğunun her biri için S_k, o bloğun 24 barındaki e[L,u] toplamıdır (k=1..28; aynı a[L], b[L] ile). A, |S_k| < |S_D| koşulunu kesin eşitsizlikle sağlayan blok sayısıdır (0..28). A < min_below ise o döngünün bütün hedefleri sıfırdır. min_below=0 bu koşulu etkisiz kılar.",
+  "pseudocode": "W'yi ctx.index × ctx.symbols boyutunda sıfırla.\nKapanışları zaman sırasıyla işle. Karar saatinde H ve D'den uygun sembolleri, P, F ve L'yi hesapla.\nH üzerinde piyasa modellerini ve g'leri hesapla. D'den yalnız lider yönü d'yi ve S_D'yi al.\nA = count_k(|S_k| < |S_D|). A < min_below ise bu döngüde sepet kurma, hedefler sıfır kalır.\nF'yi (b, sembol) artan sırala ve ikiye böl. Her grubu (g, sembol) artan sırala. İlk ikisine -0.05*d, son ikisine +0.05*d ata.\nGeçerli sepeti karar satırından başlayarak hold_bars satır taşı. Her kapanışta yalnız o ana kadar bilinen fiyatlarla iptal kuralını uygula. Süre bitiminde veya iptalde sıfıra dön.\nW'yi ek kaydırma yapmadan döndür.",
+  "entry_rules": [
+    "Karar yalnız ctx.bar_close_ts[t] mod 172800000 = 0 olduğunda verilir. Bu, Unix başlangıcına sabitlenmiş her ikinci UTC gününün 00.00 kapanışıdır. Hedef t satırına yazılır ve t+1 açılışında uygulanır.",
+    "Artan b sırasındaki F'nin ilk floor(|F|/2) üyesi birinci grubu, kalanı ikinci grubu oluşturur. Her grupta g sıralamasının en düşük ve en yüksek ikişer üyesini kullan. Tüm sıralama eşitliklerinde ikinci anahtar artan sembol kodudur. Bir grupta yüksek ikilinin en küçük g değeri düşük ikilinin en büyük g değerini aşmıyorsa döngüyü atla.",
+    "Sepet yalnız A >= min_below ise kurulur. A, liderin 28 geçmiş blok toplamından mutlak değeri |S_D|'den kesin küçük olanların sayısıdır. Koşul sağlanmazsa döngü atlanır ve sonraki karar saatine kadar hedefler sıfırdır.",
+    "Lider ve diğer P üyelerinin hedefi sıfırdır. Sepet bir kez kurulur. Tutma sırasında lider, grup veya yön yeniden seçilmez."
+  ],
+  "exit_rules": [
+    "Karar satırı f ise hedefler f ile f+hold_bars-1 arasında aktiftir. f+hold_bars kapanışında sıfır hedef verilir. Normal dolumda girişten çıkışa 24 saat, sonraki girişe kadar da 24 saat geçer.",
+    "Tutma sırasında seçili sekiz sembolden herhangi birinde C veya M sonlu ve pozitif olma koşulunu kaybederse o kapanışta sekiz hedefin tamamını sıfırla. İlk yeni karar saatine kadar sıfırda kal. Bütün çıkışlar sonraki açılışta uygulanır."
+  ],
+  "position_sizing": "Dört güçlü takipçinin her birine +0.05*d, dört zayıf takipçinin her birine -0.05*d hedefi verilir. Taraf başına özkaynağın %20'si, toplam brüt %40 ve net hedef sıfırdır. Piyasa betasına göre gruplama gerçekleşen beta farkını azaltmayı amaçlar.",
+  "leverage": 0.4,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "hold_bars",
+      "values": [
+        24
+      ]
+    },
+    {
+      "name": "min_below",
+      "values": [
+        0,
+        21
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -1.6,
+      "high": 3.4,
+      "note": "İki varyant; puanlanan en iyi doğrulama Sharpe'lı olan. Taslağın aritmetiği 0,25 aktarım payıyla 1,45 veriyor; pay yerel bir sonuca dayanmadığı için merkez ~0,5."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.22,
+      "high": 0.45,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.02,
+      "high": 0.32,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 240.0,
+      "high": 1216.0,
+      "note": "Dönem başına sekiz bacak. min_below=0: 80–152 dönem (152 olası giriş saati). min_below=21: taban sıklık 8/29, ~30–110 dönem."
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.4,
+      "high": 2.9,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.35,
+      "high": 0.75,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Tasfiye varsa riski gerekçe göstererek kapat. Geçerli sonuç kartı oluşmazsa önce ledger hata kaydını değerlendir. Çöken çalışma getiri kanıtı sayılmaz.",
+    "Her varyant için tam doğrulama bölgesinde 24 saatlik dönem eşdeğeri 303 × validation.exposure olarak hesaplanır. Bu sayı 20'nin veya validation.trades 160'ın altındaysa o varyant örneklem yetersizliğinden kanıt sayılmaz; iki varyant da böyleyse örneklem yetersizliğiyle kapat. Çakışmayan dönemler de aynı piyasa rejimine bağlı olabilir.",
+    "Yeterli örneklemli hiçbir varyant default kapısını geçmezse hipotezi sonlandır. Pencere, yön, min_below ve sembol seçimini doğrulamaya göre değiştirme.",
+    "İleri aday kuralı (sonuçtan önce sabit): iki varyant da kapıyı ve örneklem koşulunu geçerse ileri aday min_below=21, hold_bars=24'tür. Yalnız min_below=21 geçerse aday odur. Yalnız min_below=0 geçerse, min_below=21 varyantının doğrulama net getirisi pozitifse aday min_below=0'dır; değilse fark lider hareketiyle ölçeklenmiyor demektir, mekanizmayla çelişir ve hipotez sonlandırılır."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='1h', SYMBOLS=None, DATASETS=[]. İşlem ve mark mumları otomatik yüklenir. Saatlik Q ve N toplamdır. Barın karar saati ctx.bar_close_ts değeridir. Kaynaklar lab/harness/bars.py:33, lab/harness/bars.py:70 ve research/H-0006/spec_v1.json:83.",
+    "M için bağlamın verdiği değeri kullan. Harness eksik mark kapanışında işlem kapanışını kullanır. İlave doldurma yapma. Çıktıda etkin olmayan her hücre sayısal sıfırdır. Kaynaklar lab/harness/bars.py:83 ve lab/harness/simulate.py:82.",
+    "min_below yalnız sepetin kurulup kurulmayacağını belirler; lider, yön, gruplar ve ağırlıklar iki varyantta aynı hesaplanır. S_k blokları H'nin kronolojik 28 ayrık 24 barlık bloğudur (q ve h için kullanılanlarla aynı sınırlar). Toplam mutlak hedef en çok 0,40'tır (8 × 0,05).",
+    "Yalnız bilgi: min_below=21 için beklenen işlem sıklığı karar saatlerinin kabaca %28–70'idir. Bunu veride doğrulaman beklenmez."
+  ]
+}

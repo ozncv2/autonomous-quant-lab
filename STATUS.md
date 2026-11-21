@@ -1,13 +1,13 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 10:23 UTC (13:23 İstanbul)
+Son güncelleme: 2026-11-21 11:03 UTC (14:03 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
 
 | Gösterge | Değer |
 |---|---|
-| Toplam hipotez | 6 |
+| Toplam hipotez | 7 |
 | Toplam deneme (ledger satırı) | 54 |
 | Kapıyı geçen sonuç | 1 |
 | Kilitli veri bakışı | 0 |
@@ -18,12 +18,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
+| spec_ready | 1 | H-0007 |
 | forward_test | 1 | H-0003 |
 | killed | 5 | H-0001, H-0002, H-0004, H-0005, H-0006 |
 
 ## Sıradaki iş
 
-analyst → yeni hipotez
+developer → H-0007
 
 ## Kapıyı geçen adaylar
 
@@ -33,6 +34,7 @@ analyst → yeni hipotez
 
 ## Son kararlar
 
+- D-000013 · 2026-11-21 11:03 · H-0007 · new_hypothesis · H-0007 v1: işlem sayısı hızlanan likit liderin arındırılmış hareketini, lidere duyarlılığı farklı sekiz takipçide sına. 48 saatte bir karar, 24 saat tutma; iki varyant (min_below 0/21).
 - D-000012 · 2026-11-21 10:21 · H-0006 · kill · H-0006 öldürüldü: örneklem yeterli (~38 doğrulama dönemi), tek varyant kapıdan kaldı (RC-0027). Araştırma net -%1,4, doğrulama Sharpe 0,87, en iyi ay hariç -%4,2; kalıcı prim yok.
 - D-000011 · 2026-11-21 09:41 · H-0006 · new_hypothesis · Likidite riski primini tek varyantla sına. Her sekiz günde bir BTC betası eşleşen dört uzun ve dört kısa sözleşme seç, yedi gün taşı.
 - D-000010 · 2026-11-21 09:21 · H-0005 · kill · H-0005 öldürüldü: olay ölçülemeyecek kadar nadir (z 2,0'da bölge başına 1 olay, N16=1,0; z 2,5'te 0). Önceden yazılı hacim revizyonu 20 katlık açığı kapatamaz.
@@ -42,10 +44,17 @@ analyst → yeni hipotez
 - D-000006 · 2026-11-20 08:03 · H-0003 · promote_forward · H-0003 ileri teste aday: RC-0016, spec v1, thr=0.005, hold_bars=16. Kapı 10/10, denetim temiz; kanıt yalnız 21 bağımsız doğrulama olay dönemine dayanıyor, beklenti düşük tutuluyor.
 - D-000005 · 2026-11-19 15:11 · H-0003 · new_hypothesis · H-0003: 15m kapanışta perp mark'ın 30/50 bps altındaysa sembol long, eşit ağırlıklı evren short (dolar-nötr), 4/16 bar tut; olay ağırlığı 0,25, brüt sınır 1,5.
 - D-000004 · 2026-11-19 14:43 · H-0002 · kill · H-0002 öldürüldü: altı varyantın hepsi doğrulamada maliyet öncesinde de zarar etti (Sharpe -0,73/-1,54); geniş tabanlı düşüş sonrası toparlanma örneklem dışında yok.
-- D-000003 · 2026-11-19 13:21 · H-0002 · new_hypothesis · H-0002: piyasa geneli satış dalgası (aynı 1h barda en az 5/10 sembolde -3 sigma düşüş) sonrası eşit ağırlıklı evren sepeti long, 12/24/48 bar tut; brüt 0,4, yalnızca long.
 
 ## Son olaylar
 
+- 2026-11-21 11:03 · analyst · agent_end · - · H-0007 v1 (Codex taslağı, çiftler ailesi: işlem sayısı hızlanan likit liderden takipçilere 24 saatlik fiyat aktarımı) kaydedildi ve `spec_ready` durumunda; karar D-000013, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Taslakta özetten doğrulanamayan makale rakamını çıkardım, dosya
+- 2026-11-21 11:03 · orchestrator · cycle_end · - · analyst_new: ok; H-0007 v1 (Codex taslağı, çiftler ailesi: işlem sayısı hızlanan likit liderden takipçilere 24 saatlik fiyat aktarımı) kaydedildi ve `spec_ready` durumunda; karar D-000013, `state/summary.md` güncellendi, yeni ders ya da sonuç kartı yok. Taslakta özetten doğrulanamayan makale rakamını çıkardım, dosya
+- 2026-11-21 11:03 · analyst · info · H-0007 · Decision D-000013: H-0007 v1: işlem sayısı hızlanan likit liderin arındırılmış hareketini, lidere duyarlılığı farklı sekiz takipçide sına. 48 saatte bir karar, 24 saat tutma; iki varyant (min_below 0/21).
+- 2026-11-21 11:03 · cli · spec_added · H-0007 · Added spec: H-0007-v1
+- 2026-11-21 11:02 · cli · registered · H-0007 · Registered hypothesis: Göreli işlem sayısı en yüksek likit sözleşmeden takipçilere ertesi gün fiyat aktarımı
+- 2026-11-21 10:58 · orchestrator · info · - · Codex draft ready (astra/max, account hesap2)
+- 2026-11-21 10:58 · analyst · agent_start · - · analyst_new
+- 2026-11-21 10:37 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-21 10:23 · analyst · agent_end · H-0006 · H-0006 v1 öldürüldü (`killed`): örneklem yeterliyken tek varyant kapıdan kaldı (RC-0027) ve önceden yazılı öldürme ölçütü uygulandı. Kayıtlar D-000012, L-0023 ve L-0024; `state/summary.md` güncellendi.  Sırada kayıtlı hipotez yok; sonraki adım, sıklığı kuruluşta sabit ve beklenen Sharpe'ı kapı eşiği
 - 2026-11-21 10:23 · orchestrator · cycle_end · H-0006 · analyst_review: ok; H-0006 v1 öldürüldü (`killed`): örneklem yeterliyken tek varyant kapıdan kaldı (RC-0027) ve önceden yazılı öldürme ölçütü uygulandı. Kayıtlar D-000012, L-0023 ve L-0024; `state/summary.md` güncellendi.  Sırada kayıtlı hipotez yok; sonraki adım, sıklığı kuruluşta sabit ve beklenen Sharpe'ı kapı eşiği
 - 2026-11-21 10:21 · analyst · info · - · Lesson L-0024 (active): H-0006: taraf başına 4 sembollük sepette doğrulama kârının tamamından fazlası tek aydan (+%11,1; en iyi ay hariç -%4,2; araştırmada -%13,9). 10 aylık Sharpe 0,87 sıfırdan ayrılmaz (SE ~1,1). Kuruluşta beklenen Sharpe kapı eşiğinin (1,0) altındaysa kesitsel prim fikrini kaydetme.
@@ -53,14 +62,6 @@ analyst → yeni hipotez
 - 2026-11-21 10:21 · analyst · info · - · Lesson L-0023 (active): H-0006 (Amihud oranı değişkenliği, 8 günlük beta eşleşmiş 4'e 4 sepet): araştırma net -%1,4 (Sharpe 0,02, ~83 dönem), doğrulama +%11,1 (Sharpe 0,87). Maliyet beklendiği gibi ~29 bps/dönem, araştırmada brüt fark ~23 bps. Geniş kesitte yayımlanan prim 20 likit sözleşmeye taşınmadı.
 - 2026-11-21 10:21 · analyst · status_change · H-0006 · gate_failed -> killed: Örneklem yeterliyken (doğrulamada ~38 tutma dönemi, 304 işlem) tek varyant kapıdan kaldı (RC-0027): araştırma net -%1,4 (Sharpe 0,02), doğrulama Sharpe 0,87 (eşik 1,0) ve en iyi ay hariç -%4,2. Maliyet varsayıma yakın çıktı, eksik olan primin kendisi: 22 aylık araştırmada brüt fark dönem başına ~23 bps ile ~29 bps maliyetin altında, doğrulama kârının tamamından fazlası tek aydan geliyor; hacim başına fiyat hareketinin değişkenliği bu 20 likit sözleşmede kalıcı bir prim ayırmıyor.
 - 2026-11-21 10:20 · analyst · agent_start · H-0006 · analyst_review
-- 2026-11-21 10:20 · orchestrator · cycle_start · H-0006 · analyst_review
-- 2026-11-21 10:20 · harness · status_change · H-0006 · implemented -> gate_failed: Best variant p01: failed research_net_return, validation_sharpe, ex_best_month_net_return
-- 2026-11-21 10:20 · harness · harness_run · H-0006 · Completed 1 variants; 0 errors
-- 2026-11-21 10:20 · harness · gate_run · H-0006 · Best variant p01: failed research_net_return, validation_sharpe, ex_best_month_net_return
-- 2026-11-21 10:20 · orchestrator · gate_run · H-0006 · RC-0027: passed=False; failed checks=research_net_return, validation_sharpe, ex_best_month_net_return
-- 2026-11-21 10:20 · orchestrator · cycle_end · H-0006 · harness: ok; Harness completed
-- 2026-11-21 10:19 · orchestrator · cycle_start · H-0006 · harness
-- 2026-11-21 10:19 · harness · harness_run · H-0006 · Starting backtest
 
 ## Açık sorular
 

@@ -1,0 +1,46 @@
+{
+  "id": "H-0007",
+  "title": "Göreli işlem sayısı en yüksek likit sözleşmeden takipçilere ertesi gün fiyat aktarımı",
+  "created": "2026-11-21T11:02:36Z",
+  "updated": "2026-11-21T11:03:04Z",
+  "status": "spec_ready",
+  "family": "pairs",
+  "mechanism": "Birden fazla varlığı ilgilendiren bilgi önce daha likit sözleşmede fiyatlanabilir. Hipoteze göre, işlem sayısının kendi olağan düzeyine göre yükselmesi ve mark fiyatının piyasadan ayrılması bu bilgi akışının vekilidir. Olumlu haberde ilişkili takipçiyi eski göreli fiyattan satan, olumsuz haberde eski göreli fiyattan alan taraf sonraki fiyat düzeltmesinin maliyetini taşır. Aktarımın tamamlanmasını bekleyen yatırımcı ise haberin yalnızca lidere özgü çıkması ve takipçilerin birbirinden ayrışması riskini üstlenir. Bu risk, fiyat farkının işlem maliyetlerinden sonra da kalabilmesinin gerekçesidir. Sınanacak büyüklük, aynı olaydan sonra lidere güçlü ve zayıf tepki veren takipçiler arasındaki getiri farkıdır.",
+  "data_inputs": [
+    "klines_1m",
+    "mark_1m"
+  ],
+  "timeframes": [
+    "1h"
+  ],
+  "universe": "config/universe.toml içindeki 20 Binance USDT-M sözleşmesi. Her kararda geçmiş USDT hacmine göre likit yarıdan bir lider seçilir. İşlemler diğer yarıdaki sekiz takipçide yapılır.",
+  "direction": "both",
+  "signal_components": [
+    "lider_seçiminde_son_24_saatlik_işlem_sayısının_geçmiş_günlük_medyana_oranı",
+    "liderin_piyasa_hareketinden_arındırılmış_mark_getirisi",
+    "liderin_son_24_saatlik_arındırılmış_hareketinin,_kendi_geçmiş_28_günlük_blok_hareketleri_içindeki_büyüklük_sırası_(koşullu_varyant)",
+    "takipçinin_olay_öncesinde_lidere_özgü_getiriye_duyarlılığı"
+  ],
+  "entry_logic": [
+    "her_48_saatte_bir_lider_seç._pozitif_lider_hareketinde_güçlü_bağlı_takipçileri_al,_zayıf_bağlıları_sat._negatif_harekette_yönleri_tersine_çevir.",
+    "i̇ki_varyant:_her_karar_saatinde_işlem_(min_below=0)_ya_da_yalnız_liderin_hareketi_geçmiş_28_günlük_bloğunun_en_az_21'inden_büyükse_işlem_(min_below=21).",
+    "piyasa_betasına_göre_iki_takipçi_grubu_kur._her_grupta_iki_uzun_ve_iki_kısa_pozisyon_aç."
+  ],
+  "exit_logic": [
+    "24_saatlik_tutma_sonunda_tüm_hedefleri_sıfırla.",
+    "seçili_bir_takipçinin_kapanış_fiyatı_geçersizleşirse_tüm_sepeti_o_döngü_için_kapat."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "81e1e11aac0b273e",
+  "similar_to": [],
+  "novelty_note": "H-0003 aynı sözleşmenin işlem-mark iskontosunu, H-0006 ise sözleşmenin kendi likidite riskini işliyordu. Burada işlem yönünü başka bir sözleşmedeki güncel hareket ve olaydan önce ölçülen ikili ilişki belirler.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "ciftler",
+    "dolar_notr",
+    "fiyat_aktarimi",
+    "islem_sayisi"
+  ]
+}
