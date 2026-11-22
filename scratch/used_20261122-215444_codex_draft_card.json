@@ -1,0 +1,24 @@
+{
+  "title": "BTC–ETH çiftinde uzun pozisyon tasfiyeleri yoğunlaşan sözleşmenin göreli toparlanması",
+  "family": "liquidation",
+  "mechanism": "Teminatı yetersiz kalan uzun pozisyon sahibi satış zamanını seçemez ve acele çıkışın fiyat tavizini taşır. Bu satışları karşılayanların sermayesi pozisyona bağlandığında, zorunlu satışın yoğunlaştığı sözleşmede geçici bir iskonto kalabilir. Hipotez, benzer büyüklükteki BTC–ETH göreli düşüşleri arasında, gerçekleşmiş uzun tasfiyelerinin işlem hacmine oranı diğer sözleşmeyi olağandışı ölçüde aşan tarafta bu iskontonun daha büyük olmasıdır. Kazanç, olaydan 15 dakika sonra giren çiftin sonraki 24 saatte alabildiği toparlanmadır. Kuruluş senaryosunda brüt göreli kazanç 60 baz puan, çiftin gidiş-dönüş işlem maliyeti 28 baz puandır.",
+  "data_inputs": ["hb_liq_1m", "klines_1m"],
+  "timeframes": ["15m"],
+  "universe": "Binance USDT-M BTCUSDT ve ETHUSDT sürekli vadeli sözleşmeleri.",
+  "direction": "both",
+  "signal_components": [
+    "Altı saatlik göreli fiyat kaybı",
+    "Hacme bölünmüş gerçekleşmiş uzun tasfiyelerinin iki sözleşme arasındaki farkı",
+    "Aynı sözleşmenin benzer büyüklükteki geçmiş göreli kayıplarında gözlenen tasfiye farkı"
+  ],
+  "entry_logic": [
+    "Her 36 saatte bir göreli kaybedeni belirle. Fiyat kaybı kendi geçmiş medyanını, tasfiye farkı da benzer fiyat kayıplarındaki medyanını aşarsa bir tam 15 dakikalık bar bekle. Kaybedeni al ve diğer sözleşmeyi eşit nominalle sat."
+  ],
+  "exit_logic": [
+    "Girişten 24 saat sonra çifti birlikte kapat. Açıkken bacaklardan birinin kapanış fiyatı geçersizleşirse ilk karar kapanışında iki hedefi de sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0003 ve H-0010 işlem fiyatının mark altındaki izini, H-0004 ise hesap payı ve açık pozisyon değişimini kullandı. Burada seçim ölçüsü Binance'te gerçekleşmiş uzun tasfiye tutarıdır. Aynı sözleşmenin benzer fiyat düşüşleri, zorunlu satışın ek bilgi taşıyıp taşımadığını sınar. H-0002 tasfiyeyi piyasa geneli fiyat şokuyla vekilledi ve yalnız-long sepetti; H-0016 aynı çiftte belirli bir saatteki taker satışını devam yönünde izledi. Bu kayıt taker akışını değil yalnız `hb_liq_1m` gerçekleşmiş tasfiye tutarını kullanır, saate bağlı değildir, iki sembolde de simetrik çalışır ve Hyblock'un model tahmini seviye verisine dayanmaz.",
+  "tags": ["hyblock", "dolar_notr"]
+}

@@ -1,0 +1,87 @@
+{
+  "hypothesis_id": "H-0017",
+  "version": 1,
+  "author_model": "gpt-6.2-astra",
+  "summary": "BTC–ETH çiftinin altı saatlik göreli kaybedeninde gerçekleşmiş uzun tasfiyeleri benzer düşüşlere göre yüksekse 15 dakika bekle. Kaybedeni diğer sözleşmeye karşı al ve 24 saat taşı.",
+  "universe": "Binance USDT-M üzerinde BTCUSDT ve ETHUSDT.",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_liq_1m",
+    "klines_1m"
+  ],
+  "signal": "t kapanmış 15m barıdır. Q=ctx.quote_volume, B=ctx.volume, L=ctx.hyblock('hb_long_liq'). P_s(u)=Q_s(u)/B_s(u), ilgili tek barın hacim ağırlıklı işlem fiyatıdır. r_s=ln(P_s(t)/P_s(t-24)). Getirisi düşük sözleşme j, diğeri h olsun. D=10000*(r_h-r_j), baz puan cinsinden göreli kayıptır. W(u), u-23..u arasındaki 24 ardışık bardır. A_s(u)=sum_W(u)(L_s)/sum_W(u)(Q_s). X=max(0,A_j(t)-A_h(t)). Plasebo için Y=max(0,A_j(t-672)-A_h(t-672)). Y hesabındaki j ve h bugünkü fiyat hareketinden gelir. 672 bar tam yedi gündür. Bütün bar uzaklıkları gerçek UTC zamanına göredir.",
+  "pseudocode": "T=ctx.index[t]+900000, barın UTC bitiş sınırıdır. Yalnız T mod 129600000=0 olduğunda karar ver. Geçerli ve D>0 olan kararlarda, aynı j için t'den önceki son 40 geçerli karar gözlemini H olarak al. D, H içindeki D medyanını aşarsa H'den |D_i-D| en küçük 10 gözlemi seç. Eşit uzaklıkta daha yakın tarih önceliklidir. Bu 10 gözlemde mX=medyan(X_i), mY=medyan(Y_i) hesapla. yuksek_tasfiye için X>mX, dusuk_tasfiye için X<=mX, bir_hafta_once için Y>mY olduğunda j ve h'yi giriş için kaydet. Her geçerli ham gözlemi karar değerlendirildikten sonra geçmişe ekle. Isınma ve işlem açılmayan kararlar da geçmişe girer. Çift sayıda değerin medyanı ortadaki ikisinin aritmetik ortalamasıdır.",
+  "entry_rules": [
+    "Üç kol aynı karar takvimini, fiyat koşulunu ve veri geçerlilik maskesini kullanır. H için 40 gözlem birikmeden hedef sıfırdır. Geçmiş araştırmadan doğrulamaya kesintisiz taşınır. 40 ve 10 sayıları ayrı karar gözlemlerini sayar.",
+    "Her iki sembolde W(t) ve W(t-672) tam 24 bar içermelidir. Bu pencerelerde Q ve L sonlu ve negatif olmayan, her pencerenin toplam Q'su pozitif olmalıdır. P(t) ve P(t-24) için Q ve B sonlu ve pozitif olmalıdır. Sıfır tasfiye geçerlidir. Eksik bar, NaN veya eşit getiri varsa bu kararı ve geçmiş kaydını atla. Eksik değer doldurma.",
+    "Sinyal barı t'de hedef sıfırdır. t+1 kapanışında iki işlem kapanışı da sonlu ve pozitifse çiftin hedefini ver. Olağan dolum t+2 açılışındadır. Bekleme barı eksikse veya fiyat geçersizse o girişi iptal et."
+  ],
+  "exit_rules": [
+    "Olağan durumda t+1..t+96 hedef satırları aynı çifti taşır. t+97 kapanışında iki hedef sıfırdır. t+2 açılışından t+98 açılışına kadar 96 bar, yani 24 saat pozisyon taşınır.",
+    "Taşıma sırasında iki kapanıştan biri sonlu ve pozitif olma koşulunu kaybederse o kapanışta iki hedefi sıfırla. Bir sonraki 36 saatlik karara kadar yeniden girme. Girişten sonraki tasfiye verisi pozisyonu değiştirmez."
+  ],
+  "position_sizing": "Üç kolda da j için +0,25, h için -0,25 hedef ağırlık kullan. Net nominal hedef sıfır, toplam mutlak hedef 0,50'dir. Her karar en çok bir çift açar.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kurulum",
+      "values": [
+        "yuksek_tasfiye",
+        "dusuk_tasfiye",
+        "bir_hafta_once"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -3.0,
+      "high": 2.7
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.14,
+      "high": 0.16
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.27
+    },
+    {
+      "metric": "validation_trades",
+      "low": 40,
+      "high": 174
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.8,
+      "high": 2.1
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.24,
+      "high": 0.26
+    }
+  ],
+  "kill_criteria": [
+    "Üç geçerli sonuç kartında her kol için araştırmada en az 60 ve doğrulamada en az 40 sembol girişi iste. Olağan çift dolumunda bunlar 30 ve 20 ayrı tutma dönemidir. Herhangi bir kol alt sınırı karşılamazsa örneklem yetersizliğiyle kapat. Eksik sonuç kartı ölçüm hatasıdır.",
+    "Her kol ve bölge için dönem başına net log büyümeyi U=10000*ln(1+net_return)/(trades/2) ile karşılaştır. İki bölgede de yuksek_tasfiye kolunun U değeri hem dusuk_tasfiye hem bir_hafta_once değerinden kesin olarak yüksek olmalıdır. Özsermayenin tükenmesi veya karşılaştırmanın sağlanmaması halinde kapat.",
+    "Tek ileri aday yuksek_tasfiye koludur. Terfi için bu kol doğrulama Sharpe'ında tek başına birinci olmalı ve ek bir bar gecikmede kârın en az yarısını korumak dahil default kapısının tamamını geçmelidir. Aksi halde v1'i kapat."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=['BTCUSDT','ETHUSDT'], DATASETS=['hb_liq_1m']. A, arşivde bildirilen USD tasfiye tutarının USDT işlem hacmine oranıdır. Bar içindeki dakika toplamını ctx sağlar. Bir haftalık plasebo yalnız tasfiye ve hacim penceresini geçmişe taşır. Kaynak görev brifingindeki veri kataloğudur.",
+    "Hedefleri ctx.index üzerinde üret. Sinyaldeki bir tam bar bekleme stratejiye aittir. Sonraki açılış dolumunu ve ek gecikme stresini harness uygular. Brifingde verilen dolum referansı lab/harness/simulate.py:82.",
+    "Tahmin aralıkları üç kol içinde doğrulama Sharpe'ı en yüksek çıkan varyant içindir. Sıklık ve maliyet sayıları sonuç öncesi varsayımlardır.",
+    "Yalnız bilgi, doğrulanması istenmez: doğrulamanın 303 gününde 202 takvim fırsatı vardır. İki medyan ayrımı yaklaşık yarı yarıya çalışırsa kol başına yaklaşık 50 çift dönemi, yani 100 sembol girişi beklenir. Geçerli fırsat payı için 0,85–1,00 ve iki seçimin her biri için 0,35–0,65 varsayımı yaklaşık 21–86 dönem verir. Hyblock verisi 2023-11-22'de başlar; aynı j için 40 gözlem birikene kadar (yaklaşık 4 ay) hiçbir kol işlem açmaz.",
+    "ctx.volume (baz hacim), ctx.quote_volume ve ctx.hyblock('hb_long_liq') 15m bar toplamlarıdır. Hyblock barı NaN ise (arşiv boşluğu) o pencereyi geçersiz say; sıfır ise geçerlidir. Geçmiş H sembol başına (j=BTCUSDT ve j=ETHUSDT için ayrı) tutulur ve üç kol aynı geçmişi paylaşır."
+  ]
+}

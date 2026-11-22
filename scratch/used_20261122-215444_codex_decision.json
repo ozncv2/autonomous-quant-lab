@@ -1,0 +1,73 @@
+{
+  "hypothesis_id": "H-0017",
+  "kind": "new_hypothesis",
+  "summary": "BTC–ETH çiftinde yoğun uzun tasfiyesinden 15 dakika sonraki göreli toparlanmayı sına. Tek ileri aday yuksek_tasfiye. Düşük tasfiye ve bir hafta kaydırılmış ölçüm kontrol kollarıdır.",
+  "rationale": "Taslağı gpt-6.2-astra yazdı; analist olarak kuralları değiştirmedim, sıklık beklentisini giriş kurallarından geliştirici notuna taşıdım, veri geçerliliği notunu ekledim, yenilik notuna H-0002 ve H-0016 farkını yazdım ve gerekçeye ikinci sınav sonucunu ekledim. İnsan yönergesi (2026-11-23) Hyblock verisi istiyor; kayıt yalnız gerçekleşmiş tasfiyeleri (`hb_liq_1m`) kullanır, model tahmini seviye verisine dayanmaz. Hyblock gerçekleşmiş uzun tasfiyelerinin tutarını verir. RC-0016 ilk sınavda zorunlu satışla ilişkilendirilen bir izde göreli toparlanma buldu, ancak ikinci sınavı geçemedi (H-0003 rejected); bu yüzden destek değil, yalnız soru kaynağıdır. L-0006'da OI değişimi ve taker satış payı sembole özgü toparlanmayı ayırmadı; gerçekleşmiş tasfiye tutarı aynı soruyu doğrudan ölçüyle sorar ve aynı sonucu verebilir. L-0043'te ETH/BTC'de güçlü göreli satış sonrası araştırmada görülen geri dönüş (41 bps, maliyet 28) bu kaydın dayanağı değildir. L-0031 ve L-0032 ise tekrar deneyinde alınabilir gecikmeli kazancın kaybolduğunu gösterdi. Yeni deney fiyat hareketinin büyüklüğünü eşleştiriyor ve tasfiye tutarının olay anına özgü katkısını sınayabiliyor. Lehar ve Parlour'un DeFi bulgusu geçici ve kalıcı fiyat etkilerinin birlikte görülebildiğini gösterir. Binance çiftindeki büyüklük ölçülmemiştir. Kuruluş senaryosunda 150 baz puanlık göreli kaybın %40'ı gecikmeli dolumdan sonra geri alınırsa brüt fark 60 baz puandır. Tek bacağın nominali üzerinden dört taraf işleminin toplamı 28, 1,5 kat maliyette 42 baz puandır. Olağan 28 baz puan, 0,25 bacak ağırlığında özkaynağın 7 baz puanıdır. Fonlama ve ara ağırlık ayarlamaları için 2 baz puan ek gider, 24 saatlik çift oynaklığı için 220 baz puan ve yılda 61 dönem varsayımıyla merkez senaryo Sharpe'ı (60-28-2)/220 × √61 ≈ 1,06'dır. Maliyet/oynaklık 0,13'tür. Brüt fark -28 baz puana dönerse aynı hesap -2,06 verir. Geri alınabilir paya ilişkin yerel ölçüm bulunmadığından araştırma Sharpe ön tahminimin merkezi 0,0, üç koldan en iyi doğrulama Sharpe'ının merkezi 0,4'tür. Tek ileri adayın default kapısını geçme olasılığını yaklaşık %10, kontroller dahil terfi olasılığını %5 değerlendiriyorum.",
+  "alternatives": [
+    {
+      "option": "Göreli fiyat düşüşünü tasfiye büyüklüğünden bağımsız satın almak",
+      "why_not": "Bu kural haberle yeniden fiyatlamayı da satın alır. Düşük tasfiye kolu aynı fiyat koşulunda bu açıklamayı, bir hafta önceki tasfiyeleri kullanan kol ise güncel tasfiye bilgisinin zamanlamasını sınar."
+    },
+    {
+      "option": "Mark altındaki ilk kapanışta veya tasfiyenin görüldüğü fiyattan girmek",
+      "why_not": "L-0032'de ilk barın dolumuna bağımlılık sonucu belirledi. Burada fiyat hareketi iki barın hacim ağırlıklı fiyatlarıyla ölçülür ve sinyalden sonra bir tam bar geçer."
+    },
+    {
+      "option": "Hyblock'un tahmini tasfiye seviyelerini veya kısa tasfiyelerinin ayna yönünü eklemek",
+      "why_not": "Katalog, tarihsel seviye tahminlerinin o anda bilinebilirliği konusunda belirsizlik bildiriyor. L-0010 ve L-0020 de kısa tasfiyesi yönünü destekleyen yerel kanıt vermedi. Gerçekleşmiş uzun tasfiyeleri tek başına ölçülebilir bir mekanizma sunuyor."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -3.0,
+      "high": 2.7
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.14,
+      "high": 0.16
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.27
+    },
+    {
+      "metric": "validation_trades",
+      "low": 40,
+      "high": 174
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.8,
+      "high": 2.1
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.24,
+      "high": 0.26
+    }
+  ],
+  "evidence_refs": [
+    "RC-0016",
+    "H-0004",
+    "H-0010",
+    "L-0006",
+    "L-0010",
+    "L-0017",
+    "L-0043",
+    "L-0020",
+    "L-0031",
+    "L-0032",
+    "L-0038",
+    "L-0042",
+    "L-0044",
+    "Görev brifingi, 2026-11-23 insan yönergesi, Kapsama, Veri kataloğu ve Kapı eşikleri",
+    "lab/harness/simulate.py:82",
+    "https://academy.hyblockcapital.com/indicators/liquidity-indicators/liquidations",
+    "https://www.bis.org/publ/work1062.htm"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}
