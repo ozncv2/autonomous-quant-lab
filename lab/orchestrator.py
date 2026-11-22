@@ -9,13 +9,15 @@ import threading
 
 from lab import codex_draft
 from lab.agents import AgentCall, run_claude
+from lab.briefing_parts import load_results
 from lab.config import load_system_config
 from lab.context import build_context
+from lab.gate import best_result
 from lab.gitops import git_commit_push
 from lab.harness.runner import run_backtest
 from lab.paths import paths_for
 from lab.registry import _transition_locked, load_card, load_cards
-from lab.schemas import Decision, Event, Outcome, ResultCard, Spec
+from lab.schemas import Decision, Event, Outcome, Spec
 from lab.state import TRANSITIONS, pick_next
 from lab.status import INTERRUPTED, open_cycle, write_status
 from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
@@ -68,10 +70,22 @@ def _question(root: Path, hid: str) -> str:
 CODEX_DRAFTS = ("codex_draft_card.json", "codex_spec.json", "codex_decision.json", "codex_notes.md")
 
 
+def _all_variants_screened(root: Path, hid: str, version: int) -> bool:
+    paths = paths_for(root)
+    results = load_results(paths, hid, version)
+    if not results or any(result.validation is not None for result in results):
+        return False
+    spec = Spec.model_validate(read_json(paths.spec_path(hid, version)))
+    return len({result.variant_id for result in results}) == spec.param_combinations()
+
+
 def _prompt(root: Path, actor: str, hid: str | None, version: int | None, situation: str) -> str:
     name = situation
     if situation == "analyst_new" and (root / "scratch" / CODEX_DRAFTS[0]).is_file():
         name = "analyst_new_from_draft"
+    elif (situation == "analyst_review" and hid is not None and version is not None
+          and _all_variants_screened(root, hid, version)):
+        name = "analyst_review_screened"
     source = (root / "prompts" / f"{name}.md").read_text(encoding="utf-8")
     values = {
         "hid": hid or "", "version": str(version) if version is not None else "",
@@ -143,9 +157,7 @@ def _recover_interrupted(root: Path, at: datetime) -> None:
 
 def _outcomes(root: Path, hid: str, version: int, started: datetime, previous_ids: set[str]) -> None:
     paths = paths_for(root)
-    results = [result for path in sorted(paths.results_dir(hid).glob("RC-*.json"))
-               if (result := ResultCard.model_validate(read_json(path))).spec_version == version
-               and result.result_id not in previous_ids]
+    results = [result for result in load_results(paths, hid, version) if result.result_id not in previous_ids]
     for result in results:
         _event(root, "gate_run", f"{result.result_id}: passed={result.gate.passed}; "
                f"failed checks={', '.join(result.gate.failed) or 'none'}", hid, ref=result.result_id)
@@ -159,27 +171,37 @@ def _outcomes(root: Path, hid: str, version: int, started: datetime, previous_id
         return
     decision = max(enumerate(decisions), key=lambda pair: (pair[1].ts, pair[0]))[1]
     spec = Spec.model_validate(read_json(paths.spec_path(hid, version)))
-    best = max(results, key=lambda result: result.validation.sharpe)
+    best = best_result(results)
+    validation = best.validation
     metrics = {
-        "validation_sharpe": best.validation.sharpe,
-        "validation_net_return": best.validation.net_return,
-        "validation_max_drawdown": best.validation.max_drawdown,
-        "validation_trades": best.validation.trades,
+        "validation_sharpe": validation.sharpe if validation is not None else None,
+        "validation_net_return": validation.net_return if validation is not None else None,
+        "validation_max_drawdown": validation.max_drawdown if validation is not None else None,
+        "validation_trades": validation.trades if validation is not None else None,
         "research_sharpe": best.research.sharpe,
         "research_net_return": best.research.net_return,
     }
-    actual, hits, unknown = {}, [], []
+    actual, hits, unknown, unevaluated = {}, [], [], []
     for prediction in spec.prediction:
-        if prediction.metric in metrics:
-            value = metrics[prediction.metric]
-            actual[prediction.metric] = value
-            hits.append(prediction.low <= value <= prediction.high)
-        else:
-            unknown.append(prediction.metric)
+        metric = prediction.metric
+        if metric not in metrics:
+            unknown.append(metric)
+            continue
+        value = metrics[metric]
+        if value is None:
+            unevaluated.append(metric)
+            continue
+        actual[metric] = value
+        hits.append(prediction.low <= value <= prediction.high)
+    notes = []
+    if unevaluated:
+        notes.append("Not evaluated: " + ", ".join(unevaluated))
+    if unknown:
+        notes.append("Unknown metrics: " + ", ".join(unknown))
     outcome = Outcome(
         decision_id=decision.decision_id, ts=utcnow(), result_id=best.result_id, actual=actual,
-        prediction_hit=all(hits) if hits else None,
-        note="Unknown metrics: " + ", ".join(unknown) if unknown else "",
+        prediction_hit=all(hits) if hits and not unevaluated else None,
+        note=". ".join(notes),
     )
     with FileLock(paths.lock, stale_seconds=load_system_config(root).loop.lock_stale_seconds):
         append_jsonl(paths.outcomes, outcome)

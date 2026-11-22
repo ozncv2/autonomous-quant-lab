@@ -248,7 +248,7 @@ class GateCheck(Contract):
     value: float | None
     threshold: float
     op: Literal[">", ">=", "<="]
-    passed: bool
+    passed: bool | None
 
 
 class GateVerdict(Contract):
@@ -266,8 +266,8 @@ class ResultCard(Contract):
     variant_id: str
     run_ids: list[str] = Field(min_length=1)
     research: Metrics
-    validation: Metrics
-    stress: StressMetrics
+    validation: Metrics | None = None
+    stress: StressMetrics | None = None
     gate: GateVerdict
     deflated_sharpe: float | None = None
     trials_at_time: int = Field(ge=1)

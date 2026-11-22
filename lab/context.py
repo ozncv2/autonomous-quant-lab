@@ -7,7 +7,8 @@ from pathlib import Path
 import re
 import tomllib
 
-from lab.briefing_parts import record_fields, result_details
+from lab.briefing_parts import load_results, record_fields, result_details
+from lab.gate import best_result
 from lab.paths import Paths, paths_for
 from lab.registry import load_card, load_cards, load_graveyard
 from lab.schemas import Decision, GraveyardEntry, Lesson, ResultCard
@@ -62,11 +63,6 @@ def _questions(paths: Paths, hid: str) -> str:
         + (f" · yeni spec: {row['new_spec_version']}" if row.get("new_spec_version") else "")
         for row in read_jsonl(paths.questions_path(hid))
     )
-
-
-def _results(paths: Paths, hid: str, version: int | None) -> list[ResultCard]:
-    return [result for path in sorted(paths.results_dir(hid).glob("RC-*.json"))
-            if (result := ResultCard.model_validate(read_json(path))).spec_version == version]
 
 
 def _focus(paths: Paths, hid: str) -> str:
@@ -215,7 +211,10 @@ def build_analyst_briefing(root: Path, hid: str | None = None) -> AnalystBriefin
                       f"{_inline(item.summary)}" for _, item in decisions]
     grave_ids = {item.hypothesis_id for item in graves}
     families = {card.id: card.family for card in cards if card.id is not None}
+    recent = sorted(cards, key=lambda card: (card.created, card.id or ""), reverse=True)[:3]
+    recent_families = ", ".join(card.family for card in recent) or "—"
     hypothesis_lines = "\n".join([
+        f"Son üç hipotezin ailesi: {recent_families}",
         "Öldürülen fikirler Mezarlık bölümünde.",
         *(f"- {card.id} · {card.status} · {card.family} · {card.mode} · {_inline(card.title)}"
           for card in cards if card.id not in grave_ids),
@@ -302,9 +301,9 @@ def build_context(root: Path, actor: str, hid: str | None = None) -> str:
         note = paths.impl_note_path(hid, version)
         if note.is_file():
             parts.append(("Uygulama notu", _json(read_json(note))))
-        results = _results(paths, hid, version)
+        results = load_results(paths, hid, version)
         if results:
-            best = max(results, key=lambda item: item.validation.sharpe)
+            best = best_result(results)
             parts.append(("Kapı kararı", _json({"passed": best.gate.passed,
                          "checks": [check.model_dump(mode="json") for check in best.gate.checks]})))
     parts.extend([

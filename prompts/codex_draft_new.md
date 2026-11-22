@@ -18,6 +18,8 @@ perpetual futures. Another model will review your draft and submit it; write it 
 - Never read market data, never look up how the market moved in the holdout period given in the data
   catalogue, and never run backtests or `lab` commands.
 - Choose a family and data inputs that are little explored (coverage table and graveyard in the briefing).
+- Choose a family different from those of the last two hypotheses unless human guidance asks for it or
+  `novelty_note` explains why it is the better next step.
 - Write the records in Turkish, like the example.
 
 ## Output: your final message is exactly these four fenced blocks, in this order

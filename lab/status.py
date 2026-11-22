@@ -49,7 +49,7 @@ def render_status(root: Path) -> str:
         for path in sorted(paths.research.glob("*/results/RC-*.json"))
     ]
     passed = sorted(
-        (result for result in results if result.gate.passed),
+        (result for result in results if result.gate.passed and result.validation is not None),
         key=lambda result: (result.created, result.result_id), reverse=True,
     )
     state = "DURDURULDU (STOP dosyası var)" if paths.stop.exists() else "ÇALIŞIYOR"
@@ -83,12 +83,13 @@ def render_status(root: Path) -> str:
             "|---|---|---|---|---|---|",
         ])
         for result in passed[:10]:
-            sharpe = f"{result.validation.sharpe:.2f}".replace(".", ",")
-            drawdown = max(result.research.max_drawdown, result.validation.max_drawdown)
-            trades = result.research.trades + result.validation.trades
+            validation = result.validation
+            sharpe = f"{validation.sharpe:.2f}".replace(".", ",")
+            drawdown = max(result.research.max_drawdown, validation.max_drawdown)
+            trades = result.research.trades + validation.trades
             lines.append(
                 f"| {result.result_id} | {result.hypothesis_id} | {sharpe} | "
-                f"{_percent(result.validation.net_return)} | {_percent(drawdown)} | {trades} |"
+                f"{_percent(validation.net_return)} | {_percent(drawdown)} | {trades} |"
             )
     else:
         lines.append("Henüz yok.")

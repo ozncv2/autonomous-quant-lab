@@ -19,8 +19,8 @@ Son güncelleme: 2026-11-22
 
 - [ ] İkinci sınav (kilitli veri, aday başına tek bakış) kodda yok; geçme ölçütü belirlenmedi.
 - [ ] "Demoya hazır" teslim dosyası tanımlı değil.
-- [ ] Ucuz ön eleme yok: araştırma döneminde kârsız aday da sınav dönemine bakıyor.
-- [ ] Fikirler son başarının ailesine yöneliyor; çeşitlilik kuralı yok.
+- [x] Ucuz ön eleme yok: araştırma döneminde kârsız aday da sınav dönemine bakıyor.
+- [x] Fikirler son başarının ailesine yöneliyor; çeşitlilik kuralı yok.
 - [ ] Hyblock verisi katalogda değil (ekleniyor).
 
 ## Bilerek kabul edilen sınırlar

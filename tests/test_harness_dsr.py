@@ -36,3 +36,11 @@ def test_dsr_distinct_trials_and_annualized_conversion(run_record):
     expected = deflated_sharpe(daily, rows)
     duplicated = rows + [row.model_copy(update={"zone": "research"}) for row in rows] + rows
     assert deflated_sharpe(daily, duplicated) == pytest.approx(expected)
+
+
+def test_dsr_counts_research_only_trial_without_a_validation_sharpe(run_record):
+    daily = pd.Series(np.random.default_rng(5).normal(0.0001, 0.01, 90))
+    rows = ledger_rows(run_record, 2)
+    with_screened = rows + [run_record.model_copy(update={"trial_number": 3})]
+    assert deflated_sharpe(None, with_screened) is None
+    assert deflated_sharpe(daily, with_screened) < deflated_sharpe(daily, rows)

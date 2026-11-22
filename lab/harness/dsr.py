@@ -9,7 +9,10 @@ import pandas as pd
 from lab.schemas import RunRecord
 
 
-def deflated_sharpe(daily: pd.Series, ledger: list[RunRecord]) -> float | None:
+def deflated_sharpe(daily: pd.Series | None, ledger: list[RunRecord]) -> float | None:
+    if daily is None:
+        return None
+    # The trial count includes research-only trials.
     trials = {row.trial_number for row in ledger}
     n = len(trials)
     t = len(daily)

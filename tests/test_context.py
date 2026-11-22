@@ -1,3 +1,4 @@
+from datetime import timedelta
 from pathlib import Path
 import shutil
 
@@ -72,6 +73,35 @@ def test_analyst_briefing_includes_memory_focus_results_and_catalog(
                 "Mezarlık", "Mezarlık dışındaki hipotezler", "Son kararlar", "Odak hipotez", "Veri kataloğu"]
     positions = [text.index(f"## {heading}\n") for heading in headings]
     assert positions == sorted(positions)
+
+
+def test_screened_result_briefing_shows_missing_validation_and_stress(tmp_root, draft, spec, screened_result):
+    hid = setup_focus(tmp_root, draft, spec, screened_result)
+    text = build_context(tmp_root, "analyst", hid)
+    row = next(line for line in text.splitlines() if line.startswith("| RC-0001 |"))
+    cells = [cell.strip() for cell in row.split("|")[1:-1]]
+    assert cells[5:9] == ["-0.02", "-0.4", "0.12", "80"]
+    assert cells[9:] == ["—"] * 11
+    assert text.count("Araştırma net getiri eşiğini aşamayan varyantlar için doğrulama hesaplanmadı.") == 1
+    assert "research_net_return = -0.02" in text and "validation_net_return = " not in text
+    assert '"passed": null' in build_context(tmp_root, "auditor", hid)
+
+
+def test_analyst_briefing_shows_last_three_families_by_creation(tmp_root, draft):
+    paths = paths_for(tmp_root)
+    now = utcnow()
+    for number, days_ago, family, status in [
+        (1, 0, "carry_funding", "killed"), (2, 3, "pairs", "draft"),
+        (3, 1, "breakout", "draft"), (4, 2, "trend", "draft"),
+    ]:
+        hid = f"H-{number:04d}"
+        card = draft.model_copy(update={
+            "id": hid, "family": family, "status": status,
+            "created": now - timedelta(days=days_ago), "updated": now,
+        })
+        atomic_write_json(paths.card_path(hid), card)
+    text = section(build_context(tmp_root, "analyst"), "Mezarlık dışındaki hipotezler")
+    assert "Son üç hipotezin ailesi: carry_funding, breakout, trend\n" in text
 
 
 def test_developer_briefing_excludes_research_feedback(tmp_root, draft, spec, result_card, run_record):
