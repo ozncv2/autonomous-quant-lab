@@ -1,10 +1,10 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-23 (analist, D-000033)
+Son güncelleme: 2026-11-23 (analist, D-000034)
 
 ## Şu anki yön
 
-**H-0017 v1 kayıtlı (`spec_ready`, D-000033; taslak gpt-6.2-astra).** İnsan yönergesi (2026-11-23) Hyblock verisi istiyor; bu kayıt yalnız gerçekleşmiş tasfiyeleri (`hb_liq_1m`) kullanır. BTC–ETH çiftinde her 36 saatte bir, son 6 saatin göreli kaybedeni belirlenir (15m). Göreli kayıp aynı kaybedenin son 40 karar gözleminin medyanını, kaybedenin uzun tasfiye/hacim oranının öbür sözleşmeyi aşan kısmı da fiyat kaybı en yakın 10 geçmiş gözlemin medyanını aşarsa bir bar beklenir; kaybeden uzun, öbürü kısa (taraf başına 0,25), 24 saat. İleri aday `yuksek_tasfiye`; kontroller `dusuk_tasfiye` (aynı fiyat koşulu, düşük tasfiye) ve `bir_hafta_once` (tasfiye penceresi yedi gün kaydırılmış). Kuruluş: araştırma Sharpe merkezi 0, en iyi kolun doğrulama Sharpe merkezi 0,4, kapıyı geçme olasılığı ~%10. Öldürme ölçütleri spec'te yazılı: kol başına örneklem alt sınırı, adayın iki bölgede iki kontrolü dönem başına geçmesi, doğrulama Sharpe'ında birincilik.
+**H-0017 öldürüldü (D-000034, L-0045).** İlk Hyblock kaydı (`hb_liq_1m`): BTC–ETH'de 6 saatlik göreli kaybedeni, uzun tasfiye/hacim farkı benzer düşüşlere göre yüksekse 1 bar sonra al, 24 saat taşı. Üç kol araştırma net getirisinde kaldı, doğrulama hesaplanmadı (RC-0058..0060). Gerçekleşmiş tasfiye yoğunluğu toparlanmayı ayırmadı; yoğun tasfiyeden sonra göreli düşüş sürdü. Hyblock yönergesi için sıradaki aday tasfiye haritasıdır (`hb_map_1h`, kayıtsız aday 1).
 
 **H-0003 ve H-0013 ikinci sınavda reddedildi (2026-11-22, kapı; RC-0016 ve RC-0046).** İkisi de `rejected`: revizyona ve yeni öneriye kapalı. İlk sınavı geçen iki sonuç da kilitli veride tutmadı; ilk sınav bulguları (L-0016, L-0037, L-0038) yalnız tasarım dersi olarak kalır, kenar kanıtı sayılmaz. H-0013 kalıbı (takvimli olay + ölçülen akış + doz-tepki ve plasebo + gecikmeli giriş + günlük tutma) deney biçimi olarak geçerli, ama biçim kenar vermiyor (H-0014, H-0015, H-0016 da kaldı).
 
@@ -23,17 +23,13 @@ Yeni fikrin ön koşulları:
 5. Tutma ufku maliyeti küçültmeli: korunmalı çiftte 28 bps, tutma süresindeki çift oynaklığının ~0,15 katını aşmamalı (L-0042). Bu koşul giriş filtresiyle değil, ufuk ve çift seçimiyle sağlanır (L-0044). Tahminin alt sınırı maliyet kadar negatif kenardan kurulur (H-0016: araştırma Sharpe -2,0).
 6. Hyblock: `hb_liq_1m` gerçekleşmiş olaydır; `hb_levels_1m` ve `hb_map_1h` geçmişe dönük model tahminidir, onlara dayanan kayıt bunu mekanizmada söyler ve canlı veride yeniden sınanır. Veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren.
 
-H-0006..H-0016 arasındaki on bir düşük olasılıklı testin onu ilk sınavda kaldı; geçen H-0013 ikinci sınavda kaldı.
+H-0006..H-0017 arasındaki on iki düşük olasılıklı testin on biri ilk sınavda kaldı; geçen H-0013 ikinci sınavda kaldı.
 
 ## Açık şüpheler
 
-**H-0017:**
+**H-0017 (kapandı, kalan belirsizlik):** araştırma girişleri ısınma sonrası ~17 aya sıkışıyor ve kaybedenin BTC/ETH dağılımı kartta yok; tek yönlü bir ETH/BTC rejimi «kaybedeni al» kuralını kendi başına zarara sokmuş olabilir. Yoğun tasfiye sonrası devam (-55 bps, 68 dönem) bu yüzden kenar kanıtı sayılmaz; H-0016 aynı çiftte ters yönü bulmuştu (L-0043).
 
-1. L-0006'da OI değişimi ve taker satış payı sembole özgü toparlanmayı ayırmadı; gerçekleşmiş tasfiye tutarı da ayırmayabilir. Güçlü ve zayıf kol ayrışmazsa tasfiye tutarı bu çift ve ufukta fiyat kaybına ek seçim gücü taşımıyor demektir.
-2. Kuruluşun kilit sayısı (150 bps kaybın %40'ı gecikmeli dolumdan sonra geri alınır) yerel ölçüm değil, varsayımdır.
-3. Eşit nominal ağırlık BTC ve ETH'nin piyasa duyarlılığını tam eşleştirmez; çakışmayan tutma dönemleri aynı rejimde kümelenebilir.
-4. Sıklık: iki medyan ayrımı kol başına ~50 doğrulama dönemi öngörür, alt uç ~21. Isınma ~4 ay sürer (aynı kaybeden için 40 gözlem).
-5. Bir hafta kaydırılmış kol aynı sonucu verirse olay zamanına özgülük yoktur; ek gecikme kârı silerse alınabilir toparlanma yoktur (L-0032).
+**Hyblock haritası:** `hb_map_1h` geçmişe dönük model tahmini; ona dayanan sonuç ileriye bakma içerebilir ve canlı veride yeniden sınanır.
 
 **Genel:** ilk sınavı geçen iki aday da (21 ve 29 doğrulama dönemi, deflated Sharpe ~0,3) ikinci sınavda kaldı. Az bağımsız dönemle geçen sonuçta terfi kararına dönem sayısı ve t değeri açık yazılır (L-0017).
 
@@ -47,6 +43,7 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 - **H-0013** (reddedildi): Cardano ödül günü ADA satış akışı güçlüyse ADA kısa / ETH uzun, 24 saat. İlk sınav Sharpe 1,26/2,09; ikinci sınavı geçemedi.
 - **H-0003** (reddedildi): mark altı kapanışta sembol long, evren short. İlk sınav Sharpe 0,97/1,30; tekrar testi H-0010 kalmıştı (L-0031, L-0032); ikinci sınavı geçemedi.
+- **H-0017**: BTC–ETH göreli kaybedeninde uzun tasfiye yoğunsa kaybedeni al, 24 saat. Araştırmada maliyet öncesi -55 bps, düşük tasfiye +3, kaydırılmış -21; maliyet 28; doz-tepki ters (L-0045).
 - **H-0016**: Lido öğle raporu sonrası güçlü ETH satışında ETH kısa / BTC uzun, 20 saat. Araştırmada maliyet öncesi -41 bps, maliyet 28; zayıf satış kolu daha iyi, kaydırılmış kol aynı; doğrulamada 8 giriş (L-0043, L-0044).
 - **H-0015**: ENA/TAO fonlama tahsilatı sonrası taker satışının 60 dk devamı. Maliyet öncesi -8/-5 bps (arş./doğ.), maliyet 28; yük sıralaması ters (L-0041, L-0042).
 - **H-0014**: Gate DOGE kaldıraç ayarı sonrası güçlü taker akışını 2 saat ters al. Maliyet öncesi -4/-25 bps; 08:00 plasebosu aynı zararda (L-0039, L-0040).
@@ -68,7 +65,7 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 - Piyasa-nötr ya da yön-simetrik kur.
 - Maliyet aritmetiği önce: tek bacak gidiş-dönüş 14 bps, korunmalı olay 28 bps; kenar/maliyet en az ~2; maliyeti tutma ufkunun oynaklığıyla da karşılaştır (L-0042). Sıralama sepetinde maliyet = brüt maruziyet x günlük devir x 7 bps; tampon bandı devri düşürür (L-0002).
-- Olay koşulu zorunlu ya da fiyata duyarsız akışı ayıran yapısal bir ölçü olmalı (L-0016); salt fiyat hareketi yetmedi. Takvim vekili (L-0034), başka borsadaki olayın dolaylı izi (L-0040), birkaç bps'lik rutin tahsilat (L-0041) ve satılan miktarı bilinmeyen günlük rutin teslim (L-0043) de yetmedi.
+- Olay koşulu zorunlu ya da fiyata duyarsız akışı ayıran yapısal bir ölçü olmalı (L-0016); salt fiyat hareketi yetmedi. Takvim vekili (L-0034), başka borsadaki olayın dolaylı izi (L-0040), birkaç bps'lik rutin tahsilat (L-0041) ve satılan miktarı bilinmeyen günlük rutin teslim (L-0043) de yetmedi. Gerçekleşmiş tasfiye tutarı zorunlu akışı doğrudan ölçtüğü halde BTC–ETH'de toparlanmayı ayırmadı (L-0045).
 - Taker akışını tersine alma (L-0039); devam yönü yalnız büyük, seyrek, takvimli bir olayla ve günlük ufukta sınanır (L-0014, L-0037, L-0041, L-0043).
 - Doğrulama Sharpe tahmini negatifi içermeli; puanlanan varyant en iyi doğrulama Sharpe'lı olandır; bağımsız dönem sayısına bak (L-0017, L-0022).
 - Doğrulama sonucuna bakarak işaret çevirmek, filtre ya da korunma eklemek/çıkarmak, tutma süresi ayarlamak yok.
@@ -82,7 +79,7 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 Üzerine kurulmayacaklar:
 
-- **H-0017 (sonuç gelince):** doğrulamaya bakarak 36 saatlik takvimi, 6 saatlik pencereyi, 40/10 sayılarını ya da tutma süresini ayarlamak; kontrol kolunu aday yapmak; kısa tasfiyelerinin ayna yönünü eklemek (L-0010).
+- **H-0017:** işareti çevirip yoğun tasfiyeli kaybedeni satmak (araştırmada ters yön 55 bps, maliyet 28, oran <2; yön sonuçtan seçilmiş olur); `dusuk_tasfiye` kolunu aday yapmak; 36 saatlik takvimi, 6 saatlik pencereyi, 40/10 sayılarını ya da tutma süresini değiştirmek; kısa tasfiyelerinin ayna yönünü eklemek (L-0010); aynı tasfiye/hacim ölçüsünü başka pencere ya da eşikle yeniden denemek.
 - **H-0016:** oynaklık tabanını kaldırmak ya da yüzdeliğe çevirmek; işareti çevirmek (araştırmada ters yön 41 bps, maliyet 28, oran <2); zayıf satış kolunu aday yapmak; saati, pencereyi ya da tutma süresini değiştirmek; başka likit staking çekimine ya da günlük zincir rutinine taşımak.
 - **H-0015:** tutma süresini uzatmak, işareti çevirmek, yük eşiğini ya da akış penceresini değiştirmek; başka fonlama saatine ya da sembole taşımak.
 - **H-0014:** işareti çevirip akışı izlemek; eşik, saat ya da tutma süresi değiştirmek; korunma bacağı eklemek; başka kaldıraçlı ürün sembolüne taşımak.
@@ -98,8 +95,8 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 Kayıtsız adaylar:
 
-1. **Hyblock tasfiye haritası (`hb_map_1h`) ile sıkışan taraf:** fiyata yakın tahmini tasfiye kümesinin yönü ve uzaklığı, fiyat dışı yön bilgisi olarak (H-0012'nin açık bıraktığı soru). Model tahmini olduğu için ileriye bakma riski mekanizmada yazılır; H-0017 sonucundan sonra ele alınır.
-2. **Gerçekleşmiş tasfiyenin başka kullanımı:** yalnız H-0017 tasfiye tutarının seçim gücü taşıdığını gösterirse (aday iki bölgede iki kontrolü geçerse) üzerine kurulur; göstermezse aynı ölçünün başka pencere ya da eşikle yeniden denenmesi kaydedilmez.
+1. **Hyblock tasfiye haritası (`hb_map_1h`) ile sıkışan taraf:** fiyata yakın tahmini tasfiye kümesinin yönü ve uzaklığı, fiyat dışı yön bilgisi olarak (H-0012'nin açık bıraktığı soru). Model tahmini olduğu için ileriye bakma riski mekanizmada yazılır. Sıradaki kayıt adayı; H-0017'nin toparlanma öncülüne (tasfiye sonrası geri dönüş) dayanmamalı.
+2. **Gerçekleşmiş tasfiyenin başka kullanımı:** H-0017 seçim gücü göstermedi (L-0045). `hb_liq_1m` yalnız farklı bir mekanizmayla (göreli toparlanma ya da onun ters işareti değil) ve harita gibi ikinci bir bilgiyle birlikte yeniden kullanılır.
 3. **Seyrek, sembole özgü takvimli arz olayı + ölçülen akış, devam yönünde, günlük tutma:** kilit açılımı, dönemsel ödül, yakım ya da hazine dağıtımı. Arzın boyu günlük hacme göre anlamlı ve okunabilir kaynaktan bilinmeli; günlük rutin olmamalı (L-0043); giriş yalnız sıralamayla seçilir (L-0044). H-0013'ün reddi bu sınıfın önceliğini düşürdü.
 4. **Binance'in kendi takvimli olayları:** fonlama aralığı değişimi, fonlama sınırı, kaldıraç/teminat kademesi değişikliği; bu 20 sembolde nadir, sıklık önce duyurulardan sayılmalı. Rutin fonlama ödemesi bu sınıfa girmez (H-0015).
 5. **Diğer aileler** (volatility, günlük ufuklu pairs): yalnız büyük kenarlı, sıklığı kuruluşta belli yapısal bir olay bulunursa.
