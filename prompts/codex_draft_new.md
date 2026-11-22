@@ -28,8 +28,8 @@ No report and no source list around them; at most three sentences on the idea be
    `similar_to`, `revision_count`, `current_spec_version`. Add `novelty_note` (40+ characters) if the idea is close
    to an existing one.
 2. ```json spec``` : spec version 1 with `"hypothesis_id": "H-NEW"` (the reviewer sets the real id), no `created`,
-   `"author_model": "gpt-6.2-astra"`, `"gate_profile": "default"`.
-3. ```json decision``` : kind `new_hypothesis`, `"hypothesis_id": "H-NEW"`, `"model": "gpt-6.2-astra"`,
+   `"author_model": "{{author_model}}"`, `"gate_profile": "default"`.
+3. ```json decision``` : kind `new_hypothesis`, `"hypothesis_id": "H-NEW"`, `"model": "{{author_model}}"`,
    `"prompt_version": "analyst-v2"`, the prediction copied from the spec, the rejected alternatives with reasons,
    any source URL in `evidence_refs`. `summary` at most 200 characters.
 4. ```markdown notes``` : at most 150 words for the research summary: why this idea now, open doubts, what a

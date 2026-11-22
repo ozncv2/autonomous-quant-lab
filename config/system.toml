@@ -65,10 +65,10 @@ min_median_daily_quote_volume_usdt = 10000000.0
 liquidity_lookback_days = 30
 
 [codex]
-# Codex drafts each new hypothesis and the analyst reviews and submits it; this moves the
-# drafting work off the Claude usage limit. If Codex is unavailable the analyst drafts alone.
+# Codex (or Gemini 4 Neon if Codex is at capacity) drafts each new hypothesis for analyst review
+# and submission, saving Claude usage. The analyst drafts alone if routing fails.
 draft_new_hypothesis = true
-route_script = "~/.claude/skills/codex-delegate/scripts/codex-route.ps1"
+route_script = "~/.claude/skills/delegate/scripts/route.ps1"
 model = "astra"
 effort = "max"
 timeout_minutes = 60

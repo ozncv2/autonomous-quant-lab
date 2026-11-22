@@ -28,8 +28,8 @@ Why now.
 """
 
 
-def setup(root, tmp_path, monkeypatch, reply=REPLY, exit_code=0):
-    script = tmp_path / "codex-route.ps1"
+def setup(root, reply=REPLY, exit_code=0, result_extra: dict | None = None):
+    script = root / "codex-route.ps1"
     script.write_text("", encoding="utf-8")
     config = (root / "config" / "system.toml")
     text = config.read_text(encoding="utf-8")
@@ -43,21 +43,25 @@ def setup(root, tmp_path, monkeypatch, reply=REPLY, exit_code=0):
 
     def run(command, **kwargs):
         calls.append(command)
-        message = tmp_path / "last-message.md"
+        message = root / "last-message.md"
         message.write_text(reply, encoding="utf-8")
         result = {"status": "ok" if exit_code == 0 else "all_full", "exitCode": exit_code,
-                  "account": "hesap1", "lastMessage": str(message)}
+                  "account": "hesap1", "lastMessage": str(message),
+                  "provider": "codex", "model": "gpt-6.2-astra", "effort": "max"}
+        result.update(result_extra or {})
         return SimpleNamespace(returncode=exit_code, stdout="log\nRESULT_JSON: " + json.dumps(result) + "\n")
     return calls, run
 
 
-def test_a_draft_is_written_from_the_codex_reply(tmp_root, tmp_path_factory, monkeypatch):
-    calls, run = setup(tmp_root, tmp_path_factory.mktemp("codex"), monkeypatch)
+def test_a_draft_is_written_from_the_codex_reply(tmp_root):
+    calls, run = setup(tmp_root)
     note = codex_draft.make_draft(tmp_root, run=run)
     assert note.startswith("Codex draft ready") and "hesap1" in note
+    assert "gpt-6.2-astra/max" in note
     scratch = tmp_root / "scratch"
     assert json.loads((scratch / "codex_draft_card.json").read_text(encoding="utf-8")) == {"title": "T"}
-    assert (scratch / "codex_spec.json").is_file() and (scratch / "codex_decision.json").is_file()
+    assert json.loads((scratch / "codex_spec.json").read_text(encoding="utf-8"))["author_model"] == "gpt-6.2-astra"
+    assert json.loads((scratch / "codex_decision.json").read_text(encoding="utf-8"))["model"] == "gpt-6.2-astra"
     assert (scratch / "codex_notes.md").read_text(encoding="utf-8") == "Why now.\n"
     command = calls[0]
     assert command[command.index("-Kind") + 1] == "research" and command[command.index("-Model") + 1] == "astra"
@@ -70,11 +74,22 @@ def test_a_draft_is_written_from_the_codex_reply(tmp_root, tmp_path_factory, mon
     assert codex_draft.make_draft(tmp_root, run=run) is None and len(calls) == 1
 
 
-def test_no_draft_when_codex_is_unavailable_or_the_reply_is_incomplete(tmp_root, tmp_path_factory, monkeypatch):
-    folder = tmp_path_factory.mktemp("codex")
-    _, run = setup(tmp_root, folder, monkeypatch, exit_code=3)
+def test_a_fallback_draft_is_labelled_with_the_model_that_wrote_it(tmp_root):
+    reply = REPLY.replace('"hypothesis_id": "H-NEW"', '"hypothesis_id": "H-NEW", "author_model": "astra"')
+    reply = reply.replace('"kind": "new_hypothesis"', '"kind": "new_hypothesis", "model": "astra"')
+    _, run = setup(tmp_root, reply=reply,
+                   result_extra={"provider": "antigravity", "model": "gemini-4-neon-xhigh"})
+    note = codex_draft.make_draft(tmp_root, run=run)
+    assert "antigravity account hesap1" in note and "fallback from astra" in note
+    scratch = tmp_root / "scratch"
+    assert json.loads((scratch / "codex_spec.json").read_text(encoding="utf-8"))["author_model"] == "gemini-4-neon-xhigh"
+    assert json.loads((scratch / "codex_decision.json").read_text(encoding="utf-8"))["model"] == "gemini-4-neon-xhigh"
+
+
+def test_no_draft_when_codex_is_unavailable_or_the_reply_is_incomplete(tmp_root):
+    _, run = setup(tmp_root, exit_code=3)
     assert "unavailable" in codex_draft.make_draft(tmp_root, run=run)
-    _, run = setup(tmp_root, folder, monkeypatch, reply="```json card\n{}\n```")
+    _, run = setup(tmp_root, reply="```json card\n{}\n```")
     assert "missing spec, decision" in codex_draft.make_draft(tmp_root, run=run)
     assert not (tmp_root / "scratch" / "codex_draft_card.json").exists()
 

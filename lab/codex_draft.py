@@ -62,6 +62,7 @@ def build_task(root: Path) -> str:
     """The whole drafting task as one message."""
     config = load_system_config(root).codex
     values = {
+        "author_model": config.model,
         "analyst_rules": _text(root / ".claude" / "agents" / "analyst.md"),
         "strategy_contract": _text(root / "templates" / "strategy.example.README.md"),
         "example": _example(root, config.example_hypothesis),
@@ -102,12 +103,27 @@ def make_draft(root: Path, *, run: Callable = subprocess.run) -> str | None:
         missing = [key for key in ("card", "spec", "decision") if key not in blocks]
         if missing:
             return f"Codex draft unusable: missing {', '.join(missing)}"
+        documents = {}
         for key in ("card", "spec", "decision"):
-            if not isinstance(json.loads(blocks[key]), dict):
+            document = json.loads(blocks[key])
+            if not isinstance(document, dict):
                 return f"Codex draft unusable: {key} is not a JSON object"
+            documents[key] = document
+        actual_model = result.get("model")
+        if actual_model:
+            for key, field in (("spec", "author_model"), ("decision", "model")):
+                document = documents[key]
+                document[field] = actual_model
+                blocks[key] = json.dumps(document, ensure_ascii=False, indent=2) + "\n"
         scratch.mkdir(exist_ok=True)
         for key, body in blocks.items():
             (scratch / FILES[key]).write_text(body, encoding="utf-8", newline="\n")
-        return f"Codex draft ready ({config.model}/{config.effort}, account {result.get('account')})"
+        model = actual_model or config.model
+        effort = result.get("effort") or config.effort
+        provider = result.get("provider") or "codex"
+        note = f"Codex draft ready ({model}/{effort}, {provider} account {result.get('account')})"
+        if actual_model and config.model not in actual_model:
+            note += f"; fallback from {config.model}"
+        return note
     except (OSError, ValueError, KeyError, subprocess.SubprocessError) as error:
         return f"Codex draft failed: {type(error).__name__}: {error}"[:300]
