@@ -1,0 +1,23 @@
+{
+  "hypothesis_id": "H-0017",
+  "spec_version": 1,
+  "created": "2026-11-22T22:30:00Z",
+  "files": ["research/H-0017/strategy_v1.py", "research/H-0017/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None; the spec symbol list (BTCUSDT, ETHUSDT) is inherited. The module raises an error unless ctx.symbols has exactly two symbols.",
+    "A 'missing bar' for a symbol is a bar whose ctx.close is NaN (no kline row). The harness fills volume and quote_volume of such bars with 0; the module treats those Q and B values as NaN so a window or price containing that bar is invalid, as the spec forbids filling missing values. A bar with klines but zero quote volume keeps Q = 0, which the spec allows inside a window.",
+    "Bar offsets (t-23, t-24, t-672, t-695, t+1..t+97) are computed on a regular UTC grid built from ctx.index[0] and ctx.period_ms; a timestamp absent from ctx.index would be a missing bar (NaN).",
+    "Decision bars are those whose end ctx.index[t] + period is divisible by 129600000 ms (epoch-based 36 h calendar).",
+    "History H is kept per loser symbol j; only valid observations (all validity checks passed, unequal returns, D > 0) are appended, after the decision is evaluated, including warm-up and no-entry decisions. Entry requires at least 40 prior observations for that j.",
+    "Nearest-10 selection sorts the 40 observations by |D_i - D| ascending, ties broken by the more recent observation first. Medians use numpy.median (mean of the two middle values for an even count).",
+    "Holding: rows t+1..t+96 carry +0.25 on j and -0.25 on h as long as both ctx.close values are finite and positive on that row; the first row where either fails and every later row up to the next decision get 0. Row t+1 failing cancels the entry. Row t and row t+97 are 0.",
+    "The 'D > median' price condition is shared by all three arms; arms differ only in X > mX, X <= mX or Y > mY."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "`.venv/Scripts/python -m lab leakcheck H-0017`: 'H-0017: leak checks passed' (no violations, first run).",
+    "Causality reviewed by hand: the decision at t reads Q, B and L only at rows t-695..t; the entry and holding rows k read only ctx.close at row k; history holds only earlier decisions. No negative shifts, centered windows, backfill or full-series statistics.",
+    "The spec's event counts and data checks were not run (developer may not run scripts)."
+  ]
+}
