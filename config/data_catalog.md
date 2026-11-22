@@ -1,6 +1,6 @@
 # Data catalogue (build-and-test phase, free Binance data)
 
-This file is written by the human and shown to every agent. It describes what data exists, when each value becomes known, and how trades are simulated. Clean vendor data (Hyblock) will replace the free data later; ideas built on approximations below will be re-tested then.
+This file is written by the human and shown to every agent. It describes what data exists, when each value becomes known, and how trades are simulated. The first Hyblock dataset (liquidations for BTC and ETH) is available below; more vendor data will follow, and ideas built on approximations will be re-tested then.
 
 ## Universe
 
@@ -31,7 +31,21 @@ All timestamps are int64 milliseconds UTC. In strategies the data arrives throug
 
 Derived quantities you can build from these: returns, volatility, volume and taker-flow imbalance, cumulative volume delta (`2 * taker_buy_volume - volume`, exact at 1-minute resolution), open-interest change and OI/volume ratios, funding level, change and cross-symbol dispersion, long/short positioning of all accounts versus top traders, basis between trade and mark price, cross-sectional ranks across the 20 symbols.
 
-Not available in this phase: liquidation events, liquidation levels or heatmaps, order-book depth, other exchanges, on-chain or sentiment data. A liquidation idea must use a proxy (for example a sharp price move with falling open interest and a taker-volume spike) and say so in its mechanism.
+### Hyblock liquidation data (BTCUSDT and ETHUSDT only)
+
+Imported from a Hyblock archive of Binance USDT-M perpetual data. **Only BTCUSDT and ETHUSDT have values**; for every other symbol these features are NaN, so a spec that uses them must set `symbols` to BTCUSDT and/or ETHUSDT. Coverage starts 2023-11-22 (earlier bars are NaN). Sizes are in the provider's own unit (USD notional for this contract); counts are numbers of orders or levels. In `ctx` the features come from `ctx.hyblock(name)`, and the spec's `DATASETS` must list the dataset.
+
+| dataset | rows | `ctx.hyblock` features | when a value is known |
+|---|---|---|---|
+| `hb_liq_1m` | realized forced liquidations per minute | hb_long_liq, hb_short_liq (size), hb_long_liq_n, hb_short_liq_n (order count), hb_long_liq_large, hb_short_liq_large (only single liquidations ≥ 100k) | at the minute's close; a bar holds the **sum** of its minutes |
+| `hb_levels_1m` | estimated liquidation levels per minute (Hyblock model, non-anchored) | hb_long_lvl_count, hb_short_lvl_count, hb_long_lvl_size, hb_short_lvl_size | at the minute's close; a bar holds the **sum** of its minutes; mostly zero with spikes |
+| `hb_map_1h` | one summary per hourly liquidation-level snapshot | hb_long_1pct/2pct/5pct (estimated long-liquidation size between price and 1/2/5 % below it), hb_short_1pct/2pct/5pct (short size up to 1/2/5 % above), hb_long_peak_dist, hb_short_peak_dist (distance, as a fraction of price, to the largest level within 10 %) | from `available_ts` = snapshot time + 1 h; as-of, like metrics |
+
+A long liquidation is a forced sell (longs wiped out on a drop); a short liquidation is a forced buy. In the minute series an empty minute means nothing happened and counts as zero inside a bar; a bar is NaN only where the archive has no rows.
+
+Caution on `hb_levels_1m` and `hb_map_1h`: these are Hyblock model estimates that Hyblock computed for past dates, not values recorded live at the time, so they may contain information that was not available then. Realized liquidations (`hb_liq_1m`) are events and carry no such risk. A strategy that depends on levels or the map must say so in its mechanism and will be re-checked on live data.
+
+Not available in this phase: liquidation data for the other 18 symbols, liquidation heatmaps, order-book depth, other exchanges, on-chain or sentiment data. A liquidation idea on other symbols must use a proxy (for example a sharp price move with falling open interest and a taker-volume spike) and say so in its mechanism.
 
 Known data gaps are listed in `state/data_quality.md`.
 

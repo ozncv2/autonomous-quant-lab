@@ -50,9 +50,12 @@ def _parser() -> argparse.ArgumentParser:
     data = commands.add_parser("data", exit_on_error=False)
     data_commands = data.add_subparsers(dest="data_command", required=True)
     download = data_commands.add_parser("download", exit_on_error=False)
-    download.add_argument("--datasets", nargs="+")
-    download.add_argument("--symbols", nargs="+")
-    download.add_argument("--force", action="store_true")
+    hyblock = data_commands.add_parser("hyblock-import", exit_on_error=False)
+    for transfer in (download, hyblock):
+        transfer.add_argument("--datasets", nargs="+")
+        transfer.add_argument("--symbols", nargs="+")
+        transfer.add_argument("--force", action="store_true")
+    hyblock.add_argument("--workers", type=int, default=4)
     for name in ("check", "snapshot", "summary"):
         data_commands.add_parser(name, exit_on_error=False)
     for name in ("backtest", "leakcheck"):
@@ -177,6 +180,12 @@ def _data_command(root: Path, args: argparse.Namespace) -> int:
 
         run_checks(root)
         print(paths_for(root).data_quality_report)
+    elif args.data_command == "hyblock-import":
+        from lab.data.hyblock import import_hyblock
+
+        totals = import_hyblock(root, datasets=args.datasets, symbols=args.symbols,
+                                force=args.force, workers=args.workers)
+        return 1 if totals["error"] else 0
     else:
         from lab.config import load_data_config
         from lab.data.download import download, http_fetch, retrying

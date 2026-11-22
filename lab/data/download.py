@@ -227,7 +227,9 @@ def download(
     """Run independent month jobs; funding months for each symbol finish in order."""
     config = load_data_config(root)
     universe = load_universe(root)
-    selected_datasets = tuple(dict.fromkeys(config.datasets if datasets is None else datasets))
+    if datasets is None:
+        datasets = [dataset for dataset in config.datasets if dataset in DATASETS]
+    selected_datasets = tuple(dict.fromkeys(datasets))
     selected_symbols = tuple(dict.fromkeys(universe.symbols if symbols is None else symbols))
     if set(selected_datasets) - DATASETS.keys():
         raise ValueError("Unknown dataset in download selection")

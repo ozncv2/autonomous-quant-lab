@@ -49,6 +49,11 @@ def test_template_and_past_only_operations_pass_static():
     assert static_check(CLEAN, timeframes=["5m"])
 
 
+def test_static_hyblock_dataset_names():
+    assert static_check(CLEAN + 'DATASETS = ["hb_liq_1m"]\n') == []
+    assert any("Invalid DATASETS" in error for error in static_check(CLEAN + 'DATASETS = ["foo"]\n'))
+
+
 def module(source):
     strategy = ModuleType("test_strategy")
     exec(source, strategy.__dict__)

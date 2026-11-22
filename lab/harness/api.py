@@ -9,6 +9,14 @@ METRIC_NAMES = (
     "oi", "oi_value", "top_account_ls_ratio", "top_position_ls_ratio",
     "global_account_ls_ratio", "taker_buy_sell_ratio",
 )
+HYBLOCK_FIELDS = {
+    "hb_liq_1m": ("hb_long_liq", "hb_short_liq", "hb_long_liq_n", "hb_short_liq_n",
+                  "hb_long_liq_large", "hb_short_liq_large"),
+    "hb_levels_1m": ("hb_long_lvl_count", "hb_short_lvl_count", "hb_long_lvl_size", "hb_short_lvl_size"),
+    "hb_map_1h": ("hb_long_1pct", "hb_long_2pct", "hb_long_5pct",
+                  "hb_short_1pct", "hb_short_2pct", "hb_short_5pct", "hb_long_peak_dist", "hb_short_peak_dist"),
+}
+HYBLOCK_NAMES = tuple(name for names in HYBLOCK_FIELDS.values() for name in names)
 
 
 @dataclass(frozen=True)
@@ -31,6 +39,7 @@ class StrategyContext:
     _funding_rate: pd.DataFrame | None = None
     _funding_interval_hours: pd.DataFrame | None = None
     _metrics: dict[str, pd.DataFrame] | None = None
+    _hyblock: dict[str, pd.DataFrame] | None = None
 
     @property
     def funding_rate(self) -> pd.DataFrame:
@@ -50,6 +59,14 @@ class StrategyContext:
         if name not in METRIC_NAMES:
             raise ValueError(f"Unknown metric: {name}")
         return self._metrics[name]
+
+    def hyblock(self, name: str) -> pd.DataFrame:
+        if name not in HYBLOCK_NAMES:
+            raise ValueError(f"Unknown hyblock feature: {name}")
+        if self._hyblock is None or name not in self._hyblock:
+            dataset = next(dataset for dataset, names in HYBLOCK_FIELDS.items() if name in names)
+            raise AttributeError(f'hyblock("{name}") requires DATASETS = ["{dataset}"]')
+        return self._hyblock[name]
 
     def copy(self, stop: int | None = None) -> "StrategyContext":
         """Copy all frames, optionally keeping only bars before stop (exclusive)."""

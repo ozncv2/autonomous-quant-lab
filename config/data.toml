@@ -13,7 +13,13 @@ validation_end = "2026-06-30"
 holdout_start = "2026-07-01"
 
 [datasets]
-enabled = ["klines_1m", "mark_1m", "funding", "metrics_5m"]
+enabled = ["klines_1m", "mark_1m", "funding", "metrics_5m", "hb_liq_1m", "hb_levels_1m", "hb_map_1h"]
+
+[hyblock]
+# Local Hyblock archive (read only). Only Binance USDT perp is imported.
+source_dir = "G:/hyblock_veri_arsivi"
+exchange = "binance_perp_stable"
+coins = { BTC = "BTCUSDT", ETH = "ETHUSDT" }
 
 [download]
 archive_url = "https://data.binance.vision/data/futures/um"

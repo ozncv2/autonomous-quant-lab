@@ -11,7 +11,7 @@ from typing import Literal
 import pandas as pd
 
 from lab.config import load_data_config, load_universe
-from lab.data.catalog import DATASETS
+from lab.data.catalog import KNOWN_DATASETS
 from lab.data.convert import empty_frame, midnight_ms, month_starts
 from lab.paths import paths_for
 
@@ -45,7 +45,7 @@ def load(
 
     Missing files are skipped. The holdout guard applies even if no file exists.
     """
-    if dataset not in DATASETS:
+    if dataset not in KNOWN_DATASETS:
         raise ValueError(f"Unknown dataset: {dataset}")
     universe = load_universe(root)
     unknown = set(symbols) - set(universe.symbols)

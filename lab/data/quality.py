@@ -8,11 +8,15 @@ import numpy as np
 import pandas as pd
 
 from lab.config import load_data_config, load_universe
+from lab.data.catalog import HYBLOCK_DATASETS
 from lab.data.convert import empty_frame, midnight_ms, month_starts
 from lab.data.manifest import ManifestEntry, read_latest
 from lab.paths import paths_for
 from lab.store import atomic_write_json, atomic_write_text
 from lab.timeutil import to_iso, utcnow
+
+
+ROW_COVERAGE_STEPS = {"metrics_5m": 300_000, "hb_liq_1m": 60_000, "hb_levels_1m": 60_000, "hb_map_1h": 3_600_000}
 
 
 def _iso(timestamp: int) -> str:
@@ -82,9 +86,11 @@ def _stats(
             irregular_spacing=int((spacing - previous_interval).abs().gt(300_000).sum()),
             abs_rate_over_0_3pct=int(ordered["funding_rate"].abs().gt(0.003).sum()),
         )
-    elif dataset == "metrics_5m":
-        expected, missing, _ = _coverage(ordered, start_ms, end_ms, 300_000)
+    elif dataset in ROW_COVERAGE_STEPS:
+        expected, missing, _ = _coverage(ordered, start_ms, end_ms, ROW_COVERAGE_STEPS[dataset])
         result.update(expected_rows=expected, missing_rows=missing)
+        if dataset in HYBLOCK_DATASETS:
+            result["null_rows"] = int(frame.drop(columns=["ts", "available_ts"]).isna().all(axis=1).sum())
     return result
 
 
@@ -105,7 +111,7 @@ def _markdown(report: dict[str, Any]) -> str:
         "bad_ohlc": "hatalı OHLC", "checksum_failures": "checksum hatası",
         "duplicate_ts": "yinelenen zaman", "non_monotonic": "sırasız zaman",
         "zero_volume_minutes": "sıfır hacim", "irregular_spacing": "düzensiz fonlama",
-        "abs_rate_over_0_3pct": "yüksek fonlama oranı",
+        "abs_rate_over_0_3pct": "yüksek fonlama oranı", "null_rows": "boş satır",
     }
     for dataset, symbols in report["datasets"].items():
         for symbol, stats in symbols.items():
@@ -129,6 +135,7 @@ def _markdown(report: dict[str, Any]) -> str:
 def run_checks(root: Path) -> dict[str, Any]:
     config = load_data_config(root)
     universe = load_universe(root)
+    hyblock_symbols = set(config.hyblock_coins.values())
     paths = paths_for(root)
     entries = read_latest(paths.data_dir / "manifest.jsonl")
     months = list(month_starts(config.window_start, config.window_end))
@@ -144,6 +151,8 @@ def run_checks(root: Path) -> dict[str, Any]:
     for symbol in universe.symbols:
         closes = {}
         for dataset in config.datasets:
+            if dataset in HYBLOCK_DATASETS and symbol not in hyblock_symbols:
+                continue
             frames = []
             for month in months:
                 base = paths.locked_dir if month >= config.holdout_start else paths.data_dir

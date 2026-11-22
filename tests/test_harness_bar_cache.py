@@ -6,11 +6,14 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from lab.data.convert import write_parquet
+from lab.data.convert import empty_frame, write_parquet
 from lab.data.load import load, zone_range
+from lab.data.manifest import ManifestEntry, append_entry
 from lab.harness import bar_cache, runner
+from lab.harness.api import HYBLOCK_FIELDS
 from lab.harness.bars import build_bars
 from lab.paths import paths_for
+from lab.timeutil import utcnow
 
 
 SYMBOLS = ("BTCUSDT", "ETHUSDT")
@@ -30,6 +33,7 @@ def frames(bars, ctx=None):
     found = {field.name: getattr(ctx, field.name) for field in fields(ctx)
              if isinstance(getattr(ctx, field.name), pd.DataFrame)}
     found.update({"metric." + name: frame for name, frame in (ctx._metrics or {}).items()})
+    found.update(ctx._hyblock or {})
     return found
 
 
@@ -93,6 +97,35 @@ def test_a_replaced_month_is_rebuilt(harness_root):
     assert_same_values(frames(expected), frames(second))
     assert not first.ctx.close.equals(second.ctx.close)
     assert len(archives(harness_root)) == 2
+
+
+def test_runner_uses_hyblock_datasets_and_restores_cached_features(data_root, write_month, monkeypatch):
+    _, end = zone_range(data_root, "all_open")
+    last_bar = end + 1 - 3_600_000
+    liq = empty_frame("hb_liq_1m").reindex([0]).assign(ts=last_bar, available_ts=last_bar + 60_000, long_liq=10.0)
+    hourly = empty_frame("hb_map_1h").reindex([0]).assign(
+        ts=last_bar, available_ts=end + 1, long_1pct=20.0, ref_price=100.0, levels=5,
+    )
+    liq_path = write_month("hb_liq_1m", "BTCUSDT", "2026-06", liq)
+    write_month("hb_map_1h", "BTCUSDT", "2026-06", hourly)
+    append_entry(paths_for(data_root).data_dir / "manifest.jsonl", ManifestEntry(
+        dataset="hb_liq_1m", symbol="BTCUSDT", month="2026-06", zone_dir="data", path=str(liq_path),
+        rows=1, first_ts=last_bar, last_ts=last_bar, sources=[], missing_days=[], checksum_ok=True, written_at=utcnow(),
+    ))
+    assert runner.data_snapshot(data_root, ["hb_liq_1m"], SYMBOLS) != runner.data_snapshot(data_root, [], SYMBOLS)
+    datasets = tuple(HYBLOCK_FIELDS)
+    fresh = context(data_root, datasets=datasets)
+    assert fresh.ctx.hyblock("hb_long_liq").BTCUSDT.loc[last_bar] == 10.0
+    assert fresh.ctx.hyblock("hb_long_1pct").BTCUSDT.loc[last_bar] == 20.0
+    assert fresh.ctx.hyblock("hb_long_lvl_count").isna().all().all()
+
+    (archive,) = archives(data_root)
+    monkeypatch.setattr(runner, "load", no_load)
+    cached = context(data_root, datasets=datasets)
+    assert_same_values(frames(fresh), frames(cached))
+    assert_same_memory_order(frames(fresh, fresh.ctx.copy()), frames(cached, cached.ctx.copy()))
+    restored = bar_cache._restore(archive, SYMBOLS, "1h", ["hb_liq_1m"], False)
+    assert set(restored.ctx._hyblock) == set(HYBLOCK_FIELDS["hb_liq_1m"])
 
 
 def test_a_damaged_archive_is_rebuilt_and_replaced(harness_root, monkeypatch):

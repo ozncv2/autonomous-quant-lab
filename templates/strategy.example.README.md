@@ -2,7 +2,7 @@
 
 Her sürüm `research/<H-id>/strategy_v<N>.py` dosyasında bulunur.
 `TIMEFRAME`, `config/system.toml` içindeki harness listesinden seçilir.
-`DATASETS` isteğe bağlı `funding` ve `metrics_5m` girdilerini içerir.
+`DATASETS` isteğe bağlı `funding`, `metrics_5m`, `hb_liq_1m`, `hb_levels_1m` ve `hb_map_1h` girdilerini içerir.
 `SYMBOLS = None`, önce spec sembollerini, sonra sabit evreni kullanır.
 Kline ve mark verileri her zaman yüklenir.
 Fonlama her pozisyona harness tarafından her zaman uygulanır; `funding` yalnızca sinyalde kullanılacaksa `DATASETS` içine yazılır.
@@ -24,3 +24,8 @@ Metrikler `ctx.metric("oi")` gibi çağrılır; ilgili DATASETS girdisi gerekir.
 Gelecek kaydırma, geriye doldurma ve tüm seriyle normalizasyon kullanmayın.
 Harness statik kontrol ve kesilmiş veriyle sonuç eşitliği kontrolü uygular.
 Holdout bu aşamada okunmaz.
+
+Hyblock özelliklerine ilgili veri setini `DATASETS` içinde bildirip `ctx.hyblock("hb_long_liq")` gibi erişin.
+`hb_liq_1m` ve `hb_levels_1m` için bar içindeki dakikalar toplanır.
+`hb_map_1h` için bar kapanışında mevcut olan son görüntü kullanılır. Her görüntü `available_ts = görüntü zamanı + 1 saat` anında kullanılabilir.
+Hyblock verileri BTCUSDT ve ETHUSDT için bulunur. Diğer sembollerin sütunları `NaN` kalır.

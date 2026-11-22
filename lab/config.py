@@ -1,6 +1,6 @@
 """Load the human-owned TOML configuration."""
 
-from dataclasses import dataclass, fields
+from dataclasses import dataclass, field, fields
 from datetime import date, timedelta
 from pathlib import Path
 import re
@@ -180,6 +180,9 @@ class DataConfig:
     workers: int
     timeout_seconds: int
     retries: int
+    hyblock_dir: str | None = None
+    hyblock_exchange: str | None = None
+    hyblock_coins: dict[str, str] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -196,13 +199,17 @@ def _date(value: Any, key: str) -> date:
 
 
 def load_data_config(root: Path) -> DataConfig:
-    from lab.data.catalog import DATASETS
+    from lab.data.catalog import KNOWN_DATASETS
 
     with (root / "config" / "data.toml").open("rb") as handle:
         data = tomllib.load(handle)
     window = _required(data, "window")
     zones = _required(data, "zones")
     download = _required(data, "download")
+    hyblock = data.get("hyblock", {})
+    coins = hyblock.get("coins", {})
+    if not isinstance(coins, dict) or any(not isinstance(symbol, str) for symbol in coins.values()):
+        raise ValueError("hyblock.coins must map coin names to universe symbols")
     config = DataConfig(
         window_start=_date(_required(window, "start"), "window.start"),
         window_end=_date(_required(window, "end"), "window.end"),
@@ -210,6 +217,9 @@ def load_data_config(root: Path) -> DataConfig:
         validation_end=_date(_required(zones, "validation_end"), "zones.validation_end"),
         holdout_start=_date(_required(zones, "holdout_start"), "zones.holdout_start"),
         datasets=tuple(_required(_required(data, "datasets"), "enabled")),
+        hyblock_dir=hyblock.get("source_dir"),
+        hyblock_exchange=hyblock.get("exchange"),
+        hyblock_coins=coins,
         **{key: _required(download, key, "download.") for key in (
             "archive_url", "rest_url", "workers", "timeout_seconds", "retries",
         )},
@@ -224,9 +234,13 @@ def load_data_config(root: Path) -> DataConfig:
         raise ValueError("download.workers must be >= 1")
     if config.timeout_seconds <= 0 or config.retries < 0:
         raise ValueError("download.timeout_seconds must be > 0 and retries must be >= 0")
-    unknown = set(config.datasets) - DATASETS.keys()
+    unknown = set(config.datasets) - KNOWN_DATASETS
     if unknown:
         raise ValueError(f"Unknown dataset names: {', '.join(sorted(unknown))}")
+    if coins:
+        unknown_symbols = set(coins.values()) - set(load_universe(root).symbols)
+        if unknown_symbols:
+            raise ValueError(f"Unknown symbols in hyblock.coins: {', '.join(sorted(unknown_symbols))}")
     return config
 
 

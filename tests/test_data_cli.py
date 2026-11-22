@@ -79,6 +79,21 @@ def test_cli_download_exit_status_and_flags(data_root: Path, fake_fetch, monkeyp
     assert main(["data", "download"]) == 0
 
 
+def test_cli_hyblock_import_exit_status_and_flags(data_root: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr("lab.cli.repo_root", lambda: data_root)
+    received = {}
+
+    def import_hyblock(root, **kwargs):
+        received.update(root=root, **kwargs)
+        return {"error": 1 if kwargs["force"] else 0}
+
+    monkeypatch.setattr("lab.data.hyblock.import_hyblock", import_hyblock)
+    assert main(["data", "hyblock-import", "--datasets", "hb_liq_1m", "--symbols", "BTCUSDT", "--force", "--workers", "2"]) == 1
+    assert received == {"root": data_root, "datasets": ["hb_liq_1m"], "symbols": ["BTCUSDT"], "force": True, "workers": 2}
+    assert main(["data", "hyblock-import"]) == 0
+    assert received == {"root": data_root, "datasets": None, "symbols": None, "force": False, "workers": 4}
+
+
 def test_cli_snapshot_uses_injected_fetch(data_root: Path, fake_fetch, monkeypatch: pytest.MonkeyPatch, capsys) -> None:
     monkeypatch.setattr("lab.cli.repo_root", lambda: data_root)
     monkeypatch.setattr("lab.data.download.http_fetch", lambda timeout: fake_fetch)

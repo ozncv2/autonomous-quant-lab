@@ -201,6 +201,20 @@ def test_missing_manifest_file_is_redownloaded(data_root: Path, fake_fetch) -> N
     assert totals["skipped"] == 2 and totals["missing"] == 1
 
 
+def test_default_download_only_selects_binance_datasets(data_root: Path, fake_fetch, candle_row) -> None:
+    path = data_root / "config" / "data.toml"
+    text = path.read_text(encoding="utf-8").replace(
+        '"mark_1m", "funding", "metrics_5m"', '"hb_liq_1m", "hb_levels_1m", "hb_map_1h"',
+    )
+    path.write_text(text, encoding="utf-8")
+    fake_fetch.add_zip(archive_url(data_root, "klines_1m", "BTCUSDT", month="2026-05"),
+                       candle_row(midnight_ms(date(2026, 5, 30))))
+    assert download(data_root, fake_fetch, symbols=["BTCUSDT"]) == {"ok": 1, "missing": 2, "skipped": 0, "error": 0}
+    assert {dataset for dataset, _, _ in entries_for(data_root)} == {"klines_1m"}
+    with pytest.raises(ValueError, match="Unknown dataset in download selection"):
+        download(data_root, fake_fetch, datasets=["hb_liq_1m"])
+
+
 @pytest.mark.parametrize("kwargs", [{"datasets": ["unknown"]}, {"symbols": ["ZECUSDT"]}])
 def test_invalid_download_selection(data_root: Path, fake_fetch, kwargs) -> None:
     with pytest.raises(ValueError, match="Unknown"):

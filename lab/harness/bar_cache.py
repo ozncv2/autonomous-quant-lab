@@ -21,11 +21,11 @@ import pandas as pd
 import pyarrow as pa
 
 from lab.config import load_universe
-from lab.data.catalog import DATASETS
+from lab.data.catalog import KNOWN_DATASETS
 from lab.data.convert import SCHEMAS, empty_frame, month_starts, next_month
 from lab.data.load import load, zone_range
 from lab.data.manifest import read_latest
-from lab.harness.api import METRIC_NAMES, StrategyContext
+from lab.harness.api import HYBLOCK_FIELDS, HYBLOCK_NAMES, METRIC_NAMES, StrategyContext
 from lab.harness import bars as builder
 from lab.harness.bars import Bars, period_ms
 from lab.paths import paths_for
@@ -54,7 +54,7 @@ def _bytecode_id(*functions):
 # A long-lived orchestrator can keep old functions after new source is deployed.
 _IMPORTED_SOURCE = _source_id()
 _IMPORTED_FUNCTIONS = _bytecode_id(load, empty_frame, month_starts, next_month,
-                                  builder.build_bars, builder._resample, builder._asof, period_ms)
+                                  builder.build_bars, builder._resample, builder._flow_sum, builder._asof, period_ms)
 
 
 def _row_major(frame):
@@ -77,6 +77,7 @@ def _store(path, bars) -> bool:
     frames = {f.name: getattr(ctx, f.name) for f in fields(ctx)
               if isinstance(getattr(ctx, f.name), pd.DataFrame)}
     frames.update(ctx._metrics or {})
+    frames.update(ctx._hyblock or {})
     frames.update(mark_low=bars.mark_low, mark_high=bars.mark_high)
     arrays = {name: frame.to_numpy() for name, frame in frames.items()}
     arrays.update(key=np.array([path.parent.name, path.stem]), index=ctx.index.to_numpy(),
@@ -115,6 +116,11 @@ def _restore(path, symbols, timeframe, datasets, signal):
         low, high = values.pop("mark_low"), values.pop("mark_high")
         if "metrics_5m" in datasets:
             values["_metrics"] = {name: values.pop(name) for name in METRIC_NAMES}
+        hyblock = {name: values.pop(name) for name in HYBLOCK_NAMES if name in values}
+        selected = {name: hyblock[name] for dataset in datasets for name in HYBLOCK_FIELDS.get(dataset, ())
+                    if name in hyblock}
+        if selected:
+            values["_hyblock"] = selected
         if signal and not {"_funding_rate", "_funding_interval_hours"} <= values.keys():
             raise ValueError("Incomplete funding features")
         closes = pd.Series(index.to_numpy() + period, index=index, name="bar_close_ts")
@@ -148,7 +154,7 @@ def _prune(directory, keep):
 
 def cached_bars(root, directory, datasets, symbols, timeframe, start, end, signal, build):
     # Validate before touching the market directory, including on a cache hit.
-    if (end >= zone_range(root, "holdout")[0] or start > end or not set(datasets) <= DATASETS.keys()
+    if (end >= zone_range(root, "holdout")[0] or start > end or not set(datasets) <= KNOWN_DATASETS
             or not set(symbols) <= set(load_universe(root).symbols)):
         return build()  # The normal loader raises its original validation error.
     market = paths_for(root).data_dir
@@ -166,7 +172,7 @@ def cached_bars(root, directory, datasets, symbols, timeframe, start, end, signa
     if _source_id() != _IMPORTED_SOURCE:
         return build()
     code = [_IMPORTED_SOURCE, _IMPORTED_FUNCTIONS, _bytecode_id(build),
-            builder.PRICE_AGG, builder.VOLUMES, METRIC_NAMES, SCHEMAS]
+            builder.PRICE_AGG, builder.VOLUMES, METRIC_NAMES, HYBLOCK_FIELDS, SCHEMAS]
     version = [sys.version, sys.byteorder, pd.__version__, np.__version__, pa.__version__,
                pd.StringDtype().storage, str(pd.Index(["symbol"]).dtype),
                pd.options.compute.use_numba, pd.options.compute.use_bottleneck,

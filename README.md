@@ -56,7 +56,9 @@ Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `c
 
 İndirmeyi sınırlamak için `--datasets klines_1m funding`, `--symbols BTCUSDT ETHUSDT`; mevcut ayları yenilemek için `--force` kullanılır. Testlerde `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` ortam değişkenleri sistemdeki veri yollarını geçersiz kılar.
 
-2026-07-01 ve sonrası kilitli holdout olarak `G:/algoritmic_hyblock_locked/parquet/` dizinine yazılır. Kilitli veri yalnızca kapı tarafından okunur; yükleyici bu aralığa erişimi `allow_holdout=True` verilmedikçe reddeder. Kalite denetimi kilitli dosyaları da inceler. Verideki `ts` UTC milisaniyedir; stratejiler `metrics_5m` satırlarını yalnızca `available_ts` anından itibaren kullanmalıdır.
+`python -m lab data hyblock-import` komutu, yapılandırılan yerel Hyblock arşivinden BTCUSDT ve ETHUSDT için aylık likidasyon verisi üretir. Saatlik görüntü özetleri referans fiyatı için Binance `klines_1m` verisini kullanır.
+
+2026-07-01 ve sonrası kilitli holdout olarak `G:/algoritmic_hyblock_locked/parquet/` dizinine yazılır. Yükleyici bu aralığı okumak için `allow_holdout=True` gerektirir. Kalite denetimi kilitli dosyaları da inceler ve Hyblock içe aktarıcısı saatlik özetler için kilitli mumları okuyabilir. Verideki `ts` UTC milisaniyedir. Stratejiler `metrics_5m` satırlarını yalnızca `available_ts` anından itibaren kullanmalıdır.
 
 ## Backtest
 

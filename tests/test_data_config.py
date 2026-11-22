@@ -13,6 +13,7 @@ def test_data_config_and_path_overrides(data_root: Path, monkeypatch: pytest.Mon
     assert config.window_start == date(2026, 5, 30)
     assert config.holdout_start == date(2026, 7, 1)
     assert config.datasets == ("klines_1m", "mark_1m", "funding", "metrics_5m")
+    assert (config.hyblock_dir, config.hyblock_exchange, config.hyblock_coins) == (None, None, {})
     assert load_universe(data_root).symbols == ("BTCUSDT", "ETHUSDT")
     with pytest.raises(FrozenInstanceError):
         config.workers = 1
@@ -25,6 +26,20 @@ def test_data_config_and_path_overrides(data_root: Path, monkeypatch: pytest.Mon
     paths = paths_for(data_root)
     assert paths.data_dir == Path(paths.config.data_dir).resolve()
     assert paths.locked_dir == Path(paths.config.locked_dir).resolve()
+
+
+def test_hyblock_config_and_universe_validation(data_root: Path) -> None:
+    path = data_root / "config" / "data.toml"
+    text = path.read_text(encoding="utf-8").replace('"metrics_5m"]', '"metrics_5m", "hb_liq_1m", "hb_levels_1m", "hb_map_1h"]')
+    text += '\n[hyblock]\nsource_dir = "archive"\nexchange = "binance_perp_stable"\ncoins = { BTC = "BTCUSDT", ETH = "ETHUSDT" }\n'
+    path.write_text(text, encoding="utf-8")
+    config = load_data_config(data_root)
+    assert config.datasets[-3:] == ("hb_liq_1m", "hb_levels_1m", "hb_map_1h")
+    assert config.hyblock_dir == "archive" and config.hyblock_exchange == "binance_perp_stable"
+    assert config.hyblock_coins == {"BTC": "BTCUSDT", "ETH": "ETHUSDT"}
+    path.write_text(text.replace('ETH = "ETHUSDT"', 'ETH = "SOLUSDT"'), encoding="utf-8")
+    with pytest.raises(ValueError, match="hyblock.coins: SOLUSDT"):
+        load_data_config(data_root)
 
 
 @pytest.mark.parametrize(("old", "new", "message"), [

@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 
 from lab.data.catalog import DATASETS
-from lab.data.convert import midnight_ms
+from lab.data.convert import empty_frame, midnight_ms
 from lab.data.manifest import ManifestEntry, append_entry
 from lab.data.quality import run_checks
 from lab.paths import paths_for
@@ -82,3 +82,33 @@ def test_quality_without_data_writes_all_dataset_symbol_rows(data_root: Path) ->
     assert stats["rows"] == 0 and stats["months_present"] == 0
     assert stats["missing_minutes"] == stats["expected_rows"] == 34 * 1440
     assert "| klines_1m | BTCUSDT | 0 | 100,00 |" in paths_for(data_root).data_quality_report.read_text(encoding="utf-8")
+
+
+def test_quality_reports_hyblock_cadence_and_null_rows_for_configured_symbols(data_root: Path, write_month) -> None:
+    config = data_root / "config" / "data.toml"
+    text = config.read_text(encoding="utf-8").replace(
+        '"metrics_5m"]', '"metrics_5m", "hb_liq_1m", "hb_levels_1m", "hb_map_1h"]',
+    )
+    config.write_text(text + '\n[hyblock]\ncoins = { BTC = "BTCUSDT" }\n', encoding="utf-8")
+    end = midnight_ms(date(2026, 7, 3))
+    for dataset, step, column in (
+        ("hb_liq_1m", 60_000, "long_liq"),
+        ("hb_levels_1m", 60_000, "long_lvl_count"),
+        ("hb_map_1h", 3_600_000, "long_1pct"),
+    ):
+        frame = empty_frame(dataset).reindex([0, 1]).assign(
+            ts=[end - 4 * step, end - 2 * step], available_ts=[end - 3 * step, end - step],
+        )
+        frame[column] = [float("nan"), 0.0]
+        if dataset == "hb_map_1h":
+            frame["levels"] = 5
+        write_month(dataset, "BTCUSDT", "2026-07", frame)
+
+    report = run_checks(data_root)
+    for dataset in ("hb_liq_1m", "hb_levels_1m", "hb_map_1h"):
+        assert set(report["datasets"][dataset]) == {"BTCUSDT"}
+        stats = report["datasets"][dataset]["BTCUSDT"]
+        assert stats["expected_rows"] == 4 and stats["missing_rows"] == 2
+        assert stats["null_rows"] == (0 if dataset == "hb_map_1h" else 1)
+    markdown = paths_for(data_root).data_quality_report.read_text(encoding="utf-8")
+    assert markdown.count("boş satır: 1") == 2

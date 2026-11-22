@@ -7,6 +7,7 @@ from types import ModuleType
 import numpy as np
 import pandas as pd
 
+from lab.data.catalog import HYBLOCK_DATASETS
 from lab.harness.api import StrategyContext
 from lab.harness.bars import TIMEFRAMES
 from lab.harness.simulate import InvalidWeights, align_weights
@@ -101,7 +102,9 @@ def static_check(source: str, timeframes=TIMEFRAMES) -> list[str]:
         if name == "TIMEFRAME":
             valid = isinstance(value, str) and value in timeframes
         elif name == "DATASETS":
-            valid = isinstance(value, list) and all(isinstance(v, str) and v in {"funding", "metrics_5m"} for v in value)
+            valid = isinstance(value, list) and all(
+                isinstance(v, str) and v in {"funding", "metrics_5m", *HYBLOCK_DATASETS} for v in value
+            )
         else:
             valid = value is None or (isinstance(value, list) and all(isinstance(v, str) for v in value))
         if not valid:

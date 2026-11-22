@@ -1,4 +1,4 @@
-"""Binance dataset formats and paths.
+"""Dataset names and Binance archive formats and paths.
 
 Metrics must only be used at or after available_ts (ts + five minutes). Binance's
 period-label convention reportedly changed around 2026-06-25; this delay avoids
@@ -40,3 +40,6 @@ DATASETS = {
         False, parse_metrics,
     ),
 }
+
+HYBLOCK_DATASETS = ("hb_liq_1m", "hb_levels_1m", "hb_map_1h")
+KNOWN_DATASETS = frozenset(DATASETS) | frozenset(HYBLOCK_DATASETS)
