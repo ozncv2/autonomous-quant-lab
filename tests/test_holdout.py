@@ -63,3 +63,32 @@ def test_published_result_is_recovered_if_ledger_write_fails(data_root, draft, s
     assert holdout.run_holdout(data_root, hid) == "accepted"
     assert [item["zone"] for item in read_jsonl(paths.ledger)] == ["validation", "holdout"]
     assert (paths.hypothesis_dir(hid) / "demoya_hazir.md").is_file()
+
+
+def test_coverage_requires_locked_months_only_for_pairs_with_open_data(data_root, monkeypatch):
+    from datetime import date
+    from types import SimpleNamespace
+
+    paths = paths_for(data_root)
+    monkeypatch.setattr(holdout, "month_starts", lambda start, end: [date(2026, 7, 1)])
+    core = ("klines_1m", "mark_1m", "funding")
+    manifest = {(dataset, symbol, "2026-07"): SimpleNamespace(zone_dir="locked")
+                for dataset in core for symbol in ("BTCUSDT", "DOGEUSDT")}
+    manifest[("hb_liq_1m", "BTCUSDT", "2026-01")] = SimpleNamespace(zone_dir="data")
+    manifest[("hb_liq_1m", "BTCUSDT", "2026-07")] = SimpleNamespace(zone_dir="locked")
+    monkeypatch.setattr(holdout, "read_latest", lambda path: manifest)
+    for (dataset, symbol, month), entry in manifest.items():
+        if entry.zone_dir == "locked":
+            target = paths.locked_dir / "parquet" / dataset / symbol / f"{month}.parquet"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.touch()
+    datasets, symbols = {*core, "hb_liq_1m"}, {"BTCUSDT", "DOGEUSDT"}
+
+    holdout._check_coverage(data_root, datasets, symbols)  # DOGE never had Hyblock data
+
+    del manifest[("hb_liq_1m", "BTCUSDT", "2026-07")]
+    with pytest.raises(ValueError, match="hb_liq_1m/BTCUSDT/2026-07"):
+        holdout._check_coverage(data_root, datasets, symbols)
+    del manifest[("funding", "DOGEUSDT", "2026-07")]
+    with pytest.raises(ValueError, match="funding/DOGEUSDT/2026-07"):
+        holdout._check_coverage(data_root, datasets, symbols)

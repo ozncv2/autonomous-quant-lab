@@ -29,6 +29,10 @@ from lab.store import FileLock, atomic_write_json, atomic_write_text, read_json,
 from lab.timeutil import to_istanbul, utcnow
 
 
+# Every simulation needs these for every symbol it trades.
+CORE_DATASETS = {"klines_1m", "mark_1m", "funding"}
+
+
 class HoldoutResult(RunRecord):
     zone: Literal["holdout"]
     status: Literal["ok"]
@@ -63,8 +67,11 @@ def _check_coverage(root: Path, datasets: set[str], symbols: set[str]) -> None:
     config = load_data_config(root)
     months = [f"{month:%Y-%m}" for month in month_starts(config.holdout_start, config.window_end)]
     manifest = read_latest(paths.data_dir / "manifest.jsonl")
-    keys = [(dataset, symbol, month) for dataset in sorted(datasets)
-            for symbol in sorted(symbols) for month in months]
+    # The loader skips a dataset a symbol never had (Hyblock covers two symbols): such a pair is not required.
+    open_pairs = {(dataset, symbol) for (dataset, symbol, _), entry in manifest.items()
+                  if entry.zone_dir == "data"}
+    keys = [(dataset, symbol, month) for dataset in sorted(datasets) for symbol in sorted(symbols)
+            if dataset in CORE_DATASETS or (dataset, symbol) in open_pairs for month in months]
     missing = ["/".join(key) for key in keys if key not in manifest or manifest[key].zone_dir != "locked"]
     if missing:
         raise ValueError("Kilitli veri manifestinde eksik: " + ", ".join(missing))
