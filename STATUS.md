@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-22 21:53 UTC (00:53 İstanbul)
+Son güncelleme: 2026-11-22 21:54 UTC (00:54 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -8,24 +8,23 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 16 |
-| Toplam deneme (ledger satırı) | 115 |
+| Toplam deneme (ledger satırı) | 116 |
 | Kapıyı geçen sonuç | 2 |
-| Kilitli veri bakışı | 1 |
-| İkinci sınavda elenen aday | 1 |
-| Mezarlıktaki fikir | 15 |
+| Kilitli veri bakışı | 2 |
+| İkinci sınavda elenen aday | 2 |
+| Mezarlıktaki fikir | 16 |
 | Aktif ders | 44 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| holdout_test (ikinci sınav bekliyor) | 1 | H-0013 |
-| rejected | 1 | H-0003 |
+| rejected | 2 | H-0003, H-0013 |
 | killed | 14 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-İkinci sınav → H-0013
+analyst → yeni hipotez
 
 ## Demoya hazır adaylar
 
@@ -53,6 +52,10 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-22 21:54 · gate · status_change · H-0013 · holdout_test -> rejected: RC-0046 ikinci sınavı geçemedi.
+- 2026-11-22 21:54 · orchestrator · cycle_end · H-0013 · holdout: ok; İkinci sınav tamamlandı (rejected)
+- 2026-11-22 21:54 · gate · gate_run · H-0013 · RC-0046 ikinci sınavı geçemedi.
+- 2026-11-22 21:54 · orchestrator · cycle_start · H-0013 · holdout
 - 2026-11-22 21:53 · orchestrator · cycle_end · H-0003 · holdout: ok; İkinci sınav tamamlandı (rejected)
 - 2026-11-22 21:53 · gate · status_change · H-0003 · holdout_test -> rejected: RC-0016 ikinci sınavı geçemedi.
 - 2026-11-22 21:53 · gate · gate_run · H-0003 · RC-0016 ikinci sınavı geçemedi.
@@ -64,10 +67,6 @@ Henüz yok.
 - 2026-11-21 22:58 · analyst · info · - · Lesson L-0044 (active): H-0016: giriş arş. 58/74/60, doğ. 8/9/2 (öngörü 27-61): üç kolda aylık sıklık 3 kat ve üstü düştü; ortak koşul mutlak oynaklık tabanı (20s çift sigma >= %1,87), kartlar nedeni ayırmıyor. Maliyet/oynaklık koşulunu giriş filtresi yapma; ufuk ve çift seçimiyle karşıla (L-0021 tekrarı).
 - 2026-11-21 22:57 · analyst · info · - · Lesson L-0043 (active): H-0016 (Lido öğle raporu sonrası ETH'nin BTC'yi aşan taker satışı güçlüyse ETH kısa/BTC uzun, 20s): araştırmada giriş başına maliyet öncesi (nominal bps) aday -41, zayıf satış +32, 2s kaydırılmış -37; maliyet 28; 58/74/60 giriş. Doz-tepki ters, saate özgülük yok.
 - 2026-11-21 22:56 · analyst · agent_start · H-0016 · analyst_review
-- 2026-11-21 22:56 · orchestrator · cycle_start · H-0016 · analyst_review
-- 2026-11-21 22:56 · harness · status_change · H-0016 · implemented -> gate_failed: Best variant p01: failed research_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation
-- 2026-11-21 22:56 · harness · harness_run · H-0016 · Completed 3 variants; 0 errors
-- 2026-11-21 22:56 · harness · gate_run · H-0016 · Best variant p01: failed research_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation
 
 ## Açık sorular
 
