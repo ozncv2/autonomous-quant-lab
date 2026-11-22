@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 17 |
-| Toplam deneme (ledger satırı) | 116 |
+| Toplam deneme (ledger satırı) | 119 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
@@ -19,13 +19,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0017 |
+| gate_failed | 1 | H-0017 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 14 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0017
+analyst → H-0017
 
 ## Demoya hazır adaylar
 
@@ -53,21 +53,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-22 22:12 · orchestrator · cycle_end · H-0017 · harness: ok; Harness completed
+- 2026-11-22 22:12 · orchestrator · gate_run · H-0017 · RC-0058: passed=False; failed checks=research_net_return
+- 2026-11-22 22:12 · orchestrator · gate_run · H-0017 · RC-0059: passed=False; failed checks=research_net_return
+- 2026-11-22 22:12 · orchestrator · gate_run · H-0017 · RC-0060: passed=False; failed checks=research_net_return
+- 2026-11-22 22:12 · harness · status_change · H-0017 · implemented -> gate_failed: Best variant p02: failed research_net_return
+- 2026-11-22 22:12 · harness · harness_run · H-0017 · Completed 3 variants, 0 errors, 3 screened out
+- 2026-11-22 22:12 · harness · gate_run · H-0017 · Best variant p02: failed research_net_return
+- 2026-11-22 22:12 · harness · harness_run · H-0017 · Starting backtest
+- 2026-11-22 22:12 · orchestrator · cycle_start · H-0017 · harness
 - 2026-11-22 22:12 · developer · agent_end · H-0017 · H-0017 spec v1'i `research/H-0017/strategy_v1.py` dosyasına yazdım, uygulama notunu da `impl_v1.json` dosyasına yazdım ve doğruladım. Sızıntı kontrolü ilk çalıştırmada ihlalsiz geçti, durum `implemented` oldu. Soru sormadım. Sonucu etkileyebilecek tek yorumum şu: kline satırı olmayan bar (kapanışı N
 - 2026-11-22 22:12 · orchestrator · cycle_end · H-0017 · developer_implement: ok; H-0017 spec v1'i `research/H-0017/strategy_v1.py` dosyasına yazdım, uygulama notunu da `impl_v1.json` dosyasına yazdım ve doğruladım. Sızıntı kontrolü ilk çalıştırmada ihlalsiz geçti, durum `implemented` oldu. Soru sormadım. Sonucu etkileyebilecek tek yorumum şu: kline satırı olmayan bar (kapanışı N
 - 2026-11-22 22:12 · developer · status_change · H-0017 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-22 22:09 · developer · agent_start · H-0017 · developer_implement
 - 2026-11-22 22:09 · orchestrator · cycle_start · H-0017 · developer_implement
 - 2026-11-22 22:09 · analyst · agent_end · - · H-0017 v1 (BTC–ETH çiftinde gerçekleşmiş uzun tasfiyesi yoğun olan göreli kaybedenin 24 saatlik toparlanması, `hb_liq_1m`) kaydedildi ve `spec_ready` durumunda; karar D-000033, yeni ders yok. `state/summary.md`, H-0003 ile H-0013'ün ikinci sınavda reddedildiğini de içerecek şekilde baştan yazıldı (1
-- 2026-11-22 22:09 · orchestrator · cycle_end · - · analyst_new: ok; H-0017 v1 (BTC–ETH çiftinde gerçekleşmiş uzun tasfiyesi yoğun olan göreli kaybedenin 24 saatlik toparlanması, `hb_liq_1m`) kaydedildi ve `spec_ready` durumunda; karar D-000033, yeni ders yok. `state/summary.md`, H-0003 ile H-0013'ün ikinci sınavda reddedildiğini de içerecek şekilde baştan yazıldı (1
-- 2026-11-22 22:08 · analyst · info · H-0017 · Decision D-000033: BTC–ETH çiftinde yoğun uzun tasfiyesinden 15 dakika sonraki göreli toparlanmayı sına. Tek ileri aday yuksek_tasfiye. Düşük tasfiye ve bir hafta kaydırılmış ölçüm kontrol kollarıdır.
-- 2026-11-22 22:08 · cli · spec_added · H-0017 · Added spec: H-0017-v1
-- 2026-11-22 22:07 · cli · registered · H-0017 · Registered hypothesis: BTC–ETH çiftinde uzun pozisyon tasfiyeleri yoğunlaşan sözleşmenin göreli toparlanması
-- 2026-11-22 22:05 · analyst · agent_start · - · analyst_new
-- 2026-11-22 22:05 · orchestrator · info · - · Codex draft ready (gpt-6.2-astra/max, codex account hesap2)
-- 2026-11-22 21:54 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-22 21:54 · gate · status_change · H-0013 · holdout_test -> rejected: RC-0046 ikinci sınavı geçemedi.
-- 2026-11-22 21:54 · orchestrator · cycle_end · H-0013 · holdout: ok; İkinci sınav tamamlandı (rejected)
 
 ## Açık sorular
 
