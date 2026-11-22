@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-21 22:59 UTC (01:59 İstanbul)
+Son güncelleme: 2026-11-22 21:53 UTC (00:53 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -8,22 +8,28 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 16 |
-| Toplam deneme (ledger satırı) | 114 |
+| Toplam deneme (ledger satırı) | 115 |
 | Kapıyı geçen sonuç | 2 |
-| Kilitli veri bakışı | 0 |
-| Mezarlıktaki fikir | 14 |
+| Kilitli veri bakışı | 1 |
+| İkinci sınavda elenen aday | 1 |
+| Mezarlıktaki fikir | 15 |
 | Aktif ders | 44 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| forward_test | 2 | H-0003, H-0013 |
+| holdout_test (ikinci sınav bekliyor) | 1 | H-0013 |
+| rejected | 1 | H-0003 |
 | killed | 14 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-analyst → yeni hipotez
+İkinci sınav → H-0013
+
+## Demoya hazır adaylar
+
+Henüz yok.
 
 ## Kapıyı geçen adaylar
 
@@ -47,6 +53,10 @@ analyst → yeni hipotez
 
 ## Son olaylar
 
+- 2026-11-22 21:53 · orchestrator · cycle_end · H-0003 · holdout: ok; İkinci sınav tamamlandı (rejected)
+- 2026-11-22 21:53 · gate · status_change · H-0003 · holdout_test -> rejected: RC-0016 ikinci sınavı geçemedi.
+- 2026-11-22 21:53 · gate · gate_run · H-0003 · RC-0016 ikinci sınavı geçemedi.
+- 2026-11-22 21:48 · orchestrator · cycle_start · H-0003 · holdout
 - 2026-11-21 22:59 · analyst · agent_end · H-0016 · H-0016 (spec v1) öldürüldü (`killed`): doğrulamada üç kolda 8/9/2 giriş ile yazılı örneklem ölçütü (20) tutmadı; örneklemin yeterli olduğu araştırmada ileri aday maliyet öncesinde de kaybetti, zayıf satış kontrolü ondan iyi, kaydırılmış kontrol aynı zararda (RC-0055..RC-0057). Kayıtlar: karar D-0000
 - 2026-11-21 22:59 · orchestrator · cycle_end · H-0016 · analyst_review: ok; H-0016 (spec v1) öldürüldü (`killed`): doğrulamada üç kolda 8/9/2 giriş ile yazılı örneklem ölçütü (20) tutmadı; örneklemin yeterli olduğu araştırmada ileri aday maliyet öncesinde de kaybetti, zayıf satış kontrolü ondan iyi, kaydırılmış kontrol aynı zararda (RC-0055..RC-0057). Kayıtlar: karar D-0000
 - 2026-11-21 22:58 · analyst · status_change · H-0016 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: doğrulamada üç kolda 8/9/2 çift dönemi (alt sınır 20) ile örneklem yetersiz kaldı ve örneklemin yeterli olduğu araştırmada (58/74/60 dönem) ileri aday oglen_yuksek maliyet öncesinde de kaybetti (RC-0055: net -%10,1, Sharpe -2,0; giriş başına ~-41 bps, maliyet 28), zayıf satış kontrolü ondan iyi, iki saat kaydırılmış kontrol aynı zararda: Lido raporuna bağlı satış devamı yok.
@@ -58,15 +68,15 @@ analyst → yeni hipotez
 - 2026-11-21 22:56 · harness · status_change · H-0016 · implemented -> gate_failed: Best variant p01: failed research_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation
 - 2026-11-21 22:56 · harness · harness_run · H-0016 · Completed 3 variants; 0 errors
 - 2026-11-21 22:56 · harness · gate_run · H-0016 · Best variant p01: failed research_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation
-- 2026-11-21 22:56 · orchestrator · gate_run · H-0016 · RC-0055: passed=False; failed checks=research_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation
-- 2026-11-21 22:56 · orchestrator · gate_run · H-0016 · RC-0056: passed=False; failed checks=validation_sharpe, trades_validation, cost_stress_net_return, ex_best_month_net_return
-- 2026-11-21 22:56 · orchestrator · gate_run · H-0016 · RC-0057: passed=False; failed checks=research_net_return, validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-21 22:56 · orchestrator · cycle_end · H-0016 · harness: ok; Harness completed
 
 ## Açık sorular
 
 Yok.
 
+## Bilinen eksikler
+
+1 açık madde · [EKSIKLER.md](EKSIKLER.md)
+
 ## Uyarılar
 
-- Son 24 saatte 1 döngü yarıda kesildi (çökme, kapanma ya da elle durdurma)
+Yok.
