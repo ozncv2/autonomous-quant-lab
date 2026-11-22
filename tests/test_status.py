@@ -1,6 +1,7 @@
 from datetime import timedelta
 from pathlib import Path
 
+from lab import context
 from lab.paths import paths_for
 from lab.schemas import Answer, Decision, Event, HypothesisCard, Lesson, Question, ResultCard, RunRecord
 from lab.status import render_status, write_status
@@ -13,6 +14,7 @@ def test_status_renders_empty_root_without_creating_runtime_files(tmp_root: Path
     assert "Son güncelleme" in text and "ÇALIŞIYOR" in text and "Henüz yok." in text
     assert "analyst → yeni hipotez" in text
     assert "| Toplam hipotez | 0 |" in text
+    assert "## Bilinen eksikler" not in text
     assert list((tmp_root / "research").iterdir()) == []
     assert list((tmp_root / "state").iterdir()) == []
 
@@ -23,6 +25,43 @@ def test_status_displays_stop_and_writes_atomically(tmp_root: Path) -> None:
     assert target == tmp_root / "STATUS.md"
     assert "DURDURULDU (STOP dosyası var)" in target.read_text(encoding="utf-8")
     assert not target.with_suffix(".md.tmp").exists()
+
+
+def test_status_counts_open_gaps(tmp_root: Path) -> None:
+    (tmp_root / "EKSIKLER.md").write_text(
+        "# Bilinen eksikler\n- [ ] Open\n- [x] Closed\n- [ ] Also open\n  - [ ] Indented\n",
+        encoding="utf-8",
+    )
+    assert "## Bilinen eksikler\n\n2 açık madde · [EKSIKLER.md](EKSIKLER.md)" in render_status(tmp_root)
+
+
+def test_status_reports_orphans_above_threshold(tmp_root: Path) -> None:
+    paths = paths_for(tmp_root)
+    example = Lesson(
+        lesson_id="L-0001", ts=utcnow(), text="Funding timestamp alignment matters.",
+        scope=["general"], evidence_refs=["RC-0001"], evidence_strength="single_run",
+    )
+    for number in range(1, 49):
+        append_jsonl(paths.lessons, example.model_copy(update={"lesson_id": f"L-{number:04d}"}))
+    assert "sahipsiz ders" not in render_status(tmp_root)
+    append_jsonl(paths.lessons, example.model_copy(update={"lesson_id": "L-0049"}))
+    ids = ", ".join(f"L-{number:04d}" for number in range(1, 10))
+    assert f"9 sahipsiz ders · {ids}" in render_status(tmp_root)
+
+
+def test_status_checks_briefing_cuts_without_focus_and_with_latest_card(tmp_root, draft, monkeypatch):
+    paths = paths_for(tmp_root)
+    now = utcnow()
+    atomic_write_json(paths.card_path("H-0001"), draft.model_copy(update={"id": "H-0001", "updated": now}))
+    atomic_write_json(paths.card_path("H-0002"), draft.model_copy(update={
+        "id": "H-0002", "updated": now - timedelta(minutes=1),
+    }))
+    assert "Analist brifingi kısaltıldı" not in render_status(tmp_root)
+    monkeypatch.setattr(context, "MAX_CONTEXT", 1)
+    text = render_status(tmp_root)
+    assert "Analist brifingi kısaltıldı (odaksız) · Kapsama" in text
+    assert "Analist brifingi kısaltıldı (H-0001) · Kapsama" in text
+    assert "Analist brifingi kısaltıldı (H-0002)" not in text
 
 
 def test_status_counts_and_formats_fixture_data(

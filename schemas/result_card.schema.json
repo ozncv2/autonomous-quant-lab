@@ -32,8 +32,15 @@
           "type": "string"
         },
         "passed": {
-          "title": "Passed",
-          "type": "boolean"
+          "anyOf": [
+            {
+              "type": "boolean"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Passed"
         }
       },
       "required": [
@@ -270,10 +277,26 @@
       "$ref": "#/$defs/Metrics"
     },
     "validation": {
-      "$ref": "#/$defs/Metrics"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/Metrics"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "stress": {
-      "$ref": "#/$defs/StressMetrics"
+      "anyOf": [
+        {
+          "$ref": "#/$defs/StressMetrics"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "gate": {
       "$ref": "#/$defs/GateVerdict"
@@ -304,8 +327,6 @@
     "variant_id",
     "run_ids",
     "research",
-    "validation",
-    "stress",
     "gate",
     "trials_at_time"
   ],

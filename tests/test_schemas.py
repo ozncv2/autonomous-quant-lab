@@ -5,8 +5,8 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from lab.schemas import HypothesisCard, MODEL_REGISTRY, Parameter, Prediction, RunRecord, Spec, normalize_tokens
-from lab.store import read_json
+from lab.schemas import HypothesisCard, MODEL_REGISTRY, Parameter, Prediction, ResultCard, RunRecord, Spec, normalize_tokens
+from lab.store import atomic_write_json, read_json
 from lab.timeutil import to_iso, to_istanbul, utcnow
 
 
@@ -24,6 +24,13 @@ def test_every_template_validates(name: str) -> None:
 def test_extra_fields_are_rejected(card_data: dict[str, Any]) -> None:
     with pytest.raises(ValidationError, match="extra_forbidden"):
         HypothesisCard.model_validate({**card_data, "unexpected": True})
+
+
+def test_legacy_forward_status_loads_as_holdout(card_data: dict[str, Any]) -> None:
+    legacy = {**card_data, "status": "forward_test"}
+    card = HypothesisCard.model_validate(legacy)
+    assert card.status == card.model_dump(mode="json")["status"] == "holdout_test"
+    assert legacy["status"] == "forward_test"
 
 
 @pytest.mark.parametrize("field", ["created", "updated"])
@@ -69,6 +76,29 @@ def test_successful_run_requires_metrics(run_record: RunRecord) -> None:
     with pytest.raises(ValidationError, match="metrics are required"):
         RunRecord.model_validate(data)
     assert RunRecord.model_validate({**data, "status": "crash"}).metrics is None
+
+
+def test_load_legacy_result_card_with_measured_validation_after_a_research_loss(tmp_path) -> None:
+    legacy = {
+        "result_id": "RC-0001", "created": "2026-11-16T12:00:00Z",
+        "hypothesis_id": "H-0001", "spec_version": 1, "variant_id": "p01",
+        "run_ids": ["R-000001", "R-000002"],
+        "research": {"net_return": -0.1, "sharpe": -1.0, "max_drawdown": 0.2, "trades": 80},
+        "validation": {"net_return": 0.1, "sharpe": 1.2, "max_drawdown": 0.1, "trades": 40},
+        "stress": {"cost_stress_net_return": 0.05, "delay_net_return": 0.07},
+        "gate": {
+            "profile": "default", "passed": False, "failed": ["research_net_return"],
+            "checks": [
+                {"name": "research_net_return", "value": -0.1, "threshold": 0.0, "op": ">", "passed": False},
+                {"name": "validation_sharpe", "value": 1.2, "threshold": 1.0, "op": ">=", "passed": True},
+            ],
+        },
+        "deflated_sharpe": 0.9, "trials_at_time": 2,
+    }
+    path = tmp_path / "RC-0001.json"
+    atomic_write_json(path, legacy)
+    result = ResultCard.model_validate(read_json(path))
+    assert result.model_dump(mode="json", exclude_unset=True) == legacy
 
 
 def test_spec_properties_and_uppercase_symbols(spec: Spec) -> None:

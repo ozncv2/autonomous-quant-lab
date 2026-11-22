@@ -5,7 +5,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import json
 import os
-from pathlib import Path
+from pathlib import Path, PurePath
 import re
 import shutil
 import signal
@@ -80,6 +80,13 @@ def _kill_tree(process: subprocess.Popen) -> None:
             pass
 
 
+def _locked_read_rule(directory: PurePath) -> str:
+    path = directory.as_posix()
+    if directory.drive.endswith(":"):
+        path = directory.drive[0].lower() + path[2:]
+    return f"Read(//{path.strip('/')}/**)"
+
+
 def run_claude(
     call: AgentCall, *, claude_exe: str | Path | Sequence[str] | None = None,
 ) -> AgentResult:
@@ -89,11 +96,13 @@ def run_claude(
         claude_exe = shutil.which(config.agents.claude_command)
         if claude_exe is None:
             raise FileNotFoundError(f"Agent executable not found: {config.agents.claude_command}")
+    paths = paths_for(call.cwd)
     command = ([str(claude_exe)] if isinstance(claude_exe, (str, Path)) else list(claude_exe))
     command.extend([
         "-p", "--agent", call.agent, "--model", call.model, "--effort", call.effort,
         "--output-format", "json", "--permission-mode", config.agents.permission_mode,
         "--allowedTools", *call.allowed_tools, "--disallowedTools", *call.disallowed_tools,
+        _locked_read_rule(paths.locked_dir),
     ])
     # Every model request re-reads the tool and skill definitions the process loaded. An agent
     # gets only the built-in tools its role uses, no skills, and no MCP servers; what each tool
@@ -107,7 +116,7 @@ def run_claude(
     agent_settings = Path(call.cwd) / "config" / "agent_settings.json"
     if agent_settings.is_file():
         command.extend(["--settings", str(agent_settings)])
-    run_dir = paths_for(call.cwd).data_dir / "agent_runs"
+    run_dir = paths.data_dir / "agent_runs"
     run_dir.mkdir(parents=True, exist_ok=True)
     stem = datetime.now(UTC).strftime("%Y%m%dT%H%M%S%fZ") + f"-{call.agent}"
     stdout_path = run_dir / f"{stem}.json"
@@ -117,7 +126,8 @@ def run_claude(
     }
     started = time.monotonic()
     process = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                               stderr=subprocess.PIPE, cwd=call.cwd, **options)
+                               stderr=subprocess.PIPE, cwd=call.cwd,
+                               env={**os.environ, "LAB_AGENT_TASK": "1"}, **options)
     timed_out = False
     try:
         stdout, stderr = process.communicate(call.prompt.encode("utf-8"), timeout=call.timeout_s)

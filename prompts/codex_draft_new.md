@@ -7,7 +7,7 @@ perpetual futures. Another model will review your draft and submit it; write it 
 
 - Everything you need is in this message: the analyst's rules, the strategy contract, how results are measured,
   an example of accepted records, the data quality table and the full briefing (research summary, lessons,
-  graveyard, every hypothesis so far, recent decisions, gate thresholds, data catalogue, record fields).
+  graveyard, hypotheses outside the graveyard, recent decisions, gate thresholds, data catalogue, record fields).
 - Do not open, list or search files in the repository and do not run commands. In particular never open
   `state/decisions.jsonl`, `state/lessons.jsonl`, `state/summary.md`, `config/` or `research/`: what matters
   from them is already below, and reading them again only repeats it.
@@ -18,6 +18,8 @@ perpetual futures. Another model will review your draft and submit it; write it 
 - Never read market data, never look up how the market moved in the holdout period given in the data
   catalogue, and never run backtests or `lab` commands.
 - Choose a family and data inputs that are little explored (coverage table and graveyard in the briefing).
+- Choose a family different from those of the last two hypotheses unless human guidance asks for it or
+  `novelty_note` explains why it is the better next step.
 - Write the records in Turkish, like the example.
 
 ## Output: your final message is exactly these four fenced blocks, in this order

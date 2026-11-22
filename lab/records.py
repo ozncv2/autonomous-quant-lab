@@ -105,20 +105,28 @@ def answer(root: Path, qid: str, text: str, new_spec_version: int | None = None)
 
 
 def lesson(
-    root: Path, text: str, scope: list[str], evidence: list[str], strength: str,
+    root: Path, text: str | None = None, scope: list[str] | None = None,
+    evidence: list[str] | None = None, strength: str | None = None,
     lesson_id: str | None = None, retire: bool = False,
 ) -> Lesson:
+    if retire and lesson_id is None:
+        raise ValueError("--retire requires --id")
+    fields = {"text": text, "scope": scope, "evidence_refs": evidence, "evidence_strength": strength}
+    if not retire and any(value is None for value in fields.values()):
+        raise ValueError("--text, --scope, --evidence and --strength are required")
     with _lock(root):
         paths = paths_for(root)
-        if lesson_id is not None and not any(
-            row["lesson_id"] == lesson_id for row in read_jsonl(paths.lessons)
-        ):
-            raise RecordRejected(f"Lesson does not exist: {lesson_id}")
-        result = Lesson(
-            lesson_id=lesson_id or next_id(root, "L"), ts=utcnow(), text=text,
-            scope=scope, evidence_refs=evidence, evidence_strength=strength,
-            status="retired" if retire else "active",
-        )
+        if lesson_id is not None:
+            previous = next((row for row in reversed(read_jsonl(paths.lessons))
+                             if row["lesson_id"] == lesson_id), None)
+            if previous is None:
+                raise RecordRejected(f"Lesson does not exist: {lesson_id}")
+            if retire:
+                fields = previous
+        result = Lesson.model_validate({
+            **fields, "lesson_id": lesson_id or next_id(root, "L"), "ts": utcnow(),
+            "status": "retired" if retire else "active",
+        })
         append_jsonl(paths.lessons, result)
         append_jsonl(paths.events, Event(
             ts=result.ts, type="info", actor="analyst", ref=result.lesson_id,

@@ -107,6 +107,15 @@ def result_card(
 
 
 @pytest.fixture
+def screened_result(result_card: ResultCard, gate_profile: GateProfile) -> ResultCard:
+    research = result_card.research.model_copy(update={"net_return": -0.02, "sharpe": -0.4})
+    return result_card.model_copy(update={
+        "run_ids": result_card.run_ids[:1], "research": research, "validation": None, "stress": None,
+        "gate": evaluate(research, None, None, gate_profile, "default"), "trials_at_time": 1,
+    })
+
+
+@pytest.fixture
 def data_root(tmp_root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
     monkeypatch.setenv("LAB_DATA_DIR", str(tmp_root / "market"))
     monkeypatch.setenv("LAB_LOCKED_DIR", str(tmp_root / "locked"))

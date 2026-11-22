@@ -15,8 +15,8 @@ ALLOWED: dict[HypothesisStatus, list[HypothesisStatus]] = {
     "gate_failed": ["spec_ready", "killed", "parked"],
     "gate_passed": ["audit_passed", "audit_failed"],
     "audit_failed": ["spec_ready", "killed"],
-    "audit_passed": ["forward_test", "killed", "parked"],
-    "forward_test": ["accepted", "rejected"],
+    "audit_passed": ["holdout_test", "killed", "parked"],
+    "holdout_test": ["accepted", "rejected"],
     "parked": ["spec_ready", "killed"],
 }
 
@@ -27,7 +27,7 @@ def test_every_allowed_transition(old: HypothesisStatus, new: HypothesisStatus) 
 
 
 @pytest.mark.parametrize("old,new", [
-    ("draft", "accepted"), ("killed", "spec_ready"), ("gate_passed", "forward_test"),
+    ("draft", "accepted"), ("killed", "spec_ready"), ("gate_passed", "holdout_test"),
     ("accepted", "accepted"), ("rejected", "draft"),
 ])
 def test_illegal_transitions(old: HypothesisStatus, new: HypothesisStatus) -> None:
@@ -37,6 +37,7 @@ def test_illegal_transitions(old: HypothesisStatus, new: HypothesisStatus) -> No
 
 def test_pick_next_obeys_all_priorities(draft: HypothesisCard) -> None:
     ordered: list[tuple[HypothesisStatus, str]] = [
+        ("holdout_test", "holdout"),
         ("needs_clarification", "analyst"), ("gate_passed", "auditor"),
         ("implemented", "harness"), ("spec_ready", "developer"),
         ("audit_failed", "analyst"), ("gate_failed", "analyst"),
@@ -63,8 +64,8 @@ def test_pick_next_uses_oldest_then_id(draft: HypothesisCard) -> None:
     assert pick_next(cards) == ("analyst", "H-0002")
 
 
-@pytest.mark.parametrize("status", ["forward_test", "parked", "accepted", "rejected", "killed"])
-def test_pick_next_ignores_forward_and_terminal_cards(draft: HypothesisCard, status: HypothesisStatus) -> None:
+@pytest.mark.parametrize("status", ["parked", "accepted", "rejected", "killed"])
+def test_pick_next_ignores_terminal_and_parked_cards(draft: HypothesisCard, status: HypothesisStatus) -> None:
     assert pick_next([draft.model_copy(update={"id": "H-0001", "status": status})]) == ("analyst", None)
 
 

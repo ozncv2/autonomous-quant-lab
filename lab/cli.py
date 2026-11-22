@@ -72,10 +72,10 @@ def _parser() -> argparse.ArgumentParser:
     answer.add_argument("--text", required=True)
     answer.add_argument("--new-spec-version", type=int)
     lesson = commands.add_parser("lesson", exit_on_error=False)
-    lesson.add_argument("--text", required=True)
-    lesson.add_argument("--scope", nargs="+", required=True)
-    lesson.add_argument("--evidence", nargs="+", required=True)
-    lesson.add_argument("--strength", choices=("single_run", "multiple_runs", "forward"), required=True)
+    lesson.add_argument("--text")
+    lesson.add_argument("--scope", nargs="+")
+    lesson.add_argument("--evidence", nargs="+")
+    lesson.add_argument("--strength", choices=("single_run", "multiple_runs", "forward"))
     lesson.add_argument("--id")
     lesson.add_argument("--retire", action="store_true")
     audit = commands.add_parser("audit", exit_on_error=False)
@@ -87,6 +87,9 @@ def _parser() -> argparse.ArgumentParser:
     context.add_argument("--hid")
     cycle = commands.add_parser("cycle", exit_on_error=False)
     cycle.add_argument("--dry-run", action="store_true")
+    run = commands.add_parser("run", exit_on_error=False, help="Araştırma turlarını çalıştır")
+    run.add_argument("--tours", type=int, required=True, help="Bitirilecek tur sayısı (en az 1)")
+    run.add_argument("--max-cycles", type=int, help="Döngü sınırı (varsayılan: tur sayısının 12 katı)")
     schedule = commands.add_parser("schedule", exit_on_error=False)
     schedule.add_subparsers(dest="schedule_command", required=True).add_parser("print")
     return parser
@@ -207,6 +210,23 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.reconfigure(encoding="utf-8")
         args = _parser().parse_args(argv)
         root = repo_root()
+        if args.command == "transition" and args.status in {"accepted", "rejected"}:
+            raise IllegalTransition("İkinci sınav durumunu yalnızca kapı belirler.")
+
+        from os import environ
+
+        source = getattr(args, "file", None) or getattr(args, "findings_file", None)
+        if source is not None and environ.get("LAB_AGENT_TASK") == "1":
+            # Claude file rules do not cover indirect reads by lab subprocesses.
+            paths = paths_for(root)
+            path = (root / source).resolve()
+            if path.suffix.lower() == ".tmp":
+                path = path.with_suffix("")
+            if (path in {paths.ledger, paths.status} or path.is_relative_to(paths.locked_dir)
+                    or (path.parent.parent == paths.research and re.fullmatch(
+                        r"holdout_v\d+\.json|demoya_hazir\.md", path.name, re.IGNORECASE))):
+                raise PermissionError("Bu dosya ajanlara kapalı.")
+
         if args.command == "export-schemas":
             paths = paths_for(root)
             for name, model in MODEL_REGISTRY.items():
@@ -279,6 +299,10 @@ def main(argv: list[str] | None = None) -> int:
             if result.message:
                 print(result.message)
             return 0 if result.ok else 1
+        elif args.command == "run":
+            from lab.run import run_tours
+
+            return run_tours(root, args.tours, max_cycles=args.max_cycles)
         elif args.command == "schedule":
             from lab.schedule import print_schedule
 

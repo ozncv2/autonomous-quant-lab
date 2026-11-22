@@ -34,9 +34,22 @@ def static_check(source: str, timeframes=TIMEFRAMES) -> list[str]:
     errors = []
     numpy_names = {"numpy", "np"}
     roll_names = set()
+    file_methods = {
+        "load", "loadtxt", "genfromtxt", "fromfile", "memmap", "save", "savez", "savetxt",
+        "to_csv", "to_parquet", "to_pickle", "to_hdf", "to_feather", "to_excel", "to_sql", "to_json",
+    }
     def report(node, text):
         errors.append(f"line {node.lineno}: {text}")
     for node in ast.walk(tree):
+        # Reject file accessors before they can be bound to another name.
+        accessors = []
+        if isinstance(node, ast.Attribute):
+            accessors = [node.attr]
+        elif isinstance(node, ast.ImportFrom):
+            accessors = [alias.name for alias in node.names]
+        for accessor in accessors:
+            if accessor.startswith("read_") or accessor in file_methods:
+                report(node, f"File I/O is not allowed: {accessor}")
         if isinstance(node, (ast.Import, ast.ImportFrom)):
             modules = [alias.name for alias in node.names] if isinstance(node, ast.Import) else [node.module or ""]
             for module in modules:

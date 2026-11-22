@@ -168,6 +168,17 @@ def load_gate_profile(root: Path, name: str = "default") -> GateProfile:
 
 
 @dataclass(frozen=True)
+class HoldoutThresholds:
+    net_return_min: float
+    max_drawdown_max: float
+
+
+def load_holdout_thresholds(root: Path) -> HoldoutThresholds:
+    with (root / "config" / "gate.toml").open("rb") as handle:
+        return _section(tomllib.load(handle), "holdout", HoldoutThresholds)
+
+
+@dataclass(frozen=True)
 class DataConfig:
     window_start: date
     window_end: date

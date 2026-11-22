@@ -1,0 +1,92 @@
+"""Run research cycles until the requested number of hypotheses can rest."""
+
+from collections.abc import Callable
+from datetime import datetime, timedelta
+from pathlib import Path
+import time
+
+from lab.orchestrator import CycleResult, run_cycle
+from lab.paths import paths_for
+from lab.registry import load_cards
+from lab.schemas import HypothesisStatus
+from lab.state import NEXT_ACTOR
+from lab.store import read_json
+from lab.timeutil import as_utc, to_istanbul, utcnow
+
+
+CYCLE_ACTORS = {"analyst", "developer", "auditor", "harness", "holdout"}
+WAIT_SECONDS = 30
+
+
+def _statuses(root: Path) -> dict[str, HypothesisStatus]:
+    return {card.id: card.status for card in load_cards(root) if card.id is not None}
+
+
+def _resume_after(path: Path) -> datetime | None:
+    try:
+        data = read_json(path)
+    except FileNotFoundError:
+        return None
+    return as_utc(datetime.fromisoformat(data["until"])) + timedelta(seconds=WAIT_SECONDS)
+
+
+def run_tours(
+    root: Path, tours: int, *, max_cycles: int | None = None,
+    sleep: Callable[[float], None] = time.sleep, now: Callable[[], datetime] = utcnow,
+    cycle: Callable[..., CycleResult] = run_cycle,
+) -> int:
+    if tours < 1:
+        raise ValueError("--tours en az 1 olmalı")
+    if max_cycles is None:
+        max_cycles = 12 * tours
+    if max_cycles < 0:
+        raise ValueError("--max-cycles negatif olamaz")
+
+    paths = paths_for(root)
+    completed: set[str] = set()
+    cycles = 0
+    while len(completed) < tours and cycles < max_cycles:
+        if paths.stop.exists():
+            break
+        at = now()
+        resume = _resume_after(paths.state / "pause.json")
+        if resume is not None and at < resume:
+            print(f"{to_istanbul(at):%Y-%m-%d %H:%M:%S} · paused · "
+                  f"Devam zamanı {to_istanbul(resume):%Y-%m-%d %H:%M:%S}", flush=True)
+            while not paths.stop.exists() and (delay := (resume - now()).total_seconds()) > 0:
+                sleep(min(WAIT_SECONDS, delay))
+            continue
+
+        before = _statuses(root)
+        started = now()
+        result = cycle(root, now=now)
+        duration = (now() - started).total_seconds()
+        hid = result.hid
+        outcome = {"busy": "kilit dolu", "paused": "duraklatıldı", "stopped": "STOP"}.get(result.action)
+        if outcome is None:
+            outcome = "başarılı" if result.ok else "başarısız"
+            cycles += 1
+            after = _statuses(root)
+            completed.update(card_id for card_id, status in after.items()
+                             if status != before.get(card_id) and NEXT_ACTOR[status] not in CYCLE_ACTORS)
+            if hid is None and result.action == "analyst_new":
+                hid = ", ".join(sorted(after.keys() - before.keys())) or None
+
+        if result.message:
+            outcome += f" ({' '.join(result.message.splitlines())})"
+        print(f"{to_istanbul(started):%Y-%m-%d %H:%M:%S} · {result.action} · "
+              f"{hid or '—'} · {outcome} · {duration:.1f} sn", flush=True)
+
+        if result.action == "stopped":
+            break
+        if result.action == "busy" and not paths.stop.exists():
+            sleep(WAIT_SECONDS)
+
+    if len(completed) >= tours:
+        print(f"RUN DONE: {len(completed)} tur", flush=True)
+        return 0
+    if cycles >= max_cycles:
+        print(f"RUN STOPPED: döngü sınırı ({max_cycles}), {len(completed)}/{tours} tur", flush=True)
+        return 1
+    print(f"RUN STOPPED: STOP dosyası var ({paths.stop})", flush=True)
+    return 0

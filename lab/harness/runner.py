@@ -18,7 +18,7 @@ from lab.config import load_gate_profile, load_system_config, load_universe
 from lab.data.convert import month_starts, write_parquet
 from lab.data.load import load, zone_range
 from lab.data.manifest import read_latest
-from lab.gate import evaluate
+from lab.gate import best_result, evaluate
 from lab.harness.bar_cache import cached_bars
 from lab.harness.bars import build_bars
 from lab.harness.dsr import deflated_sharpe
@@ -88,7 +88,7 @@ def _variants(spec):
             for i, values in enumerate(product(*(p.values for p in spec.parameters)), start=1)]
 
 
-def _context(root, spec, strategy):
+def _market_inputs(root, spec, strategy):
     symbols = getattr(strategy, "SYMBOLS", None)
     if symbols is None:
         symbols = spec.symbols if spec.symbols is not None else load_universe(root).symbols
@@ -98,14 +98,27 @@ def _context(root, spec, strategy):
     declared = list(getattr(strategy, "DATASETS", []))
     # Funding settlements are charged in every simulation, whether or not the signal uses funding.
     datasets = list(dict.fromkeys(["klines_1m", "mark_1m", "funding", *declared]))
+    return symbols, datasets, "funding" in declared
+
+
+def _data_range(root, allow_holdout):
     start, end = zone_range(root, "all_open")
-    signal = "funding" in declared
+    if allow_holdout:
+        end = zone_range(root, "holdout")[1]
+    return start, end
+
+
+def _context(root, spec, strategy, *, allow_holdout=False):
+    symbols, datasets, signal = _market_inputs(root, spec, strategy)
+    start, end = _data_range(root, allow_holdout)
 
     def build():
-        data = {dataset: load(root, dataset, symbols, start, end, allow_holdout=False)
+        data = {dataset: load(root, dataset, symbols, start, end, allow_holdout=allow_holdout)
                 for dataset in datasets}
         return build_bars(data, symbols, strategy.TIMEFRAME, start, end, funding_signal=signal)
 
+    if allow_holdout:
+        return build(), datasets
     # Bars depend only on open data and harness code, so they are reused across runs.
     bars = cached_bars(root, paths_for(root).data_dir / "cache" / "bars", datasets, symbols,
                        strategy.TIMEFRAME, start, end, signal, build)
@@ -148,7 +161,7 @@ def _checks(root, hid, allowed=("implemented",)):
             )
         if violations["runtime"]:
             return spec, strategy, bars, datasets, violations
-        for variant_id, params in (variants[:1] + variants[-1:] if len(variants) > 1 else variants):
+        for variant_id, params in variants:
             violations["truncation"].extend(
                 f"{variant_id}: {message}" for message in truncation_check(
                     strategy, bars.ctx, params, config.harness.leak_cut_fractions,
@@ -183,17 +196,20 @@ def harness_hash() -> str:
     return digest.hexdigest()[:16]
 
 
-def data_snapshot(root, datasets, symbols) -> str:
+def data_snapshot(root, datasets, symbols, *, allow_holdout=False) -> str:
     paths = paths_for(root)
-    start, end = zone_range(root, "all_open")
+    start, end = _data_range(root, allow_holdout)
     months = {month.strftime("%Y-%m") for month in month_starts(
         datetime.fromtimestamp(start / 1000, UTC).date(), datetime.fromtimestamp(end / 1000, UTC).date(),
     )}
     lines = []
     for entry in read_latest(paths.data_dir / "manifest.jsonl").values():
-        if (entry.dataset in datasets and entry.symbol in symbols and entry.month in months
-                and entry.zone_dir == "data" and (paths.data_dir / "parquet" / entry.dataset
-                                                  / entry.symbol / f"{entry.month}.parquet").is_file()):
+        if entry.dataset not in datasets or entry.symbol not in symbols or entry.month not in months:
+            continue
+        if entry.zone_dir == "locked" and not allow_holdout:
+            continue
+        base = paths.locked_dir if entry.zone_dir == "locked" else paths.data_dir
+        if (base / "parquet" / entry.dataset / entry.symbol / f"{entry.month}.parquet").is_file():
             lines.append(f"{entry.dataset}|{entry.symbol}|{entry.month}|{entry.rows}|{entry.last_ts}")
     return hashlib.sha256("\n".join(sorted(lines)).encode()).hexdigest()[:16]
 
@@ -214,14 +230,17 @@ def _event(root, hid, kind, message):
                                        hypothesis_id=hid, message=message))
 
 
-def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, stress, daily, status, error):
+def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, stress, daily, status, error, profile):
     config = load_system_config(root)
     paths = paths_for(root)
     with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
         ledger = [RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)]
         trial = max((row.trial_number for row in ledger), default=0) + 1
         first_id = next_id(root, "R")
-        run_ids = [first_id, f"R-{int(first_id[2:]) + 1:06d}"]
+        validation = metrics.get("validation")
+        screened_out = status == "ok" and validation is None
+        zones = ("research",) if screened_out else ("research", "validation")
+        run_ids = []
         returns_path = None
         if status == "ok":
             target = paths.data_dir / config.harness.runs_dir / f"{first_id}.parquet"
@@ -229,7 +248,8 @@ def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, str
                                      for zone, series in daily.items()], ignore_index=True)
             write_parquet(daily_frame[["date", "zone", "ret"]], target)
             returns_path = str(target)
-        for zone, run_id in zip(("research", "validation"), run_ids):
+        for number, zone in enumerate(zones, start=int(first_id[2:])):
+            run_id = f"R-{number:06d}"
             start, end = zone_range(root, zone)
             row = RunRecord(
                 run_id=run_id, ts=utcnow(), hypothesis_id=spec.hypothesis_id,
@@ -244,19 +264,21 @@ def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, str
             )
             append_jsonl(paths.ledger, row)
             ledger.append(row)
+            run_ids.append(run_id)
         if status != "ok":
             # ResultCard requires actual metrics; invalid/crashed trials stay in the ledger.
             return None
-        verdict = evaluate(metrics["research"], metrics["validation"], stress,
-                           load_gate_profile(root, spec.gate_profile), spec.gate_profile)
+        verdict = evaluate(metrics["research"], validation, stress, profile, spec.gate_profile)
         result = ResultCard(
             result_id=next_id(root, "RC"), created=utcnow(), hypothesis_id=spec.hypothesis_id,
             spec_version=spec.version, variant_id=variant_id, run_ids=run_ids,
-            research=metrics["research"], validation=metrics["validation"], stress=stress,
-            gate=verdict, deflated_sharpe=deflated_sharpe(daily["validation"], ledger),
+            research=metrics["research"], validation=validation, stress=stress,
+            gate=verdict, deflated_sharpe=deflated_sharpe(daily.get("validation"), ledger),
             trials_at_time=len({row.trial_number for row in ledger}),
         )
-        atomic_write_json(paths.results_dir(spec.hypothesis_id) / f"{result.result_id}.json", result)
+        excluded = {"validation", "stress", "deflated_sharpe"} if screened_out else None
+        atomic_write_json(paths.results_dir(spec.hypothesis_id) / f"{result.result_id}.json",
+                          result.model_dump(mode="json", exclude=excluded))
         return result
 
 
@@ -267,6 +289,9 @@ def _print_table(rows):
             print(f"{variant} | {params} | - | - | - | - | - | {error}")
             continue
         research, validation = result.research, result.validation
+        if validation is None:
+            print(f"{variant} | {params} | {research.net_return:.4%} | - | - | - | - | FAIL (research screen)")
+            continue
         print(f"{variant} | {params} | {research.net_return:.4%} | {validation.net_return:.4%} | "
               f"{validation.sharpe:.3f} | {validation.max_drawdown:.4%} | {validation.trades} | "
               f"{'PASS' if result.gate.passed else 'FAIL'}")
@@ -296,25 +321,29 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
             metrics, daily, stress, status, error = {}, {}, None, "ok", None
             try:
                 weights = strategy.target_weights(bars.ctx.copy(), deepcopy(params))
+                # Keep the continuous base simulation and evaluate its research zone first.
                 base = simulate(bars, weights, brackets, config.trading, spec.leverage)
-                cost = simulate(bars, weights, brackets, config.trading, spec.leverage,
-                                cost_multiplier=profile.cost_stress_multiplier)
-                delay = simulate(bars, weights, brackets, config.trading, spec.leverage,
-                                 extra_delay=profile.delay_bars)
-                for zone in ("research", "validation"):
-                    bounds = zone_range(root, zone)
-                    metrics[zone] = zone_metrics(base, *bounds)
-                    daily[zone] = daily_returns(base, *bounds)
-                bounds = zone_range(root, "validation")
-                stress = StressMetrics(cost_stress_net_return=zone_metrics(cost, *bounds).net_return,
-                                       delay_net_return=zone_metrics(delay, *bounds).net_return)
+                bounds = zone_range(root, "research")
+                metrics["research"] = zone_metrics(base, *bounds)
+                daily["research"] = daily_returns(base, *bounds)
+                screened_out = metrics["research"].net_return <= profile.research_net_return_min
+                if not screened_out:
+                    cost = simulate(bars, weights, brackets, config.trading, spec.leverage,
+                                    cost_multiplier=profile.cost_stress_multiplier)
+                    delay = simulate(bars, weights, brackets, config.trading, spec.leverage,
+                                     extra_delay=profile.delay_bars)
+                    bounds = zone_range(root, "validation")
+                    metrics["validation"] = zone_metrics(base, *bounds)
+                    daily["validation"] = daily_returns(base, *bounds)
+                    stress = StressMetrics(cost_stress_net_return=zone_metrics(cost, *bounds).net_return,
+                                           delay_net_return=zone_metrics(delay, *bounds).net_return)
             except Exception as exception:
                 status = "invalid" if isinstance(exception, InvalidWeights) else "crash"
                 error = f"{type(exception).__name__}: {exception}"
                 errors[variant_id] = error
                 metrics, daily, stress = {}, {}, None
             result = _record_variant(root, spec, variant_id, params, bars, metadata,
-                                     metrics, stress, daily, status, error)
+                                     metrics, stress, daily, status, error, profile)
             if result is not None:
                 results.append(result)
             rows.append((variant_id, params, result, error))
@@ -322,15 +351,18 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
         if passing:
             reason = "Passing results: " + ", ".join(passing)
         elif results:
-            best = max(results, key=lambda result: result.validation.sharpe)
+            best = best_result(results)
             reason = f"Best variant {best.variant_id}: failed {', '.join(best.gate.failed)}"
         else:
             reason = "No valid variants: " + "; ".join(f"{key}: {value}" for key, value in errors.items())
         transition(root, hid, "gate_passed" if passing else "gate_failed", reason, "harness")
-        _event(root, hid, "harness_run", f"Completed {len(rows)} variants; {len(errors)} errors")
+        screened_count = sum(result.validation is None for result in results)
+        message = f"Completed {len(rows)} variants, {len(errors)} errors, {screened_count} screened out"
+        _event(root, hid, "harness_run", message)
         _event(root, hid, "gate_run", reason)
         write_status(root)
         _print_table(rows)
+        print(message)
         return BacktestOutcome(0, results=results, errors=errors)
     finally:
         if strategy is not None:

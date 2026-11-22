@@ -2,9 +2,10 @@
 
 from pathlib import Path
 
-from lab.paths import paths_for
+from lab.context import build_analyst_briefing
+from lab.paths import Paths, paths_for
 from lab.registry import load_cards, load_graveyard
-from lab.schemas import Answer, Decision, Event, Lesson, Question, ResultCard, RunRecord
+from lab.schemas import Answer, Decision, Event, HypothesisCard, Lesson, Metrics, Question, ResultCard, RunRecord
 from lab.state import TRANSITIONS, pick_next
 from lab.store import FileLock, atomic_write_text, read_json, read_jsonl
 from lab.timeutil import to_istanbul, utcnow
@@ -32,6 +33,38 @@ def _percent(value: float) -> str:
     return f"%{value * 100:.1f}".replace(".", ",")
 
 
+def _demo_candidates(paths: Paths, cards: list[HypothesisCard], results: list[ResultCard]) -> list[str]:
+    by_id = {result.result_id: result for result in results}
+    rows = []
+    for card in cards:
+        if card.status != "accepted" or card.current_spec_version is None:
+            continue
+        target = paths.hypothesis_dir(card.id) / f"holdout_v{card.current_spec_version}.json"
+        if not target.is_file():
+            continue
+        saved = read_json(target)
+        result = by_id.get(saved["result_id"])
+        if result is None or result.validation is None:
+            continue
+        validation = result.validation
+        holdout = Metrics.model_validate(saved["metrics"])
+        demo = (Path(paths.config.research_dir) / card.id / "demoya_hazir.md").as_posix()
+        validation_sharpe = f"{validation.sharpe:.2f}".replace(".", ",")
+        holdout_sharpe = f"{holdout.sharpe:.2f}".replace(".", ",")
+        rows.append(
+            f"| {card.id} | {result.result_id} | {_percent(validation.net_return)} | {validation_sharpe} | "
+            f"{_percent(validation.max_drawdown)} | {_percent(holdout.net_return)} | {holdout_sharpe} | "
+            f"{_percent(holdout.max_drawdown)} | [demoya_hazir.md]({demo}) |"
+        )
+    if not rows:
+        return ["Henüz yok."]
+    return [
+        "| Hipotez | Sonuç | Doğ. net getiri | Doğ. Sharpe | Doğ. en büyük düşüş | "
+        "Kilitli net getiri | Kilitli Sharpe | Kilitli en büyük düşüş | Dosya |",
+        "|" + "---|" * 9, *rows,
+    ]
+
+
 def render_status(root: Path) -> str:
     paths = paths_for(root)
     now = utcnow()
@@ -48,7 +81,7 @@ def render_status(root: Path) -> str:
         for path in sorted(paths.research.glob("*/results/RC-*.json"))
     ]
     passed = sorted(
-        (result for result in results if result.gate.passed),
+        (result for result in results if result.gate.passed and result.validation is not None),
         key=lambda result: (result.created, result.result_id), reverse=True,
     )
     state = "DURDURULDU (STOP dosyası var)" if paths.stop.exists() else "ÇALIŞIYOR"
@@ -61,6 +94,7 @@ def render_status(root: Path) -> str:
         f"| Toplam deneme (ledger satırı) | {len(ledger)} |",
         f"| Kapıyı geçen sonuç | {len(passed)} |",
         f"| Kilitli veri bakışı | {sum(row.zone == 'holdout' for row in ledger)} |",
+        f"| İkinci sınavda elenen aday | {sum(card.status == 'rejected' for card in cards)} |",
         f"| Mezarlıktaki fikir | {len(load_graveyard(root))} |",
         f"| Aktif ders | {sum(lesson.status == 'active' for lesson in lessons.values())} |",
         "", "## Hipotezler (duruma göre)", "",
@@ -70,10 +104,13 @@ def render_status(root: Path) -> str:
         ids = sorted(card.id for card in cards if card.status == status and card.id is not None)
         if ids:
             shown = ", ".join(ids[:10]) + (", …" if len(ids) > 10 else "")
-            lines.append(f"| {status} | {len(ids)} | {shown} |")
+            label = "holdout_test (ikinci sınav bekliyor)" if status == "holdout_test" else status
+            lines.append(f"| {label} | {len(ids)} | {shown} |")
     actor, hid = pick_next(cards)
+    next_job = "İkinci sınav" if actor == "holdout" else actor
     lines.extend([
-        "", "## Sıradaki iş", "", f"{actor} → {hid or 'yeni hipotez'}",
+        "", "## Sıradaki iş", "", f"{next_job} → {hid or 'yeni hipotez'}",
+        "", "## Demoya hazır adaylar", "", *_demo_candidates(paths, cards, passed),
         "", "## Kapıyı geçen adaylar", "",
     ])
     if passed:
@@ -82,12 +119,13 @@ def render_status(root: Path) -> str:
             "|---|---|---|---|---|---|",
         ])
         for result in passed[:10]:
-            sharpe = f"{result.validation.sharpe:.2f}".replace(".", ",")
-            drawdown = max(result.research.max_drawdown, result.validation.max_drawdown)
-            trades = result.research.trades + result.validation.trades
+            validation = result.validation
+            sharpe = f"{validation.sharpe:.2f}".replace(".", ",")
+            drawdown = max(result.research.max_drawdown, validation.max_drawdown)
+            trades = result.research.trades + validation.trades
             lines.append(
                 f"| {result.result_id} | {result.hypothesis_id} | {sharpe} | "
-                f"{_percent(result.validation.net_return)} | {_percent(drawdown)} | {trades} |"
+                f"{_percent(validation.net_return)} | {_percent(drawdown)} | {trades} |"
             )
     else:
         lines.append("Henüz yok.")
@@ -124,6 +162,11 @@ def render_status(root: Path) -> str:
         )
     if not open_questions:
         lines.append("Yok.")
+    gaps = root / "EKSIKLER.md"
+    if gaps.is_file():
+        count = sum(line.startswith("- [ ]") for line in gaps.read_text(encoding="utf-8").splitlines())
+        lines.extend(["", "## Bilinen eksikler", "", f"{count} açık madde · [{gaps.name}]({gaps.name})"])
+
     alerts = []
     if events and (now - max(event.ts for event in events)).total_seconds() > 3 * 3600:
         alerts.append("Son olay 3 saatten eski")
@@ -142,6 +185,16 @@ def render_status(root: Path) -> str:
     crashes = sum(row.status == "crash" for row in ledger[-20:])
     if crashes:
         alerts.append(f"Son 20 denemenin {crashes}'i çöktü")
+    briefings = [("odaksız", build_analyst_briefing(root))]
+    latest = max(cards, key=lambda card: (card.updated, card.id or ""), default=None)
+    if latest is not None and latest.id is not None:
+        briefings.append((latest.id, build_analyst_briefing(root, latest.id)))
+    for label, briefing in briefings:
+        if briefing.cuts:
+            alerts.append(f"Analist brifingi kısaltıldı ({label}) · {', '.join(briefing.cuts)}")
+    orphan_ids = max((briefing.orphan_ids for _, briefing in briefings), key=len)
+    if len(orphan_ids) > 8:
+        alerts.append(f"{len(orphan_ids)} sahipsiz ders · {', '.join(orphan_ids)}")
     lines.extend(["", "## Uyarılar", ""])
     lines.extend(f"- {alert}" for alert in alerts)
     if not alerts:

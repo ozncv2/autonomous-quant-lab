@@ -1,3 +1,4 @@
+from dataclasses import replace
 from pathlib import Path
 
 import pandas as pd
@@ -18,6 +19,8 @@ from lab.timeutil import utcnow
 TEMPLATE = Path(__file__).resolve().parents[1] / "templates" / "strategy.example.py"
 ZERO = ('TIMEFRAME="1h"\nDATASETS=[]\nSYMBOLS=None\n'
         'def target_weights(ctx, params):\n    return ctx.close * 0\n')
+CONSTANT = ('TIMEFRAME="1h"\n'
+            'def target_weights(ctx, params):\n    return ctx.close * 0 + params["weight"]\n')
 RANDOM = ('import numpy as np\nimport pandas as pd\nTIMEFRAME="1h"\n'
           'def target_weights(ctx, params):\n'
           '    values = np.random.default_rng(123).choice([-0.1, 0.1], size=ctx.close.shape)\n'
@@ -50,9 +53,11 @@ def state_files(root):
 
 
 def test_grid_end_to_end_persists_records_returns_and_stress_without_holdout(
-    harness_root, draft, spec, monkeypatch, capsys,
+    harness_root, draft, spec, gate_profile, monkeypatch, capsys,
 ):
     root = harness_root
+    profile = replace(gate_profile, research_net_return_min=-1.0)
+    monkeypatch.setattr(runner, "load_gate_profile", lambda root, name: profile)
     parameters = [Parameter(name="threshold", values=[0.00005, 0.0001]),
                   Parameter(name="leverage_per_symbol", values=[0.1, 0.2])]
     hid = implemented(root, draft, spec, TEMPLATE.read_text(encoding="utf-8"), parameters)
@@ -112,7 +117,76 @@ def test_grid_end_to_end_persists_records_returns_and_stress_without_holdout(
     assert paths.status.is_file()
     assert {args[1] for args, _ in calls} == {"klines_1m", "mark_1m", "funding"}
     output = capsys.readouterr().out
-    assert all(text in output for text in ("p01", "p04", "Sharpe", "gate"))
+    assert all(text in output for text in ("p01", "p04", "Sharpe", "gate", "0 screened out"))
+
+
+@pytest.mark.parametrize("weights,floor", [
+    ([0.0], 0.0), ([0.1, 0.2], 0.05),
+], ids=["at-threshold", "mixed-grid"])
+def test_research_screen_skips_validation_and_stress(
+    data_root, draft, spec, gate_profile, bars_factory, brackets, monkeypatch, capsys, weights, floor,
+):
+    root = data_root
+    hid = implemented(root, draft, spec, CONSTANT, [Parameter(name="weight", values=weights)])
+    research = zone_range(root, "research")
+    validation = zone_range(root, "validation")
+    bars = bars_factory(list(range(100, 172)), start=research[0])
+    profile = replace(gate_profile, research_net_return_min=floor)
+    monkeypatch.setattr(runner, "load_gate_profile", lambda root, name: profile)
+    monkeypatch.setattr(runner, "_context", lambda root, spec, strategy: (bars, []))
+    monkeypatch.setattr(runner, "load_brackets", lambda path, symbols: brackets)
+    simulator, zone_metrics = runner.simulate, runner.zone_metrics
+    simulation_calls, metric_calls = [], []
+
+    def track_simulate(*args, **kwargs):
+        simulation_calls.append(kwargs)
+        return simulator(*args, **kwargs)
+
+    def track_metrics(simulation, *bounds):
+        metric_calls.append(bounds)
+        return zone_metrics(simulation, *bounds)
+
+    monkeypatch.setattr(runner, "simulate", track_simulate)
+    monkeypatch.setattr(runner, "zone_metrics", track_metrics)
+    outcome = runner.run_backtest(root, hid)
+    assert outcome.exit_code == 0 and outcome.errors == {}
+    assert len(outcome.results) == len(weights) and load_card(root, hid).status == "gate_failed"
+
+    screened = outcome.results[0]
+    assert screened.research.net_return <= floor
+    assert screened.validation is screened.stress is screened.deflated_sharpe is None
+    assert not screened.gate.passed and screened.gate.failed == ["research_net_return"]
+    failed, *skipped = screened.gate.checks
+    assert failed.passed is False and failed.threshold == floor and failed.value == screened.research.net_return
+    assert len(skipped) == 9 and all(check.passed is None and check.value is None for check in skipped)
+    assert screened.run_ids == ["R-000001"] and screened.trials_at_time == 1
+
+    paths = paths_for(root)
+    saved = read_json(paths.results_dir(hid) / f"{screened.result_id}.json")
+    assert saved.keys().isdisjoint({"validation", "stress", "deflated_sharpe"})
+    assert ResultCard.model_validate(saved) == screened
+    rows = [RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)]
+    assert rows[0].zone == "research" and rows[0].stress is None and rows[0].metrics == screened.research
+    assert set(pd.read_parquet(rows[0].returns_path).zone) == {"research"}
+
+    if len(weights) == 1:
+        assert len(rows) == 1 and simulation_calls == [{}] and metric_calls == [research]
+    else:
+        measured = outcome.results[1]
+        assert measured.research.net_return > floor
+        assert measured.validation is not None and measured.stress is not None
+        assert measured.run_ids == ["R-000002", "R-000003"] and measured.trials_at_time == 2
+        assert [row.zone for row in rows] == ["research", "research", "validation"]
+        assert [row.trial_number for row in rows] == [1, 2, 2]
+        assert simulation_calls == [
+            {}, {}, {"cost_multiplier": profile.cost_stress_multiplier}, {"extra_delay": profile.delay_bars},
+        ]
+        assert metric_calls == [research, research, validation, validation, validation]
+    events = read_jsonl(paths.events)
+    assert "1 screened out" in events[-2]["message"]
+    assert f"Best variant p{len(weights):02d}" in events[-1]["message"]
+    output = capsys.readouterr().out
+    assert "| - | - | - | - | FAIL (research screen)" in output and "1 screened out" in output
 
 
 def test_funding_is_settled_even_when_the_strategy_does_not_declare_it(harness_root, draft, spec, monkeypatch):
@@ -148,8 +222,8 @@ def test_known_bad_strategies_end_to_end(harness_root, draft, spec, source, expe
         assert not outcome.results[0].gate.passed
         if expected == "zero":
             result = outcome.results[0]
-            assert result.research.trades == result.validation.trades == 0
-            assert "trades_total" in result.gate.failed
+            assert result.research.trades == 0 and result.validation is None
+            assert result.gate.failed == ["research_net_return"]
 
 
 def test_static_failure_cli_and_read_only_leakcheck(data_root, draft, spec, monkeypatch, capsys):
@@ -227,7 +301,7 @@ def test_backtest_still_requires_implemented(harness_root, draft, spec):
         runner.run_backtest(harness_root, hid)
 
 
-def test_only_first_and_last_grid_variants_get_truncation_checks(harness_root, draft, spec, monkeypatch):
+def test_every_grid_variant_gets_truncation_checks(harness_root, draft, spec, monkeypatch):
     hid = implemented(harness_root, draft, spec, ZERO, [Parameter(name="p", values=[1, 2, 3])])
     calls = []
     def check(strategy, ctx, params, fractions):
@@ -235,7 +309,7 @@ def test_only_first_and_last_grid_variants_get_truncation_checks(harness_root, d
         return []
     monkeypatch.setattr(runner, "truncation_check", check)
     assert runner.leakcheck(harness_root, hid).exit_code == 0
-    assert calls == [1, 3] and read_jsonl(paths_for(harness_root).ledger) == []
+    assert calls == [1, 2, 3] and read_jsonl(paths_for(harness_root).ledger) == []
 
 
 def test_cli_rejects_wrong_status_or_mismatched_implementation(data_root, draft, spec, monkeypatch, capsys):
@@ -257,12 +331,14 @@ def test_data_snapshot_uses_latest_selected_open_months(harness_root):
     paths = paths_for(harness_root)
     manifest = paths.data_dir / "manifest.jsonl"
     first = runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"])
+    with_holdout = runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"], allow_holdout=True)
     latest = read_latest(manifest)
     locked = latest[("klines_1m", "BTCUSDT", "2026-07")]
     append_entry(manifest, locked.model_copy(update={"rows": 9999}))
     unused = latest[("mark_1m", "BTCUSDT", "2026-05")]
     append_entry(manifest, unused.model_copy(update={"rows": 9999}))
     assert runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"]) == first
+    assert runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"], allow_holdout=True) != with_holdout
     used = latest[("klines_1m", "BTCUSDT", "2026-05")]
     append_entry(manifest, used.model_copy(update={"rows": used.rows + 1}))
     assert runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"]) != first

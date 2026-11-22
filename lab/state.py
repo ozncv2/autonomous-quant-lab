@@ -16,8 +16,8 @@ TRANSITIONS: dict[HypothesisStatus, tuple[HypothesisStatus, ...]] = {
     # "parked" is the orchestrator's way out when the audit itself keeps failing to run.
     "gate_passed": ("audit_passed", "audit_failed", "parked"),
     "audit_failed": ("spec_ready", "killed"),
-    "audit_passed": ("forward_test", "killed", "parked"),
-    "forward_test": ("accepted", "rejected"),
+    "audit_passed": ("holdout_test", "killed", "parked"),
+    "holdout_test": ("accepted", "rejected"),
     "parked": ("spec_ready", "killed"),
     "accepted": (),
     "rejected": (),
@@ -33,7 +33,7 @@ NEXT_ACTOR: dict[HypothesisStatus, str | None] = {
     "gate_passed": "auditor",
     "audit_failed": "analyst",
     "audit_passed": "analyst",
-    "forward_test": "forward",
+    "holdout_test": "holdout",
     "parked": None,
     "accepted": None,
     "rejected": None,
@@ -41,7 +41,7 @@ NEXT_ACTOR: dict[HypothesisStatus, str | None] = {
 }
 
 PRIORITY: tuple[HypothesisStatus, ...] = (
-    "needs_clarification", "gate_passed", "implemented", "spec_ready",
+    "holdout_test", "needs_clarification", "gate_passed", "implemented", "spec_ready",
     "audit_failed", "gate_failed", "audit_passed", "draft",
 )
 

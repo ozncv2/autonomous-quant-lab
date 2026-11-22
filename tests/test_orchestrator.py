@@ -1,5 +1,6 @@
 from dataclasses import replace
 from datetime import timedelta
+from pathlib import Path
 import subprocess
 import time
 
@@ -7,6 +8,7 @@ import pytest
 
 from lab import orchestrator
 from lab.agents import AgentResult
+from lab.briefing_parts import result_details
 from lab.cli import main
 from lab.gitops import GitResult, git_commit_push
 from lab.harness.runner import BacktestOutcome
@@ -14,7 +16,7 @@ from lab.orchestrator import run_cycle
 from lab.paths import paths_for
 from lab.records import answer, ask, decide
 from lab.registry import add_spec, load_card, register_hypothesis, transition
-from lab.schemas import Decision, Prediction
+from lab.schemas import Decision, Parameter, Prediction
 from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
 from lab.timeutil import to_iso, utcnow
 
@@ -27,7 +29,7 @@ def agent_result(root, **changes):
 def prompts(root):
     directory = root / "prompts"
     directory.mkdir()
-    for name in {"analyst_new", *orchestrator.SITUATIONS.values()} - {"harness"}:
+    for name in {"analyst_new", *orchestrator.SITUATIONS.values()} - {"harness", "holdout"}:
         (directory / f"{name}.md").write_text(
             f"TASK {name}\nhid={{{{hid}}}} version={{{{version}}}}\n"
             "{{question}}\n{{context}}\n{{unknown}}", encoding="utf-8",
@@ -64,7 +66,7 @@ def no_external_processes(monkeypatch):
     ("needs_clarification", "analyst_answer", "spec_ready"),
     ("gate_failed", "analyst_review", "spec_ready"),
     ("audit_failed", "analyst_audit_failed", "spec_ready"),
-    ("audit_passed", "analyst_promote", "forward_test"),
+    ("audit_passed", "analyst_promote", "holdout_test"),
     ("spec_ready", "developer_implement", "implemented"),
     ("gate_passed", "auditor_review", "audit_passed"),
     ("spec_ready", "developer_implement", "needs_clarification"),
@@ -243,9 +245,49 @@ def test_missing_prompt_is_reported_without_dry_run_mutation_and_with_real_cycle
                for event in read_jsonl(paths_for(tmp_root).events))
 
 
+@pytest.mark.parametrize("variants", [
+    ("screened", "screened"), ("screened", "evaluated"), ("screened",),
+], ids=["all-screened", "mixed", "incomplete"])
+def test_screened_review_requires_all_variants_of_current_version(
+    tmp_root, draft, spec, result_card, screened_result, variants,
+):
+    prompts(tmp_root)
+    prompt_path = Path(__file__).resolve().parents[1] / "prompts" / "analyst_review_screened.md"
+    (tmp_root / "prompts" / prompt_path.name).write_bytes(prompt_path.read_bytes())
+    hid = focus(tmp_root, draft, spec, "gate_failed")
+    add_spec(tmp_root, spec.model_copy(update={
+        "hypothesis_id": hid, "version": 2, "parameters": [Parameter(name="choice", values=[1, 2])],
+    }))
+    transition(tmp_root, hid, "implemented", "Ready for synthetic review", "developer")
+    transition(tmp_root, hid, "gate_failed", "Synthetic gate failure", "harness")
+    paths = paths_for(tmp_root)
+    atomic_write_json(paths.results_dir(hid) / "RC-0001.json", result_card)
+    for index, variant in enumerate(variants, start=1):
+        result = screened_result if variant == "screened" else result_card
+        rid = f"RC-{index + 1:04d}"
+        atomic_write_json(paths.results_dir(hid) / f"{rid}.json", result.model_copy(update={
+            "spec_version": 2, "variant_id": f"p{index:02d}", "result_id": rid,
+        }))
+    task = run_cycle(tmp_root, dry_run=True)
+    assert task.ok and task.action == "analyst_review"
+    if variants != ("screened", "screened"):
+        assert task.message.startswith("TASK analyst_review\n")
+        return
+    assert task.message.startswith(f"Task: every variant of {hid} (spec version 2)")
+    assert "leave validation unexamined" in task.message
+
+    def reviewer(call):
+        assert call.prompt.startswith(f"Task: every variant of {hid} (spec version 2)")
+        transition(tmp_root, hid, "killed", "No research edge after costs", "analyst")
+        return agent_result(tmp_root)
+
+    task = run_cycle(tmp_root, runner=reviewer, git=lambda root, msg: None)
+    assert task.ok and task.action == "analyst_review" and load_card(tmp_root, hid).status == "killed"
+
+
 @pytest.mark.parametrize("hit,unknown_only", [(True, False), (False, False), (None, True)])
 def test_harness_writes_outcome_using_best_new_variant_and_eligible_decision(
-    tmp_root, draft, spec, result_card, monkeypatch, hit, unknown_only,
+    tmp_root, draft, spec, result_card, screened_result, monkeypatch, hit, unknown_only,
 ):
     at = utcnow()
     predictions = [Prediction(metric="unknown_metric", low=0, high=1)]
@@ -279,6 +321,9 @@ def test_harness_writes_outcome_using_best_new_variant_and_eligible_decision(
             atomic_write_json(paths.results_dir(hid) / f"{rid}.json", result_card.model_copy(update={
                 "result_id": rid, "validation": result_card.validation.model_copy(update={"sharpe": sharpe}),
             }))
+        atomic_write_json(paths.results_dir(hid) / "RC-0004.json", screened_result.model_copy(update={
+            "result_id": "RC-0004", "research": screened_result.research.model_copy(update={"sharpe": 5}),
+        }))
         transition(root, actual_hid, "gate_passed", "Passing result RC-0003", "harness")
         return BacktestOutcome(0)
     monkeypatch.setattr(orchestrator, "run_backtest", backtest)
@@ -293,6 +338,34 @@ def test_harness_writes_outcome_using_best_new_variant_and_eligible_decision(
         "validation_trades": 40.0, "research_sharpe": 2.0, "research_net_return": 0.2,
     })
     assert "RC-0002" in git_calls[0] and "RC-0003" in git_calls[0] and "Gate:" in git_calls[0]
+
+
+def test_outcome_leaves_validation_predictions_unevaluated(tmp_root, draft, spec, screened_result):
+    predictions = [
+        Prediction(metric="validation_sharpe", low=-10, high=10),
+        Prediction(metric="research_sharpe", low=-1, high=1),
+    ]
+    hid = focus(tmp_root, draft, spec.model_copy(update={"prediction": predictions}), "gate_failed")
+    paths = paths_for(tmp_root)
+    decision = decide(tmp_root, {
+        "hypothesis_id": hid, "kind": "write_spec", "summary": "Synthetic prediction",
+        "rationale": "A sufficiently detailed explanation.", "model": "test", "prompt_version": "1",
+    })
+    first = screened_result.model_copy(update={
+        "research": screened_result.research.model_copy(update={"sharpe": -2.0}),
+    })
+    best = screened_result.model_copy(update={"result_id": "RC-0002", "variant_id": "p02"})
+    for result in (first, best):
+        atomic_write_json(paths.results_dir(hid) / f"{result.result_id}.json", result)
+    orchestrator._outcomes(tmp_root, hid, 1, decision.ts + timedelta(seconds=1), set())
+    outcome, = read_jsonl(paths.outcomes)
+    assert outcome["result_id"] == best.result_id
+    assert outcome["actual"] == {"research_sharpe": best.research.sharpe}
+    assert outcome["prediction_hit"] is None
+    assert outcome["note"] == "Not evaluated: validation_sharpe"
+    text = result_details(paths, hid, 1)
+    assert "en yüksek araştırma Sharpe'lı varyant" in text
+    assert "validation_sharpe: tahmin -10 – 10, gerçekleşen — (değerlendirilmedi)" in text
 
 
 def test_harness_exception_counts_failure_and_fallback_respects_leak_rejection(
