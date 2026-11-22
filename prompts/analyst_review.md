@@ -9,6 +9,7 @@ The briefing's results section already holds, for every variant, the metrics of 
    - **Kill** if the idea has no edge after costs, or the budget is used up: `.venv/Scripts/python -m lab transition {{hid}} killed --reason "<cause of death in one sentence>" --actor analyst`.
    - **Park** if it depends on data that is not available yet (for example real liquidation data from Hyblock): `.venv/Scripts/python -m lab transition {{hid}} parked --reason "<what it is waiting for>" --actor analyst`.
 4. Write one or two lessons with `.venv/Scripts/python -m lab lesson --text "..." --scope family:<family> ... --evidence <RC- or R-ids> --strength single_run|multiple_runs`, and record the decision (kind `revise`, `kill` or `park`) with `.venv/Scripts/python -m lab decide scratch/decision.json`.
-5. Update `state/summary.md`.
+5. If the briefing has `Sahipsiz dersler`, follow its instructions for at most six lessons, oldest first.
+6. Update `state/summary.md`.
 
 {{context}}

@@ -2,7 +2,7 @@ Task: another model (its id is the spec's `author_model`) drafted one new hypoth
 
 The drafts are `scratch/codex_draft_card.json`, `scratch/codex_spec.json` and `scratch/codex_decision.json`; `scratch/codex_notes.md` (if present) holds the drafter's notes for the summary. Read them together with the briefing below.
 
-1. Check the idea: it is not already in the hypothesis list, the graveyard or the lessons; it has a mechanism (who loses money, why, why it survives costs); it fits the human guidance.
+1. Check for duplicates in the hypotheses outside the graveyard, the graveyard and the lessons. Check the mechanism (who loses money, why, why it survives costs) and fit with the human guidance.
 2. Check the spec: every rule can be executed by the harness at a bar close; formulas, windows, data timing and missing-data handling are exact; at most 30 parameter combinations and the forward variant is named; predictions are wide and the validation Sharpe interval includes negative values; no data check is handed to the developer; field names and limits match the field list at the end of the briefing.
 Judge the idea on its mechanism and on the records on file. Do not research the draft's sources again on the web; open at most one source, and only when a single claim decides whether the idea is accepted.
 

@@ -69,10 +69,10 @@ def _parser() -> argparse.ArgumentParser:
     answer.add_argument("--text", required=True)
     answer.add_argument("--new-spec-version", type=int)
     lesson = commands.add_parser("lesson", exit_on_error=False)
-    lesson.add_argument("--text", required=True)
-    lesson.add_argument("--scope", nargs="+", required=True)
-    lesson.add_argument("--evidence", nargs="+", required=True)
-    lesson.add_argument("--strength", choices=("single_run", "multiple_runs", "forward"), required=True)
+    lesson.add_argument("--text")
+    lesson.add_argument("--scope", nargs="+")
+    lesson.add_argument("--evidence", nargs="+")
+    lesson.add_argument("--strength", choices=("single_run", "multiple_runs", "forward"))
     lesson.add_argument("--id")
     lesson.add_argument("--retire", action="store_true")
     audit = commands.add_parser("audit", exit_on_error=False)
@@ -84,6 +84,9 @@ def _parser() -> argparse.ArgumentParser:
     context.add_argument("--hid")
     cycle = commands.add_parser("cycle", exit_on_error=False)
     cycle.add_argument("--dry-run", action="store_true")
+    run = commands.add_parser("run", exit_on_error=False, help="Araştırma turlarını çalıştır")
+    run.add_argument("--tours", type=int, required=True, help="Bitirilecek tur sayısı (en az 1)")
+    run.add_argument("--max-cycles", type=int, help="Döngü sınırı (varsayılan: tur sayısının 12 katı)")
     schedule = commands.add_parser("schedule", exit_on_error=False)
     schedule.add_subparsers(dest="schedule_command", required=True).add_parser("print")
     return parser
@@ -270,6 +273,10 @@ def main(argv: list[str] | None = None) -> int:
             if result.message:
                 print(result.message)
             return 0 if result.ok else 1
+        elif args.command == "run":
+            from lab.run import run_tours
+
+            return run_tours(root, args.tours, max_cycles=args.max_cycles)
         elif args.command == "schedule":
             from lab.schedule import print_schedule
 

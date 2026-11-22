@@ -7,6 +7,7 @@ from lab import records
 from lab.cli import main
 from lab.paths import paths_for
 from lab.registry import add_spec, load_card, register_hypothesis, transition
+from lab.schemas import Lesson
 from lab.store import atomic_write_json, read_json, read_jsonl
 from lab.timeutil import utcnow
 
@@ -100,16 +101,19 @@ def test_answer_appends_once_and_does_not_implicitly_change_status(tmp_root, dra
     assert read_jsonl(paths_for(tmp_root).events)[-1]["actor"] == "analyst"
 
 
-def test_lessons_supersede_and_retire_without_rewriting_history(tmp_root):
+def test_lessons_supersede_and_retire_without_rewriting_history(tmp_root, monkeypatch, capsys):
     first = records.lesson(tmp_root, "Respect execution delays.", ["family:trend"], ["RC-0001"], "single_run")
     path = paths_for(tmp_root).lessons
     original = path.read_bytes()
     revised = records.lesson(tmp_root, "Respect measured delays.", ["family:trend"], ["RC-0002"],
                              "multiple_runs", first.lesson_id)
-    retired = records.lesson(tmp_root, revised.text, revised.scope, revised.evidence_refs,
-                             revised.evidence_strength, first.lesson_id, True)
+    monkeypatch.chdir(tmp_root)
+    assert main(["lesson", "--id", first.lesson_id, "--retire"]) == 0
+    assert capsys.readouterr().out.strip() == first.lesson_id
+    retired = Lesson.model_validate(read_jsonl(path)[-1])
     assert first.lesson_id == revised.lesson_id == retired.lesson_id == "L-0001"
     assert retired.status == "retired" and path.read_bytes().startswith(original)
+    assert retired.model_dump(exclude={"ts", "status"}) == revised.model_dump(exclude={"ts", "status"})
     assert len(read_jsonl(path)) == 3
     with pytest.raises(records.RecordRejected, match="does not exist"):
         records.lesson(tmp_root, "Missing lesson", ["all"], ["RC-0001"], "single_run", "L-9999")

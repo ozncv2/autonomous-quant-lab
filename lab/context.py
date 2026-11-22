@@ -1,6 +1,7 @@
 """Build role-specific briefings from the repository's research records."""
 
 from collections import Counter
+from dataclasses import dataclass
 import json
 from pathlib import Path
 import re
@@ -9,13 +10,20 @@ import tomllib
 from lab.briefing_parts import record_fields, result_details
 from lab.paths import Paths, paths_for
 from lab.registry import load_card, load_cards, load_graveyard
-from lab.schemas import Decision, Lesson, ResultCard, RunRecord
+from lab.schemas import Decision, GraveyardEntry, Lesson, ResultCard
 from lab.store import read_json, read_jsonl
 from lab.timeutil import to_iso, utcnow
 
 
 MARKER = "[... kısaltıldı]"
-MAX_CONTEXT = 60_000
+MAX_CONTEXT = 90_000
+
+
+@dataclass(frozen=True)
+class AnalystBriefing:
+    text: str
+    cuts: tuple[str, ...]
+    orphan_ids: tuple[str, ...]
 
 
 def _short(text: str, limit: int) -> str:
@@ -127,10 +135,61 @@ def _coverage(cards) -> str:
     ])
 
 
-def _analyst(root: Path, paths: Paths, hid: str | None, header: str) -> str:
+def _lesson_line(item: Lesson) -> str:
+    return (f"- {item.lesson_id} · {item.evidence_strength} · "
+            f"{', '.join(item.scope)} · {_inline(item.text)}")
+
+
+def _limited_lines(lines: list[str], limit: int, label: str) -> str:
+    shown = lines[:limit]
+    if len(lines) > limit:
+        shown.append(f"- {MARKER} {len(lines) - limit} {label} gösterilmedi.")
+    return "\n".join(shown)
+
+
+def _graveyard(graves: list[GraveyardEntry], families: dict[str, str], title_limit: int) -> str:
+    lines = [f"- {item.hypothesis_id} · {_inline(item.title)} · "
+             f"{_inline(_short(item.cause_of_death, 160))} · yeniden açma: "
+             f"{_inline(_short(item.reopen_condition, 1_000)) or '—'}" for item in graves[:15]]
+    grouped: dict[str, list[str]] = {}
+    shortened = 0
+    for item in graves[15:]:
+        family = families.get(item.hypothesis_id) or next(
+            (token.removeprefix("family:") for token in item.tokens if token.startswith("family:")),
+            "belirtilmemiş",
+        )
+        title = _inline(item.title)
+        if len(title) > title_limit:
+            title = title[:title_limit - 1] + "…"
+            shortened += 1
+        grouped.setdefault(family, []).append(f"{item.hypothesis_id} {title}")
+    for family, entries in sorted(grouped.items()):
+        lines.append(f"- {_inline(family)} ({len(entries)}): " + "; ".join(entries))
+    if grouped:
+        notice = f"- {MARKER} {len(graves) - 15} eski kaydın ayrıntıları gösterilmedi."
+        if shortened:
+            notice += f" {shortened} başlık {title_limit} karaktere kısaltıldı."
+        lines.append(notice)
+    return "\n".join(lines)
+
+
+def _header() -> str:
+    return f"# Brifing\n\nOluşturulma: {to_iso(utcnow())}\n"
+
+
+def build_analyst_briefing(root: Path, hid: str | None = None) -> AnalystBriefing:
+    """Build the analyst briefing and record budget cuts and uncited lesson ids."""
+    paths = paths_for(root)
     cards = load_cards(root)
+    raw_summary = _optional(paths.summary)
+    summary = raw_summary
+    cuts = []
     # The analyst may keep up to 2000 words; Turkish runs to about 8 characters a word.
-    summary = _short(_optional(paths.summary), 20_000)
+    if len(summary) > 20_000:
+        notice = f"\n- {MARKER} {{}} karakter gösterilmedi."
+        keep = 20_000 - len(notice.format(len(summary)))
+        summary = summary[:keep] + notice.format(len(summary) - keep)
+        cuts.append("Araştırma hafızası")
     ledger = read_jsonl(paths.ledger)
     passed = sum(ResultCard.model_validate(read_json(path)).gate.passed
                  for path in paths.research.glob("H-*/results/RC-*.json"))
@@ -146,51 +205,73 @@ def _analyst(root: Path, paths: Paths, hid: str | None, header: str) -> str:
         item = Lesson.model_validate(row)
         latest[item.lesson_id] = (index, item)
     lessons = [item for _, item in sorted(latest.values(), key=lambda pair: (pair[1].ts, pair[0]),
-                                         reverse=True) if item.status == "active"][:40]
-    graves = sorted(enumerate(load_graveyard(root)), key=lambda pair: (pair[1].ts, pair[0]),
-                    reverse=True)[:60]
+                                         reverse=True) if item.status == "active"]
+    graves = [item for _, item in sorted(enumerate(load_graveyard(root)),
+                                        key=lambda pair: (pair[1].ts, pair[0]), reverse=True)]
     decisions = sorted(enumerate(Decision.model_validate(row) for row in read_jsonl(paths.decisions)),
-                       key=lambda pair: (pair[1].ts, pair[0]), reverse=True)[:15]
-    lesson_lines = [f"- {item.lesson_id} · {item.evidence_strength} · "
-                    f"{', '.join(item.scope)} · {_inline(item.text)}" for item in lessons]
-    grave_lines = [f"- {item.hypothesis_id} · {_inline(item.title)} · "
-                   f"{_inline(_short(item.cause_of_death, 160))} · yeniden açma: "
-                   f"{_inline(_short(item.reopen_condition, 1_000)) or '—'}" for _, item in graves]
+                       key=lambda pair: (pair[1].ts, pair[0]), reverse=True)
+    lesson_lines = [_lesson_line(item) for item in lessons]
     decision_lines = [f"- {item.decision_id} · {item.hypothesis_id or '—'} · {item.kind} · "
                       f"{_inline(item.summary)}" for _, item in decisions]
-    hypothesis_lines = "\n".join(f"- {card.id} · {card.status} · {card.family} · {card.mode} · "
-                                 f"{_inline(card.title)}" for card in cards)
+    grave_ids = {item.hypothesis_id for item in graves}
+    families = {card.id: card.family for card in cards if card.id is not None}
+    hypothesis_lines = "\n".join([
+        "Öldürülen fikirler Mezarlık bölümünde.",
+        *(f"- {card.id} · {card.status} · {card.family} · {card.mode} · {_inline(card.title)}"
+          for card in cards if card.id not in grave_ids),
+    ])
     coverage = _coverage(cards)
     focus = _focus(paths, hid) if hid else ""
     catalog = _catalog(root)
+    guidance = _guidance(paths.notes)
+    thresholds = _thresholds(root)
+    fields = record_fields(hid is None)
+    header = _header()
+    decision_limit = 15
+    lesson_limit = 40
+    title_limit = 70
 
-    def render() -> str:
-        return _document([
-            ("İnsan yönergeleri", _guidance(paths.notes)),
+    def render() -> AnalystBriefing:
+        orphans = [item for item in reversed(lessons[lesson_limit:]) if item.lesson_id not in raw_summary]
+        orphan_section = ""
+        if orphans:
+            orphan_section = (
+                "Bu dersler aktif listeden düştü ve özette anılmıyor. İncelemede kuralı ders kimliğiyle "
+                "`state/summary.md` içindeki Kurallar bölümüne ekle veya mezarlıkta ya da başka bir kuralda "
+                "karşılığı varsa dersi emekliye ayır.\n"
+                + _limited_lines([_lesson_line(item) for item in orphans], 20, "sahipsiz ders")
+            )
+        text = _document([
+            ("İnsan yönergeleri", guidance),
             ("Araştırma hafızası", summary), ("Sayaçlar", counters),
-            ("Kapı eşikleri", _thresholds(root)), ("Aktif dersler", "\n".join(lesson_lines)),
-            ("Mezarlık", "\n".join(grave_lines)),
-            ("Tüm hipotezler", "\n\n".join(text for text in (hypothesis_lines, coverage) if text)),
-            ("Son kararlar", "\n".join(decision_lines)),
+            ("Kapı eşikleri", thresholds), ("Aktif dersler", _limited_lines(lesson_lines, lesson_limit, "aktif ders")),
+            ("Sahipsiz dersler", orphan_section),
+            ("Mezarlık", _graveyard(graves, families, title_limit)),
+            ("Mezarlık dışındaki hipotezler", "\n\n".join(part for part in (hypothesis_lines, coverage) if part)),
+            ("Son kararlar", _limited_lines(decision_lines, decision_limit, "karar")),
             ("Odak hipotez", focus), ("Veri kataloğu", catalog),
-            ("Kayıt alanları", record_fields(hid is None)),
+            ("Kayıt alanları", fields),
         ], header)
+        return AnalystBriefing(text, tuple(cuts), tuple(item.lesson_id for item in orphans))
 
-    text = render()
-    if len(text) > MAX_CONTEXT:
-        coverage = ""
-        text = render()
-    for lines, keep in ((grave_lines, 20), (decision_lines, 5), (lesson_lines, 15)):
-        if len(text) > MAX_CONTEXT and len(lines) > keep:
-            del lines[keep:]
-            lines.append(f"- {MARKER}")
-            text = render()
-    if len(text) > MAX_CONTEXT and summary:
-        budget = len(summary) - (len(text) - MAX_CONTEXT)
-        summary = _short(summary, max(len(MARKER), budget))
-        text = render()
-    # Required focus/catalog content takes precedence if it alone exceeds the budget.
-    return text
+    briefing = render()
+    if len(briefing.text) > MAX_CONTEXT and coverage:
+        coverage = f"- {MARKER} Kapsama tablosu çıkarıldı ({len({card.family for card in cards})} aile satırı)."
+        cuts.append("Kapsama")
+        briefing = render()
+    if len(briefing.text) > MAX_CONTEXT and any(len(_inline(item.title)) > 40 for item in graves[15:]):
+        title_limit = 40
+        cuts.append("Mezarlık başlıkları")
+        briefing = render()
+    if len(briefing.text) > MAX_CONTEXT and len(decision_lines) > 8:
+        decision_limit = 8
+        cuts.append("Son kararlar")
+        briefing = render()
+    if len(briefing.text) > MAX_CONTEXT and len(lesson_lines) > 25:
+        lesson_limit = 25
+        cuts.append("Aktif dersler")
+        briefing = render()
+    return briefing
 
 
 def build_context(root: Path, actor: str, hid: str | None = None) -> str:
@@ -198,10 +279,9 @@ def build_context(root: Path, actor: str, hid: str | None = None) -> str:
         raise ValueError(f"Unknown briefing actor: {actor}")
     if actor != "analyst" and hid is None:
         raise ValueError(f"{actor} briefing requires a hypothesis id")
-    paths = paths_for(root)
-    header = f"# Brifing\n\nOluşturulma: {to_iso(utcnow())}\n"
     if actor == "analyst":
-        return _analyst(root, paths, hid, header)
+        return build_analyst_briefing(root, hid).text
+    paths = paths_for(root)
     card = load_card(root, hid)
     version = card.current_spec_version
     if version is None:
@@ -235,4 +315,4 @@ def build_context(root: Path, actor: str, hid: str | None = None) -> str:
         source = _optional(root / "templates" / "strategy.example.py")
         if source:
             parts.append(("Örnek strateji", f"```python\n{source}\n```"))
-    return _document(parts, header)
+    return _document(parts, _header())

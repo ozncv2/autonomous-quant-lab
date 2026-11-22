@@ -2,6 +2,7 @@
 
 from pathlib import Path
 
+from lab.context import build_analyst_briefing
 from lab.paths import paths_for
 from lab.registry import load_cards, load_graveyard
 from lab.schemas import Answer, Decision, Event, Lesson, Question, ResultCard, RunRecord
@@ -124,6 +125,11 @@ def render_status(root: Path) -> str:
         )
     if not open_questions:
         lines.append("Yok.")
+    gaps = root / "EKSIKLER.md"
+    if gaps.is_file():
+        count = sum(line.startswith("- [ ]") for line in gaps.read_text(encoding="utf-8").splitlines())
+        lines.extend(["", "## Bilinen eksikler", "", f"{count} açık madde · [{gaps.name}]({gaps.name})"])
+
     alerts = []
     if events and (now - max(event.ts for event in events)).total_seconds() > 3 * 3600:
         alerts.append("Son olay 3 saatten eski")
@@ -142,6 +148,16 @@ def render_status(root: Path) -> str:
     crashes = sum(row.status == "crash" for row in ledger[-20:])
     if crashes:
         alerts.append(f"Son 20 denemenin {crashes}'i çöktü")
+    briefings = [("odaksız", build_analyst_briefing(root))]
+    latest = max(cards, key=lambda card: (card.updated, card.id or ""), default=None)
+    if latest is not None and latest.id is not None:
+        briefings.append((latest.id, build_analyst_briefing(root, latest.id)))
+    for label, briefing in briefings:
+        if briefing.cuts:
+            alerts.append(f"Analist brifingi kısaltıldı ({label}) · {', '.join(briefing.cuts)}")
+    orphan_ids = max((briefing.orphan_ids for _, briefing in briefings), key=len)
+    if len(orphan_ids) > 8:
+        alerts.append(f"{len(orphan_ids)} sahipsiz ders · {', '.join(orphan_ids)}")
     lines.extend(["", "## Uyarılar", ""])
     lines.extend(f"- {alert}" for alert in alerts)
     if not alerts:
