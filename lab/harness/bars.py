@@ -50,8 +50,8 @@ def _flow_sum(
 ) -> dict[str, pd.DataFrame]:
     """Sum each bar's minutes; nulls count as zero, and a bar without any source row stays NaN.
 
-    Hyblock leaves a minute's value empty when nothing happened (the archive has no missing
-    minutes), so an all-null bar is a quiet bar, not a data gap.
+    Hyblock writes a row with empty values for a minute in which nothing happened, so an all-null
+    bar is a quiet bar; a real archive gap has no rows at all and stays NaN.
     """
     grouped = (frame.assign(ts=frame["ts"] // period * period)
                .groupby(["ts", "symbol"])[list(names)].sum(min_count=0))

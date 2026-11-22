@@ -41,7 +41,7 @@ Imported from a Hyblock archive of Binance USDT-M perpetual data. **Only BTCUSDT
 | `hb_levels_1m` | estimated liquidation levels per minute (Hyblock model, non-anchored) | hb_long_lvl_count, hb_short_lvl_count, hb_long_lvl_size, hb_short_lvl_size | at the minute's close; a bar holds the **sum** of its minutes; mostly zero with spikes |
 | `hb_map_1h` | one summary per hourly liquidation-level snapshot | hb_long_1pct/2pct/5pct (estimated long-liquidation size between price and 1/2/5 % below it), hb_short_1pct/2pct/5pct (short size up to 1/2/5 % above), hb_long_peak_dist, hb_short_peak_dist (distance, as a fraction of price, to the largest level within 10 %) | from `available_ts` = snapshot time + 1 h; as-of, like metrics |
 
-A long liquidation is a forced sell (longs wiped out on a drop); a short liquidation is a forced buy. In the minute series an empty minute means nothing happened and counts as zero inside a bar; a bar is NaN only where the archive has no rows.
+A long liquidation is a forced sell (longs wiped out on a drop); a short liquidation is a forced buy. In the minute series an empty minute means nothing happened and counts as zero inside a bar; a bar is NaN only where the archive has no rows (about 1 % of minutes, in a few gaps of up to about 15 hours; ETHUSDT's map also lacks 2026-02-24 and 2026-02-25).
 
 Caution on `hb_levels_1m` and `hb_map_1h`: these are Hyblock model estimates that Hyblock computed for past dates, not values recorded live at the time, so they may contain information that was not available then. Realized liquidations (`hb_liq_1m`) are events and carry no such risk. A strategy that depends on levels or the map must say so in its mechanism and will be re-checked on live data.
 

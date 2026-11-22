@@ -1,6 +1,6 @@
 # Veri kalitesi
 
-Son kontrol: 2026-11-16 19:42 UTC · Pencere: 2023-11-01 – 2026-11-15 · Sembol: 20
+Son kontrol: 2026-11-22 21:17 UTC · Pencere: 2023-11-01 – 2026-11-15 · Sembol: 20
 
 | Veri seti | Sembol | Satır | Eksik (%) | En büyük boşluk | Not |
 |---|---|---|---|---|---|
@@ -84,3 +84,9 @@ Son kontrol: 2026-11-16 19:42 UTC · Pencere: 2023-11-01 – 2026-11-15 · Sembo
 | metrics_5m | INJUSDT | 319.838 | 0,04 | — |  |
 | metrics_5m | TAOUSDT | 273.133 | 0,00 | — | eksik gün: 162 |
 | metrics_5m | FILUSDT | 319.838 | 0,04 | — |  |
+| hb_liq_1m | BTCUSDT | 1.553.880 | 1,00 | — | boş satır: 1.163.582; eksik gün: 21 |
+| hb_liq_1m | ETHUSDT | 1.553.880 | 1,00 | — | boş satır: 1.146.804; eksik gün: 21 |
+| hb_levels_1m | BTCUSDT | 1.553.880 | 1,00 | — | boş satır: 1.016; eksik gün: 21 |
+| hb_levels_1m | ETHUSDT | 1.553.880 | 1,00 | — | boş satır: 1.238; eksik gün: 21 |
+| hb_map_1h | BTCUSDT | 26.160 | 0,00 | — | eksik gün: 21 |
+| hb_map_1h | ETHUSDT | 26.112 | 0,18 | — | eksik gün: 23 |
