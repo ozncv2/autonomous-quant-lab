@@ -26,6 +26,13 @@ def test_extra_fields_are_rejected(card_data: dict[str, Any]) -> None:
         HypothesisCard.model_validate({**card_data, "unexpected": True})
 
 
+def test_legacy_forward_status_loads_as_holdout(card_data: dict[str, Any]) -> None:
+    legacy = {**card_data, "status": "forward_test"}
+    card = HypothesisCard.model_validate(legacy)
+    assert card.status == card.model_dump(mode="json")["status"] == "holdout_test"
+    assert legacy["status"] == "forward_test"
+
+
 @pytest.mark.parametrize("field", ["created", "updated"])
 def test_naive_datetimes_are_rejected(card_data: dict[str, Any], field: str) -> None:
     with pytest.raises(ValidationError, match="timezone-aware"):

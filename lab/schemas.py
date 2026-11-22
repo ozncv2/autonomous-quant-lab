@@ -17,7 +17,7 @@ Family = Literal[
 ]
 HypothesisStatus = Literal[
     "draft", "spec_ready", "needs_clarification", "implemented", "gate_failed",
-    "gate_passed", "audit_passed", "audit_failed", "forward_test", "accepted",
+    "gate_passed", "audit_passed", "audit_failed", "holdout_test", "accepted",
     "rejected", "killed", "parked",
 ]
 Zone = Literal["research", "validation", "holdout", "forward"]
@@ -90,6 +90,11 @@ class HypothesisCard(Contract):
     revision_count: int = Field(default=0, ge=0)
     current_spec_version: int | None = None
     tags: list[str] = Field(default_factory=list)
+
+    @field_validator("status", mode="before")
+    @classmethod
+    def legacy_status(cls, value: Any) -> Any:
+        return "holdout_test" if value == "forward_test" else value
 
     @field_validator(
         "data_inputs", "timeframes", "signal_components", "entry_logic", "exit_logic", "tags",

@@ -186,7 +186,7 @@ def build_analyst_briefing(root: Path, hid: str | None = None) -> AnalystBriefin
         keep = 20_000 - len(notice.format(len(summary)))
         summary = summary[:keep] + notice.format(len(summary) - keep)
         cuts.append("Araştırma hafızası")
-    ledger = read_jsonl(paths.ledger)
+    ledger = [row for row in read_jsonl(paths.ledger) if row["zone"] != "holdout"]
     passed = sum(ResultCard.model_validate(read_json(path)).gate.passed
                  for path in paths.research.glob("H-*/results/RC-*.json"))
     counts = Counter(card.status for card in cards)
@@ -202,7 +202,9 @@ def build_analyst_briefing(root: Path, hid: str | None = None) -> AnalystBriefin
         latest[item.lesson_id] = (index, item)
     lessons = [item for _, item in sorted(latest.values(), key=lambda pair: (pair[1].ts, pair[0]),
                                          reverse=True) if item.status == "active"]
-    graves = [item for _, item in sorted(enumerate(load_graveyard(root)),
+    rejected = {card.id for card in cards if card.status == "rejected"}
+    visible_graves = [entry for entry in load_graveyard(root) if entry.hypothesis_id not in rejected]
+    graves = [item for _, item in sorted(enumerate(visible_graves),
                                         key=lambda pair: (pair[1].ts, pair[0]), reverse=True)]
     decisions = sorted(enumerate(Decision.model_validate(row) for row in read_jsonl(paths.decisions)),
                        key=lambda pair: (pair[1].ts, pair[0]), reverse=True)

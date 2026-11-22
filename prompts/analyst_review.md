@@ -1,6 +1,6 @@
 Task: hypothesis {{hid}} (spec version {{version}}) failed the gate. Decide what happens next.
 
-The briefing's results section holds the available metrics, costs, stress runs, failed checks, crashed variants and prediction comparison. Use the research results for screened-out variants. Open an RC or ledger record only if an available field is missing or two numbers disagree.
+The briefing's results section holds the available metrics, costs, stress runs, failed checks, crashed variants and prediction comparison. Use the research results for screened-out variants. Open an RC only if an available field is missing or two numbers disagree.
 
 1. Read the results table, the failed checks, the spec and your earlier prediction in the briefing below.
 2. Diagnose the failure: which checks failed, by how much, and what that says about the mechanism. Compare with your prediction.

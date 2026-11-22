@@ -26,3 +26,14 @@ def test_every_agent_that_writes_files_has_an_edit_rule():
         writes = {tool[len("Write("):] for tool in tools if tool.startswith("Write(")}
         edits = {tool[len("Edit("):] for tool in tools if tool.startswith("Edit(")}
         assert writes <= edits, (name, writes - edits)
+
+
+def test_every_agent_is_denied_holdout_records():
+    agents = load_system_config(ROOT).agents
+    protected = {
+        "Read(research/*/holdout_v*.json)", "Read(research/*/demoya_hazir.md)",
+        "Read(STATUS.md)", "Read(state/ledger.jsonl)",
+    }
+    assert protected <= set(agents.disallowed_tools)
+    for name in ("analyst", "developer", "auditor"):
+        assert protected.isdisjoint(getattr(agents, f"{name}_tools"))

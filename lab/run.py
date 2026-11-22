@@ -14,7 +14,7 @@ from lab.store import read_json
 from lab.timeutil import as_utc, to_istanbul, utcnow
 
 
-CYCLE_ACTORS = {"analyst", "developer", "auditor", "harness"}
+CYCLE_ACTORS = {"analyst", "developer", "auditor", "harness", "holdout"}
 WAIT_SECONDS = 30
 
 

@@ -29,7 +29,7 @@ def agent_result(root, **changes):
 def prompts(root):
     directory = root / "prompts"
     directory.mkdir()
-    for name in {"analyst_new", *orchestrator.SITUATIONS.values()} - {"harness"}:
+    for name in {"analyst_new", *orchestrator.SITUATIONS.values()} - {"harness", "holdout"}:
         (directory / f"{name}.md").write_text(
             f"TASK {name}\nhid={{{{hid}}}} version={{{{version}}}}\n"
             "{{question}}\n{{context}}\n{{unknown}}", encoding="utf-8",
@@ -66,7 +66,7 @@ def no_external_processes(monkeypatch):
     ("needs_clarification", "analyst_answer", "spec_ready"),
     ("gate_failed", "analyst_review", "spec_ready"),
     ("audit_failed", "analyst_audit_failed", "spec_ready"),
-    ("audit_passed", "analyst_promote", "forward_test"),
+    ("audit_passed", "analyst_promote", "holdout_test"),
     ("spec_ready", "developer_implement", "implemented"),
     ("gate_passed", "auditor_review", "audit_passed"),
     ("spec_ready", "developer_implement", "needs_clarification"),

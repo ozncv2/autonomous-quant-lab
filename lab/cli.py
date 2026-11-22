@@ -201,6 +201,23 @@ def main(argv: list[str] | None = None) -> int:
             sys.stdout.reconfigure(encoding="utf-8")
         args = _parser().parse_args(argv)
         root = repo_root()
+        if args.command == "transition" and args.status in {"accepted", "rejected"}:
+            raise IllegalTransition("İkinci sınav durumunu yalnızca kapı belirler.")
+
+        from os import environ
+
+        source = getattr(args, "file", None) or getattr(args, "findings_file", None)
+        if source is not None and environ.get("LAB_AGENT_TASK") == "1":
+            # Claude file rules do not cover indirect reads by lab subprocesses.
+            paths = paths_for(root)
+            path = (root / source).resolve()
+            if path.suffix.lower() == ".tmp":
+                path = path.with_suffix("")
+            if (path in {paths.ledger, paths.status} or path.is_relative_to(paths.locked_dir)
+                    or (path.parent.parent == paths.research and re.fullmatch(
+                        r"holdout_v\d+\.json|demoya_hazir\.md", path.name, re.IGNORECASE))):
+                raise PermissionError("Bu dosya ajanlara kapalı.")
+
         if args.command == "export-schemas":
             paths = paths_for(root)
             for name, model in MODEL_REGISTRY.items():

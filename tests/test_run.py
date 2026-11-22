@@ -30,7 +30,8 @@ def test_run_counts_only_newly_resting_hypotheses(tmp_root, draft, capsys):
         ("analyst_new", "H-0004", "draft", True),
         ("analyst_spec", "H-0004", "spec_ready", True),
         ("analyst_review", "H-0001", "parked", False),
-        ("analyst_promote", "H-0002", "forward_test", True),
+        ("analyst_promote", "H-0002", "holdout_test", True),
+        ("holdout", "H-0002", "accepted", True),
     ])
     clock = Clock()
 
@@ -43,9 +44,10 @@ def test_run_counts_only_newly_resting_hypotheses(tmp_root, draft, capsys):
 
     assert run_tours(tmp_root, 2, cycle=cycle, now=clock.now, sleep=clock.sleep) == 0
     lines = capsys.readouterr().out.splitlines()
-    assert len(lines) == 5
+    assert len(lines) == 6
     assert lines[0] == "2026-11-22 13:00:00 · analyst_new · H-0004 · başarılı (a result with two lines) · 2.0 sn"
     assert "analyst_review · H-0001 · başarısız" in lines[2]
+    assert "holdout · H-0002 · başarılı" in lines[-2]
     assert lines[-1] == "RUN DONE: 2 tur"
     assert not clock.sleeps
 

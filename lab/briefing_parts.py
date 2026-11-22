@@ -26,7 +26,8 @@ def result_details(paths: Paths, hid: str, version: int | None) -> str:
     """Everything a review needs from the result cards, the ledger and the scored prediction."""
     results = load_results(paths, hid, version)
     rows = [row for data in read_jsonl(paths.ledger)
-            if (row := RunRecord.model_validate(data)).hypothesis_id == hid and row.spec_version == version]
+            if data["zone"] != "holdout"
+            and (row := RunRecord.model_validate(data)).hypothesis_id == hid and row.spec_version == version]
     params = {row.run_id: row.params for row in rows}
     blocks = []
     if results:
@@ -90,7 +91,7 @@ def result_details(paths: Paths, hid: str, version: int | None) -> str:
         if scored:
             ranked_by = "en yüksek araştırma Sharpe'lı varyant"
             if by_id[outcome.result_id].validation is not None:
-                ranked_by = "en yüksek doğrulama Sharpe'lı varyant, spec'in ileri adayı farklı olabilir"
+                ranked_by = "en yüksek doğrulama Sharpe'lı varyant"
             blocks.append(f"Tahmin karşılaştırması ({outcome.result_id}, {ranked_by}):\n" + "\n".join(scored))
     return "\n\n".join(blocks)
 

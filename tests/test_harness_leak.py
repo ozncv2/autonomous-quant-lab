@@ -23,6 +23,11 @@ CLEAN = 'import numpy as np\nimport pandas as pd\nTIMEFRAME = "1h"\ndef target_w
     "x.iloc[-1]", "x.iat[-2]", "x.iloc[-1, 0]", "x.iloc[0, -1]",
     "np.roll(x, -1)", "numpy.roll(x, shift=-1)",
     "from numpy import roll as r\nr(x, -1)", "import numpy as n\nn.roll(x, -1)",
+    "pd.read_parquet(x)", "pd.read_csv(x)", "np.load(x)", "np.loadtxt(x)", "np.genfromtxt(x)",
+    "np.fromfile(x)", "np.memmap(x)", "np.save(x)", "np.savez(x)", "np.savetxt(x)",
+    "x.to_csv(p)", "x.to_parquet(p)", "x.to_pickle(p)", "x.to_hdf(p)", "x.to_feather(p)",
+    "x.to_excel(p)", "x.to_sql(p)", "x.to_json(p)",
+    "from numpy import load as read_array", "reader = pd.read_csv",
 ])
 def test_static_forbidden_patterns_have_line_numbers(pattern):
     errors = static_check(CLEAN + pattern + "\n")

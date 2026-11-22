@@ -88,7 +88,7 @@ def _variants(spec):
             for i, values in enumerate(product(*(p.values for p in spec.parameters)), start=1)]
 
 
-def _context(root, spec, strategy):
+def _market_inputs(root, spec, strategy):
     symbols = getattr(strategy, "SYMBOLS", None)
     if symbols is None:
         symbols = spec.symbols if spec.symbols is not None else load_universe(root).symbols
@@ -98,14 +98,27 @@ def _context(root, spec, strategy):
     declared = list(getattr(strategy, "DATASETS", []))
     # Funding settlements are charged in every simulation, whether or not the signal uses funding.
     datasets = list(dict.fromkeys(["klines_1m", "mark_1m", "funding", *declared]))
+    return symbols, datasets, "funding" in declared
+
+
+def _data_range(root, allow_holdout):
     start, end = zone_range(root, "all_open")
-    signal = "funding" in declared
+    if allow_holdout:
+        end = zone_range(root, "holdout")[1]
+    return start, end
+
+
+def _context(root, spec, strategy, *, allow_holdout=False):
+    symbols, datasets, signal = _market_inputs(root, spec, strategy)
+    start, end = _data_range(root, allow_holdout)
 
     def build():
-        data = {dataset: load(root, dataset, symbols, start, end, allow_holdout=False)
+        data = {dataset: load(root, dataset, symbols, start, end, allow_holdout=allow_holdout)
                 for dataset in datasets}
         return build_bars(data, symbols, strategy.TIMEFRAME, start, end, funding_signal=signal)
 
+    if allow_holdout:
+        return build(), datasets
     # Bars depend only on open data and harness code, so they are reused across runs.
     bars = cached_bars(root, paths_for(root).data_dir / "cache" / "bars", datasets, symbols,
                        strategy.TIMEFRAME, start, end, signal, build)
@@ -183,17 +196,20 @@ def harness_hash() -> str:
     return digest.hexdigest()[:16]
 
 
-def data_snapshot(root, datasets, symbols) -> str:
+def data_snapshot(root, datasets, symbols, *, allow_holdout=False) -> str:
     paths = paths_for(root)
-    start, end = zone_range(root, "all_open")
+    start, end = _data_range(root, allow_holdout)
     months = {month.strftime("%Y-%m") for month in month_starts(
         datetime.fromtimestamp(start / 1000, UTC).date(), datetime.fromtimestamp(end / 1000, UTC).date(),
     )}
     lines = []
     for entry in read_latest(paths.data_dir / "manifest.jsonl").values():
-        if (entry.dataset in datasets and entry.symbol in symbols and entry.month in months
-                and entry.zone_dir == "data" and (paths.data_dir / "parquet" / entry.dataset
-                                                  / entry.symbol / f"{entry.month}.parquet").is_file()):
+        if entry.dataset not in datasets or entry.symbol not in symbols or entry.month not in months:
+            continue
+        if entry.zone_dir == "locked" and not allow_holdout:
+            continue
+        base = paths.locked_dir if entry.zone_dir == "locked" else paths.data_dir
+        if (base / "parquet" / entry.dataset / entry.symbol / f"{entry.month}.parquet").is_file():
             lines.append(f"{entry.dataset}|{entry.symbol}|{entry.month}|{entry.rows}|{entry.last_ts}")
     return hashlib.sha256("\n".join(sorted(lines)).encode()).hexdigest()[:16]
 

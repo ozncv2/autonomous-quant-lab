@@ -11,14 +11,14 @@ Son güncelleme: 2026-11-22
 - [x] Brifingden düşen eski derslerin kuralı özette yoksa kayboluyordu (sahipsiz dersler).
 - [x] 60, 100 ve 200 tur için ölçek testi yoktu.
 - [x] Turları kullanıcının başlatabileceği bir komut yoktu.
-- [ ] Kilitli veri yalnızca talimatla korunuyor: ajan izinlerinde ve strateji kodu denetiminde yasak yok.
-- [ ] Denetimden geçen adayın gideceği adım boş: `forward_test` durumunu işleyen yok.
-- [ ] Uçtan uca prova testi yok (sahte bir aday, fikirden demoya hazır dosyasına kadar).
+- [x] Kilitli veri yalnızca talimatla korunuyor: ajan izinlerinde ve strateji kodu denetiminde yasak yok.
+- [x] Denetimden geçen adayın gideceği adım boştu. İkinci sınav `holdout_test` durumunu işliyor.
+- [x] Uçtan uca prova testi yok (sahte bir aday, fikirden demoya hazır dosyasına kadar).
 
 ## Strateji bulma
 
-- [ ] İkinci sınav (kilitli veri, aday başına tek bakış) kodda yok; geçme ölçütü belirlenmedi.
-- [ ] "Demoya hazır" teslim dosyası tanımlı değil.
+- [x] İkinci sınav (kilitli veri, aday başına tek bakış) kodda yok; geçme ölçütü belirlenmedi.
+- [x] "Demoya hazır" teslim dosyası tanımlı değil.
 - [x] Ucuz ön eleme yok: araştırma döneminde kârsız aday da sınav dönemine bakıyor.
 - [x] Fikirler son başarının ailesine yöneliyor; çeşitlilik kuralı yok.
 - [ ] Hyblock verisi katalogda değil (ekleniyor).

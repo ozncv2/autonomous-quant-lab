@@ -1,11 +1,13 @@
 from dataclasses import replace
 from datetime import UTC, datetime
 import json
+from pathlib import PureWindowsPath
 import sys
 
 import pytest
 
-from lab.agents import AgentCall, run_claude
+from lab.agents import AgentCall, _locked_read_rule, run_claude
+from lab.config import load_system_config
 from lab.paths import paths_for
 
 
@@ -46,10 +48,33 @@ def test_runner_parses_last_json_ignores_warnings_and_passes_prompt_via_stdin(da
     assert saved["args"] == ["-p", "--agent", "analyst", "--model", "test-model", "--effort", "high",
                              "--output-format", "json", "--permission-mode", "dontAsk",
                              "--allowedTools", "Read", "--disallowedTools", "WebFetch",
+                             _locked_read_rule(paths_for(data_root).locked_dir),
                              "--tools", "Bash,Edit,Glob,Grep,Read,Write,Agent,ToolSearch,WebFetch,WebSearch",
                              "--disable-slash-commands", "--strict-mcp-config",
                              "--settings", str(data_root / "config" / "agent_settings.json")]
     assert result.raw_stdout_path.with_suffix(".stderr.txt").read_text().strip().startswith("[claude-code:")
+
+
+def test_locked_read_rule_normalizes_windows_drive():
+    assert _locked_read_rule(PureWindowsPath("G:/synthetic_locked")) == "Read(//g/synthetic_locked/**)"
+
+
+@pytest.mark.parametrize("role", ["analyst", "developer", "auditor"])
+def test_command_denies_configured_locked_path_and_holdout_records(data_root, monkeypatch, role):
+    locked = data_root / "another locked folder"
+    monkeypatch.setenv("LAB_LOCKED_DIR", str(locked))
+    agents = load_system_config(data_root).agents
+    allowed = tuple(getattr(agents, f"{role}_tools"))
+    denied = tuple(tool for tool in agents.disallowed_tools if tool not in allowed)
+    command = executable(data_root, {"type": "result", "is_error": False, "result": "ok"})
+    result = run_claude(replace(call(data_root), agent=role, allowed_tools=allowed, disallowed_tools=denied),
+                        claude_exe=command)
+    args = json.loads(result.raw_stdout_path.read_text(encoding="utf-8").splitlines()[-1])["args"]
+    rules = args[args.index("--disallowedTools") + 1:args.index("--tools")]
+    assert set(rules) >= {
+        _locked_read_rule(locked), "Read(research/*/holdout_v*.json)", "Read(research/*/demoya_hazir.md)",
+        "Read(STATUS.md)", "Read(state/ledger.jsonl)",
+    }
 
 
 def test_agent_settings_flag_is_omitted_without_the_file(data_root):

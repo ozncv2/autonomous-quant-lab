@@ -331,12 +331,14 @@ def test_data_snapshot_uses_latest_selected_open_months(harness_root):
     paths = paths_for(harness_root)
     manifest = paths.data_dir / "manifest.jsonl"
     first = runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"])
+    with_holdout = runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"], allow_holdout=True)
     latest = read_latest(manifest)
     locked = latest[("klines_1m", "BTCUSDT", "2026-07")]
     append_entry(manifest, locked.model_copy(update={"rows": 9999}))
     unused = latest[("mark_1m", "BTCUSDT", "2026-05")]
     append_entry(manifest, unused.model_copy(update={"rows": 9999}))
     assert runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"]) == first
+    assert runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"], allow_holdout=True) != with_holdout
     used = latest[("klines_1m", "BTCUSDT", "2026-05")]
     append_entry(manifest, used.model_copy(update={"rows": used.rows + 1}))
     assert runner.data_snapshot(harness_root, ["klines_1m"], ["BTCUSDT"]) != first

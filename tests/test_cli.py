@@ -6,6 +6,8 @@ from typing import Any
 
 import pytest
 
+from lab.cli import main
+from lab.paths import paths_for
 from lab.schemas import HypothesisCard, Question
 from lab.store import append_jsonl, atomic_write_json, read_json
 from lab.timeutil import utcnow
@@ -42,8 +44,29 @@ def test_cli_register_duplicate_and_illegal_transition(cli_root: Path) -> None:
     assert first.returncode == 0 and first.stdout.strip() == "H-0001"
     duplicate = _run(cli_root, "register", "templates/hypothesis_card.example.json")
     assert duplicate.returncode == 2 and "novelty_note" in duplicate.stderr
-    illegal = _run(cli_root, "transition", "H-0001", "accepted", "--reason", "Not ready")
+    illegal = _run(cli_root, "transition", "H-0001", "gate_passed", "--reason", "Not ready")
     assert illegal.returncode == 2 and "Illegal transition" in illegal.stderr
+
+
+@pytest.mark.parametrize("status", ["accepted", "rejected"])
+def test_cli_terminal_holdout_verdict_is_code_only(tmp_root, draft, monkeypatch, capsys, status):
+    card_path = paths_for(tmp_root).card_path("H-0001")
+    atomic_write_json(card_path, draft.model_copy(update={"id": "H-0001", "status": "holdout_test"}))
+    monkeypatch.chdir(tmp_root)
+    assert main(["transition", "H-0001", status, "--reason", "Manual verdict", "--actor", "analyst"]) == 2
+    assert "yalnızca kapı belirler" in capsys.readouterr().err
+    assert read_json(card_path)["status"] == "holdout_test"
+
+
+@pytest.mark.parametrize("path", [
+    "state/ledger.jsonl", "STATUS.md", "research/H-0001/holdout_v1.json",
+    "research/H-0001/demoya_hazir.md.tmp", "locked/example.json",
+])
+def test_cli_agent_input_cannot_read_holdout_records(data_root, monkeypatch, capsys, path):
+    monkeypatch.chdir(data_root)
+    monkeypatch.setenv("LAB_AGENT_TASK", "1")
+    assert main(["validate", path, "--type", "run_record"]) == 1
+    assert "Bu dosya ajanlara kapalı" in capsys.readouterr().err
 
 
 def test_cli_empty_next_status_and_schema_export(cli_root: Path) -> None:

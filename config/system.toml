@@ -34,7 +34,14 @@ developer_tools = ["Read", "Glob", "Grep", "Write(research/**)", "Edit(research/
 # File writes are granted by Edit(...) rules; Write(...) alone is not enough.
 auditor_tools = ["Read", "Glob", "Grep", "Write(scratch/*.json)", "Edit(scratch/*.json)", "Bash(.venv/Scripts/python -m lab audit *)", "Bash(.venv/Scripts/python -m lab validate *)"]
 # Denied for every agent, except a tool that the agent's own list above allows (the analyst may use the web).
-disallowed_tools = ["Edit(config/**)", "Write(config/**)", "Edit(lab/**)", "Write(lab/**)", "Edit(tests/**)", "Write(tests/**)", "Bash(git *)", "WebFetch", "WebSearch"]
+disallowed_tools = [
+    "Edit(config/**)", "Write(config/**)", "Edit(lab/**)", "Write(lab/**)", "Edit(tests/**)", "Write(tests/**)",
+    "Bash(git *)", "WebFetch", "WebSearch",
+    # The shared ledger also contains holdout metrics.
+    "Read(state/ledger.jsonl)", "Read(state/ledger.jsonl.tmp)", "Read(STATUS.md)", "Read(STATUS.md.tmp)",
+    "Read(research/*/holdout_v*.json)", "Read(research/*/holdout_v*.json.tmp)",
+    "Read(research/*/demoya_hazir.md)", "Read(research/*/demoya_hazir.md.tmp)",
+]
 
 [loop]
 status_interval_minutes = 60

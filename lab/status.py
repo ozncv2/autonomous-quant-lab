@@ -3,9 +3,9 @@
 from pathlib import Path
 
 from lab.context import build_analyst_briefing
-from lab.paths import paths_for
+from lab.paths import Paths, paths_for
 from lab.registry import load_cards, load_graveyard
-from lab.schemas import Answer, Decision, Event, Lesson, Question, ResultCard, RunRecord
+from lab.schemas import Answer, Decision, Event, HypothesisCard, Lesson, Metrics, Question, ResultCard, RunRecord
 from lab.state import TRANSITIONS, pick_next
 from lab.store import FileLock, atomic_write_text, read_json, read_jsonl
 from lab.timeutil import to_istanbul, utcnow
@@ -31,6 +31,38 @@ def _inline(text: str) -> str:
 
 def _percent(value: float) -> str:
     return f"%{value * 100:.1f}".replace(".", ",")
+
+
+def _demo_candidates(paths: Paths, cards: list[HypothesisCard], results: list[ResultCard]) -> list[str]:
+    by_id = {result.result_id: result for result in results}
+    rows = []
+    for card in cards:
+        if card.status != "accepted" or card.current_spec_version is None:
+            continue
+        target = paths.hypothesis_dir(card.id) / f"holdout_v{card.current_spec_version}.json"
+        if not target.is_file():
+            continue
+        saved = read_json(target)
+        result = by_id.get(saved["result_id"])
+        if result is None or result.validation is None:
+            continue
+        validation = result.validation
+        holdout = Metrics.model_validate(saved["metrics"])
+        demo = (Path(paths.config.research_dir) / card.id / "demoya_hazir.md").as_posix()
+        validation_sharpe = f"{validation.sharpe:.2f}".replace(".", ",")
+        holdout_sharpe = f"{holdout.sharpe:.2f}".replace(".", ",")
+        rows.append(
+            f"| {card.id} | {result.result_id} | {_percent(validation.net_return)} | {validation_sharpe} | "
+            f"{_percent(validation.max_drawdown)} | {_percent(holdout.net_return)} | {holdout_sharpe} | "
+            f"{_percent(holdout.max_drawdown)} | [demoya_hazir.md]({demo}) |"
+        )
+    if not rows:
+        return ["Henüz yok."]
+    return [
+        "| Hipotez | Sonuç | Doğ. net getiri | Doğ. Sharpe | Doğ. en büyük düşüş | "
+        "Kilitli net getiri | Kilitli Sharpe | Kilitli en büyük düşüş | Dosya |",
+        "|" + "---|" * 9, *rows,
+    ]
 
 
 def render_status(root: Path) -> str:
@@ -62,6 +94,7 @@ def render_status(root: Path) -> str:
         f"| Toplam deneme (ledger satırı) | {len(ledger)} |",
         f"| Kapıyı geçen sonuç | {len(passed)} |",
         f"| Kilitli veri bakışı | {sum(row.zone == 'holdout' for row in ledger)} |",
+        f"| İkinci sınavda elenen aday | {sum(card.status == 'rejected' for card in cards)} |",
         f"| Mezarlıktaki fikir | {len(load_graveyard(root))} |",
         f"| Aktif ders | {sum(lesson.status == 'active' for lesson in lessons.values())} |",
         "", "## Hipotezler (duruma göre)", "",
@@ -71,10 +104,13 @@ def render_status(root: Path) -> str:
         ids = sorted(card.id for card in cards if card.status == status and card.id is not None)
         if ids:
             shown = ", ".join(ids[:10]) + (", …" if len(ids) > 10 else "")
-            lines.append(f"| {status} | {len(ids)} | {shown} |")
+            label = "holdout_test (ikinci sınav bekliyor)" if status == "holdout_test" else status
+            lines.append(f"| {label} | {len(ids)} | {shown} |")
     actor, hid = pick_next(cards)
+    next_job = "İkinci sınav" if actor == "holdout" else actor
     lines.extend([
-        "", "## Sıradaki iş", "", f"{actor} → {hid or 'yeni hipotez'}",
+        "", "## Sıradaki iş", "", f"{next_job} → {hid or 'yeni hipotez'}",
+        "", "## Demoya hazır adaylar", "", *_demo_candidates(paths, cards, passed),
         "", "## Kapıyı geçen adaylar", "",
     ])
     if passed:

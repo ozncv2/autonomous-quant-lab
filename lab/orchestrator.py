@@ -14,6 +14,7 @@ from lab.config import load_system_config
 from lab.context import build_context
 from lab.gate import best_result
 from lab.gitops import git_commit_push
+from lab.harness.holdout import run_holdout
 from lab.harness.runner import run_backtest
 from lab.paths import paths_for
 from lab.registry import _transition_locked, load_card, load_cards
@@ -30,7 +31,7 @@ SITUATIONS = {
     "draft": "analyst_spec", "needs_clarification": "analyst_answer",
     "gate_failed": "analyst_review", "audit_failed": "analyst_audit_failed",
     "audit_passed": "analyst_promote", "spec_ready": "developer_implement",
-    "gate_passed": "auditor_review", "implemented": "harness",
+    "gate_passed": "auditor_review", "implemented": "harness", "holdout_test": "holdout",
 }
 
 
@@ -268,7 +269,12 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
     situation = SITUATIONS[card.status] if card is not None else "analyst_new"
     if dry_run:
         try:
-            prompt = _prompt(root, actor, hid, version, situation) if actor != "harness" else "run_backtest(root, hid)"
+            if actor == "harness":
+                prompt = "run_backtest(root, hid)"
+            elif actor == "holdout":
+                prompt = "run_holdout(root, hid)"
+            else:
+                prompt = _prompt(root, actor, hid, version, situation)
         except (OSError, ValueError, KeyError) as error:
             return CycleResult("error", hid, False, f"{situation}: {error}")
         return CycleResult(situation, hid, message=prompt)
@@ -292,6 +298,10 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
                 # step parks a version that keeps bouncing between developer and harness.
                 message = "Leak check rejected the implementation: " + "; ".join(
                     text for texts in outcome.violations.values() for text in texts)[:300]
+        elif actor == "holdout":
+            preparing = False
+            status = run_holdout(root, hid)
+            ok, message = True, f"İkinci sınav tamamlandı ({status})"
         else:
             if situation == "analyst_new":
                 note = (drafter or codex_draft.make_draft)(root)
