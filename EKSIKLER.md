@@ -3,7 +3,7 @@
 Sistemin bilinen eksiklerinin tek listesi. Her durum raporu bu listeyi esas alır: yeni bir eksik
 bulunursa buraya eklenir, kapanan madde işaretlenir. Hedef: demo sistemine hazır strateji bulmak.
 
-Son güncelleme: 2026-11-22
+Son güncelleme: 2026-11-23
 
 ## Altyapı
 
@@ -21,7 +21,7 @@ Son güncelleme: 2026-11-22
 - [x] "Demoya hazır" teslim dosyası tanımlı değil.
 - [x] Ucuz ön eleme yok: araştırma döneminde kârsız aday da sınav dönemine bakıyor.
 - [x] Fikirler son başarının ailesine yöneliyor; çeşitlilik kuralı yok.
-- [ ] Hyblock verisi katalogda değil (ekleniyor).
+- [x] Hyblock verisi katalogda değil (BTC ve ETH için eklendi: likidasyon, seviye ve harita).
 
 ## Bilerek kabul edilen sınırlar
 
