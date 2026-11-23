@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 11:46 UTC (14:46 İstanbul)
+Son güncelleme: 2026-11-23 11:48 UTC (14:48 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 20 |
-| Toplam deneme (ledger satırı) | 126 |
+| Toplam deneme (ledger satırı) | 131 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
@@ -19,13 +19,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0020 |
+| gate_failed | 1 | H-0020 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 17 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0020
+analyst → H-0020
 
 ## Demoya hazır adaylar
 
@@ -53,21 +53,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0068: passed=False; failed checks=research_net_return
+- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0069: passed=False; failed checks=research_net_return
+- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0070: passed=False; failed checks=research_net_return
+- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0071: passed=False; failed checks=research_net_return
+- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0072: passed=False; failed checks=research_net_return
+- 2026-11-23 11:48 · orchestrator · cycle_end · H-0020 · harness: ok; Harness completed
+- 2026-11-23 11:48 · harness · status_change · H-0020 · implemented -> gate_failed: Best variant p02: failed research_net_return
+- 2026-11-23 11:48 · harness · harness_run · H-0020 · Completed 5 variants, 0 errors, 5 screened out
+- 2026-11-23 11:48 · harness · gate_run · H-0020 · Best variant p02: failed research_net_return
+- 2026-11-23 11:46 · orchestrator · cycle_start · H-0020 · harness
+- 2026-11-23 11:46 · harness · harness_run · H-0020 · Starting backtest
 - 2026-11-23 11:46 · developer · agent_end · H-0020 · `research/H-0020/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0020: leak checks passed`), not doğrulandı ve hipotez `implemented` durumuna geçti. Soru sormadım; dakika satırlarını bara atarken `on_bars` kuralını aynen yeniden yazdım, bu ve diğer küçük
 - 2026-11-23 11:46 · orchestrator · cycle_end · H-0020 · developer_implement: ok; `research/H-0020/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0020: leak checks passed`), not doğrulandı ve hipotez `implemented` durumuna geçti. Soru sormadım; dakika satırlarını bara atarken `on_bars` kuralını aynen yeniden yazdım, bu ve diğer küçük
 - 2026-11-23 11:45 · developer · status_change · H-0020 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-23 11:41 · orchestrator · cycle_start · H-0020 · developer_implement
-- 2026-11-23 11:41 · developer · agent_start · H-0020 · developer_implement
-- 2026-11-23 11:41 · analyst · agent_end · - · H-0020 v1 (Binance COIN-M ile USD-M arasındaki zıt açık pozisyon değişimiyle 24 saatlik BTCUSDT yönü) kaydedildi ve durumu `spec_ready`; karar D-000039, `state/summary.md` güncellendi, sırada geliştiricinin uygulaması var. gpt-6.2-astra taslağının kuralları korundu; beşinci kol olarak `fiyat_yonu` k
-- 2026-11-23 11:41 · orchestrator · cycle_end · - · analyst_new: ok; H-0020 v1 (Binance COIN-M ile USD-M arasındaki zıt açık pozisyon değişimiyle 24 saatlik BTCUSDT yönü) kaydedildi ve durumu `spec_ready`; karar D-000039, `state/summary.md` güncellendi, sırada geliştiricinin uygulaması var. gpt-6.2-astra taslağının kuralları korundu; beşinci kol olarak `fiyat_yonu` k
-- 2026-11-23 11:40 · analyst · info · H-0020 · Decision D-000039: BTC ve USDT teminatlı sözleşmelerde zıt açık pozisyon değişiminin 24 saatlik yön bilgisini sına. Tek ileri aday guclu. Kontroller: orta şiddet, ertesi gün, yalnız COIN-M, fiyat yönü.
-- 2026-11-23 11:40 · cli · spec_added · H-0020 · Added spec: H-0020-v1
-- 2026-11-23 11:40 · cli · registered · H-0020 · Registered hypothesis: Binance’te BTC ve USDT teminatlı sözleşmeler arasındaki açık pozisyon kaymasının 24 saatlik fiyat etkisi
-- 2026-11-23 11:37 · orchestrator · info · - · Codex draft ready (gpt-6.2-astra/max, codex account hesap1)
-- 2026-11-23 11:37 · analyst · agent_start · - · analyst_new
-- 2026-11-23 11:21 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-23 10:35 · analyst · agent_end · H-0019 · H-0019 (spec v1) öldürüldü: dört kol da araştırma net getirisinde kaldı ve ileri aday `guclu` maliyet öncesinde de kazanmadı (RC-0064..0067). Karar D-000038 ve ders L-0047 kaydedildi; `state/summary.md` 2000 kelime sınırına dayandığı için tek seferde yeniden yazıldı. Sırada, insan yönergesi gereği H
-- 2026-11-23 10:35 · orchestrator · cycle_end · H-0019 · analyst_review: ok; H-0019 (spec v1) öldürüldü: dört kol da araştırma net getirisinde kaldı ve ileri aday `guclu` maliyet öncesinde de kazanmadı (RC-0064..0067). Karar D-000038 ve ders L-0047 kaydedildi; `state/summary.md` 2000 kelime sınırına dayandığı için tek seferde yeniden yazıldı. Sırada, insan yönergesi gereği H
 
 ## Açık sorular
 
