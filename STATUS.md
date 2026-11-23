@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 17:04 UTC (20:04 İstanbul)
+Son güncelleme: 2026-11-23 17:12 UTC (20:12 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 6 tur sonra
 
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 6 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0025 |
+| implemented | 1 | H-0025 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 22 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0025
+harness → H-0025
 
 ## Demoya hazır adaylar
 
@@ -54,6 +54,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 17:12 · developer · agent_end · H-0025 · `research/H-0025/strategy_v1.py` dosyasını yazdım; sızıntı kontrolü (`leakcheck`) ihlal bulmadı ve hipotez `implemented` durumuna geçti. Soru sormadım. Spec'in iki uç durumu kesin söylemediği yerlerde, örneğin mark penceresinin snapshot `ts` anını hariç tutması ve eksik fiyatta günün atlanması, vars
+- 2026-11-23 17:12 · orchestrator · cycle_end · H-0025 · developer_implement: ok; `research/H-0025/strategy_v1.py` dosyasını yazdım; sızıntı kontrolü (`leakcheck`) ihlal bulmadı ve hipotez `implemented` durumuna geçti. Soru sormadım. Spec'in iki uç durumu kesin söylemediği yerlerde, örneğin mark penceresinin snapshot `ts` anını hariç tutması ve eksik fiyatta günün atlanması, vars
+- 2026-11-23 17:12 · developer · status_change · H-0025 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-23 17:04 · orchestrator · cycle_start · H-0025 · developer_implement
+- 2026-11-23 17:04 · developer · agent_start · H-0025 · developer_implement
 - 2026-11-23 17:04 · orchestrator · cycle_end · - · analyst_new: ok; H-0025 v1 (BTC'de tahmini giriş maliyetine dönen pozisyonların çıkış baskısı, taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000050, yeni ders ya da sonuç kartı yok, `state/summary.md` güncellendi (1886 sözcük). Sırada geliştiricinin dört kolu (`guclu`, `orta`, `ters_kume`, `fiy
 - 2026-11-23 17:04 · analyst · agent_end · - · H-0025 v1 (BTC'de tahmini giriş maliyetine dönen pozisyonların çıkış baskısı, taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000050, yeni ders ya da sonuç kartı yok, `state/summary.md` güncellendi (1886 sözcük). Sırada geliştiricinin dört kolu (`guclu`, `orta`, `ters_kume`, `fiy
 - 2026-11-23 17:04 · analyst · info · H-0025 · Decision D-000050: BTC’de başa başa dönen pozisyonların sekiz saatlik çıkış baskısını sına. Tek ileri aday guclu. Aynı fiyat geçişinde zarara giren taraf ve yalnız fiyat kullanan kol plasebodur.
@@ -64,11 +69,6 @@ Henüz yok.
 - 2026-11-23 16:41 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-23 16:40 · analyst · agent_end · H-0024 · H-0024 (spec v1) öldürüldü: beş kol da araştırma net getirisinde kaldı (RC-0084..RC-0088), aday `uzlasma08` ücret öncesi yalnız ~+1 bps kazandı ve kontrollerden ayrışmadı. Karar D-000049 ve ders L-0054 kaydedildi, `state/summary.md` güncellendi; sırada Hyblock verisi kullanan yeni bir hipotezin kayd
 - 2026-11-23 16:40 · orchestrator · cycle_end · H-0024 · analyst_review: ok; H-0024 (spec v1) öldürüldü: beş kol da araştırma net getirisinde kaldı (RC-0084..RC-0088), aday `uzlasma08` ücret öncesi yalnız ~+1 bps kazandı ve kontrollerden ayrışmadı. Karar D-000049 ve ders L-0054 kaydedildi, `state/summary.md` güncellendi; sırada Hyblock verisi kullanan yeni bir hipotezin kayd
-- 2026-11-23 16:40 · analyst · info · H-0024 · Decision D-000049: H-0024 öldürüldü: beş kol araştırma net getirisinde kaldı (RC-0084..0088). İleri aday uzlasma08 ücret öncesi ~+1 bps kazandı (eşik net 14 bps) ve fiyat08 ile tasfiye08 kontrollerinden ayrışmadı.
-- 2026-11-23 16:39 · analyst · info · - · Lesson L-0054 (active): H-0024 (Deribit 08.00 uzlaşması sonrası 24s hareket x karşı taraf 100k+ Binance tasfiyesi/hacim üst çeyrek, BTCUSDT'de ters yönde 4s): araştırma net bps/giriş uzlasma08 -12,9, orta08 -16,5, fiyat08 -15,2, tasfiye08 -16,4, sahte16 -35,7; maliyet 14, 120-131 giriş. Aday brüt ~+1, ayrışmadı.
-- 2026-11-23 16:39 · analyst · status_change · H-0024 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 124/127/120/121/131 giriş) beş kol da araştırma net getirisinde kaldı (RC-0084..0088); ileri aday uzlasma08 nominal başına net -12,9 bps ile 14 bps eşiğinin altında kaldı, ücret öncesi yalnız ~+1 bps kazandı ve fiyat08 (-15,2) ile tasfiye08 (-16,4) kontrollerinden yarım standart hatadan az ayrıştı; uzlaşma sonrası koruma yenileme akışı ölçülebilir fiyat etkisi vermedi.
-- 2026-11-23 16:38 · orchestrator · cycle_start · H-0024 · analyst_review
-- 2026-11-23 16:38 · analyst · agent_start · H-0024 · analyst_review
 
 ## Açık sorular
 

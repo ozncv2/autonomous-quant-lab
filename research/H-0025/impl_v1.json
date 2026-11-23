@@ -1,0 +1,27 @@
+{
+  "hypothesis_id": "H-0025",
+  "spec_version": 1,
+  "created": "2026-11-23T17:30:00Z",
+  "files": ["research/H-0025/strategy_v1.py", "research/H-0025/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None per the developer contract; it inherits the spec's symbol list ['BTCUSDT'] (notes_for_developer wrote SYMBOLS=['BTCUSDT'], same set). The module raises if BTCUSDT is not in ctx.symbols.",
+    "DATASETS = ['hb_liquidation_levels@binance_perp_stable']; rows are additionally filtered to symbol='BTCUSDT', exchange='binance_perp_stable', variant='all_leverage_all_positions' before the snapshot is selected. Rows with non-finite ts or available_ts are ignored.",
+    "Snapshot: among the filtered rows with available_ts <= T[a-16], the largest ts is chosen; its rows with available_ts <= T[a-16] form the snapshot, and the day is skipped if T[a-16] minus the largest available_ts of those rows is >= 1 hour.",
+    "Mark window: every 15m bar whose close is strictly greater than the snapshot ts and <= T[a] ('ts anından sonra'). ctx.mark_close is used as provided (harness fills missing mark with the trade close). If any of these closes is not finite and positive, the day is skipped as missing input.",
+    "Required price bars: trade closes of bars a-31..a-16 and a, and the trade open of the bar containing creation_ts for every row that survives the creation-window, side/price/size and mark filters. Any non-finite or non-positive value among them skips the day (not added to history, no cluster consumed). The 96 quote volumes a-95..a must be finite and >= 0 and their sum > 0. ctx.index is consecutive by construction. BTCUSDT klines have no missing minutes per state/data_quality.md, so this choice does not affect weights on the current data.",
+    "The bar containing creation_ts is the 15m bar with open floor(creation_ts/15m)*15m.",
+    "h and the size*h contribution use the same formula d*(C-E)<0 for both the B side and the K side, as written in the spec.",
+    "Crossing clusters are grouped by (side, creation_ts) after the row filters; the group's E is shared and its size is the largest remaining size. All crossing groups of a valid day (including already-consumed ones, warm-up and fiyat-reserved days, and h=0) are added to the consumed set after the day's score; consumed groups contribute nothing to B or K on later days. A group whose rows were all removed by the mark filter is not a crossing group and is not consumed.",
+    "History: one list of valid days (d, |r|, A, Y); for a day with sign d the last 60 entries with the same d are used. The 19 nearest |r| are chosen by stable sort on absolute distance with the most recent day first, so ties go to the more recent day. The median is numpy's median of the 60 |r| values; |r| equal to the median goes to the lower group.",
+    "Price-group counter n is per (d, |r| > median) group and counts only days on which the 60-day history for that d was ready. On n mod 5 = 0 days only the fiyat arm enters (unconditionally); on other days guclu uses R(A)>15.5, orta 10.5<R(A)<=15.5, ters_kume R(Y)>15.5, and fiyat does not enter.",
+    "Position: rows a+1..a+32 carry -0.50*d; row a and row a+33 are 0. At the first row j in a+1..a+32 whose trade close or mark close is not finite and positive, that row and the rest of the holding are 0 and there is no re-entry that day. Holdings near the end of the data are truncated at the last bar.",
+    "Weight 0.50 and the thresholds 15.5/10.5, 60, 19, 32 bars and 5 are fixed constants from the spec; the only parameter 'kol' is read from params."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "`.venv/Scripts/python -m lab leakcheck H-0025` -> 'H-0025: leak checks passed' (static check, all four kol values, truncation comparison).",
+    "`.venv/Scripts/python -m lab validate research/H-0025/impl_v1.json --type implementation_note` -> OK.",
+    "Spec data checks (expected entry counts) were not run; the developer cannot run scripts."
+  ]
+}
