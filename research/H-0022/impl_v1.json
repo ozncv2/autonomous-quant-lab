@@ -1,0 +1,25 @@
+{
+  "hypothesis_id": "H-0022",
+  "spec_version": 1,
+  "created": "2026-11-23T15:10:00Z",
+  "files": ["research/H-0022/strategy_v1.py", "research/H-0022/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None (geliştirici kuralı); spec'in sembol listesi yalnız BTCUSDT olduğundan notes_for_developer içindeki SYMBOLS=['BTCUSDT'] ile aynı sembol kümesi test edilir.",
+    "DATASETS = ['hb_liquidation_heatmap@binance_perp_stable']; mark_1m harness tarafından her zaman yüklenir. Satırlar ayrıca symbol=BTCUSDT, exchange=binance_perp_stable, variant=12h_all_relative ile filtrelenir.",
+    "M = ctx.mark_close (spec'in tanımı). Harness bu çerçevede eksik mark kapanışını aynı barın trade kapanışıyla doldurur (lab/harness/bars.py); strateji bu doldurmayı ayırt edemez, yalnız NaN veya pozitif olmayan değerleri geçersiz sayar.",
+    "f, ctx.index+900000 değeri 21600000'e tam bölünen bardır; ctx.index kesintisiz 15m UTC ızgarası olmalıdır (değilse hata verilir), bu yüzden f-3, f-16j, b=f+1, e=b+1, e+15 konum farkları tam UTC zaman farklarıdır.",
+    "Olay geçerliliği: b ve f-672 veri içinde olmalı; M[b], M[f-3..f] ve M[f-16j] (j=0..42) sonlu ve pozitif olmalı; w sonlu ve sıfırdan farklı olmalı; X1 ve X0 bulunmalı ve geçerli olmalı. Bunlardan biri sağlanmazsa olay atlanır ve g geçmişe girmez. Kırılma yoksa (s=0) de geçmişe giriş olmaz.",
+    "'En yeni görüntü' available_ts'i en büyük olan görüntüdür; eşitlikte ts'i büyük olan seçilir. Satırlar (available_ts, ts) sırasına göre değilse kod bu sıraya göre sıralar.",
+    "Plasebo kaydının zamanı b barının kapanışıdır (bar_close_ts[b]); 72 saat sınırı dahildir (fark <= 72 saat). Kayıt yalnız q hesaplanan kırılmalarda, sınıflandırmadan sonra ve kol ne olursa olsun güncellenir.",
+    "q eşikleri tam karşılaştırılır: guclu q>=0.75, orta 0.50<q<0.75; q 1/128'in katı olduğundan kayan nokta hatası yoktur.",
+    "Seçilen olayda e=b+1 satırı veri içinde değilse veya M[e] sonlu ve pozitif değilse yalnız o giriş iptal edilir; geçmiş ve plasebo kaydı yine güncellenmiş olur. Hedef e..e+15 satırlarına yazılır; veri e+15'ten önce biterse son mevcut satırda biter. Tutma süresince sonraki mark veya harita eksiklikleri hedefi değiştirmez; e+16 ve diğer bütün satırlar sıfırdır. Eksik çıkış barında pozisyonun ilk mevcut açılışta kapanması harness'in eksik açılış maskesiyle sağlanır.",
+    "ln(m/M[b]) hesabında m=sqrt(starting_price*ending_price) her satır için ayrı hesaplanır; side sütununa bakılmaz, her satır bir kez sayılır."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Kod incelemesi: b barındaki karar yalnız M[f-672..b] ve available_ts <= bar_close_ts[f] olan görüntüleri kullanır; hedefler b'den sonraki e..e+15 satırlarına yazılır. Negatif kaydırma, merkezli pencere, geriye doldurma veya tüm seri istatistiği yok; q geçmişi yalnız önceki olaylardan oluşur.",
+    "Spec'teki sıklık hesabı veri ölçümü değildir; olay veya geçerli görüntü sayımı çalıştırılmadı.",
+    "lab leakcheck H-0022: 'H-0022: leak checks passed' (ihlal yok)."
+  ]
+}

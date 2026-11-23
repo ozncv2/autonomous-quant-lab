@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 15:00 UTC (18:00 İstanbul)
+Son güncelleme: 2026-11-23 15:03 UTC (18:03 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 9 tur sonra
 
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 9 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0022 |
+| implemented | 1 | H-0022 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 19 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0022
+harness → H-0022
 
 ## Demoya hazır adaylar
 
@@ -54,6 +54,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 15:03 · developer · agent_end · H-0022 · H-0022 için strateji `research/H-0022/strategy_v1.py` dosyasında, uygulama notu `research/H-0022/impl_v1.json` dosyasında; sızıntı kontrolü ihlal bulmadı ("leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; tek dikkat edilecek varsayım, eksik mark kapanışını harness'in aynı b
+- 2026-11-23 15:03 · orchestrator · cycle_end · H-0022 · developer_implement: ok; H-0022 için strateji `research/H-0022/strategy_v1.py` dosyasında, uygulama notu `research/H-0022/impl_v1.json` dosyasında; sızıntı kontrolü ihlal bulmadı ("leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; tek dikkat edilecek varsayım, eksik mark kapanışını harness'in aynı b
+- 2026-11-23 15:03 · developer · status_change · H-0022 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-23 15:00 · orchestrator · cycle_start · H-0022 · developer_implement
+- 2026-11-23 15:00 · developer · agent_start · H-0022 · developer_implement
 - 2026-11-23 15:00 · analyst · agent_end · - · H-0022 v1 (BTC'de kırılma yönündeki tasfiye haritası bandı güçlenince dört saatlik devam; taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000044, yeni ders yok, `state/summary.md` güncellendi. Taslakta kurallar ve tahminler değişmedi: yenilik notuna H-0012 ve H-0021 farkını, spec
 - 2026-11-23 15:00 · orchestrator · cycle_end · - · analyst_new: ok; H-0022 v1 (BTC'de kırılma yönündeki tasfiye haritası bandı güçlenince dört saatlik devam; taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000044, yeni ders yok, `state/summary.md` güncellendi. Taslakta kurallar ve tahminler değişmedi: yenilik notuna H-0012 ve H-0021 farkını, spec
 - 2026-11-23 14:59 · analyst · info · H-0022 · Decision D-000044: BTC kırılmasının önündeki tahmini tasfiye yoğunluğunun saatlik artışını sına. Tek ileri aday guclu. Daha küçük artış ve yakın tarihteki aynı yönlü kırılma kontrol kollarıdır.
@@ -64,11 +69,6 @@ Henüz yok.
 - 2026-11-23 14:37 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-23 13:10 · analyst · agent_end · H-0021 · H-0021 (v1) öldürüldü (`killed`): dört kol da araştırma net getirisinde kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi, ama ileri aday `korunan`'ın ücret öncesi kazancı giriş başına yaklaşık 9 bps, 14 bps'lik maliyetin altında ve tek aydan geliyor. Karar D-000043 ve ders L-0050 kaydedildi, `
 - 2026-11-23 13:10 · orchestrator · cycle_end · H-0021 · analyst_review: ok; H-0021 (v1) öldürüldü (`killed`): dört kol da araştırma net getirisinde kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi, ama ileri aday `korunan`'ın ücret öncesi kazancı giriş başına yaklaşık 9 bps, 14 bps'lik maliyetin altında ve tek aydan geliyor. Karar D-000043 ve ders L-0050 kaydedildi, `
-- 2026-11-23 13:09 · analyst · info · - · Lesson L-0050 (active): H-0021 (Bybit BTCUSD üst çeyrek tasfiye, 1 bar sonra BTCUSDT'de o yönde 4s): araştırmada giriş başına ücret öncesi (nominal bps) korunan +9, orta +2, cozulen -4, dusuk_akis -9; maliyet 14, standart hata ~12; 87/73/89/90 giriş. Sıra öngörülen gibi; korunan kazancı tek aydan, maliyetin altında.
-- 2026-11-23 13:09 · analyst · info · H-0021 · Decision D-000043: H-0021 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi ama ileri aday korunan ücret öncesi ~9 bps kazandı; maliyet 14 bps, kazanç tek aydan.
-- 2026-11-23 13:09 · analyst · status_change · H-0021 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 87/73/89/90 giriş) dört kol da araştırma net getirisinde kaldı (RC-0073..0076); ileri aday korunan net -%2,0 ile kapıdan kaldı, ücret öncesi kazancı giriş başına yaklaşık 9 bps nominal (maliyet 14 bps, standart hata ~12 bps) ve tamamı tek aydan geliyor; kollar öngörülen sırada dizildi ama kenar maliyeti karşılamıyor.
-- 2026-11-23 13:08 · orchestrator · cycle_start · H-0021 · analyst_review
-- 2026-11-23 13:08 · analyst · agent_start · H-0021 · analyst_review
 
 ## Açık sorular
 
