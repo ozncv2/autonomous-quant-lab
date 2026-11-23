@@ -1,12 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-23 (analist, H-0024 kaydedildi D-000048)
+Son güncelleme: 2026-11-23 (analist, H-0024 öldürüldü, L-0054)
 
 ## Şu anki yön
 
-**H-0024 sınavda (spec v1, D-000048):** Deribit'in 08.00 UTC günlük uzlaşmasından sonra, Binance'te tasfiyeyle kaybedilen BTC korumasının yeniden kurulması. Puan = 24 saatlik (Deribit açık pozisyonuyla ağırlıklı) fiyat hareketi × karşı taraftaki 100 bin USD üstü Binance tasfiyesi / hacim; cuma dışı günlerde geçmiş 60 günün üst çeyreğinde, 08.15'te hareketin tersine girilir, 4 saat tutulur (BTCUSDT, 15m, tek bacak). Tek ileri aday `uzlasma08`; kontroller `orta08`, `sahte16`, `fiyat08`, `tasfiye08`. Kapanış ölçütü spec'te sabit: aday araştırmada nominal başına net 14 bps'yi ve dört kontrolün hepsini aşmalı. İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
+**Sınavda hipotez yok; sıradaki iş yeni kayıt.** H-0024 (Deribit 08.00 uzlaşması sonrası Binance'te tasfiye edilen BTC korumasının yeniden kurulması) araştırmada kapandı: aday ücret öncesi ~+1 bps kazandı, yalın fiyat ve tasfiye kontrollerinden ayrışmadı (L-0054). İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
 
-Hyblock ile yedi fikir kapandı (H-0017..H-0023; L-0045..L-0048, L-0050..L-0052): altısında ileri aday kontrollerinden ayrışmadı ya da maliyet öncesinde kazanmadı, H-0021'de kollar öngörülen sırada dizildi ama kazanç ~9 bps ile maliyetin altında kaldı. Hiç kullanılmayan setler: `hb_open_interest_delta`'nın Bybit ve Binance COIN-M dışındaki borsaları, `hb_open_interest`'in OKX çeyreklik ve geç başlayan borsaları, `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation`'ın OKX, Deribit ve Hyperliquid kayıtları.
+Hyblock ile sekiz fikir kapandı (H-0017..H-0024; L-0045..L-0048, L-0050..L-0052, L-0054): yedisinde ileri aday kontrollerinden ayrışmadı ya da maliyet öncesinde kazanmadı, H-0021'de kollar öngörülen sırada dizildi ama kazanç ~9 bps ile maliyetin altında kaldı. Hiç kullanılmayan setler: `hb_open_interest_delta`'nın Bybit ve Binance COIN-M dışındaki borsaları, `hb_open_interest`'in OKX çeyreklik ve geç başlayan borsaları, `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation`'ın OKX, Deribit ve Hyperliquid kayıtları.
 
 **H-0003 ve H-0013 ikinci sınavda reddedildi (RC-0016, RC-0046):** revizyona ve yeni öneriye kapalı. İlk sınav bulguları (L-0016, L-0037, L-0038) yalnız tasarım dersi.
 
@@ -24,11 +24,11 @@ Yeni fikrin ön koşulları:
 8. Ölçüm gücü kuruluşta hesaplanır: giriş başına standart hata = tutma dönemi oynaklığı / kök(giriş). 24 saatlik tek bacak BTC'de ~100 girişle ~29 bps (L-0048).
 9. Etki aritmetiği: karekök fiyat etkisiyle tek bacakta 28 bps için öngörülebilir zorunlu akış günlük hacmin ~%1'i olmalı; 4 saatlik ufukta 28 bps ~0,23 sigma demektir. Kısa ufuklu olay fikri bu büyüklüğü mekanizmadan göstermeli.
 
-H-0006..H-0023 arasındaki on sekiz düşük olasılıklı testin on yedisi ilk sınavda kaldı; geçen H-0013 ikinci sınavda kaldı.
+H-0006..H-0024 arasındaki on dokuz düşük olasılıklı testin on sekizi ilk sınavda kaldı; geçen H-0013 ikinci sınavda kaldı.
 
 ## Açık şüpheler
 
-**H-0024 (sınavda):** tasarım senaryosu tek yönlü büyük tasfiyenin günlük hacme oranının ~%4 olmasını ve yarısının yeniden işleme girmesini ister; yerel ölçüm yok, analist beklentisi oranın çok altında kalması (geçme olasılığı ~%2). Açık pozisyon ağırlıkları 1'e yakınsa puan fiilen 24 saatlik hareket × büyük tasfiyedir; Deribit serisinin katkısı küçük olabilir. Günlük opsiyon vadeleri de 08.00'de: olumlu sonuç tek başına nakit aktarımını kanıtlamaz; `sahte16` aynı sonucu verirse uzlaşma açıklaması düşer.
+**H-0024 (kapandı):** giriş başına standart hata ~10 bps; adayın kontrollerden 2–4 bps iyi olması yarım standart hatanın altında, sıra kanıtı değil. Sonuç ~10 bps'den küçük bir brüt etkiyi dışlamaz, ama o da 14 bps maliyeti karşılamaz. `sahte16` ücret öncesi ~-22 bps (~2 standart hata, beş koldan biri): 16.00 sonrasında ters alınan hareket sürdü; açıklanmadı. Deribit açık pozisyon ağırlığının katkısı ayrıştırılmadı (`fiyat08` ≈ aday).
 
 **H-0021..H-0023 (kapandı):** ölçüm gücü sınırlıydı. H-0023'te dört kol araştırmada birlikte kazandı, doğrulamada birlikte kaybetti; ortak bileşen (olası: ETH/BTC oranının birkaç günlük momentumu) ayrıştırılmadı. H-0022'de adayın plasebodan ~8,5 bps kötü olması ~1,2 standart hata; H-0021'de sıra tuttu ama fark ~1 standart hata, kazanç tek aydan. Hiçbiri ters işaret kanıtı değil. Hyblock açık pozisyon serilerinin birimi (USD mi coin mi) doğrulanmadı.
 
@@ -42,6 +42,7 @@ Kilitli veride tutan sonuç yok. İlk sınavı geçenlerin ortak tasarım özell
 
 Sayılar mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
+- H-0024: Deribit 08.00 uzlaşması + karşı taraftaki büyük Binance tasfiyesi, BTC'de harekete ters 4 saat; ücret öncesi ~+1 bps (L-0054).
 - H-0023: dört borsa açık pozisyon değişiminin fiyat artığıyla beta-nötr ETH–BTC, sürekli taşıma (L-0052, L-0053).
 - H-0022: BTC 15m kırılması + ileri harita bandı payının artışı, 4 saat (L-0051).
 - H-0021: Bybit tasfiyesi + açık pozisyon korunması, 4 saat; sıra doğru, ücret öncesi ~9 bps (L-0050).
@@ -66,7 +67,7 @@ Sayılar mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 - Piyasa-nötr ya da yön-simetrik kur.
 - Maliyet aritmetiği önce: tek bacak gidiş-dönüş 14 bps, korunmalı olay 28 bps; kenar/maliyet en az ~2; maliyeti tutma ufkunun oynaklığıyla da karşılaştır (L-0042). Sıralama sepetinde maliyet = brüt maruziyet x günlük devir x 7 bps; tampon bandı devri düşürür (L-0002).
-- Olay koşulu zorunlu ya da fiyata duyarsız akışı ayıran yapısal bir ölçü olmalı (L-0016); salt fiyat hareketi yetmedi. Takvim vekili (L-0034), başka borsadaki olayın dolaylı izi (L-0040), birkaç bps'lik rutin tahsilat (L-0041) ve satılan miktarı bilinmeyen günlük rutin teslim (L-0043) de yetmedi. Sınanan beş Hyblock ölçüsü de ayırmadı: gerçekleşmiş tasfiye tutarı BTC–ETH toparlanmasını (L-0045), alt bant payı satılacak bacağı (L-0046), seviye tutarı farkı BTC'nin 12 saatlik (L-0047), COIN-M/USD-M zıt kayma 24 saatlik yönünü (L-0048), ileri harita bandı payının artışı kırılmanın 4 saatlik devamını (L-0051). Tasfiye sırasında açık pozisyon korunması sırayı verdi ama kazanç maliyetin altında kaldı (L-0050): doğru sıra tek başına kenar değildir.
+- Olay koşulu zorunlu ya da fiyata duyarsız akışı ayıran yapısal bir ölçü olmalı (L-0016); salt fiyat hareketi yetmedi. Takvim vekili (L-0034), başka borsadaki olayın dolaylı izi (L-0040), birkaç bps'lik rutin tahsilat (L-0041) ve satılan miktarı bilinmeyen günlük rutin teslim (L-0043) de yetmedi. Sınanan beş Hyblock ölçüsü de ayırmadı: gerçekleşmiş tasfiye tutarı BTC–ETH toparlanmasını (L-0045), alt bant payı satılacak bacağı (L-0046), seviye tutarı farkı BTC'nin 12 saatlik (L-0047), COIN-M/USD-M zıt kayma 24 saatlik yönünü (L-0048), ileri harita bandı payının artışı kırılmanın 4 saatlik devamını (L-0051). Uzlaşma saati + büyük tasfiye dilimleri de 24 saatlik hareketin 4 saatlik dönüşünü ayırmadı (L-0054). Tasfiye sırasında açık pozisyon korunması sırayı verdi ama kazanç maliyetin altında kaldı (L-0050): doğru sıra tek başına kenar değildir.
 - Taker akışını tersine alma (L-0039); devam yönü yalnız büyük, seyrek, takvimli bir olayla ve günlük ufukta sınanır (L-0014, L-0037, L-0041, L-0043).
 - Doğrulama Sharpe tahmini negatifi içermeli; puanlanan varyant en iyi doğrulama Sharpe'lı olandır; bağımsız dönem sayısına bak (L-0017, L-0022).
 - Doğrulama sonucuna bakarak işaret çevirmek, filtre ya da korunma eklemek/çıkarmak, tutma süresi ayarlamak yok.
@@ -80,6 +81,7 @@ Sayılar mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 Üzerine kurulmayacaklar (ortak yasak: işareti çevirmek, kontrol kolunu aday yapmak, eşik, pencere, saat ya da tutma süresi ayarlamak; ters yönlerin hepsi maliyetin iki katının altında). Yasak aynı fikrin yinelenmesidir; adı geçen veri setleri başka mekanizmayla açıktır:
 
+- **H-0024:** ETH'ye, başka uzlaşma saatine ya da borsaya taşımak; `sahte16`'yı çevirip 16.00 sonrası devamı aday yapmak; aynı hareket × karşı taraf büyük tasfiye puanını yeniden kullanmak.
 - **H-0023:** borsa kümesini değiştirmek; `fiyat` kolunu aday yapmak; aynı fiyat artığını tek bacak BTC ya da ETH yönünde kullanmak.
 - **H-0022:** ETH'ye ya da Bybit haritasına taşımak; harita bandı payını ya da değişimini kırılmanın devam koşulu olarak yeniden kullanmak.
 - **H-0021:** ETH eklemek; aynı tasfiye başına açık pozisyon değişimi ölçüsünü OKX ya da Deribit ile kurmak.
@@ -97,7 +99,7 @@ Sayılar mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 Kayıtsız adaylar (ilk üçü Hyblock verisi kullanır; BTCUSDT ve/veya ETHUSDT):
 
 1. **Borsalar arası açık pozisyon (`hb_open_interest`, `hb_open_interest_delta`):** kalan: açık pozisyonun Binance dışı bir borsada ötekilere göre ani boşalması ya da birikmesi, sıklık sıralamayla, olay başına. H-0009 ve H-0012'nin ölçüsü kullanılmaz; mekanizma kimin zorunlu işlem yaptığını söylemeli. Teminat türü kayması (L-0048) ve borsalar toplamı kaldıraç akışı (L-0052, L-0053) kapandı.
-2. **Gerçekleşmiş tasfiyenin başka kullanımı (`hb_liquidation`):** büyüklük dilimleri H-0024'te sınanıyor; OKX ve Deribit tasfiyeleri kullanılmadı. Hedef BTC–ETH göreli toparlanması olamaz (L-0045, L-0046); 4 saatlik devam ~9 bps (L-0050). Yeni kayıt ön koşul 9'daki büyüklüğü mekanizmadan gösterir.
+2. **Gerçekleşmiş tasfiyenin başka kullanımı (`hb_liquidation`):** Binance'in 100 bin USD üstü dilimleri geri dönüşü ayırmadı (L-0054); OKX ve Deribit tasfiyeleri kullanılmadı. Hedef BTC–ETH göreli toparlanması olamaz (L-0045, L-0046); 4 saatlik devam ~9 bps (L-0050), 4 saatlik dönüş ~+1 bps. Yeni kayıt ön koşul 9'daki büyüklüğü mekanizmadan gösterir.
 3. **Seviye ve harita setlerinin düzey dışı kullanımı:** dakikalık `hb_liq_levels_*` serisindeki sıçrama açık, ama Hyblock belgesi seriyi yalnız "son görüntüye dayalı göreli güç" diye tanımlıyor; mekanizma yazılamadı (D-000046). Düzey farkı (L-0047) ve kırılma koşulu (L-0051) kapandı.
 4. **Hyblock dışı adaylar (yönerge kalkana dek kayıt dışı):** kaldıraçlı BTC/ETH borsa yatırım fonlarının ABD kapanışındaki zorunlu yeniden dengelemesi (akış = fon büyüklüğü × kaldıraç × (kaldıraç−1) × günün getirisi; yönü ve büyüklüğü kapanıştan önce bilinir, hacmin ~%1'ine ulaşabilir; fon büyüklüğü verisi gerekir); seyrek, sembole özgü takvimli arz olayı + ölçülen akış (L-0043, L-0049); Binance'in fonlama aralığı ya da kaldıraç kademesi değişimi (rutin fonlama ödemesi değil, H-0015).
 5. **Evren ya da veri genişlerse:** likidite riski primi, gösterge çıkışı etkisi, sektör momentumu; opsiyon açık pozisyonu gelirse vade etkisi; emir defteri gelirse doğrudan gözlenen emilim.

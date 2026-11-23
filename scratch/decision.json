@@ -1,35 +1,35 @@
 {
-  "hypothesis_id": "H-0023",
+  "hypothesis_id": "H-0024",
   "kind": "kill",
-  "summary": "H-0023 öldürüldü: ileri aday aday araştırma Sharpe'ında üç kontrolün gerisinde (RC-0080..0083), dört kol doğrulamada ücret öncesinde de kaybetti. Açık pozisyon artığı yön bilgisi katmadı.",
-  "rationale": "Teşhis. Spec v1'in ikinci öldürme ölçütü gerçekleşti: aday kolunun araştırma neti pozitif (RC-0080) ama araştırma Sharpe'ı zayif (RC-0081), gecikmeli (RC-0082) ve fiyat (RC-0083) kollarının her birinden düşük. Üç okuma aynı yöne bakıyor: (1) fiyat kolu adaydan iyi, yani dört borsanın açık pozisyonu fiyatın ötesinde bilgi katmadı; (2) zayif kolu adaydan iyi, yani doz-tepki ters; (3) yedi gün gecikmeli kol adaydan iyi, yani etki akışın zamanına bağlı değil. Mekanizmanın öngördüğü sıra (aday en üstte) tam tersine çıktı. Örneklem ölçütü sorun değil: aday araştırmada 174, doğrulamada 76 işlem (alt sınırlar 60 ve 30). Doğrulamada dört kol da kapının yedi kontrolünden altısında ya da yedisinde kaldı; ücret doğrulamada özkaynağın yalnız %5,3–9,7'si iken net kayıp %13–20, yani kayıp ücret öncesinde de var (yaklaşık -%7..-11). Maliyeti aşan bir kenar yok; düzeltilecek belirli bir kusur da yok. Devir tahmini kabaca tuttu (yılda 46–61 çevirme, tahmin 35–50; ücret yılda %6,4–8,5, tahmin %5–7): başarısızlık maliyet aritmetiğinden değil, yön bilgisinin yokluğundan. Tahmin karşılaştırması: puanlanan varyant kontrol kolu fiyat (RC-0083); altı aralığın beşi isabet, research_net_return üst sınırı 0,001 ile aştı. aday kolunun kendi değerleri altı aralığın hepsinin içinde; doğrulama Sharpe'ı kenar 0 beklentisinin (-0,35) yaklaşık 1,3 standart hata altında, ters işaret kanıtı sayılmaz. Ölçüm gücü sınırlı: araştırma Sharpe'ının standart hatası ~0,85, aday ile fiyat farkı ~1 standart hata; sonuç küçük bir kenarı dışlamaz, yalnız yazılı ölçütü karşılamadı. Dört kolun araştırmada birlikte kazanıp doğrulamada birlikte kaybetmesi ortak bir bileşene işaret eder (olası: ETH/BTC oranının birkaç günlük momentumu); ayrıştırılmadı ve üzerine kurulmayacak. Kayıt öncesi geçme olasılığı ~%3 yazılmıştı; sonuç beklenen dağılımın içinde.",
+  "summary": "H-0024 öldürüldü: beş kol araştırma net getirisinde kaldı (RC-0084..0088). İleri aday uzlasma08 ücret öncesi ~+1 bps kazandı (eşik net 14 bps) ve fiyat08 ile tasfiye08 kontrollerinden ayrışmadı.",
+  "rationale": "Teşhis. Spec v1'in ikinci öldürme ölçütü gerçekleşti; doğrulama hesaplanmadı ve incelenmedi. Örneklem ölçütü sorun değil: beş kolda araştırmada 120–131 giriş (alt sınır 60), sıklık tahmini (80–165) tuttu. Spec'teki m=10000×ln(1+R)/(0,50×n) ile nominal başına net: uzlasma08 -12,9, orta08 -16,5, fiyat08 -15,2, tasfiye08 -16,4, sahte16 -35,7 bps. Ölçüt adayın m>=14 olmasını ve dört kontrolü aşmasını istiyordu; aday dört kontrolün üstünde ama eşiğin ~27 bps altında. Ücret kartta özkaynağın %8,68'i (RC-0084), yani kaybın neredeyse tamamı ücret: adayın ücret öncesi kazancı giriş başına ~+1 bps, maliyet 14 bps, fonlama 0. Üç okuma: (1) kenar yok, maliyet yüzünden kaybeden bir kenar değil; brüt ~+1 bps tasarım senaryosunun istediği 28+ bps'nin çok altında. (2) Aday kontrollerden ayrışmadı: fiyat08 (yalın 24 saatlik hareketin tersi) ile fark ~2 bps, tasfiye08 ile ~3,5 bps, orta08 ile ~3,6 bps; dört saatlik BTC oynaklığı ~100–120 bps ve ~124 girişle standart hata ~10 bps olduğundan farkların hepsi yarım standart hatanın altında. Tasfiye büyüklüğü ve Deribit açık pozisyon ağırlığı yalın fiyat hareketinin ötesinde bilgi katmadı; doz-tepki (üst çeyrek ile 50–75 dilimi) ölçülemeyecek kadar küçük. (3) Saate özgülük sınanamadı çünkü 08.00'de etki yok; sahte16 ücret öncesi ~-22 bps (~2 standart hata) ile en kötü kol, yani 16.00 sonrasında ters alınan hareket sürdü. Bu, beş kol arasında tek bir kolun sapması ve kontrol kolu; üzerine kurulmayacak. Düzeltilecek belirli bir kusur yok: uygulama notunda sapma yok, veri uygunluğu girişleri azaltmadı, maliyet aritmetiği tuttu. Kayıt öncesi geçme olasılığı ~%2 yazılmıştı ve tasfiye/hacim oranının senaryonun çok altında kalacağı bekleniyordu; sonuç bu beklentiyle uyumlu. Tahmin karşılaştırması: research_sharpe (-1,18) ve research_net_return (-0,077) aralık içinde; doğrulama metrikleri değerlendirilmedi. Ölçüm gücü: sonuç ~10 bps'den küçük bir brüt etkiyi dışlamaz, ama böyle bir etki tek bacak maliyetini (14 bps) zaten karşılamaz.",
   "alternatives": [
     {
-      "option": "Revize: fiyat kolunu (3 günlük fiyat yönüyle beta-nötr ETH–BTC) ileri aday yapmak",
-      "why_not": "Kontrol kolunu aday yapmak yasak; ayrıca araştırma Sharpe'ı 1,04 olan bu kol doğrulamada -1,38 verdi (RC-0083), işaret bölgeler arasında döndü. Yalnız fiyat trendi ailesi zaten kapalı (L-0035)."
+      "option": "Revize: tutma süresini kısaltmak ya da uzatmak, üst çeyrek eşiğini üst ondalığa çekmek",
+      "why_not": "Araştırma belirli bir kural kusuru göstermiyor: aday ücret öncesi ~+1 bps ve yalın fiyat kontrolüyle aynı. Eşik ya da ufuk ayarı sayı kovalamak olur; üst ondalık ayrıca giriş sayısını ölçüm gücünün altına indirir (L-0049, L-0022)."
     },
     {
-      "option": "Revize: işareti çevirmek (kaldıraç birikirken ETH kısa)",
-      "why_not": "Doğrulama sonucuna bakarak işaret çevirmek aşırı uyum; araştırmada aday ücret öncesi pozitifti, ters işaret orada kaybeder. Doğrulamadaki ücret öncesi ~-%11 ters çevrilince ücretten sonra ~+%6 eder, 1,3 standart hatalık bir sapmaya dayanır."
+      "option": "Revize: sahte16 kolunun işaretini çevirip 16.00 sonrası devamı aday yapmak",
+      "why_not": "Kontrol kolunu aday yapmak ve işaret çevirmek yasak. Çevrilmiş brüt ~+22 bps, maliyetin iki katının (28 bps) altında, ~2 standart hatalık tek koldan geliyor ve beş kol arasından sonradan seçilmiş olur; mekanizması da yok (salt fiyat devamı, L-0035)."
     },
     {
-      "option": "Revize: pencereleri (3 gün, 90 gün), üst yarı eşiğini ya da borsa kümesini değiştirmek",
-      "why_not": "Sonuç belirli, düzeltilebilir bir kusur göstermiyor: doz-tepki, zamanlama ve fiyat kontrolü üçü birden mekanizmaya aykırı. Parametre değiştirmek doğrulama sayılarını kovalamak olur."
+      "option": "Revize: ETH eklemek ya da Deribit tasfiye kayıtlarını (hb_liquidation deribit_perp_stable) puana katmak",
+      "why_not": "BTC'de etki yokken ETH'ye taşımak aynı fikrin yinelenmesidir. Deribit tasfiyesi mekanizmanın öngördüğü akışı değil ters bacağı ölçer; Binance tarafındaki büyük tasfiye zaten ayrıştırmadı."
     },
     {
       "option": "Park",
-      "why_not": "Fikir eksik bir veriyi beklemiyor; gereken dört borsanın açık pozisyon kaydı eksiksiz kullanıldı."
+      "why_not": "Fikir eksik bir veriyi beklemiyor; beş kol da yeterli örneklemle ölçüldü."
     }
   ],
   "prediction": [],
   "evidence_refs": [
-    "RC-0080",
-    "RC-0081",
-    "RC-0082",
-    "RC-0083",
-    "L-0052",
-    "L-0053",
-    "D-000046"
+    "RC-0084",
+    "RC-0085",
+    "RC-0086",
+    "RC-0087",
+    "RC-0088",
+    "L-0054",
+    "D-000048"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
