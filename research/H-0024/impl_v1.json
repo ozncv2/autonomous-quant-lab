@@ -1,0 +1,23 @@
+{
+  "hypothesis_id": "H-0024",
+  "spec_version": 1,
+  "created": "2026-11-23T16:45:00Z",
+  "files": ["research/H-0024/strategy_v1.py", "research/H-0024/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None yazıldı (geliştirici notundaki ['BTCUSDT'] yerine); spec sembol listesi yalnız BTCUSDT olduğu için test edilen küme aynıdır.",
+    "Pozisyon büyüklüğü 0,50 sabittir; spec'in tek parametresi 'kol' params içinden okunur, bilinmeyen kol hata verir.",
+    "Takvim yerleri ctx.index'in ilk UTC gününden son gününe kadar olan, karar barı (açılış etiketi T) indekste bulunan cuma dışı günlerdir; hafta günü T'nin UTC tarihine göredir. Veri başlangıcından önceki günler takvim yeri sayılmaz; Hyblock kapsamı 2023-11-22/23'te başladığından 48 geçerli geçmiş koşulu bu seçimi sonuçsuz kılar.",
+    "Dakika anahtarı ts // 60000'dir. Tasfiyede her dilim için (T−24 saat, T] available_ts penceresinde satır sayısı = ayrı dakika sayısı = 1.440 olmalı; satırı olmayan dilim seansı geçersiz kılar.",
+    "Açık pozisyon yinelenen dakika kontrolü, O gözlemlerinin birleşik penceresi olan (T−24 saat−15 dk, T−15 dk] available_ts aralığındaki variant=none satırlarına (close değeri ne olursa olsun) uygulanır.",
+    "O[j] için 'son' satır available_ts, eşitlikte ts sırasına göre belirlenir; yalnız sonlu ve pozitif close değerleri aday olur, on_bars(..., 'close', 'last') ile bar kapanışına atanır.",
+    "Dilim karşılaştırması variant değerinin sayıya çevrilmesiyle yapılır (5, '5', '5.0' eşdeğer); açık pozisyonda variant metni kırpılıp küçük harfe çevrilerek 'none' ile karşılaştırılır. Eksik symbol/exchange/variant etiketi eşleşmez.",
+    "Çıkış kontrolü giriş kararının yazıldığı T etiketli satırı da kapsar: T..T+225 dakika satırlarından birinde ctx.close sonlu ve pozitif değilse o satırdan itibaren o günün hedefi sıfırdır.",
+    "Hacim kontrolünde harness'in boş barlar için 0 doldurduğu quote_volume değeri olduğu gibi kullanılır; mark kapanışı harness'in işlem kapanışı yedeğini (lab/harness/bars.py) içerir."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    ".venv/Scripts/python -m lab leakcheck H-0024 -> 'H-0024: leak checks passed' (beş kolun tamamı çökme ve kaldıraç denetiminden geçti; kesilmiş veri eşitliği ilk ve son kombinasyonda temiz).",
+    "Spec'teki sıklık tahmini ve veri kontrolleri (giriş sayımı vb.) çalıştırılmadı; geliştirici yalnız leakcheck çalıştırabilir."
+  ]
+}

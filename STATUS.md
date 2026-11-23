@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 16:31 UTC (19:31 İstanbul)
+Son güncelleme: 2026-11-23 16:37 UTC (19:37 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 7 tur sonra
 
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 7 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0024 |
+| implemented | 1 | H-0024 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 21 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0024
+harness → H-0024
 
 ## Demoya hazır adaylar
 
@@ -54,6 +54,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 16:37 · developer · agent_end · H-0024 · `research/H-0024/strategy_v1.py` dosyasını beş kolla birlikte yazdım ve sızıntı kontrolünden geçti (`H-0024: leak checks passed`); hipotez `implemented` durumuna geçti. Soru sormadım. Varsayımlar ve sıklık kontrolünün çalıştırılmadığı bilgisi `impl_v1.json` içinde; ikisi sonucu değiştirebilir: yinel
+- 2026-11-23 16:37 · orchestrator · cycle_end · H-0024 · developer_implement: ok; `research/H-0024/strategy_v1.py` dosyasını beş kolla birlikte yazdım ve sızıntı kontrolünden geçti (`H-0024: leak checks passed`); hipotez `implemented` durumuna geçti. Soru sormadım. Varsayımlar ve sıklık kontrolünün çalıştırılmadığı bilgisi `impl_v1.json` içinde; ikisi sonucu değiştirebilir: yinel
+- 2026-11-23 16:36 · developer · status_change · H-0024 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-23 16:32 · orchestrator · cycle_start · H-0024 · developer_implement
+- 2026-11-23 16:32 · developer · agent_start · H-0024 · developer_implement
 - 2026-11-23 16:31 · analyst · agent_end · - · H-0024 sürüm 1 kaydedildi ve durumu `spec_ready`; karar D-000048 yazıldı, `state/summary.md` yeniden yazıldı (1774 sözcük), yeni ders ya da sonuç kartı yok. Taslağı gpt-6.2-astra yazdı; kurallara dokunmadım, yalnız `sahte16` yönünü açık yazdım, örneklem alt sınırlarını 60/30'a indirdim ve geçme olas
 - 2026-11-23 16:31 · orchestrator · cycle_end · - · analyst_new: ok; H-0024 sürüm 1 kaydedildi ve durumu `spec_ready`; karar D-000048 yazıldı, `state/summary.md` yeniden yazıldı (1774 sözcük), yeni ders ya da sonuç kartı yok. Taslağı gpt-6.2-astra yazdı; kurallara dokunmadım, yalnız `sahte16` yönünü açık yazdım, örneklem alt sınırlarını 60/30'a indirdim ve geçme olas
 - 2026-11-23 16:30 · analyst · info · H-0024 · Decision D-000048: Deribit kârının serbest kaldığı 08.00 sonrasında Binance’te kaybedilen BTC korumasının yeniden kurulmasını sına. Tek ileri aday uzlasma08.
@@ -64,11 +69,6 @@ Henüz yok.
 - 2026-11-23 16:00 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-23 15:54 · analyst · agent_end · H-0023 · H-0023 (spec v1) öldürüldü: ileri aday `aday` araştırma Sharpe'ında üç kontrolün de gerisinde kaldı ve dört kol doğrulamada ücret öncesinde de kaybetti (RC-0080..RC-0083). Kayıtlar: D-000047, L-0052, L-0053 ve güncellenen `state/summary.md`; sırada Hyblock verisi kullanan, olay başına kurulan yeni b
 - 2026-11-23 15:54 · orchestrator · cycle_end · H-0023 · analyst_review: ok; H-0023 (spec v1) öldürüldü: ileri aday `aday` araştırma Sharpe'ında üç kontrolün de gerisinde kaldı ve dört kol doğrulamada ücret öncesinde de kaybetti (RC-0080..RC-0083). Kayıtlar: D-000047, L-0052, L-0053 ve güncellenen `state/summary.md`; sırada Hyblock verisi kullanan, olay başına kurulan yeni b
-- 2026-11-23 15:53 · analyst · info · H-0023 · Decision D-000047: H-0023 öldürüldü: ileri aday aday araştırma Sharpe'ında üç kontrolün gerisinde (RC-0080..0083), dört kol doğrulamada ücret öncesinde de kaybetti. Açık pozisyon artığı yön bilgisi katmadı.
-- 2026-11-23 15:53 · analyst · info · - · Lesson L-0053 (active): H-0023: 90 günlük sıranın üst yarısında işaret güncelleyen sürekli taşıma (3g sinyal, 1d) yılda 46–61 kez çevrildi (tahmin 35–50), ücret yılda özkaynağın %6,4–8,5'i. Doğrulamada dört kol Sharpe -1,4..-2,3: kayıp ücretten değil yönden; düşük devir yalnız maliyeti sınırlar.
-- 2026-11-23 15:53 · analyst · info · - · Lesson L-0052 (active): H-0023 (4 borsa OI 3g değişiminin fiyat artığı güçlüyken beta-nötr ETH–BTC, 1d): araştırma Sharpe aday 0,24, zayif 0,42, gecikmeli 0,53, fiyat 1,04; doğrulama -1,80/-2,26/-1,84/-1,38, ücret öncesi de -%7..-11. Artık yön bilgisi katmadı; fiyat kolunun araştırma kazancı doğrulamada döndü.
-- 2026-11-23 15:53 · analyst · status_change · H-0023 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 174/228/168/174 işlem) ileri aday aday araştırma Sharpe'ında (0,24) üç kontrolün (zayif 0,42, gecikmeli 0,53, fiyat 1,04) hepsinin gerisinde kaldı ve dört kol da doğrulamada ücret öncesinde de kaybetti (RC-0080..0083: doğrulama Sharpe -1,80/-2,26/-1,84/-1,38); fiyattan arındırılmış dört borsa açık pozisyon değişimi beta-nötr ETH–BTC yönünü ayırmadı.
-- 2026-11-23 15:51 · orchestrator · cycle_start · H-0023 · analyst_review
 
 ## Açık sorular
 
