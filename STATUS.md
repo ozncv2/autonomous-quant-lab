@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 16:37 UTC (19:37 İstanbul)
+Son güncelleme: 2026-11-23 16:38 UTC (19:38 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 7 tur sonra
 
@@ -9,7 +9,7 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 7 tur sonra
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 24 |
-| Toplam deneme (ledger satırı) | 146 |
+| Toplam deneme (ledger satırı) | 151 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 7 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0024 |
+| gate_failed | 1 | H-0024 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 21 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0024
+analyst → H-0024
 
 ## Demoya hazır adaylar
 
@@ -54,21 +54,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 16:38 · orchestrator · gate_run · H-0024 · RC-0084: passed=False; failed checks=research_net_return
+- 2026-11-23 16:38 · orchestrator · gate_run · H-0024 · RC-0085: passed=False; failed checks=research_net_return
+- 2026-11-23 16:38 · orchestrator · gate_run · H-0024 · RC-0086: passed=False; failed checks=research_net_return
+- 2026-11-23 16:38 · orchestrator · gate_run · H-0024 · RC-0087: passed=False; failed checks=research_net_return
+- 2026-11-23 16:38 · orchestrator · gate_run · H-0024 · RC-0088: passed=False; failed checks=research_net_return
+- 2026-11-23 16:38 · orchestrator · cycle_end · H-0024 · harness: ok; Harness completed
+- 2026-11-23 16:38 · harness · status_change · H-0024 · implemented -> gate_failed: Best variant p01: failed research_net_return
+- 2026-11-23 16:38 · harness · harness_run · H-0024 · Completed 5 variants, 0 errors, 5 screened out
+- 2026-11-23 16:38 · harness · gate_run · H-0024 · Best variant p01: failed research_net_return
+- 2026-11-23 16:37 · orchestrator · cycle_start · H-0024 · harness
+- 2026-11-23 16:37 · harness · harness_run · H-0024 · Starting backtest
 - 2026-11-23 16:37 · developer · agent_end · H-0024 · `research/H-0024/strategy_v1.py` dosyasını beş kolla birlikte yazdım ve sızıntı kontrolünden geçti (`H-0024: leak checks passed`); hipotez `implemented` durumuna geçti. Soru sormadım. Varsayımlar ve sıklık kontrolünün çalıştırılmadığı bilgisi `impl_v1.json` içinde; ikisi sonucu değiştirebilir: yinel
 - 2026-11-23 16:37 · orchestrator · cycle_end · H-0024 · developer_implement: ok; `research/H-0024/strategy_v1.py` dosyasını beş kolla birlikte yazdım ve sızıntı kontrolünden geçti (`H-0024: leak checks passed`); hipotez `implemented` durumuna geçti. Soru sormadım. Varsayımlar ve sıklık kontrolünün çalıştırılmadığı bilgisi `impl_v1.json` içinde; ikisi sonucu değiştirebilir: yinel
 - 2026-11-23 16:36 · developer · status_change · H-0024 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-23 16:32 · orchestrator · cycle_start · H-0024 · developer_implement
-- 2026-11-23 16:32 · developer · agent_start · H-0024 · developer_implement
-- 2026-11-23 16:31 · analyst · agent_end · - · H-0024 sürüm 1 kaydedildi ve durumu `spec_ready`; karar D-000048 yazıldı, `state/summary.md` yeniden yazıldı (1774 sözcük), yeni ders ya da sonuç kartı yok. Taslağı gpt-6.2-astra yazdı; kurallara dokunmadım, yalnız `sahte16` yönünü açık yazdım, örneklem alt sınırlarını 60/30'a indirdim ve geçme olas
-- 2026-11-23 16:31 · orchestrator · cycle_end · - · analyst_new: ok; H-0024 sürüm 1 kaydedildi ve durumu `spec_ready`; karar D-000048 yazıldı, `state/summary.md` yeniden yazıldı (1774 sözcük), yeni ders ya da sonuç kartı yok. Taslağı gpt-6.2-astra yazdı; kurallara dokunmadım, yalnız `sahte16` yönünü açık yazdım, örneklem alt sınırlarını 60/30'a indirdim ve geçme olas
-- 2026-11-23 16:30 · analyst · info · H-0024 · Decision D-000048: Deribit kârının serbest kaldığı 08.00 sonrasında Binance’te kaybedilen BTC korumasının yeniden kurulmasını sına. Tek ileri aday uzlasma08.
-- 2026-11-23 16:30 · cli · spec_added · H-0024 · Added spec: H-0024-v1
-- 2026-11-23 16:30 · cli · registered · H-0024 · Registered hypothesis: Deribit uzlaşmasından sonra Binance’te tasfiye edilen BTC korumasının yeniden kurulması
-- 2026-11-23 16:21 · orchestrator · info · - · Codex draft ready (gpt-6.2-astra/max, codex account hesap2)
-- 2026-11-23 16:21 · analyst · agent_start · - · analyst_new
-- 2026-11-23 16:00 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-23 15:54 · analyst · agent_end · H-0023 · H-0023 (spec v1) öldürüldü: ileri aday `aday` araştırma Sharpe'ında üç kontrolün de gerisinde kaldı ve dört kol doğrulamada ücret öncesinde de kaybetti (RC-0080..RC-0083). Kayıtlar: D-000047, L-0052, L-0053 ve güncellenen `state/summary.md`; sırada Hyblock verisi kullanan, olay başına kurulan yeni b
-- 2026-11-23 15:54 · orchestrator · cycle_end · H-0023 · analyst_review: ok; H-0023 (spec v1) öldürüldü: ileri aday `aday` araştırma Sharpe'ında üç kontrolün de gerisinde kaldı ve dört kol doğrulamada ücret öncesinde de kaybetti (RC-0080..RC-0083). Kayıtlar: D-000047, L-0052, L-0053 ve güncellenen `state/summary.md`; sırada Hyblock verisi kullanan, olay başına kurulan yeni b
 
 ## Açık sorular
 
