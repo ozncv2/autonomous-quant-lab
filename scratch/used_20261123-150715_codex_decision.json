@@ -1,0 +1,76 @@
+{
+  "hypothesis_id": "H-0023",
+  "kind": "new_hypothesis",
+  "summary": "Dört borsadaki fiyattan arındırılmış kaldıraç akışının beta-nötr ETH–BTC farkını yönlendirip yönlendirmediğini düşük devirle sına. Tek ileri aday: aday. Kontroller: zayif, gecikmeli, fiyat.",
+  "rationale": "Taslağı gpt-6.2-astra yazdı (ortak tasfiyelere duyarlılığın risk primi); fikri reddedip yerine kendi fikrimi kaydettim, taslaktan yalnız beta-nötr bacak ağırlığı formülünü korudum. Ret nedeni maliyet aritmetiği: taslak, 6 saatlik barların %25’inde bir USDT’nin değerinin iki katına çıktığını varsayıyor; bu, fiyatlama çekirdeğinde bar başına 0,35 standart sapma, yani yıllık ~13 Sharpe sınırı demektir. Cömert bir sınırla (yıllık 2) aynı |D|=60 bps için 42 saatlik prim ~10 bps kalır; 28 bps maliyet ve 4 bps fonlamayla tasarım Sharpe’ı ~-0,75 olur (L-0024). 56 günlük pencereden gelen yavaş bir işaret her 48 saatte kapatılıp yeniden açılıyor (L-0047), likidite primi de 20 sözleşmeye taşınmamıştı (L-0023). H-0023’ün mekanizması: kaldıraçlı sermaye ETH’de BTC’ye göre daha yoğun, ETH zincir üstü borçlanmanın ana teminatı. Perp kaldıracı saatlerde boşalır, ETH teminatlı borçluların ve kaldıraçlı ETH taşıyanların küçülmesi günlere yayılır; bu gecikmiş satış ETH’nin beta-dengeli getirisine baskı yapar, kaldıraç birikirken tersi olur. Açık pozisyon burada yön işareti taşımadan kullanılır (L-0030, L-0036, L-0048’deki işaretleme sorunu yok), fiyatın mekanik etkisi ve birim belirsizliği 90 günlük regresyon artığıyla temizlenir. Maliyet: toplam ağırlık 1,0 iken bir yön değişimi özkaynakta 14 bps; yılda 35–50 değişim tahminiyle %5–7. Özkaynak oynaklığı yılda ~%16–18, maliyet Sharpe’ı ~0,35 düşürür. Sharpe 1,0 için maliyet öncesi günde ~6 bps (günlük oynaklığın ~%7’si) gerekir; bu büyüklük yerel bir sonuca dayanmıyor, bu yüzden araştırma Sharpe merkezi maliyet öncesi 0, net ~-0,35 alındı (L-0028, L-0040). Default kapıyı geçme olasılığı için öznel tahmin %3. Ölçüm gücü sınırlı: ~1,45 yıllık araştırmada Sharpe standart hatası ~0,8, doğrulamada ~1,1; doğrulamada 20–45 yön değişimi beklenir (L-0017). Bu yüzden karar kapıya ek olarak üç kontrolle bağlandı: fiyat kolu en az aday kadar iyiyse açık pozisyon fiyatın ötesinde bilgi katmamıştır.",
+  "alternatives": [
+    {
+      "option": "Taslağı (ortak BTC tasfiyelerinde daha çok kaybeden bacağı 42 saat taşı) düzeltip kaydetmek.",
+      "why_not": "Kusur kuralda değil büyüklükte: gerçekçi bir risk fiyatıyla prim maliyetin üçte biri. Devri düşürmek için tut-çevir yapılırsa yön büyük olasılıkla sabit kalır, işlem sayısı kapının altına iner ve beklenen Sharpe yine 1,0’ın altındadır (L-0024)."
+    },
+    {
+      "option": "hb_liq_levels_size dakikalık serisindeki sıçramayı olay yapmak.",
+      "why_not": "Hyblock belgesi seriyi yalnız 'son görüntüye dayalı göreli güç' olarak tanımlıyor; seviyenin uzun ya da kısa sayılma kuralı ve geçmişin yeniden hesaplanıp hesaplanmadığı yazılı değil. Ölçünün ne olduğu bilinmeden kimin kaybettiği yazılamaz; kısa eksi uzun farkı da H-0019 ile kapandı."
+    },
+    {
+      "option": "Büyük dilimli (tek tasfiye 1M USD üstü) ya da çok borsalı tasfiyeden sonra aynı yönde devam.",
+      "why_not": "H-0021’de üst çeyrek tasfiyenin dört saatlik ortalama devamı sıfıra yakın, en iyi kol 9 bps (L-0050). Fiyat ortak olduğu için tasfiyeler borsalarda birlikte gelir, borsa genişliği ayrı bilgi taşımaz; tek büyük tasfiyenin tutarı BTC derinliğine göre küçüktür."
+    },
+    {
+      "option": "Aynı kaldıraç akışını her gün aç-kapa işlemek ya da tek bacak BTC yönü için kullanmak.",
+      "why_not": "Günlük aç-kapa çiftte 28 bps maliyet getirir ve günlük oynaklığın ~%22’si kadar kenar ister. Tek bacak yönü H-0009 ve H-0020’de açık pozisyonla sınandı ve bilgi vermedi."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.0,
+      "high": 2.2
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.28,
+      "high": 0.3
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.03,
+      "high": 0.35
+    },
+    {
+      "metric": "validation_trades",
+      "low": 30,
+      "high": 220
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.8,
+      "high": 1.8
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.4,
+      "high": 0.4
+    }
+  ],
+  "evidence_refs": [
+    "H-0006",
+    "H-0009",
+    "H-0019",
+    "H-0020",
+    "H-0021",
+    "L-0017",
+    "L-0023",
+    "L-0024",
+    "L-0028",
+    "L-0030",
+    "L-0036",
+    "L-0040",
+    "L-0047",
+    "L-0048",
+    "L-0050",
+    "https://docs.hyblockcapital.com/liquidity-5970334f0"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

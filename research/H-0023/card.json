@@ -1,0 +1,46 @@
+{
+  "id": "H-0023",
+  "title": "Borsalar toplamında kaldıraç boşalırken ETH’yi BTC’ye karşı sat, birikirken al: düşük devirli beta-nötr çift",
+  "created": "2026-11-23T15:41:32Z",
+  "updated": "2026-11-23T15:42:19Z",
+  "status": "spec_ready",
+  "family": "pairs",
+  "mechanism": "Kaldıraçlı sermaye ETH’de BTC’ye göre daha yoğundur: ETH hem perp açık pozisyonunda piyasa değerine göre daha büyük paya sahiptir hem de zincir üstü borçlanmanın ana teminatıdır. Kaldıraç boşalırken (dört borsada açık pozisyon, fiyat hareketinin açıkladığından fazla düşerken) perp pozisyonları saatler içinde kapanır, ama ETH teminatlı borçluların ve kaldıraçlı ETH taşıyanların pozisyon küçültmesi günlere yayılır. Bu gecikmiş satışı yapanlar zorunlu ya da fiyata duyarsız satıcıdır; kaybeden, o günlerde ETH’yi BTC’ye karşı taşıyan ya da erken alan taraftır. Kaldıraç birikirken akış ters yönde çalışır. Etki BTC betası dengelenmiş ETH getirisinde aranır, böylece piyasa yönü bahsi olmaz. Ölçü kaydedilmiş açık pozisyondur (hb_open_interest), model tahmini değildir. Maliyeti aşma gerekçesi devirdir: pozisyon yalnız kaldıraç döngüsü yön değiştirdiğinde çevrilir (yılda tahmini 35–50 çevirme, özkaynakta yılda %5–7 maliyet), her gün aç-kapa yapılmaz. Büyüklük yerel bir sonuca dayanmaz; araştırma Sharpe merkezi maliyet öncesi 0 alınır.",
+  "data_inputs": [
+    "hb_open_interest",
+    "klines_1m"
+  ],
+  "timeframes": [
+    "1d"
+  ],
+  "universe": "Binance USDT-M BTCUSDT ve ETHUSDT. Sinyal, iki sembolün Binance USDT-M, Bybit ters, OKX ters ve Deribit perp açık pozisyon kayıtlarından kurulur.",
+  "direction": "both",
+  "signal_components": [
+    "artığın_mutlak_değerinin_son_90_gün_içindeki_sırası",
+    "bu_değişimin_aynı_3_günlük_ortalama_fiyat_değişimiyle_açıklanmayan_kısmı_(son_90_günlük_doğrusal_ilişkiden_artık)",
+    "dört_borsada_btc_ve_eth_açık_pozisyonunun_3_günlük_log_değişiminin_borsa_medyanı,_iki_sembolün_ortalaması",
+    "eth’nin_btc’ye_90_günlük_betası_(yalnız_bacak_ağırlıkları_için)"
+  ],
+  "entry_logic": [
+    "bacak_ağırlıkları_btc_betası_sıfır_olacak_biçimde_kurulur,_toplam_mutlak_ağırlık_1,0’dır._emir_bir_sonraki_günün_açılışında_dolar.",
+    "her_gün_kapanışında_artığı_hesapla._mutlak_değeri_son_90_günün_üst_yarısındaysa_yön_artığın_işaretidir:_pozitifse_eth_uzun_ve_btc_kısa,_negatifse_eth_kısa_ve_btc_uzun._alt_yarıdaysa_mevcut_yön_korunur."
+  ],
+  "exit_logic": [
+    "i̇ki_fiyattan_biri_geçersizse_ya_da_artık_beş_gün_üst_üste_hesaplanamıyorsa_o_kapanışta_iki_hedef_de_sıfırlanır.",
+    "süreli_çıkış_yoktur._yön_değiştiğinde_pozisyon_aynı_kapanışta_ters_çevrilir."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "562d1e55e9ecbb95",
+  "similar_to": [],
+  "novelty_note": "H-0020 tek borsada teminat türleri arasındaki zıt açık pozisyon kaymasıyla BTC’nin yönünü, H-0009 ve H-0012 Binance açık pozisyonunu fonlama ya da VWAP ile işaretleyerek tek bacak yönünü sınadı. Burada açık pozisyon yön işareti taşımadan, dört borsanın toplam kaldıraç akışı olarak kullanılır ve hedef piyasa yönü değil beta-nötr ETH–BTC farkıdır. H-0017 ve H-0018 çift bacağını tasfiye ve harita payıyla seçti; burada tasfiye, harita ve göreli kaybeden koşulu yoktur. Pozisyon olay başına aç-kapa değil, düşük devirli sürekli taşımadır.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "beta_notr",
+    "deribit_perp_stable",
+    "dusuk_devir",
+    "kaldirac_dongusu",
+    "okx_perp_coin"
+  ]
+}

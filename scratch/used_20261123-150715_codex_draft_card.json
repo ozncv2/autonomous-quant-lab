@@ -1,0 +1,27 @@
+{
+  "title": "Borsalar toplamında kaldıraç boşalırken ETH’yi BTC’ye karşı sat, birikirken al: düşük devirli beta-nötr çift",
+  "family": "pairs",
+  "mechanism": "Kaldıraçlı sermaye ETH’de BTC’ye göre daha yoğundur: ETH hem perp açık pozisyonunda piyasa değerine göre daha büyük paya sahiptir hem de zincir üstü borçlanmanın ana teminatıdır. Kaldıraç boşalırken (dört borsada açık pozisyon, fiyat hareketinin açıkladığından fazla düşerken) perp pozisyonları saatler içinde kapanır, ama ETH teminatlı borçluların ve kaldıraçlı ETH taşıyanların pozisyon küçültmesi günlere yayılır. Bu gecikmiş satışı yapanlar zorunlu ya da fiyata duyarsız satıcıdır; kaybeden, o günlerde ETH’yi BTC’ye karşı taşıyan ya da erken alan taraftır. Kaldıraç birikirken akış ters yönde çalışır. Etki BTC betası dengelenmiş ETH getirisinde aranır, böylece piyasa yönü bahsi olmaz. Ölçü kaydedilmiş açık pozisyondur (hb_open_interest), model tahmini değildir. Maliyeti aşma gerekçesi devirdir: pozisyon yalnız kaldıraç döngüsü yön değiştirdiğinde çevrilir (yılda tahmini 35–50 çevirme, özkaynakta yılda %5–7 maliyet), her gün aç-kapa yapılmaz. Büyüklük yerel bir sonuca dayanmaz; araştırma Sharpe merkezi maliyet öncesi 0 alınır.",
+  "data_inputs": ["hb_open_interest", "klines_1m"],
+  "timeframes": ["1d"],
+  "universe": "Binance USDT-M BTCUSDT ve ETHUSDT. Sinyal, iki sembolün Binance USDT-M, Bybit ters, OKX ters ve Deribit perp açık pozisyon kayıtlarından kurulur.",
+  "direction": "both",
+  "signal_components": [
+    "Dört borsada BTC ve ETH açık pozisyonunun 3 günlük log değişiminin borsa medyanı, iki sembolün ortalaması",
+    "Bu değişimin aynı 3 günlük ortalama fiyat değişimiyle açıklanmayan kısmı (son 90 günlük doğrusal ilişkiden artık)",
+    "Artığın mutlak değerinin son 90 gün içindeki sırası",
+    "ETH’nin BTC’ye 90 günlük betası (yalnız bacak ağırlıkları için)"
+  ],
+  "entry_logic": [
+    "Her gün kapanışında artığı hesapla. Mutlak değeri son 90 günün üst yarısındaysa yön artığın işaretidir: pozitifse ETH uzun ve BTC kısa, negatifse ETH kısa ve BTC uzun. Alt yarıdaysa mevcut yön korunur.",
+    "Bacak ağırlıkları BTC betası sıfır olacak biçimde kurulur, toplam mutlak ağırlık 1,0’dır. Emir bir sonraki günün açılışında dolar."
+  ],
+  "exit_logic": [
+    "Süreli çıkış yoktur. Yön değiştiğinde pozisyon aynı kapanışta ters çevrilir.",
+    "İki fiyattan biri geçersizse ya da artık beş gün üst üste hesaplanamıyorsa o kapanışta iki hedef de sıfırlanır."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0020 tek borsada teminat türleri arasındaki zıt açık pozisyon kaymasıyla BTC’nin yönünü, H-0009 ve H-0012 Binance açık pozisyonunu fonlama ya da VWAP ile işaretleyerek tek bacak yönünü sınadı. Burada açık pozisyon yön işareti taşımadan, dört borsanın toplam kaldıraç akışı olarak kullanılır ve hedef piyasa yönü değil beta-nötr ETH–BTC farkıdır. H-0017 ve H-0018 çift bacağını tasfiye ve harita payıyla seçti; burada tasfiye, harita ve göreli kaybeden koşulu yoktur. Pozisyon olay başına aç-kapa değil, düşük devirli sürekli taşımadır.",
+  "tags": ["kaldirac_dongusu", "beta_notr", "dusuk_devir", "okx_perp_coin", "deribit_perp_stable"]
+}

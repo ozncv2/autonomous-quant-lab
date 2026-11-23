@@ -1,0 +1,94 @@
+{
+  "hypothesis_id": "H-0023",
+  "version": 1,
+  "created": "2026-11-23T15:42:19Z",
+  "author_model": "claude-fable-5-2",
+  "summary": "Dört borsadaki BTC ve ETH açık pozisyonunun 3 günlük değişiminden fiyatla açıklanmayan kısmı (kaldıraç akışı) hesapla. Akış güçlü ve pozitifken ETH uzun, BTC kısa; güçlü ve negatifken tersi. Pozisyon beta-nötrdür ve yalnız yön değişince çevrilir.",
+  "universe": "İşlem bacakları Binance USDT-M BTCUSDT ve ETHUSDT. Sinyal iki sembolün dört borsadaki açık pozisyon kayıtlarından kurulur.",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ],
+  "timeframe": "1d",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_open_interest",
+    "klines_1m"
+  ],
+  "signal": "Bütün pencereler 1d bar sayar; t karar barıdır ve yalnız t kapanışında bilinen değerler kullanılır. hb_open_interest içinden variant='none' ve dört borsayı al: binance_perp_stable, bybit_perp_coin, okx_perp_coin, deribit_perp_stable. close değeri boş, sonlu olmayan ya da sıfır ve altı olan satırları at. Her sembol a (BTCUSDT, ETHUSDT), borsa v ve bar t için O[a,v,t] = on_bars(ctx, o sembol ve borsanın satırları, 'close', 'last'); barda satır yoksa O eksiktir, ileri doldurulmaz. g[a,v,t] = ln(O[a,v,t] / O[a,v,t-3]); iki uçtan biri eksikse g eksiktir. G[a,t] = geçerli g[a,v,t] değerlerinin borsalar üzerindeki medyanı (çift sayıda değerde ortadaki ikisinin ortalaması); geçerli borsa sayısı 3’ten azsa G eksiktir. Kaldıraç akışı A[t] = (G[BTC,t] + G[ETH,t]) / 2. Fiyat değişimi m[t] = (ln(C_BTC[t]/C_BTC[t-3]) + ln(C_ETH[t]/C_ETH[t-3])) / 2, C = ctx.close. Fiyattan arındırma: u = t-90 .. t-1 barlarından A[u] ve m[u] birlikte geçerli olanları al (en az 60 gerekir, var(m) > 0 olmalı); b = cov(A,m)/var(m), a0 = ort(A) - b*ort(m); artık E[t] = A[t] - a0 - b*m[t]. Koşul sağlanmazsa E[t] eksiktir. Sıra q[t]: u = t-90 .. t-1 barlarındaki geçerli |E[u]| değerleri (en az 60) içinde |E[t]|’den küçük olanların sayısı ile eşit olanların sayısının yarısının toplamı, geçerli değer sayısına bölünür. Her E[u] kendi barında, kendi geçmiş penceresiyle bir kez hesaplanır ve sonradan değiştirilmez. qm[t] aynı kuralla |m| üzerinden hesaplanır (en az 60 geçerli |m[u]|). Beta: u = t-89 .. t barlarında r_a[u] = C_a[u]/C_a[u-1] - 1 ile beta[t] = cov(r_ETH, r_BTC)/var(r_BTC) (en az 60 geçerli çift); [0.5, 2.0] aralığına kırpılır; hesaplanamıyorsa son geçerli beta kullanılır.",
+  "pseudocode": "Her kolun durumu s (başlangıç 0) ve dondurulmuş beta B vardır. Her t kapanışında: (1) C_BTC[t] ya da C_ETH[t] eksik, sonlu değil ya da <= 0 ise s=0, hedefler 0, bitir. (2) Kolun sinyal değeri x ve sırası r: aday ve zayif için x=E[t], r=q[t]; gecikmeli için x=E[t-7], r=q[t-7]; fiyat için x=m[t], r=qm[t]. (3) x ya da r eksikse eksik_sayaci += 1; sayaç 5’e ulaşırsa s=0. Eksik değilse sayaç=0 ve güncelleme koşuluna bak: aday, gecikmeli ve fiyat için r >= 0.5; zayif için r < 0.5. Koşul sağlanıyor ve x != 0 ise yeni = sign(x), değilse yeni = s. (4) yeni != s ise: beta[t] hiç hesaplanamamışsa değişikliği yapma; aksi halde s = yeni ve B = beta[t]. (5) Hedefler: s=0 ise ikisi 0; değilse w_ETH = s*1.0/(1+B), w_BTC = -s*1.0*B/(1+B). s değişmediği sürece aynı hedef ağırlıklar ve aynı B verilir.",
+  "entry_rules": [
+    "s=+1 ETH uzun ve BTC kısa, s=-1 ETH kısa ve BTC uzun demektir. aday kolunda yön, artığın mutlak değeri son 90 barın üst yarısındaysa (q[t] >= 0.5) sign(E[t]) olur; alt yarıdaysa önceki yön korunur.",
+    "Kontrol kolları aynı durum makinesini kullanır, yalnız sinyal değişir. zayif: yalnız q[t] < 0.5 olan barlarda sign(E[t]) ile güncellenir. gecikmeli: yedi bar önceki E ve q değerleriyle güncellenir (q[t-7] >= 0.5). fiyat: qm[t] >= 0.5 olan barlarda sign(m[t]) ile güncellenir.",
+    "İlk pozisyon, kolun sinyal değeri ve sırası ilk kez geçerli olup güncelleme koşulu sağlandığında açılır. Karar t kapanışında verilir, dolum t+1 açılışındadır. Geçmiş ve durum bölge sınırında sıfırlanmaz."
+  ],
+  "exit_rules": [
+    "Süreli çıkış, zarar kes ve kâr al yoktur. Yön değiştiğinde yeni hedef ağırlıklar aynı kapanışta verilir; pozisyon tek adımda ters çevrilir.",
+    "İki bacaktan birinin kapanışı eksik, sonlu değil ya da sıfır ve altındaysa o kapanışta s=0 ve iki hedef sıfır olur. Kolun sinyal değeri ya da sırası beş bar üst üste eksikse beşinci barda s=0 ve iki hedef sıfır olur. Sonraki giriş için güncelleme koşulunun yeniden sağlanması gerekir."
+  ],
+  "position_sizing": "w_ETH = s*1.0/(1+B), w_BTC = -s*1.0*B/(1+B). Toplam mutlak ağırlık 1,0 ve kuruluşta tahmini BTC betası sıfırdır. B yön değişiminde dondurulur ve bir sonraki değişime kadar güncellenmez.",
+  "leverage": 1.0,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kol",
+      "values": [
+        "aday",
+        "zayif",
+        "gecikmeli",
+        "fiyat"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.0,
+      "high": 2.2,
+      "note": "Dört kolun en iyisi puanlanır. Maliyet öncesi kenar 0 ise beklenen yaklaşık -0,35."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.28,
+      "high": 0.3,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.03,
+      "high": 0.35,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 30.0,
+      "high": 220.0,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.8,
+      "high": 1.8,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.4,
+      "high": 0.4,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Örneklem: aday kolunda sonuç kartındaki işlem sayısı araştırmada 60’ın ya da (doğrulama ölçülmüşse) doğrulamada 30’un altındaysa kaldıraç döngüsü beklenen sıklıkta yön değiştirmemiştir; hipotez örneklem yetersizliğiyle kapatılır, eşik ya da pencere değiştirilmez.",
+    "Araştırma: aday kolunun araştırma net getirisi pozitif ve araştırma Sharpe’ı zayif, gecikmeli ve fiyat kollarının her birinden büyük olmalıdır. fiyat en az aday kadar iyiyse açık pozisyon fiyatın ötesinde bilgi katmamıştır; zayif ya da gecikmeli en az aday kadar iyiyse etki akışın gücüne ya da zamanına bağlı değildir. Her iki durumda hipotez kapatılır.",
+    "Tek ileri aday aday koludur ve default kapısının tamamını geçmelidir. Kapıyı geçen bir kontrol kolu en az aday kadar doğrulama Sharpe’ı alırsa hipotez kapatılır. Araştırmada elendiği için doğrulaması hesaplanmayan kola doğrulama değeri atanmaz. Hiç sonuç kartı üretilemeyen koşu ölçüm hatasıdır."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='1d', SYMBOLS=['BTCUSDT','ETHUSDT'], DATASETS=['hb_open_interest@binance_perp_stable','hb_open_interest@bybit_perp_coin','hb_open_interest@okx_perp_coin','hb_open_interest@deribit_perp_stable']. ctx.hyblock('hb_open_interest') satırlarını önce sembol, borsa ve variant='none' ile süz, geçersiz close satırlarını at, sonra on_bars(..., 'close', 'last') uygula. Diğer borsalar (binance_perp_coin, okx_qtrly ve geç başlayanlar) kullanılmaz.",
+    "Bütün pencereler bar sayar. E, q, qm ve beta yalnız t ve öncesindeki barlardan hesaplanır; E geçmişi bar bar biriktirilir, geçmiş E değerleri yeni regresyonla yeniden hesaplanmaz. Eksik O, G, A, m ya da E ileri ya da geri doldurulmaz; yalnız beta için son geçerli değer kullanılır.",
+    "Dört kol aynı O, A, m, E, q, qm ve beta serilerini paylaşır; fark yalnız pseudocode’un 2. ve 3. adımındadır. Hedef ağırlıklar s değişmedikçe sabit verilir; fiyat kayması nedeniyle ayrıca yeniden dengeleme emri üretme.",
+    "Bilgi için, veri üzerinde ölçülmemiş tasarım tahminleri: ilk geçerli q yaklaşık 2024-03 sonunda oluşur; aday kolunda yılda 35–50 yön değişimi, özkaynakta günlük yaklaşık %1 oynaklık beklenir. Maliyet, fonlama ve gecikme stresini harness uygular; hedeflere dolum kaydırması ekleme."
+  ]
+}
