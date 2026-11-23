@@ -14,7 +14,7 @@ Binance USDT-M vadeli işlemleri için sürekli strateji araştırmasının teme
 | `NOTLAR.md` | İnsanın yönergeleri ve onayları |
 | `STOP` | Varlığı durma isteğini gösterir; bu aşamada yalnızca görüntülenir |
 
-`config/gate.toml` insana aittir; ajanlar değiştirmez. Piyasa verileri depo dışında `G:/algoritmic_hyblock_data` dizininde tutulur. Kilitli veri yolu `G:/algoritmic_hyblock_locked` olarak ayarlıdır.
+`config/gate.toml` insana aittir; ajanlar değiştirmez. Piyasa verileri depo dışında `H:/algoritmic_hyblock_data` dizininde tutulur. Kilitli veri yolu `H:/algoritmic_hyblock_locked` olarak ayarlıdır.
 
 Komutları depo kökünde mevcut sanal ortamın Python'u ile çalıştırın; paket kurulumu gerekmez:
 
@@ -45,7 +45,7 @@ Zamanlar UTC ve `Z` son ekiyle saklanır. Durum raporu İstanbul saatini de gös
 
 ## Veri
 
-Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `config/data.toml` içindedir. Binance arşivleri SHA-256 ile doğrulanır; aylık dosya yoksa mumlar günlük arşivlerden, fonlama REST API'den alınır. Veriler veri seti/sembol/ay başına Parquet olarak `G:/algoritmic_hyblock_data/parquet/` altında tutulur. Manifest, metadata ve tam kalite raporu aynı veri dizinindedir; kısa rapor `state/data_quality.md` dosyasına yazılır.
+Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `config/data.toml` içindedir. Binance arşivleri SHA-256 ile doğrulanır; aylık dosya yoksa mumlar günlük arşivlerden, fonlama REST API'den alınır. Veriler veri seti/sembol/ay başına Parquet olarak `H:/algoritmic_hyblock_data/parquet/` altında tutulur. Manifest, metadata ve tam kalite raporu aynı veri dizinindedir; kısa rapor `state/data_quality.md` dosyasına yazılır.
 
 ```powershell
 .\.venv\Scripts\python -m lab data download
@@ -58,7 +58,7 @@ Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `c
 
 `python -m lab data hyblock-import` komutu, yapılandırılan yerel Hyblock arşivinden BTCUSDT ve ETHUSDT için aylık likidasyon verisi üretir. Saatlik görüntü özetleri referans fiyatı için Binance `klines_1m` verisini kullanır.
 
-2026-07-01 ve sonrası kilitli holdout olarak `G:/algoritmic_hyblock_locked/parquet/` dizinine yazılır. Yükleyici bu aralığı okumak için `allow_holdout=True` gerektirir. Kalite denetimi kilitli dosyaları da inceler ve Hyblock içe aktarıcısı saatlik özetler için kilitli mumları okuyabilir. Verideki `ts` UTC milisaniyedir. Stratejiler `metrics_5m` satırlarını yalnızca `available_ts` anından itibaren kullanmalıdır.
+2026-07-01 ve sonrası kilitli holdout olarak `H:/algoritmic_hyblock_locked/parquet/` dizinine yazılır. Yükleyici bu aralığı okumak için `allow_holdout=True` gerektirir. Kalite denetimi kilitli dosyaları da inceler ve Hyblock içe aktarıcısı saatlik özetler için kilitli mumları okuyabilir. Verideki `ts` UTC milisaniyedir. Stratejiler `metrics_5m` satırlarını yalnızca `available_ts` anından itibaren kullanmalıdır.
 
 ## Backtest
 

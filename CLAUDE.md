@@ -23,4 +23,4 @@ Kökte `STOP` dosyası oluşturmak çalışmayı bir sonraki döngüden önce bi
 ## Kurallar
 
 - `config/gate.toml`, `config/universe.toml`, `config/data.toml` ve `config/data_catalog.md` insana aittir.
-- Kilitli test verisi (`G:/algoritmic_hyblock_locked`) yalnızca kapı tarafından okunur; ajanlar ve keşif betikleri asla okumaz.
+- Kilitli test verisi (`H:/algoritmic_hyblock_locked`) yalnızca kapı tarafından okunur; ajanlar ve keşif betikleri asla okumaz.

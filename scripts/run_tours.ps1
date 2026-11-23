@@ -6,9 +6,9 @@ $ErrorActionPreference = "Stop"
 
 $repo = Split-Path -Parent $PSScriptRoot
 $python = Join-Path $repo ".venv\Scripts\python.exe"
-if (-not (Test-Path $python)) { $python = "G:\github\algoritmic_hyblock\.venv\Scripts\python.exe" }
+if (-not (Test-Path $python)) { $python = "H:\github\algoritmic_hyblock\.venv\Scripts\python.exe" }
 if (-not (Test-Path $python)) { throw "Python bulunamadi: $python" }
-$logDir = if ($env:LAB_DATA_DIR) { Join-Path $env:LAB_DATA_DIR "logs" } else { "G:\algoritmic_hyblock_data\logs" }
+$logDir = if ($env:LAB_DATA_DIR) { Join-Path $env:LAB_DATA_DIR "logs" } else { "H:\algoritmic_hyblock_data\logs" }
 New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir "run.log"
 
