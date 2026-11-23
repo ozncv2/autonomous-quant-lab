@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 15:03 UTC (18:03 İstanbul)
+Son güncelleme: 2026-11-23 15:04 UTC (18:04 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 9 tur sonra
 
@@ -9,7 +9,7 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 9 tur sonra
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 22 |
-| Toplam deneme (ledger satırı) | 135 |
+| Toplam deneme (ledger satırı) | 138 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 9 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0022 |
+| gate_failed | 1 | H-0022 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 19 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0022
+analyst → H-0022
 
 ## Demoya hazır adaylar
 
@@ -54,21 +54,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 15:04 · harness · status_change · H-0022 · implemented -> gate_failed: Best variant p03: failed research_net_return
+- 2026-11-23 15:04 · harness · harness_run · H-0022 · Completed 3 variants, 0 errors, 3 screened out
+- 2026-11-23 15:04 · harness · gate_run · H-0022 · Best variant p03: failed research_net_return
+- 2026-11-23 15:04 · orchestrator · gate_run · H-0022 · RC-0077: passed=False; failed checks=research_net_return
+- 2026-11-23 15:04 · orchestrator · gate_run · H-0022 · RC-0078: passed=False; failed checks=research_net_return
+- 2026-11-23 15:04 · orchestrator · gate_run · H-0022 · RC-0079: passed=False; failed checks=research_net_return
+- 2026-11-23 15:04 · orchestrator · cycle_end · H-0022 · harness: ok; Harness completed
+- 2026-11-23 15:03 · orchestrator · cycle_start · H-0022 · harness
+- 2026-11-23 15:03 · harness · harness_run · H-0022 · Starting backtest
 - 2026-11-23 15:03 · developer · agent_end · H-0022 · H-0022 için strateji `research/H-0022/strategy_v1.py` dosyasında, uygulama notu `research/H-0022/impl_v1.json` dosyasında; sızıntı kontrolü ihlal bulmadı ("leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; tek dikkat edilecek varsayım, eksik mark kapanışını harness'in aynı b
 - 2026-11-23 15:03 · orchestrator · cycle_end · H-0022 · developer_implement: ok; H-0022 için strateji `research/H-0022/strategy_v1.py` dosyasında, uygulama notu `research/H-0022/impl_v1.json` dosyasında; sızıntı kontrolü ihlal bulmadı ("leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; tek dikkat edilecek varsayım, eksik mark kapanışını harness'in aynı b
 - 2026-11-23 15:03 · developer · status_change · H-0022 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-23 15:00 · orchestrator · cycle_start · H-0022 · developer_implement
 - 2026-11-23 15:00 · developer · agent_start · H-0022 · developer_implement
 - 2026-11-23 15:00 · analyst · agent_end · - · H-0022 v1 (BTC'de kırılma yönündeki tasfiye haritası bandı güçlenince dört saatlik devam; taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000044, yeni ders yok, `state/summary.md` güncellendi. Taslakta kurallar ve tahminler değişmedi: yenilik notuna H-0012 ve H-0021 farkını, spec
-- 2026-11-23 15:00 · orchestrator · cycle_end · - · analyst_new: ok; H-0022 v1 (BTC'de kırılma yönündeki tasfiye haritası bandı güçlenince dört saatlik devam; taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000044, yeni ders yok, `state/summary.md` güncellendi. Taslakta kurallar ve tahminler değişmedi: yenilik notuna H-0012 ve H-0021 farkını, spec
-- 2026-11-23 14:59 · analyst · info · H-0022 · Decision D-000044: BTC kırılmasının önündeki tahmini tasfiye yoğunluğunun saatlik artışını sına. Tek ileri aday guclu. Daha küçük artış ve yakın tarihteki aynı yönlü kırılma kontrol kollarıdır.
-- 2026-11-23 14:59 · cli · spec_added · H-0022 · Added spec: H-0022-v1
-- 2026-11-23 14:59 · cli · registered · H-0022 · Registered hypothesis: BTC’de kırılma yönündeki tasfiye bandı önceden güçlendiğinde dört saatlik fiyat devamı
-- 2026-11-23 14:56 · orchestrator · info · - · Codex draft ready (gpt-6.2-astra/max, codex account hesap3)
-- 2026-11-23 14:56 · analyst · agent_start · - · analyst_new
-- 2026-11-23 14:37 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-23 13:10 · analyst · agent_end · H-0021 · H-0021 (v1) öldürüldü (`killed`): dört kol da araştırma net getirisinde kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi, ama ileri aday `korunan`'ın ücret öncesi kazancı giriş başına yaklaşık 9 bps, 14 bps'lik maliyetin altında ve tek aydan geliyor. Karar D-000043 ve ders L-0050 kaydedildi, `
-- 2026-11-23 13:10 · orchestrator · cycle_end · H-0021 · analyst_review: ok; H-0021 (v1) öldürüldü (`killed`): dört kol da araştırma net getirisinde kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi, ama ileri aday `korunan`'ın ücret öncesi kazancı giriş başına yaklaşık 9 bps, 14 bps'lik maliyetin altında ve tek aydan geliyor. Karar D-000043 ve ders L-0050 kaydedildi, `
 
 ## Açık sorular
 
