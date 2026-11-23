@@ -1,0 +1,91 @@
+{
+  "hypothesis_id": "H-0020",
+  "version": 1,
+  "author_model": "gpt-6.2-astra",
+  "summary": "BTC ve USDT teminatlı sözleşmelerde eşzamanlı ve zıt açık pozisyon değişimlerini ölç. Güçlü eşleşmede BTCUSDT’yi öngörülen teminat talebi yönünde bir saat gecikmeyle aç ve 24 saat taşı.",
+  "universe": "İşlem ve hedef ağırlık için yalnız Binance USDT-M BTCUSDT.",
+  "symbols": [
+    "BTCUSDT"
+  ],
+  "timeframe": "1h",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_open_interest_delta",
+    "metrics_5m",
+    "klines_1m"
+  ],
+  "signal": "Kapanmış saatlik bar u için c[u], hb_open_interest_delta içinde exchange='binance_perp_coin' ve variant='none' olan BTCUSDT satırlarının open_interest_delta toplamıdır. Her dakika satırını available_ts anında veya sonrasında kapanan ilk bara ata. COIN-M değişimini katalogdaki USD nominaliyle kullan. O[u]=ctx.metric('oi'), A[u]=ctx.metric('oi_value') ve V[u]=ctx.quote_volume değerlerinin BTCUSDT sütununu al. USD-M kontrat değişiminin önceki birim değerle nominali d[u]=(O[u]-O[u-1])*A[u-1]/O[u-1] olur. Böylece BTC fiyatı tek başına yükseldiğinde yeni kontrat açılmış sayılmaz. USD ve USDT’yi bu karşılaştırmada bire bir al. c[u]*d[u]<0 ise m[u]=sign(c[u])*min(abs(c[u]),abs(d[u])), diğer durumlarda m[u]=0. Karar barı f dahil son 12 ardışık saatlik barda S[f]=sum(m)/sum(V) ve tek piyasa kontrolü için T[f]=sum(c)/sum(V). Pozitif S, BTC teminatlı piyasadaki artışla eşleşen USD-M azalışını gösterir.",
+  "pseudocode": "Her UTC günü 00.00’da açılan saatlik bar kapandığında S ve T hesapla. Her X puanı için bugünü dışarıda bırakıp önceki 60 takvim gününün aynı adlı barlarındaki geçerli abs(X) değerlerini al. n geçerli değer sayısıdır. n>=48 ise pX=(bugünkü abs(X)'ten küçük değer sayısı + 0,5 × eşit değer sayısı)/n. İşlem kararını yalnız açılışının Unix saat numarası 48’in katı olan f barlarında ver. Seçilen kolun işaretini ve giriş zamanını o anda sabitle. Başlangıçta ve tanımlı tutma pencereleri dışında hedef sıfırdır. Geçmiş pencere ve işlem takvimi bölge sınırlarında devam eder.",
+  "entry_rules": [
+    "Her c[u] için aynı bara atanmış 60 farklı dakika, dakika başına tek satır ve sonlu 60 delta gerekir. Kaydedilmiş sıfır geçerlidir. Tekrarlı, eksik veya sonlu olmayan dakika barı geçersiz kılar. Ortak örneklem için beş kolda da gereken 13 ardışık O, önceki 12 A ve son 12 V sonlu ve pozitif olmalıdır. Metriklerde kapanışta sunulan son bilinen değeri kullan. Tekrarlanan O sıfır değişim üretir. Eksik pencere için gözlem ikame etme.",
+    "guclu ve ertesi_gun için pS>=2/3, orta için 1/3<=pS<2/3 gerekir. Bu üç kol sign(S) yönünü kullanır. yalniz_coin kendi pT>=2/3 günlerinde sign(T) yönünü kullanır. İlgili sıra tanımsızsa, seçilen puan sıfırsa veya f kapanış fiyatı geçersizse o karar işlem üretmez. fiyat_yonu, guclu ile aynı kararlarda (pS>=2/3 ve S sıfırdan farklı) işlem yapar ama yönü yalnız fiyattan alır: P BTCUSDT saatlik kapanışı olmak üzere sign(P[f]/P[f-12]-1). P[f-12] sonlu ve pozitif değilse veya bu getiri tam sıfırsa fiyat_yonu o kararda işlem üretmez.",
+    "guclu, orta, yalniz_coin ve fiyat_yonu için j=1, ertesi_gun için j=25 al. İlk hedef f+j kapanışında yazılır ve f+j+1 açılışında uygulanır. Böylece ertesi_gun, güçlü olaylarla aynı yönü ve UTC saatini kullanıp izleyen günün ayrı getirisini ölçer.",
+    "Doğrulamanın 303 gününde 151–152 karar fırsatı vardır. Ölçülebilir ve sıfırdan farklı puan payı için 0,80–1,00, seçilen dilimin bu fırsatlardaki payı için 0,20–0,45 varsayımı yaklaşık 24–69 giriş verir. Merkez varsayım 0,90 × 1/3 ile doğrulamada yaklaşık 45, veri başlangıcı ve ısınma sonrasında araştırmada yaklaşık 85–90 giriştir. Bunlar veri üzerinde ölçülmüş sayılar değildir."
+  ],
+  "exit_rules": [
+    "Normal akışta f+j ile f+j+23 arasındaki 24 hedef satırı aynı ağırlığı taşır. f+j+24 kapanışında hedef sıfırdır. Böylece pozisyon f+j+1 açılışından f+j+25 açılışına kadar tam 24 saat taşınır.",
+    "İlk hedef satırında BTCUSDT kapanışı sonlu ve pozitif değilse girişi iptal et. Tutma sırasında aynı koşul bozulursa o kapanışta sıfır hedef ver ve planlanan pencerenin kalanında nakitte kal. Olay puanı yalnız f kapanışında değerlendirilir."
+  ],
+  "position_sizing": "Geçerli tutma satırlarında BTCUSDT hedefi 0,50 × seçilen işarettir. Uzun ve kısa pozisyonlar eşit büyüklüktedir. Diğer satırlarda hedef sıfırdır.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kol",
+      "values": [
+        "guclu",
+        "orta",
+        "ertesi_gun",
+        "yalniz_coin",
+        "fiyat_yonu"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.8,
+      "high": 2.8,
+      "note": "Aralıklar doğrulama Sharpe’ı en yüksek ölçülmüş kol içindir."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.18,
+      "high": 0.22
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.27
+    },
+    {
+      "metric": "validation_trades",
+      "low": 24,
+      "high": 69
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.4,
+      "high": 2.4
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.3,
+      "high": 0.34
+    }
+  ],
+  "kill_criteria": [
+    "Her ölçülmüş bölge ve kol için g=10000*ln(1+net_return)/trades kullan. Bu değer giriş başına özkaynak büyümesini baz puanla verir. Net getiri -1 ise g eksi sonsuzdur. Tek sembol ve aradaki nakit pencere sayesinde her giriş ayrı bir takvim dönemine karşılık gelir.",
+    "Araştırmada geçerli kartlarla herhangi bir kol 40 girişin altında kalırsa örneklem yetersizliğiyle kapat. Örneklem yeterliyken guclu için g<7 ise veya g dört kontrolün (orta, ertesi_gun, yalniz_coin, fiyat_yonu) her birinden kesin olarak yüksek değilse kapat. Yedi özkaynak baz puanı, 0,50 ağırlıkta yaklaşık bir gidiş-dönüş maliyetidir.",
+    "Tek ileri aday guclu’dur. Aday default kapısının tamamını geçmeli, doğrulamada g>=7 olmalı ve doğrulaması yayımlanan her kontrolü g bakımından geçmelidir. Yayımlanmış bir doğrulama kontrolünde 20’den az giriş varsa karşılaştırma yetersizdir. Başka bir geçen kol doğrulama Sharpe’ında adaya eşit veya üstünse terfi etme. Bu koşullardan biri bozulursa hipotezi kapat.",
+    "Araştırma aşamasında elendiği için doğrulaması yayımlanmayan kontrolü yalnız araştırmada karşılaştır. Gerekli bir kolun geçerli sonuç kartı hiç üretilememişse bunu ölçüm hatası olarak ele al."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='1h', SYMBOLS=['BTCUSDT']. İsteğe bağlı girdiler hb_open_interest_delta@binance_perp_coin ve metrics_5m’dir. Ham satırlara ctx.hyblock('hb_open_interest_delta') ile eriş. Dakika toplamına yalnız none varyantı girer. Kline otomatik yüklenir.",
+    "Hedef satırları ctx.index ile hizala. Belirtilen j gecikmesi stratejiye aittir. Sonraki açılış dolumu, fonlama ve maliyet stresini harness uygular.",
+    "Bilgi: metrics_5m 5 dakika gecikmeyle bilinir, bu yüzden O[u] ve A[u] bar kapanışından 5 dakika önceki görüntüdür, c[u] ise barın 60 dakikasını kapsar. Bu 5 dakikalık kayma kabul edilmiştir; hizalamak için kaydırma ya da ara değer hesabı yapma.",
+    "Bilgi: fiyat_yonu kontrol koludur. guclu ile aynı karar barlarını ve aynı tutma penceresini kullanır, yalnız işaret 12 saatlik BTCUSDT getirisinden gelir. Amacı S işaretinin fiyat yönünden ayrı bilgi taşıyıp taşımadığını ölçmektir."
+  ]
+}

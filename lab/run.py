@@ -11,12 +11,11 @@ from lab.orchestrator import CycleResult, run_cycle
 from lab.paths import paths_for
 from lab.registry import load_cards
 from lab.schemas import HypothesisStatus
-from lab.state import NEXT_ACTOR
+from lab.state import is_resting
 from lab.store import read_json
 from lab.timeutil import as_utc, to_istanbul, utcnow
 
 
-CYCLE_ACTORS = {"analyst", "developer", "auditor", "harness", "holdout"}
 WAIT_SECONDS = 30
 
 
@@ -67,7 +66,7 @@ def run_tours(
     if tours < 1:
         raise ValueError("--tours en az 1 olmalı")
     if max_cycles is None:
-        max_cycles = 12 * tours
+        max_cycles = 12 * tours + tours // 10 + 1
     if max_cycles < 0:
         raise ValueError("--max-cycles negatif olamaz")
 
@@ -97,7 +96,7 @@ def run_tours(
             cycles += 1
             after = _statuses(root)
             completed.update(card_id for card_id, status in after.items()
-                             if status != before.get(card_id) and NEXT_ACTOR[status] not in CYCLE_ACTORS)
+                             if status != before.get(card_id) and is_resting(status))
             if hid is None and result.action == "analyst_new":
                 hid = ", ".join(sorted(after.keys() - before.keys())) or None
 

@@ -5,7 +5,7 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from lab.schemas import HypothesisCard, MODEL_REGISTRY, Parameter, Prediction, ResultCard, RunRecord, Spec, normalize_tokens
+from lab.schemas import HypothesisCard, Lesson, MODEL_REGISTRY, Parameter, Prediction, ResultCard, RunRecord, Spec, normalize_tokens
 from lab.store import atomic_write_json, read_json
 from lab.timeutil import to_iso, to_istanbul, utcnow
 
@@ -24,6 +24,16 @@ def test_every_template_validates(name: str) -> None:
 def test_extra_fields_are_rejected(card_data: dict[str, Any]) -> None:
     with pytest.raises(ValidationError, match="extra_forbidden"):
         HypothesisCard.model_validate({**card_data, "unexpected": True})
+
+
+def test_legacy_lesson_and_merge_fields() -> None:
+    data = read_json(TEMPLATES / "lesson.example.json")
+    legacy = Lesson.model_validate(data)
+    assert legacy.title is None and legacy.supersedes == []
+    assert Lesson.model_validate({**data, "title": "x" * 90, "supersedes": ["L-0002"]}).supersedes == ["L-0002"]
+    for invalid in ({"title": "no"}, {"title": "x" * 91}, {"supersedes": ["L-02"]}):
+        with pytest.raises(ValidationError):
+            Lesson.model_validate({**data, **invalid})
 
 
 def test_legacy_forward_status_loads_as_holdout(card_data: dict[str, Any]) -> None:

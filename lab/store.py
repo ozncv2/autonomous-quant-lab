@@ -1,5 +1,6 @@
 """Atomic documents, append-only logs, and a simple exclusive file lock."""
 
+from collections.abc import Iterable
 from datetime import datetime
 import json
 import os
@@ -48,10 +49,15 @@ def read_json(path: Path) -> dict[str, Any]:
 
 
 def append_jsonl(path: Path, record: BaseModel | dict[str, Any]) -> None:
-    line = json.dumps(_record(record), ensure_ascii=False, separators=(",", ":"))
+    append_jsonl_many(path, [record])
+
+
+def append_jsonl_many(path: Path, records: Iterable[BaseModel | dict[str, Any]]) -> None:
+    lines = "".join(json.dumps(_record(row), ensure_ascii=False, separators=(",", ":")) + "\n"
+                    for row in records)
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a", encoding="utf-8", newline="\n") as handle:
-        handle.write(line + "\n")
+        handle.write(lines)
         handle.flush()
         os.fsync(handle.fileno())
 

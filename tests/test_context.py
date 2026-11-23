@@ -6,13 +6,13 @@ import pytest
 
 from lab import context
 from lab.cli import main
-from lab.context import build_context
+from lab.context import build_context, build_curation_briefing
 from lab.paths import paths_for
 from lab.records import answer, ask, decide, lesson
 from lab.registry import add_spec, register_hypothesis
-from lab.schemas import GraveyardEntry, ImplementationNote, Lesson
+from lab.schemas import Decision, GraveyardEntry, ImplementationNote, Lesson
 from lab.store import append_jsonl, atomic_write_json
-from lab.timeutil import utcnow
+from lab.timeutil import to_iso, utcnow
 
 
 PROJECT = Path(__file__).resolve().parents[1]
@@ -42,8 +42,8 @@ def test_analyst_briefing_includes_memory_focus_results_and_catalog(
     paths.notes.write_text("# Notlar\n## Yönergeler\n\n- (boş)\n- Respect funding timing.\n"
                            "  - Preserve this indentation.\n## Onaylar\n- HIDDEN APPROVAL\n", encoding="utf-8")
     paths.summary.write_text("RESEARCH MEMORY", encoding="utf-8")
-    lesson(tmp_root, "ACTIVE LESSON", ["family:liquidation"], ["RC-0001"], "multiple_runs")
-    retired = lesson(tmp_root, "RETIRED LESSON", ["all"], ["RC-0001"], "single_run")
+    lesson(tmp_root, "ACTIVE LESSON", ["family:liquidation"], ["RC-0001"], "multiple_runs", title="Active title")
+    retired = lesson(tmp_root, "RETIRED LESSON", ["all"], ["RC-0001"], "single_run", title="Retired title")
     lesson(tmp_root, retired.text, retired.scope, retired.evidence_refs, retired.evidence_strength,
            retired.lesson_id, True)
     append_jsonl(paths.graveyard, GraveyardEntry(
@@ -69,8 +69,11 @@ def test_analyst_briefing_includes_memory_focus_results_and_catalog(
                      "| Toplam deneme | 1 |", "| Kapıyı geçen sonuç | 1 |", "research-zone net return"):
         assert expected in text
     assert "RETIRED LESSON" not in text and "HIDDEN APPROVAL" not in text and "- (boş)" not in text
-    headings = ["İnsan yönergeleri", "Araştırma hafızası", "Sayaçlar", "Kapı eşikleri", "Aktif dersler",
-                "Mezarlık", "Mezarlık dışındaki hipotezler", "Son kararlar", "Odak hipotez", "Veri kataloğu"]
+    assert (tmp_root / "config" / "data_catalog.md").read_text(encoding="utf-8") in text
+    assert "- L-0001 · multiple_runs · family:liquidation · Active title" in section(text, "Ders dizini")
+    headings = ["İnsan yönergeleri", "Araştırma hafızası", "Sayaçlar", "Kapı eşikleri", "Ders dizini",
+                "İlgili dersler (tam metin)", "Mezarlık", "Mezarlık dışındaki hipotezler", "Son kararlar",
+                "Odak hipotez", "Veri kataloğu"]
     positions = [text.index(f"## {heading}\n") for heading in headings]
     assert positions == sorted(positions)
 
@@ -112,7 +115,7 @@ def test_developer_briefing_excludes_research_feedback(tmp_root, draft, spec, re
     append_jsonl(paths.ledger, run_record.model_copy(update={"params": {"value": "LEDGER_SENTINEL"}}))
     decide(tmp_root, {"hypothesis_id": hid, "kind": "write_spec", "summary": "DECISION_SENTINEL",
                       "rationale": "A sufficiently detailed explanation.", "model": "test", "prompt_version": "1"})
-    lesson(tmp_root, "LESSON_SENTINEL", ["all"], ["RC-0001"], "single_run")
+    lesson(tmp_root, "LESSON_SENTINEL", ["all"], ["RC-0001"], "single_run", title="Sentinel title")
     gate = tmp_root / "config" / "gate.toml"
     gate.write_text(gate.read_text(encoding="utf-8").replace("validation_sharpe_min = 1.0",
                                                                            "validation_sharpe_min = 54321.09876"),
@@ -167,7 +170,8 @@ def test_analyst_truncates_in_prescribed_order_and_preserves_required_sections(
     paths.summary.write_text("SUMMARY " + " ".join(f"L-{number:04d}" for number in range(1, 41))
                              + "\n" + "s" * 13_000, encoding="utf-8")
     for number in range(1, 41):
-        lesson(tmp_root, f"lesson {number:02d} " + "x" * 285, ["family:liquidation"], ["RC-0001"], "multiple_runs")
+        lesson(tmp_root, f"lesson {number:02d} " + "x" * 285, ["family:liquidation"], ["RC-0001"],
+               "multiple_runs", title=f"Claim {number:02d}")
     title = "A long historical title about settled funding and price movement across several markets"
     for number in range(1, 61):
         append_jsonl(paths.graveyard, GraveyardEntry(
@@ -192,12 +196,15 @@ def test_analyst_truncates_in_prescribed_order_and_preserves_required_sections(
     assert "- trend (45): " in graveyard and f"H-9001 {title[:69]}…" in graveyard
     assert graveyard.splitlines()[-1].startswith(f"- {context.MARKER} 45 eski kaydın")
     assert section(full.text, "Son kararlar").count("- D-") == 15
-    assert section(full.text, "Aktif dersler").count("- L-") == 40
+    assert section(full.text, "Ders dizini").count("- L-") == 40
+    related = section(full.text, "İlgili dersler (tam metin)")
+    assert related.count("- L-") == 15 and related.endswith(f"- {context.MARKER} 25 ilgili ders gösterilmedi.")
+    assert "lesson 40" in related and "lesson 25" not in related
 
     cuts = []
     for cut, heading in (
         ("Kapsama", hypothesis_title), ("Mezarlık başlıkları", "Mezarlık"),
-        ("Son kararlar", "Son kararlar"), ("Aktif dersler", "Aktif dersler"),
+        ("Son kararlar", "Son kararlar"),
     ):
         limit = len(briefing.text) - 1
         monkeypatch.setattr(context, "MAX_CONTEXT", limit)
@@ -217,31 +224,107 @@ def test_analyst_truncates_in_prescribed_order_and_preserves_required_sections(
     assert f"H-9001 {title[:39]}…" in graveyard and "45 başlık 40 karaktere" in graveyard
     assert section(text, "Son kararlar").count("- D-") == 8
     assert "7 karar gösterilmedi." in section(text, "Son kararlar")
-    assert section(text, "Aktif dersler").count("- L-") == 25
-    assert "15 aktif ders gösterilmedi." in section(text, "Aktif dersler")
+    assert section(text, "Ders dizini") == section(full.text, "Ders dizini")
     for title in ("İnsan yönergeleri", "Araştırma hafızası", "Sayaçlar", "Kapı eşikleri",
                   "Odak hipotez", "Veri kataloğu", "Kayıt alanları"):
         assert section(text, title) == section(full.text, title)
 
 
-def test_analyst_orphans_use_latest_records_and_full_summary(tmp_root):
+def test_analyst_lesson_index_and_general_limit_use_latest_records(tmp_root):
     paths = paths_for(tmp_root)
     paths.summary.write_text("s" * 20_000 + "\n- L-0001: cited past the load cap\n", encoding="utf-8")
     example = Lesson(
         lesson_id="L-0001", ts=utcnow(), text="Evidence-backed rule.", scope=["general"],
         evidence_refs=["H-0001"], evidence_strength="single_run",
     )
-    for number in range(1, 66):
+    for number in range(1, 155):
         append_jsonl(paths.lessons, example.model_copy(update={"lesson_id": f"L-{number:04d}"}))
     append_jsonl(paths.lessons, example.model_copy(update={"lesson_id": "L-0002", "status": "retired"}))
-    append_jsonl(paths.lessons, example.model_copy(update={"lesson_id": "L-0003", "text": "Updated rule."}))
+    long_text = "Updated\nrule| " + "a" * 100
+    append_jsonl(paths.lessons, example.model_copy(update={"lesson_id": "L-0003", "text": long_text}))
 
     briefing = context.build_analyst_briefing(tmp_root)
     summary = section(briefing.text, "Araştırma hafızası")
     assert len(summary) <= 20_000 and summary.splitlines()[-1].startswith(f"- {context.MARKER}")
-    assert "L-0003 · single_run · general · Updated rule." in section(briefing.text, "Aktif dersler")
-    orphans = section(briefing.text, "Sahipsiz dersler").splitlines()
-    assert "`state/summary.md`" in orphans[0] and "Kurallar" in orphans[0]
-    assert briefing.orphan_ids == tuple(f"L-{number:04d}" for number in range(4, 27))
-    assert [line.split()[1] for line in orphans[1:-1]] == list(briefing.orphan_ids[:20])
-    assert orphans[-1] == f"- {context.MARKER} 3 sahipsiz ders gösterilmedi."
+    index = section(briefing.text, "Ders dizini").splitlines()
+    assert "lesson-show L-NNNN ..." in index[0] and "--scope family:<aile>" in index[0]
+    title = long_text[:90].replace("\n", " ").replace("|", "\\|") + "…"
+    assert index[1] == f"- L-0003 · single_run · general · {title}"
+    assert index[2].startswith("- L-0154") and len(index[1:-1]) == 150
+    assert index[-1] == f"- {context.MARKER} 3 ders gösterilmedi."
+    assert "Ders dizini" in briefing.cuts and "Sahipsiz dersler" not in briefing.text
+    related = section(briefing.text, "İlgili dersler (tam metin)")
+    assert related.count("- L-") == 10 and related.endswith(f"- {context.MARKER} 143 genel ders gösterilmedi.")
+    assert "L-0002" not in related
+
+
+def test_related_lessons_use_hypothesis_any_result_version_family_and_each_input(tmp_root, draft, spec, result_card):
+    hid = setup_focus(tmp_root, draft, spec, result_card)
+    paths = paths_for(tmp_root)
+    atomic_write_json(paths.results_dir(hid) / "RC-0023.json", result_card.model_copy(update={
+        "result_id": "RC-0023", "spec_version": 2,
+    }))
+    for title, tags, refs in [
+        ("Hypothesis", ["family:pairs"], [hid]),
+        ("Other version", ["family:pairs"], ["RC-0023"]),
+        ("Record path", ["family:pairs"], [f"research/{hid}/results/RC-0023.json"]),
+        ("Family", [f"family:{draft.family}"], ["RC-8888"]),
+        ("Data", [f"data:{draft.data_inputs[-1]}"], ["RC-8888"]),
+        ("Unrelated", ["family:pairs"], ["RC-00230"]),
+        ("General", ["general"], ["RC-8888"]),
+    ]:
+        lesson(tmp_root, f"{title} full claim", tags, refs, "single_run", title=title)
+    text = build_context(tmp_root, "analyst", hid)
+    related = section(text, "İlgili dersler (tam metin)")
+    assert [line.split(" · ")[-1] for line in related.splitlines()] == [
+        "Data full claim", "Family full claim", "Record path full claim", "Other version full claim",
+        "Hypothesis full claim",
+    ]
+    assert "Unrelated full claim" not in text and "General full claim" not in text
+    unfocused = build_context(tmp_root, "analyst")
+    assert section(unfocused, "İlgili dersler (tam metin)").split(" · ")[-1] == "General full claim"
+    assert "Family full claim" not in unfocused and "Unrelated full claim" not in unfocused
+
+
+def test_curation_briefing_keeps_full_memory_catalogue_and_decisions_since_last_attempt(tmp_root, draft):
+    paths = paths_for(tmp_root)
+    now = utcnow()
+    summary = "Özet " * 5000 + "son satır\n"
+    paths.summary.write_text(summary, encoding="utf-8")
+    paths.notes.write_text("## Yönergeler\n- Guidance here.\n", encoding="utf-8")
+    atomic_write_json(paths.card_path("H-0001"), draft.model_copy(update={"id": "H-0001", "status": "parked"}))
+    example = Lesson(lesson_id="L-0001", ts=now, scope=["general"], text="Legacy retired text",
+                     evidence_refs=["RC-0001"], evidence_strength="single_run", status="retired")
+    append_jsonl(paths.lessons, example)
+    for n in range(2, 154):
+        append_jsonl(paths.lessons, example.model_copy(update={
+            "lesson_id": f"L-{n:04d}", "status": "active", "text": f"Full text {n:03d} " + "x" * 240,
+            "title": f"Title {n}", "supersedes": ["L-0001"] if n == 2 else [],
+        }))
+    for n in range(35):
+        append_jsonl(paths.decisions, Decision(
+            decision_id=f"D-{n:06d}", ts=now + timedelta(seconds=n), kind="retrospective",
+            summary=f"Decision {n:02d} " + "d" * 180, rationale="A sufficiently detailed explanation.",
+            model="fixture", prompt_version="1",
+        ))
+    first = build_curation_briefing(tmp_root)
+    assert summary in first and "- Guidance here." in first
+    active = section(first, "Aktif dersler (tam metin)")
+    assert active.count("- L-") == 152 and context.MARKER not in active
+    assert all(f"Full text {n:03d} " + "x" * 240 in active for n in range(2, 154))
+    assert "supersedes: L-0001" in active and "evidence_refs: RC-0001" in active and "title: Title 2" in active
+    assert section(first, "Emekli dersler") == "- L-0001 · Legacy retired text"
+    assert section(first, "Son derlemeden beri kararlar").count("- D-") == 30
+    assert "Decision 04" not in first and "Decision 05 " + "d" * 180 in first
+    assert "Aktif ders: 152" in first and "Özet sözcük sayısı: 5002" in first
+    assert "Son derlemeden beri tamamlanan tur: 1" in first
+    analyst = build_context(tmp_root, "analyst")
+    catalog = (tmp_root / "config" / "data_catalog.md").read_text(encoding="utf-8")
+    assert catalog in first and catalog in analyst
+    for title in ("İnsan yönergeleri", "Sayaçlar", "Mezarlık dışındaki hipotezler"):
+        assert section(first, title) == section(analyst, title)
+    atomic_write_json(paths.memory_curation, {"last_ts": to_iso(now + timedelta(seconds=1)), "resting_at_last": 1})
+    updated = build_curation_briefing(tmp_root)
+    decisions = section(updated, "Son derlemeden beri kararlar")
+    assert decisions.count("- D-") == 33 and "Decision 01" not in decisions
+    assert "Decision 02 " + "d" * 180 in decisions and "Son derlemeden beri tamamlanan tur: 0" in updated

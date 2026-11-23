@@ -8,6 +8,7 @@ import pytest
 
 from lab.cli import main
 from lab.paths import paths_for
+from lab.records import lesson
 from lab.schemas import HypothesisCard, Question
 from lab.store import append_jsonl, atomic_write_json, read_json
 from lab.timeutil import utcnow
@@ -81,6 +82,36 @@ def test_cli_empty_next_status_and_schema_export(cli_root: Path) -> None:
     assert "Son güncelleme" in (cli_root / "STATUS.md").read_text(encoding="utf-8")
     assert list((cli_root / "research").iterdir()) == []
     assert list((cli_root / "state").iterdir()) == []
+
+
+def test_lesson_show_selects_latest_rows_without_writes(tmp_root, monkeypatch, capsys):
+    first = lesson(tmp_root, "Old full text", ["family:trend"], ["RC-0001"], "single_run", title="Old title")
+    lesson(tmp_root, "Second full text", ["data:funding"], ["RC-0002"], "single_run", title="Funding claim")
+    lesson(tmp_root, "Third full text", ["family:pairs"], ["RC-0003"], "single_run", title="Pairs claim")
+    merged = lesson(tmp_root, "Merged full text", ["family:trend"], ["H-0001"], "multiple_runs",
+                    title="Trend claim", supersedes=[first.lesson_id])
+    state = paths_for(tmp_root).state
+    original = {p: p.read_bytes() for p in state.iterdir()}
+    monkeypatch.chdir(tmp_root)
+
+    assert main(["lesson-show", merged.lesson_id, first.lesson_id, "L-9999"]) == 0
+    out = capsys.readouterr().out
+    assert out.startswith("L-0004\nstatus: active\nstrength: multiple_runs\nscope: family:trend\n"
+                          "evidence: H-0001, RC-0001\ntitle: Trend claim\ntext: Merged full text\nsupersedes: L-0001")
+    assert "L-0001\nstatus: retired" in out and "Old full text" in out and "Unknown lesson id: L-9999" in out
+
+    assert main(["lesson-show", "L-0004", "--scope", "family:trend", "data:funding"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("Merged full text") == 1 and "Second full text" in out
+    assert "Old full text" not in out and "Third full text" not in out
+    assert main(["lesson-show", "--all"]) == 0
+    out = capsys.readouterr().out
+    assert all(text in out for text in ("Merged full text", "Second full text", "Third full text"))
+    assert "Old full text" not in out
+    assert main(["lesson-show", "L-9999"]) == 1
+    assert "Unknown lesson id: L-9999" in capsys.readouterr().out
+    assert main(["lesson-show", "--scope", "family:unknown"]) == 1
+    assert {p: p.read_bytes() for p in state.iterdir()} == original
 
 
 def test_cli_add_spec_similar_transition_and_new_id(cli_root: Path) -> None:

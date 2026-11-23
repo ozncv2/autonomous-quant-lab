@@ -2,6 +2,7 @@
 
 from collections import Counter
 from dataclasses import dataclass
+from datetime import datetime
 import json
 from pathlib import Path
 import re
@@ -9,9 +10,11 @@ import tomllib
 
 from lab.briefing_parts import load_results, record_fields, result_details
 from lab.gate import best_result
+from lab.memory import load_curation, load_lessons
 from lab.paths import Paths, paths_for
 from lab.registry import load_card, load_cards, load_graveyard
-from lab.schemas import Decision, GraveyardEntry, Lesson, ResultCard
+from lab.schemas import Decision, GraveyardEntry, HypothesisCard, Lesson, ResultCard
+from lab.state import resting_count
 from lab.store import read_json, read_jsonl
 from lab.timeutil import to_iso, utcnow
 
@@ -24,7 +27,6 @@ MAX_CONTEXT = 90_000
 class AnalystBriefing:
     text: str
     cuts: tuple[str, ...]
-    orphan_ids: tuple[str, ...]
 
 
 def _short(text: str, limit: int) -> str:
@@ -65,8 +67,8 @@ def _questions(paths: Paths, hid: str) -> str:
     )
 
 
-def _focus(paths: Paths, hid: str) -> str:
-    card = load_card(paths.root, hid)
+def _focus(paths: Paths, card: HypothesisCard) -> str:
+    hid = card.id
     version = card.current_spec_version
     parts = [("Kart", _json(card.model_dump(mode="json")))]
     if version is not None:
@@ -131,9 +133,26 @@ def _coverage(cards) -> str:
     ])
 
 
-def _lesson_line(item: Lesson) -> str:
+def _lesson_title(item: Lesson) -> str:
+    return item.title or (item.text[:90] + ("…" if len(item.text) > 90 else ""))
+
+
+def _lesson_line(item: Lesson, *, index: bool = False) -> str:
     return (f"- {item.lesson_id} · {item.evidence_strength} · "
-            f"{', '.join(item.scope)} · {_inline(item.text)}")
+            f"{', '.join(map(_inline, item.scope))} · {_inline(_lesson_title(item) if index else item.text)}")
+
+
+def _related_lessons(paths: Paths, lessons: list[Lesson], card: HypothesisCard | None) -> str:
+    if card is None:
+        matches = [item for item in lessons if "general" in item.scope]
+        return _limited_lines([_lesson_line(item) for item in matches], 10, "genel ders")
+    scope = {f"family:{card.family}", *(f"data:{tag}" for tag in card.data_inputs)}
+    evidence = {card.id, *(path.stem for path in paths.results_dir(card.id).glob("RC-*.json"))}
+    # Evidence may be an id or a repository path to the record.
+    matches = [item for item in lessons if not scope.isdisjoint(item.scope) or any(
+        not evidence.isdisjoint(re.findall(r"\b(?:H|RC)-\d{4}\b", ref)) for ref in item.evidence_refs
+    )]
+    return _limited_lines([_lesson_line(item) for item in matches], 15, "ilgili ders") or "Yok."
 
 
 def _limited_lines(lines: list[str], limit: int, label: str) -> str:
@@ -143,7 +162,8 @@ def _limited_lines(lines: list[str], limit: int, label: str) -> str:
     return "\n".join(shown)
 
 
-def _graveyard(graves: list[GraveyardEntry], families: dict[str, str], title_limit: int) -> str:
+def _graveyard(graves: list[GraveyardEntry], cards: list[HypothesisCard], title_limit: int = 70) -> str:
+    families = {card.id: card.family for card in cards}
     lines = [f"- {item.hypothesis_id} · {_inline(item.title)} · "
              f"{_inline(_short(item.cause_of_death, 160))} · yeniden açma: "
              f"{_inline(_short(item.reopen_condition, 1_000)) or '—'}" for item in graves[:15]]
@@ -173,12 +193,51 @@ def _header() -> str:
     return f"# Brifing\n\nOluşturulma: {to_iso(utcnow())}\n"
 
 
+def _counters(paths: Paths, cards: list[HypothesisCard]) -> str:
+    ledger = [row for row in read_jsonl(paths.ledger) if row["zone"] != "holdout"]
+    passed = sum(ResultCard.model_validate(read_json(path)).gate.passed
+                 for path in paths.research.glob("H-*/results/RC-*.json"))
+    counts = Counter(card.status for card in cards)
+    return "\n".join([
+        "| Gösterge | Sayı |", "|---|---|",
+        *(f"| {status} | {count} |" for status, count in sorted(counts.items())),
+        f"| Toplam deneme | {len({row['trial_number'] for row in ledger})} |",
+        f"| Kapıyı geçen sonuç | {passed} |",
+    ])
+
+
+def _visible_graves(root: Path, cards: list[HypothesisCard]) -> list[GraveyardEntry]:
+    rejected = {card.id for card in cards if card.status == "rejected"}
+    visible_graves = [entry for entry in load_graveyard(root) if entry.hypothesis_id not in rejected]
+    return sorted(reversed(visible_graves), key=lambda item: item.ts, reverse=True)
+
+
+def _decisions(paths: Paths) -> list[Decision]:
+    rows = (Decision.model_validate(row) for row in reversed(read_jsonl(paths.decisions)))
+    return sorted(rows, key=lambda item: item.ts, reverse=True)
+
+
+def _decision_line(item: Decision) -> str:
+    return f"- {item.decision_id} · {item.hypothesis_id or '—'} · {item.kind} · {_inline(item.summary)}"
+
+
+def _hypotheses(cards: list[HypothesisCard], graves: list[GraveyardEntry]) -> str:
+    grave_ids = {item.hypothesis_id for item in graves}
+    recent = sorted(cards, key=lambda card: (card.created, card.id or ""), reverse=True)[:3]
+    recent_families = ", ".join(card.family for card in recent) or "—"
+    return "\n".join([
+        f"Son üç hipotezin ailesi: {recent_families}",
+        "Öldürülen fikirler Mezarlık bölümünde.",
+        *(f"- {card.id} · {card.status} · {card.family} · {card.mode} · {_inline(card.title)}"
+          for card in cards if card.id not in grave_ids),
+    ])
+
+
 def build_analyst_briefing(root: Path, hid: str | None = None) -> AnalystBriefing:
-    """Build the analyst briefing and record budget cuts and uncited lesson ids."""
+    """Build the analyst briefing and record budget cuts."""
     paths = paths_for(root)
     cards = load_cards(root)
-    raw_summary = _optional(paths.summary)
-    summary = raw_summary
+    summary = _optional(paths.summary)
     cuts = []
     # The analyst may keep up to 2000 words; Turkish runs to about 8 characters a word.
     if len(summary) > 20_000:
@@ -186,74 +245,40 @@ def build_analyst_briefing(root: Path, hid: str | None = None) -> AnalystBriefin
         keep = 20_000 - len(notice.format(len(summary)))
         summary = summary[:keep] + notice.format(len(summary) - keep)
         cuts.append("Araştırma hafızası")
-    ledger = [row for row in read_jsonl(paths.ledger) if row["zone"] != "holdout"]
-    passed = sum(ResultCard.model_validate(read_json(path)).gate.passed
-                 for path in paths.research.glob("H-*/results/RC-*.json"))
-    counts = Counter(card.status for card in cards)
-    counters = "\n".join([
-        "| Gösterge | Sayı |", "|---|---|",
-        *(f"| {status} | {count} |" for status, count in sorted(counts.items())),
-        f"| Toplam deneme | {len({row['trial_number'] for row in ledger})} |",
-        f"| Kapıyı geçen sonuç | {passed} |",
-    ])
-    latest = {}
-    for index, row in enumerate(read_jsonl(paths.lessons)):
-        item = Lesson.model_validate(row)
-        latest[item.lesson_id] = (index, item)
-    lessons = [item for _, item in sorted(latest.values(), key=lambda pair: (pair[1].ts, pair[0]),
-                                         reverse=True) if item.status == "active"]
-    rejected = {card.id for card in cards if card.status == "rejected"}
-    visible_graves = [entry for entry in load_graveyard(root) if entry.hypothesis_id not in rejected]
-    graves = [item for _, item in sorted(enumerate(visible_graves),
-                                        key=lambda pair: (pair[1].ts, pair[0]), reverse=True)]
-    decisions = sorted(enumerate(Decision.model_validate(row) for row in read_jsonl(paths.decisions)),
-                       key=lambda pair: (pair[1].ts, pair[0]), reverse=True)
-    lesson_lines = [_lesson_line(item) for item in lessons]
-    decision_lines = [f"- {item.decision_id} · {item.hypothesis_id or '—'} · {item.kind} · "
-                      f"{_inline(item.summary)}" for _, item in decisions]
-    grave_ids = {item.hypothesis_id for item in graves}
-    families = {card.id: card.family for card in cards if card.id is not None}
-    recent = sorted(cards, key=lambda card: (card.created, card.id or ""), reverse=True)[:3]
-    recent_families = ", ".join(card.family for card in recent) or "—"
-    hypothesis_lines = "\n".join([
-        f"Son üç hipotezin ailesi: {recent_families}",
-        "Öldürülen fikirler Mezarlık bölümünde.",
-        *(f"- {card.id} · {card.status} · {card.family} · {card.mode} · {_inline(card.title)}"
-          for card in cards if card.id not in grave_ids),
-    ])
+    lessons = [item for item in load_lessons(paths) if item.status == "active"]
+    index = "Tam metin: `.venv/Scripts/python -m lab lesson-show L-NNNN ...` ya da `--scope family:<aile>`."
+    if lessons:
+        index += "\n" + _limited_lines([_lesson_line(item, index=True) for item in lessons], 150, "ders")
+    if len(lessons) > 150:
+        cuts.append("Ders dizini")
+    card = load_card(root, hid) if hid else None
+    related = _related_lessons(paths, lessons, card)
+    counters = _counters(paths, cards)
+    graves = _visible_graves(root, cards)
+    decision_lines = [_decision_line(item) for item in _decisions(paths)]
+    hypothesis_lines = _hypotheses(cards, graves)
     coverage = _coverage(cards)
-    focus = _focus(paths, hid) if hid else ""
+    focus = _focus(paths, card) if card else ""
     catalog = _catalog(root)
     guidance = _guidance(paths.notes)
     thresholds = _thresholds(root)
     fields = record_fields(hid is None)
     header = _header()
     decision_limit = 15
-    lesson_limit = 40
     title_limit = 70
 
     def render() -> AnalystBriefing:
-        orphans = [item for item in reversed(lessons[lesson_limit:]) if item.lesson_id not in raw_summary]
-        orphan_section = ""
-        if orphans:
-            orphan_section = (
-                "Bu dersler aktif listeden düştü ve özette anılmıyor. İncelemede kuralı ders kimliğiyle "
-                "`state/summary.md` içindeki Kurallar bölümüne ekle veya mezarlıkta ya da başka bir kuralda "
-                "karşılığı varsa dersi emekliye ayır.\n"
-                + _limited_lines([_lesson_line(item) for item in orphans], 20, "sahipsiz ders")
-            )
         text = _document([
             ("İnsan yönergeleri", guidance),
             ("Araştırma hafızası", summary), ("Sayaçlar", counters),
-            ("Kapı eşikleri", thresholds), ("Aktif dersler", _limited_lines(lesson_lines, lesson_limit, "aktif ders")),
-            ("Sahipsiz dersler", orphan_section),
-            ("Mezarlık", _graveyard(graves, families, title_limit)),
+            ("Kapı eşikleri", thresholds), ("Ders dizini", index), ("İlgili dersler (tam metin)", related),
+            ("Mezarlık", _graveyard(graves, cards, title_limit)),
             ("Mezarlık dışındaki hipotezler", "\n\n".join(part for part in (hypothesis_lines, coverage) if part)),
             ("Son kararlar", _limited_lines(decision_lines, decision_limit, "karar")),
             ("Odak hipotez", focus), ("Veri kataloğu", catalog),
             ("Kayıt alanları", fields),
         ], header)
-        return AnalystBriefing(text, tuple(cuts), tuple(item.lesson_id for item in orphans))
+        return AnalystBriefing(text, tuple(cuts))
 
     briefing = render()
     if len(briefing.text) > MAX_CONTEXT and coverage:
@@ -268,11 +293,42 @@ def build_analyst_briefing(root: Path, hid: str | None = None) -> AnalystBriefin
         decision_limit = 8
         cuts.append("Son kararlar")
         briefing = render()
-    if len(briefing.text) > MAX_CONTEXT and len(lesson_lines) > 25:
-        lesson_limit = 25
-        cuts.append("Aktif dersler")
-        briefing = render()
     return briefing
+
+
+def build_curation_briefing(root: Path) -> str:
+    paths = paths_for(root)
+    cards = load_cards(root)
+    state = load_curation(paths)
+    summary = _optional(paths.summary)
+    lessons = load_lessons(paths)
+    active = [
+        f"{_lesson_line(item)} · title: {_inline(item.title or '—')} · "
+        f"supersedes: {', '.join(item.supersedes) or '—'} · evidence_refs: {', '.join(map(_inline, item.evidence_refs))}"
+        for item in lessons if item.status == "active"
+    ]
+    retired = [f"- {item.lesson_id} · {_inline(_lesson_title(item))}" for item in lessons if item.status == "retired"]
+    graves = _visible_graves(root, cards)
+    decisions = _decisions(paths)
+    if state.get("last_ts"):
+        last_ts = datetime.fromisoformat(state["last_ts"])
+        decisions = [item for item in decisions if item.ts > last_ts]
+    else:
+        decisions = decisions[:30]
+    tours = resting_count(cards) - state.get("resting_at_last", 0)
+    sections = [
+        ("İnsan yönergeleri", _guidance(paths.notes)),
+        ("Araştırma hafızası", summary),
+        ("Aktif dersler (tam metin)", "\n".join(active)),
+        ("Emekli dersler", "\n".join(retired)),
+        ("Mezarlık", _graveyard(graves, cards)),
+        ("Mezarlık dışındaki hipotezler", "\n\n".join(filter(None, (_hypotheses(cards, graves), _coverage(cards))))),
+        ("Son derlemeden beri kararlar", "\n".join(map(_decision_line, decisions))),
+        ("Sayaçlar", _counters(paths, cards)), ("Veri kataloğu", _catalog(root)),
+        ("Derleme ölçüleri", f"Aktif ders: {len(active)}\nÖzet sözcük sayısı: {len(summary.split())}\n"
+                            f"Son derlemeden beri tamamlanan tur: {tours}"),
+    ]
+    return _document([(title, body or "Yok.") for title, body in sections], _header())
 
 
 def build_context(root: Path, actor: str, hid: str | None = None) -> str:

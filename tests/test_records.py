@@ -8,7 +8,7 @@ from lab.cli import main
 from lab.paths import paths_for
 from lab.registry import add_spec, load_card, register_hypothesis, transition
 from lab.schemas import Lesson
-from lab.store import atomic_write_json, read_json, read_jsonl
+from lab.store import append_jsonl, atomic_write_json, read_json, read_jsonl
 from lab.timeutil import utcnow
 
 
@@ -70,6 +70,13 @@ def test_decide_rejects_missing_card_and_invalid_data_without_writes(tmp_root):
     assert records.decide(tmp_root, {**decision_data(), "hypothesis_id": None}).decision_id == "D-000001"
 
 
+def test_memory_retrospective_needs_no_card_or_prediction(tmp_root):
+    data = decision_data()
+    del data["prediction"]
+    decision = records.decide(tmp_root, {**data, "kind": "retrospective", "hypothesis_id": None})
+    assert decision.hypothesis_id is None and decision.prediction == []
+
+
 def test_ask_requires_ready_spec_and_transitions_with_same_question_id(tmp_root, draft, spec):
     card = register_hypothesis(tmp_root, draft)
     before = snapshot(tmp_root)
@@ -101,8 +108,9 @@ def test_answer_appends_once_and_does_not_implicitly_change_status(tmp_root, dra
     assert read_jsonl(paths_for(tmp_root).events)[-1]["actor"] == "analyst"
 
 
-def test_lessons_supersede_and_retire_without_rewriting_history(tmp_root, monkeypatch, capsys):
-    first = records.lesson(tmp_root, "Respect execution delays.", ["family:trend"], ["RC-0001"], "single_run")
+def test_lesson_full_update_and_retirement_preserve_history(tmp_root, monkeypatch, capsys):
+    first = records.lesson(tmp_root, "Respect execution delays.", ["family:trend"], ["RC-0001"],
+                           "single_run", title="Delays affect execution")
     path = paths_for(tmp_root).lessons
     original = path.read_bytes()
     revised = records.lesson(tmp_root, "Respect measured delays.", ["family:trend"], ["RC-0002"],
@@ -112,12 +120,96 @@ def test_lessons_supersede_and_retire_without_rewriting_history(tmp_root, monkey
     assert capsys.readouterr().out.strip() == first.lesson_id
     retired = Lesson.model_validate(read_jsonl(path)[-1])
     assert first.lesson_id == revised.lesson_id == retired.lesson_id == "L-0001"
+    assert retired.title == first.title
     assert retired.status == "retired" and path.read_bytes().startswith(original)
     assert retired.model_dump(exclude={"ts", "status"}) == revised.model_dump(exclude={"ts", "status"})
     assert len(read_jsonl(path)) == 3
     with pytest.raises(records.RecordRejected, match="does not exist"):
         records.lesson(tmp_root, "Missing lesson", ["all"], ["RC-0001"], "single_run", "L-9999")
-    assert records.lesson(tmp_root, "Next lesson", ["all"], ["RC-0002"], "forward").lesson_id == "L-0002"
+    assert records.lesson(tmp_root, "Next lesson", ["all"], ["RC-0002"], "forward", title="Next rule").lesson_id == "L-0002"
+
+
+def test_new_lesson_requires_title_and_title_only_requires_existing_id(tmp_root, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_root)
+    before = snapshot(tmp_root)
+    assert main(["lesson", "--text", "Rule", "--scope", "general", "--evidence", "RC-0001",
+                 "--strength", "single_run"]) == 2
+    assert "--title" in capsys.readouterr().err
+    assert main(["lesson", "--id", "L-0001", "--title", "New title"]) == 2
+    assert "does not exist" in capsys.readouterr().err
+    assert snapshot(tmp_root) == before
+
+
+@pytest.mark.parametrize("retired", [False, True])
+def test_retitle_preserves_latest_lesson_including_status(tmp_root, retired, monkeypatch):
+    previous = records.lesson(tmp_root, "Full rule", ["general"], ["H-0001"], "single_run", title="First title")
+    if retired:
+        previous = records.lesson(tmp_root, lesson_id=previous.lesson_id, retire=True)
+    path = paths_for(tmp_root).lessons
+    original = path.read_bytes()
+    monkeypatch.chdir(tmp_root)
+    assert main(["lesson", "--id", previous.lesson_id, "--title", "Revised title"]) == 0
+    latest = Lesson.model_validate(read_jsonl(path)[-1])
+    assert latest.title == "Revised title" and latest.ts > previous.ts
+    assert latest.model_dump(exclude={"ts", "title"}) == previous.model_dump(exclude={"ts", "title"})
+    assert path.read_bytes().startswith(original)
+
+
+def test_merge_unions_latest_evidence_and_appends_retirements_and_events(tmp_root, monkeypatch):
+    paths = paths_for(tmp_root)
+    first = records.lesson(tmp_root, "Original", ["general"], ["RC-0009"], "single_run", title="Original claim")
+    first = records.lesson(tmp_root, "First rule", ["general"], ["RC-0001", "RC-0002"], "single_run",
+                           first.lesson_id, title="Updated claim")
+    second = records.lesson(tmp_root, "Second rule", ["general"], ["RC-0003", "RC-0001"], "single_run",
+                            title="Second claim")
+    original = {p: p.read_bytes() for p in (paths.lessons, paths.events)}
+    monkeypatch.chdir(tmp_root)
+    assert main(["lesson", "--title", "Consolidated rule", "--text", "Both claims", "--scope", "general",
+                 "--evidence", "RC-0002", "RC-0004", " RC-0002 ", "--strength", "multiple_runs",
+                 "--supersedes", first.lesson_id, second.lesson_id]) == 0
+    merged, *retired = [Lesson.model_validate(row) for row in read_jsonl(paths.lessons)[-3:]]
+    assert merged.status == "active" and merged.supersedes == ["L-0001", "L-0002"]
+    assert merged.evidence_refs == ["RC-0002", "RC-0004", "RC-0001", "RC-0003"]
+    for old, new, event in zip((first, second), retired, read_jsonl(paths.events)[-2:], strict=True):
+        assert new.ts > old.ts and new.status == "retired"
+        assert new.model_dump(exclude={"ts", "status"}) == old.model_dump(exclude={"ts", "status"})
+        assert event["type"] == "info" and event["ref"] == old.lesson_id
+        assert event["message"] == f"Lesson {old.lesson_id} (retired): superseded by {merged.lesson_id}"
+    assert all(p.read_bytes().startswith(data) for p, data in original.items())
+    updated = records.lesson(tmp_root, "Combined text", ["general"], merged.evidence_refs,
+                             "multiple_runs", merged.lesson_id, title="Updated combined claim")
+    assert updated.title == "Updated combined claim" and updated.supersedes == merged.supersedes
+
+
+def test_retitle_legacy_row_preserves_all_other_fields(tmp_root):
+    path = paths_for(tmp_root).lessons
+    original = read_json(PROJECT / "templates" / "lesson.example.json")
+    append_jsonl(path, original)
+    records.lesson(tmp_root, lesson_id=original["lesson_id"], title="Align settled funding with the signal")
+    old, new = read_jsonl(path)
+    assert old == original and new.pop("title") == "Align settled funding with the signal"
+    assert new.pop("ts") != old.pop("ts")
+    assert new == old
+
+
+@pytest.mark.parametrize("ids,extra,reason", [
+    (["L-0001", "L-9999"], {}, "exist and be active"),
+    (["L-0001", "L-0002"], {}, "exist and be active"),
+    (["L-0001", "L-0001"], {}, "duplicate"),
+    (["L-0003"], {}, "itself"),
+    (["L-0001"], {"lesson_id": "L-0002"}, "only allowed for a new lesson"),
+    (["L-0001"], {"lesson_id": "L-0002", "retire": True}, "only allowed for a new lesson"),
+    (["L-0001"], {"title": "x"}, "at least 3 characters"),
+])
+def test_invalid_merge_appends_nothing(tmp_root, ids, extra, reason):
+    fields = dict(text="A rule", scope=["general"], evidence=["RC-0001"], strength="single_run", title="First title")
+    records.lesson(tmp_root, **fields)
+    second = records.lesson(tmp_root, **fields)
+    records.lesson(tmp_root, lesson_id=second.lesson_id, retire=True)
+    before = snapshot(tmp_root)
+    with pytest.raises(ValueError, match=reason):
+        records.lesson(tmp_root, **{**fields, **extra}, supersedes=ids)
+    assert snapshot(tmp_root) == before
 
 
 @pytest.mark.parametrize("verdict,severity,quote", [
@@ -168,7 +260,7 @@ def test_record_cli_commands_print_ids_and_validate_arguments(tmp_root, draft, s
     assert capsys.readouterr().out.strip() == "Q-0001"
     assert main(["answer", "Q-0001", "--text", "Use the close", "--new-spec-version", "2"]) == 0
     assert capsys.readouterr().out.strip() == "Q-0001"
-    assert main(["lesson", "--text", "Respect delays", "--scope", "all", "family:trend",
+    assert main(["lesson", "--title", "Delays matter", "--text", "Respect delays", "--scope", "all", "family:trend",
                  "--evidence", "RC-0001", "RC-0002", "--strength", "multiple_runs"]) == 0
     assert capsys.readouterr().out.strip() == "L-0001"
     assert main(["ask", hid, "--text", "Which price?"]) == 2

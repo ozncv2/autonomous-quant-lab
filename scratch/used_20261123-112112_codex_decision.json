@@ -1,0 +1,68 @@
+{
+  "hypothesis_id": "H-0020",
+  "kind": "new_hypothesis",
+  "summary": "BTC ve USDT teminatlı sözleşmelerde zıt açık pozisyon değişiminin 24 saatlik yön bilgisini sına. Tek ileri aday guclu. Kontroller: orta şiddet, ertesi gün, yalnız COIN-M, fiyat yönü.",
+  "rationale": "Binance’in sözleşme özellikleri teminat ayrımını, Hyblock ise açık pozisyon değişimini tanımlar. İki piyasadaki değişimin aynı masaya ait olduğu ve spot dönüşümün sonraki güne yayıldığı birer hipotezdir. Üst dilimde ölçülen büyüklük, iki piyasadaki zıt net değişimlerin küçük olanıdır. Açık pozisyonun tamamını spot emir kabul etmiyoruz. Maliyet hesabı için yerel dayanak H-0019’un 194 BTC girişinde bildirilen yaklaşık 8 baz puanlık standart hatadır. Bağımsız girişler ve karekök-zaman ölçeklemesi varsayımıyla 24 saatlik nominal oynaklık 8 × √194 × √2 ≈ 158 baz puan çıkar. Tasarım hesabında 160 kullandım. Yılda 55 giriş, 14 baz puan ücret ve kayma, ayrıca varsayımsal 2 baz puan olumsuz fonlamayla 38 baz puanlık brüt yön avantajı yaklaşık (38−14−2) × √55 / 160 = 1,02 Sharpe verir. Stresli ücret ve kaymayla yaklaşık 15 baz puan kalır. Brüt avantaj eksi 14 baz puansa aynı hesap Sharpe’ı yaklaşık -1,4 verir. Yeni olaylarda 38 baz puan henüz ölçülmedi. Koşullu tasarım hedefi Sharpe 1,0, araştırma Sharpe’ı için önsel merkez 0,0 ve guclu’nun ilk default kapısını geçmesine verdiğim öznel olasılık %5’tir. Taslağı gpt-6.2-astra yazdı; analist incelemesinde kurallar korundu, beşinci kol olarak fiyat_yonu kontrolü (guclu ile aynı kararlar, yön 12 saatlik BTCUSDT getirisinden) eklendi ve metrics_5m’nin 5 dakikalık zaman kayması geliştirici notuna yazıldı. Gerekçe: fiyat düşerken BTC teminatlı uzunların teminatı da eridiği için COIN-M açık pozisyonu fiyatla birlikte mekanik olarak kayabilir; S’nin işareti 12 saatlik fiyat yönünün vekiliyse sonuç kapalı trend ailesinin (L-0035) tekrarı olur ve H-0019’da fiyata dayalı kontrol eksikliği açık şüphe olarak kalmıştı. Mekanizma zayıf yanını da taşır: BTC teminatına geçen korunmalı kısa pozisyon elindeki spotu teminat yapar ve alım gerektirmez; bu yüzden araştırma merkezi 0 alınmıştır. hb_open_interest_delta biriminin USD nominali olduğu katalog bilgisidir; birim farklıysa min() hep aynı tarafı seçer, işaret ve geçmiş sıra tanımlı kalır ama puan eşleşen tutarı ölçmez.",
+  "alternatives": [
+    {
+      "option": "Yönü yalnız BTC teminatlı açık pozisyondan almak",
+      "why_not": "Tek piyasadaki artış genel kaldıraç talebinden de doğabilir. yalniz_coin kolu, ikinci piyasanın ek bilgisini aynı işlem bütçesi ve ufukta sınar."
+    },
+    {
+      "option": "USD-M açık pozisyonunun güncel USDT değerindeki değişimi kullanmak",
+      "why_not": "Sabit kontrat sayısında BTC’nin yeniden fiyatlanması sahte nominal akış üretir. Kontrat sayısı farkını önceki birim değerle çarpmak bu etkiyi ayırır."
+    },
+    {
+      "option": "BTC pozisyonunu ETH ile korumak",
+      "why_not": "Mekanizma BTC teminatı talebi için yön öngörüyor. ETH bacağı ayrı bir göreli getiri varsayımı gerektirir ve nominal olay maliyetini yaklaşık 14’ten 28 baz puana yükseltir. Ertesi gün kontrolü aynı BTC yönünü ve tutma süresini korur."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.8,
+      "high": 2.8,
+      "note": "Aralıklar doğrulama Sharpe’ı en yüksek ölçülmüş kol içindir."
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.18,
+      "high": 0.22
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.27
+    },
+    {
+      "metric": "validation_trades",
+      "low": 24,
+      "high": 69
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.4,
+      "high": 2.4
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.3,
+      "high": 0.34
+    }
+  ],
+  "evidence_refs": [
+    "D-000038",
+    "H-0019",
+    "L-0047",
+    "L-0042",
+    "L-0044",
+    "L-0030",
+    "Brifing — Veri kataloğu, veri kalitesi, strateji sözleşmesi ve kapı eşikleri",
+    "https://www.binance.com/en/blog/futures/421499824684901012",
+    "https://docs.hyblockcapital.com/open-interest-5970331f0",
+    "https://arxiv.org/abs/2310.14973",
+    "https://arxiv.org/abs/1412.4503"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

@@ -1,5 +1,6 @@
 """Validated agent records and their lifecycle rules."""
 
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Literal
 
@@ -7,10 +8,11 @@ from pydantic import Field
 
 from lab.config import load_system_config
 from lab.ids import next_id
+from lab.memory import load_lessons
 from lab.paths import paths_for
 from lab.registry import _transition_locked, load_card
 from lab.schemas import Answer, Contract, Decision, Event, Lesson, Question
-from lab.store import FileLock, append_jsonl, atomic_write_json, read_jsonl
+from lab.store import FileLock, append_jsonl, append_jsonl_many, atomic_write_json, read_jsonl
 from lab.timeutil import to_iso, utcnow
 
 
@@ -104,34 +106,73 @@ def answer(root: Path, qid: str, text: str, new_spec_version: int | None = None)
         raise RecordRejected(f"Question does not exist: {qid}")
 
 
+def _superseded_lessons(new_id: str, ids: list[str], latest: dict[str, Lesson]) -> list[Lesson]:
+    if len(set(ids)) != len(ids):
+        raise RecordRejected("--supersedes contains a duplicate lesson id")
+    if new_id in ids:
+        raise RecordRejected("A lesson cannot supersede itself")
+    replaced = []
+    for lesson_id in ids:
+        item = latest.get(lesson_id)
+        if item is None or item.status != "active":
+            raise RecordRejected(f"Superseded lesson must exist and be active: {lesson_id}")
+        replaced.append(item)
+    return replaced
+
+
 def lesson(
     root: Path, text: str | None = None, scope: list[str] | None = None,
     evidence: list[str] | None = None, strength: str | None = None,
-    lesson_id: str | None = None, retire: bool = False,
+    lesson_id: str | None = None, retire: bool = False, *,
+    title: str | None = None, supersedes: list[str] | None = None,
 ) -> Lesson:
     if retire and lesson_id is None:
         raise ValueError("--retire requires --id")
+    if supersedes is not None and lesson_id is not None:
+        raise RecordRejected("--supersedes is only allowed for a new lesson")
+    if lesson_id is None and title is None:
+        raise RecordRejected("--title is required for a new lesson")
+    if retire and title is not None:
+        raise ValueError("--retire and --title must be separate updates")
     fields = {"text": text, "scope": scope, "evidence_refs": evidence, "evidence_strength": strength}
-    if not retire and any(value is None for value in fields.values()):
+    title_only = lesson_id is not None and title is not None and all(v is None for v in fields.values())
+    if not (retire or title_only) and any(value is None for value in fields.values()):
         raise ValueError("--text, --scope, --evidence and --strength are required")
     with _lock(root):
         paths = paths_for(root)
+        latest = {item.lesson_id: item for item in load_lessons(paths)} if lesson_id or supersedes else {}
+        values = {"supersedes": []}
         if lesson_id is not None:
-            previous = next((row for row in reversed(read_jsonl(paths.lessons))
-                             if row["lesson_id"] == lesson_id), None)
-            if previous is None:
+            if lesson_id not in latest:
                 raise RecordRejected(f"Lesson does not exist: {lesson_id}")
-            if retire:
-                fields = previous
-        result = Lesson.model_validate({
-            **fields, "lesson_id": lesson_id or next_id(root, "L"), "ts": utcnow(),
-            "status": "retired" if retire else "active",
-        })
-        append_jsonl(paths.lessons, result)
-        append_jsonl(paths.events, Event(
-            ts=result.ts, type="info", actor="analyst", ref=result.lesson_id,
+            values = latest[lesson_id].model_dump(exclude_unset=True)
+        if retire:
+            values["status"] = "retired"
+        elif not title_only:
+            values.update(fields, status="active")
+        if title is not None:
+            values["title"] = title
+
+        new_id = lesson_id or next_id(root, "L")
+        replaced = _superseded_lessons(new_id, supersedes or [], latest)
+        if replaced:
+            inherited = [ref for item in replaced for ref in item.evidence_refs]
+            values.update(supersedes=supersedes, evidence_refs=[*evidence, *inherited])
+
+        ts = datetime.now(UTC)
+        result = Lesson.model_validate({**values, "lesson_id": new_id, "ts": ts})
+        if replaced:
+            result.evidence_refs = list(dict.fromkeys(result.evidence_refs))
+        retired = [item.model_copy(update={"ts": ts, "status": "retired"}) for item in replaced]
+        events = [Event(
+            ts=ts, type="info", actor="analyst", ref=result.lesson_id,
             message=f"Lesson {result.lesson_id} ({result.status}): {result.text}",
-        ))
+        )]
+        events.extend(Event(ts=ts, type="info", actor="analyst", ref=item.lesson_id,
+                            message=f"Lesson {item.lesson_id} (retired): superseded by {new_id}")
+                      for item in retired)
+        append_jsonl_many(paths.lessons, (item.model_dump(mode="json", exclude_unset=True) for item in [result, *retired]))
+        append_jsonl_many(paths.events, events)
         return result
 
 

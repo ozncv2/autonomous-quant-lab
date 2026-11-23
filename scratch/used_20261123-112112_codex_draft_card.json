@@ -1,0 +1,23 @@
+{
+  "title": "Binance’te BTC ve USDT teminatlı sözleşmeler arasındaki açık pozisyon kaymasının 24 saatlik fiyat etkisi",
+  "family": "open_interest",
+  "mechanism": "BTC teminatlı sözleşmeye geçen ve elindeki BTC yetersiz olan bir işlem masasının BTC alması gerekir. USDT teminatına geçen bir masa ise dolar cinsinden riskini sınırlamak için serbest kalan BTC’yi satabilir. İki piyasada aynı saatte görülen zıt açık pozisyon değişimleri bu geçişin gözlenebilir vekilidir. Hipotez, masaların dönüşümlerini parçalara bölmesi ve kalan emirlerin ilk ölçümden sonra da fiyatı aynı yönde etkilemesidir. Maliyeti, teminat ihtiyacını karşılamak için sonraki parçaları daha kötü fiyattan gerçekleştiren masa taşır. Strateji, eşleşen değişimin hacme göre büyük olduğu dönemlerde BTCUSDT’de tek bacak açarak bu etkinin işlem maliyetini aşıp aşmadığını sınar.",
+  "data_inputs": ["hb_open_interest_delta", "metrics_5m", "klines_1m"],
+  "timeframes": ["1h"],
+  "universe": "Binance USDT-M üzerinde yalnız BTCUSDT. BTC teminatlı Binance piyasası sinyal kaynağıdır.",
+  "direction": "both",
+  "signal_components": [
+    "Binance COIN-M saatlik açık pozisyon değişimi",
+    "Binance USD-M kontrat sayısındaki değişimin önceki birim değerle hesaplanan nominali",
+    "İki piyasada zıt yönde eşleşen net nominalin 12 saatlik BTCUSDT işlem hacmine oranı"
+  ],
+  "entry_logic": [
+    "İki günde bir ölçülen mutlak puan geçmişteki üst üçte bire girerse bir saat bekle. Eşleşme BTC teminatına doğruysa BTCUSDT al, USDT teminatına doğruysa sat."
+  ],
+  "exit_logic": [
+    "Pozisyonu 24 saat taşı. Geçersiz BTCUSDT kapanışında erken çık ve o dönem içinde yeniden girme."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0009 yönü fonlama değişiminden aldı. Burada yönü aynı dayanak üzerinde iki farklı teminat türündeki zıt kontrat değişimleri verir. H-0017–H-0019’daki tasfiye tutarları, seviye haritaları ve BTC–ETH bacak seçimi kullanılmaz."
+}

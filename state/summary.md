@@ -1,12 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-23 (analist, D-000038)
+Son güncelleme: 2026-11-23 (analist, D-000039)
 
 ## Şu anki yön
 
-**H-0019 öldürüldü (D-000038, L-0047; RC-0064..0067).** BTC'de günlük `hb_liquidation_levels` görüntüsündeki kısa eksi uzun seviye tutarı farkı 12 saatlik yön bilgisi vermedi: dört kol araştırmada ~-%10, maliyet öncesi giriş başına ~-3 bps nominal (maliyet 14). Doğrulama hesaplanmadı. Sıradaki iş yeni bir hipotez kaydı; insan yönergesi gereği Hyblock verilerinden en az birini kullanır.
+**H-0020 kayıtlı, spec v1 geliştiricide (D-000039; taslak gpt-6.2-astra).** BTC'de Binance COIN-M (`hb_open_interest_delta`) ile USD-M (`metrics_5m` oi) açık pozisyonunun aynı saatte zıt yönde değişen tutarı, 12 saatlik hacme oranla, 60 günlük sırada üst üçte birdeyse 1 saat gecikmeyle teminatın kaydığı yönde 24 saat BTCUSDT; iki günde bir karar. İleri aday `guclu`; kontroller `orta`, `ertesi_gun`, `yalniz_coin`, `fiyat_yonu`. Geçme olasılığı ~%5, araştırma Sharpe merkezi 0. İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır.
 
-Hyblock ile kapananlar: gerçekleşmiş tasfiye yoğunluğuyla BTC–ETH toparlanması (H-0017, L-0045), harita payıyla BTC–ETH bacak seçimi (H-0018, L-0046), seviye tutarı farkıyla BTC yönü (H-0019, L-0047). Üçünde de ileri aday maliyet öncesinde kazanmadı. Hiç kullanılmayan setler: `hb_open_interest`, `hb_open_interest_delta` (dokuz borsa), `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation_heatmap`, `hb_liquidation`'ın Binance dışı borsaları ve büyüklük dilimleri.
+Hyblock ile kapananlar: gerçekleşmiş tasfiye yoğunluğuyla BTC–ETH toparlanması (H-0017, L-0045), harita payıyla BTC–ETH bacak seçimi (H-0018, L-0046), seviye tutarı farkıyla BTC yönü (H-0019, L-0047). Üçünde de ileri aday maliyet öncesinde kazanmadı. Hiç kullanılmayan setler: `hb_open_interest`, `hb_open_interest_delta`'nın Binance COIN-M dışındaki borsaları, `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation_heatmap`, `hb_liquidation`'ın Binance dışı borsaları ve büyüklük dilimleri.
 
 **H-0003 ve H-0013 ikinci sınavda reddedildi (RC-0016, RC-0046):** revizyona ve yeni öneriye kapalı. İlk sınav bulguları (L-0016, L-0037, L-0038) yalnız tasarım dersi, kenar kanıtı değil. H-0013 kalıbı (takvimli olay + ölçülen akış + doz-tepki ve plasebo + gecikmeli giriş + günlük tutma) deney biçimi olarak geçerli, ama biçim kenar vermiyor.
 
@@ -26,11 +26,11 @@ H-0006..H-0019 arasındaki on dört düşük olasılıklı testin on üçü ilk 
 
 ## Açık şüpheler
 
-**H-0019 (kapandı):** giriş başına standart hata ~8 bps nominal (194 giriş); ~17 bps altındaki bir kenarı sıfırdan ayıramaz, ama maliyetin iki katı olan 28 bps'i açıkça dışlar. `guclu`, `onceki_yon` ve `esit_boy` neredeyse aynı işlemi yaptı: kontroller yön bilgisinin kaynağını ayıramadı, yalnız işaretin kalıcı olduğunu gösterdi. Sınanan tek saat 00:00 UTC, tek ufuk 12 saat, tek sembol BTC; fiyata dayalı kontrol kolu yoktu.
+**H-0020 (açık):** iki defterdeki zıt değişimin aynı masaya ait olduğu ve spot alım gerektirdiği varsayımdır; korunmalı kısa pozisyon spotunu teminat yapar, alım gerekmez. COIN-M açık pozisyonu fiyatla birlikte mekanik kayabilir: `guclu`, `fiyat_yonu` kolunu geçemezse sonuç kapalı trend ailesinin tekrarıdır (L-0035). `hb_open_interest_delta` biriminin USD olduğu katalog bilgisidir, doğrulanmadı.
+
+**H-0019 (kapandı):** giriş başına standart hata ~8 bps nominal (194 giriş); ~17 bps altındaki bir kenarı sıfırdan ayıramaz, ama maliyetin iki katı olan 28 bps'i açıkça dışlar. `guclu`, `onceki_yon` ve `esit_boy` neredeyse aynı işlemi yaptı: kontroller yön bilgisinin kaynağını ayıramadı, yalnız işaretin kalıcı olduğunu gösterdi. Fiyata dayalı kontrol kolu yoktu.
 
 **H-0018 (kapandı):** 86 dönemlik ölçüm ~80 bps altındaki bir kenarı ayıramaz; sınanan yalnız %1–2 uzun bandının payı ve 48 saatlik ufuktu.
-
-**H-0017 (kapandı):** yoğun tasfiye sonrası devam (-55 bps, 68 dönem) kenar kanıtı sayılmaz; H-0016 aynı çiftte ters yönü bulmuştu (L-0043).
 
 **Hyblock model tahminleri:** seviye ve harita setlerine dayanan sonuç ileriye bakma içerebilir ve canlı veride yeniden sınanır.
 
@@ -102,7 +102,7 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 Kayıtsız adaylar (hepsi Hyblock verisi kullanır; BTCUSDT ve/veya ETHUSDT):
 
-1. **Borsalar arası açık pozisyon (`hb_open_interest`, `hb_open_interest_delta`):** hiç kullanılmadı ve kaydedilmiş veridir, ileriye bakma riski yok. Örnek: açık pozisyonun bir borsada ya da teminat türünde (coin, stable) ötekilere göre ani boşalması ya da birikmesi olay olarak; sıklık sıralamayla sabitlenir. H-0009'un (Binance OI artışı x fonlama) ve H-0012'nin ölçüsü yeniden kullanılmaz; mekanizma kimin zorunlu işlem yaptığını söylemeli.
+1. **Borsalar arası açık pozisyon (`hb_open_interest`, `hb_open_interest_delta`):** kaydedilmiş veridir, ileriye bakma riski yok. Teminat türü kayması H-0020'de sınanıyor; sonucu gelmeden aynı ölçüyle ikinci kayıt yapılmaz. Kalan: açık pozisyonun Binance dışı bir borsada ötekilere göre ani boşalması ya da birikmesi, sıklık sıralamayla. H-0009 ve H-0012'nin ölçüsü yeniden kullanılmaz; mekanizma kimin zorunlu işlem yaptığını söylemeli.
 2. **Gerçekleşmiş tasfiyenin başka kullanımı (`hb_liquidation`):** büyüklük dilimleri (tek tasfiye 1M USD üstü) ve Binance dışı borsalar kullanılmadı. Hedef BTC–ETH göreli toparlanması olamaz (L-0045, L-0046); seyrek büyük olay, gecikmeli giriş, baştan yazılı kontrol.
 3. **Seviye ve harita setlerinin düzey dışı kullanımı:** `hb_liq_levels_count`/`hb_liq_levels_size` dakikalık serisindeki sıçrama (bir tarafın seviyelerinin toplu silinmesi) olay olarak; haritayı yön yerine oynaklık bilgisi olarak okumak (harness yalnız yön işler, bu yüzden ancak başka bir sinyalin koşulu olabilir). Düzey farkı kapandı (L-0047); ileriye bakma riski mekanizmada yazılır.
 4. **Hyblock dışı adaylar (yönerge kalkana dek kayıt dışı):** seyrek, sembole özgü takvimli arz olayı + ölçülen akış (H-0013'ün reddi önceliği düşürdü; L-0043, L-0044); Binance'in kendi takvimli olayları (fonlama aralığı ya da kaldıraç kademesi değişimi; rutin fonlama ödemesi değil, H-0015).

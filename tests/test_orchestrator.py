@@ -14,7 +14,7 @@ from lab.gitops import GitResult, git_commit_push
 from lab.harness.runner import BacktestOutcome
 from lab.orchestrator import run_cycle
 from lab.paths import paths_for
-from lab.records import answer, ask, decide
+from lab.records import answer, ask, decide, lesson
 from lab.registry import add_spec, load_card, register_hypothesis, transition
 from lab.schemas import Decision, Parameter, Prediction
 from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
@@ -29,7 +29,7 @@ def agent_result(root, **changes):
 def prompts(root):
     directory = root / "prompts"
     directory.mkdir()
-    for name in {"analyst_new", *orchestrator.SITUATIONS.values()} - {"harness", "holdout"}:
+    for name in {"analyst_new", "analyst_curate", *orchestrator.SITUATIONS.values()} - {"harness", "holdout"}:
         (directory / f"{name}.md").write_text(
             f"TASK {name}\nhid={{{{hid}}}} version={{{{version}}}}\n"
             "{{question}}\n{{context}}\n{{unknown}}", encoding="utf-8",
@@ -534,3 +534,173 @@ def test_a_codex_draft_switches_the_new_hypothesis_task_and_is_used_once(tmp_roo
     assert not (scratch / "codex_draft_card.json").exists() and not (scratch / "codex_spec.json").exists()
     assert len(list(scratch.glob("used_*_codex_draft_card.json"))) == 1
     assert "TASK analyst_new" in orchestrator._prompt(tmp_root, "analyst", None, None, "analyst_new")
+
+
+def resting_cards(root, draft, count):
+    paths = paths_for(root)
+    for n in range(count):
+        hid = f"H-{100 + n:04d}"
+        status = ("killed", "parked", "accepted", "rejected")[n % 4]
+        atomic_write_json(paths.card_path(hid), draft.model_copy(update={"id": hid, "status": status}))
+
+
+def test_first_due_curation_records_metrics_and_leaves_drafts_in_place(tmp_root, draft):
+    prompts(tmp_root)
+    resting_cards(tmp_root, draft, 10)
+    paths = paths_for(tmp_root)
+    paths.summary.write_text("Two words", encoding="utf-8")
+    lesson(tmp_root, "Rule one", ["general"], ["RC-0001"], "single_run", title="First claim")
+    lesson(tmp_root, "Rule two", ["general"], ["RC-0002"], "single_run", title="Second claim")
+    scratch = tmp_root / "scratch"
+    scratch.mkdir()
+    for name in orchestrator.CODEX_DRAFTS:
+        (scratch / name).write_text(name, encoding="utf-8")
+    before = snapshot(tmp_root)
+    preview = run_cycle(tmp_root, dry_run=True)
+    assert preview.ok and preview.action == "analyst_curate" and "## Derleme ölçüleri" in preview.message
+    assert snapshot(tmp_root) == before
+    at = utcnow()
+    commits = []
+
+    def runner(call):
+        config = orchestrator.load_system_config(tmp_root)
+        assert call.agent == "analyst" and call.model == config.models.analyst and call.effort == config.models.analyst_effort
+        assert call.allowed_tools == tuple(config.agents.analyst_tools) and call.timeout_s is None
+        assert "TASK analyst_curate" in call.prompt and "## Aktif dersler (tam metin)" in call.prompt
+        merged = lesson(tmp_root, "Merged rule", ["general"], ["RC-0003"], "single_run",
+                        title="Both claims", supersedes=["L-0001", "L-0002"])
+        paths.summary.write_text(merged.lesson_id + " " + "word " * 1999, encoding="utf-8")
+        return agent_result(tmp_root)
+
+    result = run_cycle(tmp_root, runner=runner, git=lambda root, msg: commits.append(msg), now=lambda: at,
+                       drafter=lambda root: pytest.fail("Curation called the drafter"))
+    assert result.ok and result.action == "analyst_curate" and result.hid is None
+    assert commits[0].splitlines()[0] == "cycle analyst_curate new: ok"
+    assert {p.name: p.read_text(encoding="utf-8") for p in scratch.iterdir()} == {n: n for n in orchestrator.CODEX_DRAFTS}
+    assert read_json(paths.memory_curation) == {
+        "last_ts": to_iso(at), "last_ok": True, "resting_at_last": 10,
+        "history": [{"ts": to_iso(at), "ok": True, "resting": 10, "active_lessons_before": 2,
+                     "active_lessons_after": 1, "summary_words_before": 2, "summary_words_after": 2000}],
+    }
+    assert read_json(paths.state / "failures.json")["analyst_curate|new"] == 0
+    events = read_jsonl(paths.events)
+    assert any(e["type"] == "cycle_start" and e["message"] == "analyst_curate" for e in events)
+    assert events[-1]["type"] == "cycle_end" and "analyst_curate: ok" in events[-1]["message"]
+    assert "sonraki 10 tur sonra" in paths.status.read_text(encoding="utf-8")
+
+
+def test_fewer_new_resting_cards_runs_new_hypothesis_and_its_drafter(tmp_root, draft):
+    prompts(tmp_root)
+    resting_cards(tmp_root, draft, 16)
+    paths = paths_for(tmp_root)
+    atomic_write_json(paths.memory_curation, {"last_ts": to_iso(utcnow()), "last_ok": True,
+                                              "resting_at_last": 7, "history": []})
+    original = paths.memory_curation.read_bytes()
+    drafts = []
+
+    def runner(call):
+        assert "TASK analyst_new" in call.prompt
+        atomic_write_json(paths.card_path("H-0200"), draft.model_copy(update={"id": "H-0200"}))
+        return agent_result(tmp_root)
+
+    result = run_cycle(tmp_root, runner=runner, git=lambda *_: None, drafter=lambda root: drafts.append(root))
+    assert result.ok and result.action == "analyst_new" and drafts == [tmp_root]
+    assert paths.memory_curation.read_bytes() == original
+
+
+def test_due_curation_waits_for_in_progress_card(tmp_root, draft, spec):
+    prompts(tmp_root)
+    hid = focus(tmp_root, draft, spec, "draft")
+    resting_cards(tmp_root, draft, 10)
+
+    def runner(call):
+        assert "TASK analyst_spec" in call.prompt
+        add_spec(tmp_root, spec.model_copy(update={"hypothesis_id": hid}))
+        return agent_result(tmp_root)
+
+    result = run_cycle(tmp_root, runner=runner, git=lambda *_: None)
+    assert result.ok and result.action == "analyst_spec" and result.hid == hid
+    assert not paths_for(tmp_root).memory_curation.exists()
+
+
+@pytest.mark.parametrize("problem,detail", [
+    ("long", "2001 words"), ("missing", "summary.md is missing"),
+    ("retired", "L-0001"), ("unknown", "L-9999"), ("growth", "active lesson count increased"),
+    ("runner", "Agent failed"),
+])
+def test_failed_curation_records_attempt_and_yields_next_new_slot(tmp_root, draft, problem, detail):
+    prompts(tmp_root)
+    resting_cards(tmp_root, draft, 10)
+    paths = paths_for(tmp_root)
+    lesson(tmp_root, "Active rule", ["general"], ["RC-0001"], "single_run", title="Initial claim")
+    paths.summary.write_text("Initial L-0001", encoding="utf-8")
+
+    def runner(call):
+        if problem == "long":
+            paths.summary.write_text("word " * 2001, encoding="utf-8")
+        elif problem == "missing":
+            paths.summary.unlink()
+        elif problem == "retired":
+            lesson(tmp_root, lesson_id="L-0001", retire=True)
+        elif problem == "unknown":
+            paths.summary.write_text("_L-9999_", encoding="utf-8")
+        elif problem == "growth":
+            lesson(tmp_root, "Another rule", ["general"], ["RC-0002"], "single_run", title="Extra claim")
+        return agent_result(tmp_root, ok=problem != "runner", exit_code=int(problem == "runner"))
+
+    result = run_cycle(tmp_root, runner=runner, git=lambda *_: None)
+    assert not result.ok and detail in result.message
+    state = read_json(paths.memory_curation)
+    assert state["last_ok"] is False and state["resting_at_last"] == 10 and not state["history"][0]["ok"]
+    assert read_json(paths.state / "failures.json")["analyst_curate|new"] == 1
+    assert any(e["type"] == "error" and detail in e["message"] for e in read_jsonl(paths.events))
+    assert run_cycle(tmp_root, dry_run=True).action == "analyst_new"
+
+
+@pytest.mark.parametrize("has_state", [False, True])
+def test_rate_limited_curation_keeps_checkpoint_and_retries_after_pause(tmp_root, draft, has_state):
+    prompts(tmp_root)
+    resting_cards(tmp_root, draft, 13)
+    paths = paths_for(tmp_root)
+    at = utcnow()
+    if has_state:
+        atomic_write_json(paths.memory_curation, {"last_ts": to_iso(at - timedelta(days=1)), "last_ok": True,
+                                                  "resting_at_last": 3, "history": []})
+    original = paths.memory_curation.read_bytes() if has_state else None
+    resume = at + timedelta(hours=1)
+    result = run_cycle(tmp_root, runner=lambda _: agent_result(tmp_root, ok=False, rate_limited=True, resume_at=resume),
+                       git=lambda *_: None, now=lambda: at)
+    assert not result.ok and result.action == "analyst_curate"
+    assert (paths.memory_curation.read_bytes() if paths.memory_curation.exists() else None) == original
+    assert not (paths.state / "failures.json").exists()
+    assert run_cycle(tmp_root, dry_run=True, now=lambda: at).action == "paused"
+    assert run_cycle(tmp_root, dry_run=True, now=lambda: resume).action == "analyst_curate"
+
+
+def test_memory_interval_defaults_to_ten_and_zero_disables_it(tmp_root, draft):
+    prompts(tmp_root)
+    resting_cards(tmp_root, draft, 10)
+    system = tmp_root / "config" / "system.toml"
+    base = system.read_text(encoding="utf-8")
+    start = base.index("[memory]")
+    system.write_text(base[:start] + base[base.index("[codex]", start):], encoding="utf-8")
+    assert orchestrator.load_system_config(tmp_root).memory.curate_every_tours == 10
+    assert run_cycle(tmp_root, dry_run=True).action == "analyst_curate"
+    system.write_text(base.replace("curate_every_tours = 10", "curate_every_tours = 0"), encoding="utf-8")
+    assert run_cycle(tmp_root, dry_run=True).action == "analyst_new"
+
+
+def test_curation_history_keeps_twenty_latest_finished_attempts(tmp_root, draft):
+    prompts(tmp_root)
+    paths = paths_for(tmp_root)
+    resting_cards(tmp_root, draft, 30)
+    paths.summary.write_text("Summary", encoding="utf-8")
+    at = utcnow()
+    history = [{"ts": to_iso(at - timedelta(days=21 - n)), "ok": True, "resting": n,
+                "active_lessons_before": 0, "active_lessons_after": 0,
+                "summary_words_before": 1, "summary_words_after": 1} for n in range(1, 21)]
+    atomic_write_json(paths.memory_curation, {"last_ts": history[-1]["ts"], "last_ok": True,
+                                              "resting_at_last": 20, "history": history})
+    assert run_cycle(tmp_root, runner=lambda _: agent_result(tmp_root), git=lambda *_: None, now=lambda: at).ok
+    saved = read_json(paths.memory_curation)["history"]
+    assert len(saved) == 20 and saved[:-1] == history[1:] and saved[-1]["ts"] == to_iso(at)

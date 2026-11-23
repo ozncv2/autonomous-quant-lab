@@ -46,6 +46,17 @@ PRIORITY: tuple[HypothesisStatus, ...] = (
 )
 
 
+CYCLE_ACTORS = {"analyst", "developer", "auditor", "harness", "holdout"}
+
+
+def is_resting(status: HypothesisStatus) -> bool:
+    return NEXT_ACTOR[status] not in CYCLE_ACTORS
+
+
+def resting_count(cards: list[HypothesisCard]) -> int:
+    return sum(is_resting(card.status) for card in cards)
+
+
 def assert_transition(old: HypothesisStatus, new: HypothesisStatus) -> None:
     if new not in TRANSITIONS.get(old, ()):
         raise IllegalTransition(f"Illegal transition: {old} -> {new}")

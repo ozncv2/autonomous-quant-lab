@@ -29,7 +29,7 @@ max_consecutive_failures = 3
 failure_pause_minutes = 60
 rate_limit_pause_minutes = 30
 # The analyst writes ideas and records, never code: no scripts, no data analysis, no backtests.
-analyst_tools = ["Read", "Glob", "Grep", "Write(scratch/*.json)", "Edit(scratch/*.json)", "Write(state/summary.md)", "Edit(state/summary.md)", "Bash(.venv/Scripts/python -m lab validate *)", "Bash(.venv/Scripts/python -m lab similar *)", "Bash(.venv/Scripts/python -m lab register *)", "Bash(.venv/Scripts/python -m lab add-spec *)", "Bash(.venv/Scripts/python -m lab answer *)", "Bash(.venv/Scripts/python -m lab decide *)", "Bash(.venv/Scripts/python -m lab lesson *)", "Bash(.venv/Scripts/python -m lab transition *)", "WebSearch", "WebFetch"]
+analyst_tools = ["Read", "Glob", "Grep", "Write(scratch/*.json)", "Edit(scratch/*.json)", "Write(state/summary.md)", "Edit(state/summary.md)", "Bash(.venv/Scripts/python -m lab validate *)", "Bash(.venv/Scripts/python -m lab similar *)", "Bash(.venv/Scripts/python -m lab register *)", "Bash(.venv/Scripts/python -m lab add-spec *)", "Bash(.venv/Scripts/python -m lab answer *)", "Bash(.venv/Scripts/python -m lab decide *)", "Bash(.venv/Scripts/python -m lab lesson *)", "Bash(.venv/Scripts/python -m lab lesson-show *)", "Bash(.venv/Scripts/python -m lab transition *)", "WebSearch", "WebFetch"]
 developer_tools = ["Read", "Glob", "Grep", "Write(research/**)", "Edit(research/**)", "Bash(.venv/Scripts/python -m lab leakcheck *)", "Bash(.venv/Scripts/python -m lab ask *)", "Bash(.venv/Scripts/python -m lab transition *)", "Bash(.venv/Scripts/python -m lab validate *)"]
 # File writes are granted by Edit(...) rules; Write(...) alone is not enough.
 auditor_tools = ["Read", "Glob", "Grep", "Write(scratch/*.json)", "Edit(scratch/*.json)", "Bash(.venv/Scripts/python -m lab audit *)", "Bash(.venv/Scripts/python -m lab validate *)"]
@@ -70,6 +70,10 @@ runs_dir = "runs"
 [universe]
 min_median_daily_quote_volume_usdt = 10000000.0
 liquidity_lookback_days = 30
+
+[memory]
+# A memory-curation job replaces the next new-hypothesis job after this many completed tours (0 = never).
+curate_every_tours = 10
 
 [codex]
 # Codex (or Gemini 4 Neon if Codex is at capacity) drafts each new hypothesis for analyst review

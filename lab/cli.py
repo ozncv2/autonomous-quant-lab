@@ -13,6 +13,7 @@ from pydantic import ValidationError
 from lab.config import load_system_config
 from lab.fingerprint import find_similar
 from lab.ids import next_hypothesis_id, next_id
+from lab.memory import load_lessons
 from lab.paths import paths_for, repo_root
 from lab.records import RecordRejected
 from lab.registry import (
@@ -20,7 +21,7 @@ from lab.registry import (
     register_hypothesis, transition,
 )
 from lab.timeutil import to_iso, utcnow
-from lab.schemas import Actor, HypothesisCard, HypothesisStatus, MODEL_REGISTRY, Spec
+from lab.schemas import Actor, HypothesisCard, HypothesisStatus, MODEL_REGISTRY, Spec, normalize_tokens
 from lab.state import IllegalTransition, pick_next
 from lab.status import write_status
 from lab.store import atomic_write_json, read_json
@@ -73,12 +74,18 @@ def _parser() -> argparse.ArgumentParser:
     answer.add_argument("--text", required=True)
     answer.add_argument("--new-spec-version", type=int)
     lesson = commands.add_parser("lesson", exit_on_error=False)
+    lesson.add_argument("--title")
     lesson.add_argument("--text")
     lesson.add_argument("--scope", nargs="+")
     lesson.add_argument("--evidence", nargs="+")
     lesson.add_argument("--strength", choices=("single_run", "multiple_runs", "forward"))
     lesson.add_argument("--id")
     lesson.add_argument("--retire", action="store_true")
+    lesson.add_argument("--supersedes", nargs="+")
+    show = commands.add_parser("lesson-show", exit_on_error=False)
+    show.add_argument("ids", nargs="*")
+    show.add_argument("--scope", nargs="+", action="extend", default=[])
+    show.add_argument("--all", action="store_true")
     audit = commands.add_parser("audit", exit_on_error=False)
     audit.add_argument("hid")
     audit.add_argument("--verdict", choices=("pass", "fail"), required=True)
@@ -90,7 +97,7 @@ def _parser() -> argparse.ArgumentParser:
     cycle.add_argument("--dry-run", action="store_true")
     run = commands.add_parser("run", exit_on_error=False, help="Araştırma turlarını çalıştır")
     run.add_argument("--tours", type=int, required=True, help="Bitirilecek tur sayısı (en az 1)")
-    run.add_argument("--max-cycles", type=int, help="Döngü sınırı (varsayılan: tur sayısının 12 katı)")
+    run.add_argument("--max-cycles", type=int, help="Döngü sınırı (varsayılan: 12 × tur + tur // 10 + 1)")
     schedule = commands.add_parser("schedule", exit_on_error=False)
     schedule.add_subparsers(dest="schedule_command", required=True).add_parser("print")
     return parser
@@ -172,6 +179,29 @@ def _validate_file(root: Path, path: Path, name: str | None) -> None:
                 _validate_record(record, name)
     else:
         _validate_record(read_json(path), name)
+
+
+def _show_lessons(root: Path, args: argparse.Namespace) -> int:
+    lessons = {item.lesson_id: item for item in load_lessons(paths_for(root))}
+    scopes = set(normalize_tokens(args.scope))
+    matches = [item.lesson_id for item in lessons.values()
+               if item.status == "active" and (args.all or not scopes.isdisjoint(item.scope))]
+    blocks = []
+    found = False
+    for lesson_id in dict.fromkeys([*args.ids, *matches]):
+        item = lessons.get(lesson_id)
+        if item is None:
+            blocks.append(f"Unknown lesson id: {lesson_id}")
+            continue
+        found = True
+        lines = [item.lesson_id, f"status: {item.status}", f"strength: {item.evidence_strength}",
+                 f"scope: {', '.join(item.scope)}", f"evidence: {', '.join(item.evidence_refs)}",
+                 f"title: {item.title or '—'}", f"text: {item.text}"]
+        if item.supersedes:
+            lines.append("supersedes: " + ", ".join(item.supersedes))
+        blocks.append("\n".join(lines))
+    print("\n\n".join(blocks) or "No matching lessons.")
+    return 0 if found else 1
 
 
 def _data_command(root: Path, args: argparse.Namespace) -> int:
@@ -275,6 +305,8 @@ def main(argv: list[str] | None = None) -> int:
             print(next_hypothesis_id(root) if args.kind == "H" else next_id(root, args.kind))
         elif args.command == "data":
             return _data_command(root, args)
+        elif args.command == "lesson-show":
+            return _show_lessons(root, args)
         elif args.command in {"backtest", "leakcheck"}:
             from lab.harness.runner import leakcheck, run_backtest
 
@@ -291,7 +323,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(records.answer(root, args.qid, args.text, args.new_spec_version).question_id)
             elif args.command == "lesson":
                 print(records.lesson(root, args.text, args.scope, args.evidence, args.strength,
-                                     args.id, args.retire).lesson_id)
+                                     args.id, args.retire, title=args.title, supersedes=args.supersedes).lesson_id)
             else:
                 print(records.audit(root, args.hid, args.verdict, read_json(root / args.findings_file)))
         elif args.command == "context":

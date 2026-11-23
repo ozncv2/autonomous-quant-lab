@@ -5,6 +5,7 @@ import pytest
 from lab.orchestrator import CycleResult
 from lab.paths import paths_for
 from lab.run import run_tours
+from lab.state import NEXT_ACTOR, is_resting
 from lab.store import atomic_write_json
 from lab.timeutil import to_iso
 
@@ -114,17 +115,21 @@ def test_run_retries_busy_cycle_without_using_cap(tmp_root, draft, capsys):
     assert " · busy · — · kilit dolu · " in capsys.readouterr().out
 
 
-@pytest.mark.parametrize("limit,expected", [(2, 2), (None, 24)])
-def test_run_stops_at_cycle_cap(tmp_root, capsys, limit, expected):
+@pytest.mark.parametrize("tours,limit,expected", [(2, 2, 2), (2, None, 25), (10, None, 122)])
+def test_run_stops_at_cycle_cap(tmp_root, capsys, tours, limit, expected):
     calls = []
 
     def cycle(root, *, now):
         calls.append(now())
-        return CycleResult("analyst_new", ok=False)
+        return CycleResult("analyst_curate")
 
-    assert run_tours(tmp_root, 2, max_cycles=limit, cycle=cycle) == 1
+    assert run_tours(tmp_root, tours, max_cycles=limit, cycle=cycle) == 1
     assert len(calls) == expected
-    assert capsys.readouterr().out.splitlines()[-1] == f"RUN STOPPED: döngü sınırı ({expected}), 0/2 tur"
+    assert capsys.readouterr().out.splitlines()[-1] == f"RUN STOPPED: döngü sınırı ({expected}), 0/{tours} tur"
+
+
+def test_resting_statuses_share_the_cycle_definition():
+    assert {status for status in NEXT_ACTOR if is_resting(status)} == {"parked", "killed", "rejected", "accepted"}
 
 
 def test_console_events_that_end_the_run_are_named():

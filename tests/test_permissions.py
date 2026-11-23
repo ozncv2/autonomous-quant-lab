@@ -12,7 +12,8 @@ def test_the_analyst_cannot_run_code_or_backtests():
     # Only record-keeping lab subcommands: no scripts, no backtest, leak check, data or cycle.
     assert commands and all(tool.startswith("Bash(.venv/Scripts/python -m lab ") for tool in commands)
     allowed = {tool.split()[3] for tool in commands}
-    assert allowed == {"validate", "similar", "register", "add-spec", "answer", "decide", "lesson", "transition"}
+    assert allowed == {"validate", "similar", "register", "add-spec", "answer", "decide", "lesson", "lesson-show",
+                       "transition"}
     assert not any(name in tool for tool in tools for name in ("scratch/*)", "scratch/**", "research/**"))
     writes = [tool for tool in tools if tool.startswith(("Write(", "Edit("))]
     assert all(tool.endswith(("scratch/*.json)", "state/summary.md)")) for tool in writes)

@@ -2,7 +2,7 @@ from datetime import timedelta
 
 import pytest
 
-from lab.context import MARKER, MAX_CONTEXT, build_context
+from lab.context import MARKER, MAX_CONTEXT, build_analyst_briefing
 from lab.fingerprint import find_similar, fingerprint, similarity_tokens
 from lab.paths import paths_for
 from lab.registry import load_cards, load_graveyard
@@ -65,8 +65,8 @@ def _section(text, heading):
     return text.split(f"## {heading}\n\n", 1)[1].split("\n## ", 1)[0].rstrip()
 
 
-@pytest.mark.parametrize("size", [16, 60, 100, 200])
-def test_analyst_memory_at_scale(tmp_root, draft, spec, result_card, run_record, size):
+@pytest.mark.parametrize("size,titled", [(16, True), (60, True), (100, True), (200, True), (100, False), (200, False)])
+def test_analyst_memory_at_scale(tmp_root, draft, spec, result_card, run_record, size, titled):
     paths = paths_for(tmp_root)
     at = draft.created
     killed_count = size * 85 // 100
@@ -101,6 +101,7 @@ def test_analyst_memory_at_scale(tmp_root, draft, spec, result_card, run_record,
             index = 2 * number - 1 + position
             lessons.append(Lesson(
                 lesson_id=f"L-{index + shared_lessons:04d}", ts=updated, text=f"Observation {index:04d}. {RULE_TEXT}",
+                title=f"Costs affect rule {index:04d}" if titled else None,
                 scope=[f"family:{card.family}", "general"], evidence_refs=[hid], evidence_strength="multiple_runs",
             ))
             decisions.append(Decision(
@@ -128,20 +129,27 @@ def test_analyst_memory_at_scale(tmp_root, draft, spec, result_card, run_record,
 
     lengths = []
     for hid in (None, f"H-{size - 1:04d}", f"H-{size:04d}"):
-        text = build_context(tmp_root, "analyst", hid)
+        briefing = build_analyst_briefing(tmp_root, hid)
+        text = briefing.text
         lengths.append(len(text))
-        assert len(text) <= MAX_CONTEXT
+        lesson_list = _section(text, "Ders dizini")
+        if len(text) > MAX_CONTEXT:
+            # Legacy 90-character labels and the full focus can outlast every allowed cut.
+            assert not titled and hid == f"H-{size:04d}"
+            assert briefing.cuts == ("Ders dizini", "Kapsama", "Mezarlık başlıkları", "Son kararlar")
+            assert len(text) - len(lesson_list) <= MAX_CONTEXT
+        assert (tmp_root / "config" / "data_catalog.md").read_text(encoding="utf-8") in text
         assert "## Kurallar (önceki sonuçlardan)" in text and summary in text
         graveyard = _section(text, "Mezarlık")
         hypotheses = _section(text, "Mezarlık dışındaki hipotezler")
         for grave in graves:
             assert grave.hypothesis_id in graveyard
             assert grave.hypothesis_id not in hypotheses
-        lesson_list = _section(text, "Aktif dersler")
         decision_list = _section(text, "Son kararlar")
         shown_lessons = lesson_list.count("- L-")
         shown_decisions = decision_list.count("- D-")
-        assert shown_lessons >= (25 if size == 200 else 40)
+        assert shown_lessons == min(150, len(lessons))
+        assert _section(text, "İlgili dersler (tam metin)").count("- L-") <= (15 if hid else 10)
         assert shown_decisions >= 8
         for shortened, section in (
             (shown_lessons < len(lessons), lesson_list), (shown_decisions < len(decisions), decision_list),
@@ -155,7 +163,9 @@ def test_analyst_memory_at_scale(tmp_root, draft, spec, result_card, run_record,
         report = render_status(tmp_root)
         assert "| Toplam hipotez | 200 |" in report
         assert "| Mezarlıktaki fikir | 170 |" in report
-        assert "sahipsiz ders" in report and "## Bilinen eksikler" not in report
+        assert "sahipsiz ders" not in report and "## Bilinen eksikler" not in report
+        assert "Hafıza derlemesi: son henüz yok, sonraki 0 tur sonra" in report
+        assert "Ders dizini" in _section(report, "Uyarılar")
         matches = find_similar(draft, load_cards(tmp_root), load_graveyard(tmp_root), threshold=0.6)
         assert len(matches) == size
         assert {match.source for match in matches} == {"registry", "graveyard"}

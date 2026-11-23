@@ -1,12 +1,15 @@
 """Render a Turkish status report using only repository records."""
 
+from datetime import datetime
 from pathlib import Path
 
+from lab.config import load_system_config
 from lab.context import build_analyst_briefing
+from lab.memory import load_curation, load_lessons, tours_until_curation
 from lab.paths import Paths, paths_for
 from lab.registry import load_cards, load_graveyard
-from lab.schemas import Answer, Decision, Event, HypothesisCard, Lesson, Metrics, Question, ResultCard, RunRecord
-from lab.state import TRANSITIONS, pick_next
+from lab.schemas import Answer, Decision, Event, HypothesisCard, Metrics, Question, ResultCard, RunRecord
+from lab.state import TRANSITIONS, pick_next, resting_count
 from lab.store import FileLock, atomic_write_text, read_json, read_jsonl
 from lab.timeutil import to_istanbul, utcnow
 
@@ -72,10 +75,14 @@ def render_status(root: Path) -> str:
     ledger = [RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)]
     decisions = [Decision.model_validate(row) for row in read_jsonl(paths.decisions)]
     events = [Event.model_validate(row) for row in read_jsonl(paths.events)]
-    lessons = {}
-    for row in read_jsonl(paths.lessons):
-        lesson = Lesson.model_validate(row)
-        lessons[lesson.lesson_id] = lesson
+    lessons = load_lessons(paths)
+    curation = load_curation(paths)
+    remaining = tours_until_curation(curation, resting_count(cards), load_system_config(root).memory.curate_every_tours)
+    last = "henüz yok"
+    if curation.get("last_ts"):
+        when = to_istanbul(datetime.fromisoformat(curation["last_ts"]))
+        last = f"{when:%Y-%m-%d %H:%M} İstanbul ({'ok' if curation['last_ok'] else 'başarısız'})"
+    schedule = "zamanlama kapalı" if remaining is None else f"sonraki {remaining} tur sonra"
     results = [
         ResultCard.model_validate(read_json(path))
         for path in sorted(paths.research.glob("*/results/RC-*.json"))
@@ -88,7 +95,7 @@ def render_status(root: Path) -> str:
     lines = [
         "# Sistem durumu", "",
         f"Son güncelleme: {now:%Y-%m-%d %H:%M} UTC ({to_istanbul(now):%H:%M} İstanbul)",
-        f"Durum: {state}", "", "## Sayaçlar", "",
+        f"Durum: {state}", f"Hafıza derlemesi: son {last}, {schedule}", "", "## Sayaçlar", "",
         "| Gösterge | Değer |", "|---|---|",
         f"| Toplam hipotez | {len(cards)} |",
         f"| Toplam deneme (ledger satırı) | {len(ledger)} |",
@@ -96,7 +103,7 @@ def render_status(root: Path) -> str:
         f"| Kilitli veri bakışı | {sum(row.zone == 'holdout' for row in ledger)} |",
         f"| İkinci sınavda elenen aday | {sum(card.status == 'rejected' for card in cards)} |",
         f"| Mezarlıktaki fikir | {len(load_graveyard(root))} |",
-        f"| Aktif ders | {sum(lesson.status == 'active' for lesson in lessons.values())} |",
+        f"| Aktif ders | {sum(lesson.status == 'active' for lesson in lessons)} |",
         "", "## Hipotezler (duruma göre)", "",
         "| Durum | Sayı | Kimlikler |", "|---|---|---|",
     ]
@@ -108,8 +115,9 @@ def render_status(root: Path) -> str:
             lines.append(f"| {label} | {len(ids)} | {shown} |")
     actor, hid = pick_next(cards)
     next_job = "İkinci sınav" if actor == "holdout" else actor
+    target = hid or ("hafıza derlemesi" if remaining == 0 else "yeni hipotez")
     lines.extend([
-        "", "## Sıradaki iş", "", f"{next_job} → {hid or 'yeni hipotez'}",
+        "", "## Sıradaki iş", "", f"{next_job} → {target}",
         "", "## Demoya hazır adaylar", "", *_demo_candidates(paths, cards, passed),
         "", "## Kapıyı geçen adaylar", "",
     ])
@@ -192,9 +200,6 @@ def render_status(root: Path) -> str:
     for label, briefing in briefings:
         if briefing.cuts:
             alerts.append(f"Analist brifingi kısaltıldı ({label}) · {', '.join(briefing.cuts)}")
-    orphan_ids = max((briefing.orphan_ids for _, briefing in briefings), key=len)
-    if len(orphan_ids) > 8:
-        alerts.append(f"{len(orphan_ids)} sahipsiz ders · {', '.join(orphan_ids)}")
     lines.extend(["", "## Uyarılar", ""])
     lines.extend(f"- {alert}" for alert in alerts)
     if not alerts:

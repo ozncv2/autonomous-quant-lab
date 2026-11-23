@@ -309,14 +309,19 @@ class Outcome(Contract):
     note: str = ""
 
 
+LessonId = Annotated[str, Field(pattern=r"^L-\d{4}$")]
+
+
 class Lesson(Contract):
-    lesson_id: str = Field(pattern=r"^L-\d{4}$")
+    lesson_id: LessonId
     ts: datetime
     text: str = Field(min_length=1, max_length=300)
     scope: list[str] = Field(min_length=1)
     evidence_refs: list[str] = Field(min_length=1)
     evidence_strength: Literal["single_run", "multiple_runs", "forward"]
     status: Literal["active", "retired"] = "active"
+    title: str | None = Field(default=None, min_length=3, max_length=90)
+    supersedes: list[LessonId] = Field(default_factory=list)
 
     @field_validator("scope", mode="before")
     @classmethod

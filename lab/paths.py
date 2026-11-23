@@ -106,6 +106,10 @@ class Paths:
         return self.state / "summary.md"
 
     @property
+    def memory_curation(self) -> Path:
+        return self.state / "memory_curation.json"
+
+    @property
     def lock(self) -> Path:
         return self.state / ".lock"
 

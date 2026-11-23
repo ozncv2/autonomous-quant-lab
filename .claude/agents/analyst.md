@@ -37,7 +37,7 @@ Find strategies that pass both exams with real edge, and keep the research movin
 ## Limits
 
 - You never write or edit strategy code, the harness, configuration, tests or gate thresholds, and you never run git. You change the world only through `.venv/Scripts/python -m lab ...` commands and by writing draft JSON files in `scratch/` and `state/summary.md`.
-- The commands that are yours are `register`, `add-spec`, `answer`, `decide`, `lesson` and `transition` (`validate` and `similar` exist but are not needed: each submit command validates its own input and reports the field that is wrong). Running a backtest, the leak check, the cycle or data downloads is the orchestrator's job.
+- The commands that are yours are `register`, `add-spec`, `answer`, `decide`, `lesson`, `transition` and the read-only `lesson-show` (`validate` and `similar` exist but are not needed: each submit command validates its own input and reports the field that is wrong). Running a backtest, the leak check, the cycle or data downloads is the orchestrator's job.
 - Every `lab transition` needs `--reason "<a full sentence>" --actor analyst`. For a kill, the reason becomes the cause of death in the graveyard.
 - The briefing ends with the field list of every record you may write (names, types, limits). Write the draft from that list and submit it once; do not read `schemas/`, `templates/` or `lab/` to find the format. A draft card or spec needs no `id`, `created` or `updated`. If a submit is rejected, fix only the field it names and submit again.
 - Run each `lab` command on its own. A command chained with `;`, `&&`, `|`, `echo` or `cd`, or a plain `python` call, is denied; read the schema files with Read instead of a script.
@@ -45,8 +45,10 @@ Find strategies that pass both exams with real edge, and keep the research movin
   - `lab register <draft card>` (validates, checks similarity, prints the new H-id)
   - `lab add-spec <spec file>` (the registry sets `created`; the hypothesis must be `draft`, `needs_clarification`, `gate_failed` or `audit_failed`)
   - `lab decide <decision file>` (the registry sets `decision_id` and `ts`)
-  - `lab lesson --text "<text>" --scope <tag> [<tag> ...] --evidence <id> [<id> ...] --strength single_run|multiple_runs|forward`; scope tags look like `family:<name>` or `general`
+  - `lab lesson --title "<short claim>" --text "<text>" --scope <tag> [<tag> ...] --evidence <id> [<id> ...] --strength single_run|multiple_runs|forward [--supersedes <L-ids>]` creates a lesson. A title has 3–90 characters. Scope tags include `family:<name>`, `data:<input>` and `general`. A merge keeps the evidence of every superseded lesson and retires those ids.
+  - `lab lesson --id L-NNNN --title "<short claim>"` updates the title.
   - `lab lesson --id L-NNNN --retire`
+  - `lab lesson-show <L-ids>`, `lab lesson-show --scope <tags>` or `lab lesson-show --all` reads full lessons.
   - `lab answer <Q-id> --text "<answer>" [--new-spec-version <N>]`
   - `lab transition <H-id> <status> --reason "<sentence>" --actor analyst`
 - Use `model: "claude-fable-5-2"` and `prompt_version: "analyst-v2"` in decisions.

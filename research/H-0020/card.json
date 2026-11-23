@@ -1,0 +1,38 @@
+{
+  "id": "H-0020",
+  "title": "Binance’te BTC ve USDT teminatlı sözleşmeler arasındaki açık pozisyon kaymasının 24 saatlik fiyat etkisi",
+  "created": "2026-11-23T11:40:22Z",
+  "updated": "2026-11-23T11:40:36Z",
+  "status": "spec_ready",
+  "family": "open_interest",
+  "mechanism": "BTC teminatlı sözleşmeye geçen ve elindeki BTC yetersiz olan bir işlem masasının BTC alması gerekir. USDT teminatına geçen bir masa ise dolar cinsinden riskini sınırlamak için serbest kalan BTC’yi satabilir. İki piyasada aynı saatte görülen zıt açık pozisyon değişimleri bu geçişin gözlenebilir vekilidir. Hipotez, masaların dönüşümlerini parçalara bölmesi ve kalan emirlerin ilk ölçümden sonra da fiyatı aynı yönde etkilemesidir. Maliyeti, teminat ihtiyacını karşılamak için sonraki parçaları daha kötü fiyattan gerçekleştiren masa taşır. Strateji, eşleşen değişimin hacme göre büyük olduğu dönemlerde BTCUSDT’de tek bacak açarak bu etkinin işlem maliyetini aşıp aşmadığını sınar.",
+  "data_inputs": [
+    "hb_open_interest_delta",
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "timeframes": [
+    "1h"
+  ],
+  "universe": "Binance USDT-M üzerinde yalnız BTCUSDT. BTC teminatlı Binance piyasası sinyal kaynağıdır.",
+  "direction": "both",
+  "signal_components": [
+    "binance_coin_m_saatlik_açık_pozisyon_değişimi",
+    "binance_usd_m_kontrat_sayısındaki_değişimin_önceki_birim_değerle_hesaplanan_nominali",
+    "i̇ki_piyasada_zıt_yönde_eşleşen_net_nominalin_12_saatlik_btcusdt_işlem_hacmine_oranı"
+  ],
+  "entry_logic": [
+    "i̇ki_günde_bir_ölçülen_mutlak_puan_geçmişteki_üst_üçte_bire_girerse_bir_saat_bekle._eşleşme_btc_teminatına_doğruysa_btcusdt_al,_usdt_teminatına_doğruysa_sat."
+  ],
+  "exit_logic": [
+    "pozisyonu_24_saat_taşı._geçersiz_btcusdt_kapanışında_erken_çık_ve_o_dönem_içinde_yeniden_girme."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "c3964fa14352c93a",
+  "similar_to": [],
+  "novelty_note": "H-0009 yönü fonlama değişiminden aldı. Burada yönü aynı dayanak üzerinde iki farklı teminat türündeki zıt kontrat değişimleri verir. H-0017–H-0019’daki tasfiye tutarları, seviye haritaları ve BTC–ETH bacak seçimi kullanılmaz.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": []
+}

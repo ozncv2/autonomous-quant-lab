@@ -1,6 +1,8 @@
 from datetime import timedelta
 from pathlib import Path
 
+import pytest
+
 from lab import context
 from lab.paths import paths_for
 from lab.schemas import Answer, Decision, Event, HypothesisCard, Lesson, Question, ResultCard, RunRecord
@@ -13,6 +15,7 @@ def test_status_renders_empty_root_without_creating_runtime_files(tmp_root: Path
     text = render_status(tmp_root)
     assert "Son güncelleme" in text and "ÇALIŞIYOR" in text and "Henüz yok." in text
     assert "analyst → yeni hipotez" in text
+    assert "Hafıza derlemesi: son henüz yok, sonraki 10 tur sonra" in text
     assert "| Toplam hipotez | 0 |" in text
     assert "## Bilinen eksikler" not in text
     assert list((tmp_root / "research").iterdir()) == []
@@ -35,18 +38,18 @@ def test_status_counts_open_gaps(tmp_root: Path) -> None:
     assert "## Bilinen eksikler\n\n2 açık madde · [EKSIKLER.md](EKSIKLER.md)" in render_status(tmp_root)
 
 
-def test_status_reports_orphans_above_threshold(tmp_root: Path) -> None:
+@pytest.mark.parametrize("ok,expected", [(True, "ok"), (False, "başarısız")])
+def test_status_reports_curation_in_istanbul_time_and_tours_remaining(tmp_root, draft, ok, expected):
     paths = paths_for(tmp_root)
-    example = Lesson(
-        lesson_id="L-0001", ts=utcnow(), text="Funding timestamp alignment matters.",
-        scope=["general"], evidence_refs=["RC-0001"], evidence_strength="single_run",
-    )
-    for number in range(1, 49):
-        append_jsonl(paths.lessons, example.model_copy(update={"lesson_id": f"L-{number:04d}"}))
-    assert "sahipsiz ders" not in render_status(tmp_root)
-    append_jsonl(paths.lessons, example.model_copy(update={"lesson_id": "L-0049"}))
-    ids = ", ".join(f"L-{number:04d}" for number in range(1, 10))
-    assert f"9 sahipsiz ders · {ids}" in render_status(tmp_root)
+    for n, status in enumerate(("killed", "parked", "accepted", "draft"), 1):
+        hid = f"H-{n:04d}"
+        atomic_write_json(paths.card_path(hid), draft.model_copy(update={"id": hid, "status": status}))
+    atomic_write_json(paths.memory_curation, {
+        "last_ts": "2026-11-22T23:15:00Z", "last_ok": ok, "resting_at_last": 1, "history": [],
+    })
+    text = render_status(tmp_root)
+    assert f"Hafıza derlemesi: son 2026-11-23 02:15 İstanbul ({expected}), sonraki 8 tur sonra" in text
+    assert "sahipsiz ders" not in text
 
 
 def test_status_checks_briefing_cuts_without_focus_and_with_latest_card(tmp_root, draft, monkeypatch):

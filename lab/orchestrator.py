@@ -11,15 +11,16 @@ from lab import codex_draft
 from lab.agents import AgentCall, run_claude
 from lab.briefing_parts import load_results
 from lab.config import load_system_config
-from lab.context import build_context
+from lab.context import build_context, build_curation_briefing
 from lab.gate import best_result
 from lab.gitops import git_commit_push
 from lab.harness.holdout import run_holdout
 from lab.harness.runner import run_backtest
+from lab.memory import MemorySnapshot, load_curation, record_curation, tours_until_curation
 from lab.paths import paths_for
 from lab.registry import _transition_locked, load_card, load_cards
 from lab.schemas import Decision, Event, Outcome, Spec
-from lab.state import TRANSITIONS, pick_next
+from lab.state import TRANSITIONS, pick_next, resting_count
 from lab.status import INTERRUPTED, open_cycle, write_status
 from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
 from lab.timeutil import as_utc, to_iso, utcnow
@@ -91,7 +92,7 @@ def _prompt(root: Path, actor: str, hid: str | None, version: int | None, situat
     values = {
         "hid": hid or "", "version": str(version) if version is not None else "",
         "question": _question(root, hid) if situation == "analyst_answer" else "",
-        "context": build_context(root, actor, hid),
+        "context": build_curation_briefing(root) if situation == "analyst_curate" else build_context(root, actor, hid),
     }
     return re.sub(r"\{\{(hid|version|question|context)\}\}", lambda match: values[match[1]], source)
 
@@ -267,6 +268,10 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
     card = next((card for card in before if card.id == hid), None)
     version = card.current_spec_version if card is not None else None
     situation = SITUATIONS[card.status] if card is not None else "analyst_new"
+    if (actor, hid) == ("analyst", None):
+        resting = resting_count(before)
+        if tours_until_curation(load_curation(paths), resting, config.memory.curate_every_tours) == 0:
+            situation = "analyst_curate"
     if dry_run:
         try:
             if actor == "harness":
@@ -280,6 +285,7 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
         return CycleResult(situation, hid, message=prompt)
     offset = len(read_jsonl(paths.events))
     previous_ids = _existing_ids(root)
+    memory_before = MemorySnapshot.read(paths) if situation == "analyst_curate" else None
     _event(root, "cycle_start", situation, hid, ts=start)
     ok, message, rate_limited = False, "", False
     action = situation
@@ -333,7 +339,7 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
                 message = "Agent timed out"
             elif not result.ok or result.exit_code != 0:
                 message = f"Agent failed (exit {result.exit_code}): {result.text}"
-            elif not _postcondition(root, situation, hid, before):
+            elif situation != "analyst_curate" and not _postcondition(root, situation, hid, before):
                 message = f"Post-condition failed for {situation}"
             else:
                 ok, message = True, result.text
@@ -348,9 +354,16 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
         if preparing:
             action = "error"
     if not rate_limited:
+        finished_at = as_utc(now())
+        if memory_before is not None:
+            with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
+                after = MemorySnapshot.read(paths)
+                if ok and (error := after.curation_error(memory_before)):
+                    ok, message = False, f"Post-condition failed for {situation}: {error}"
+                record_curation(paths, memory_before, after, resting, ok, finished_at)
         if not ok:
             _event(root, "error", message, hid)
-        _failure(root, situation, hid, not ok, as_utc(now()))
+        _failure(root, situation, hid, not ok, finished_at)
     _event(root, "cycle_end", f"{situation}: {'ok' if ok else 'failed'}; {message[:300]}", hid)
     write_status(root)
     if config.loop.git_commit_each_cycle:

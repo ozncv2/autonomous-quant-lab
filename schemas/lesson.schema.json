@@ -50,6 +50,28 @@
       ],
       "title": "Status",
       "type": "string"
+    },
+    "title": {
+      "anyOf": [
+        {
+          "maxLength": 90,
+          "minLength": 3,
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Title"
+    },
+    "supersedes": {
+      "items": {
+        "pattern": "^L-\\d{4}$",
+        "type": "string"
+      },
+      "title": "Supersedes",
+      "type": "array"
     }
   },
   "required": [

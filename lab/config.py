@@ -93,6 +93,11 @@ class CodexConfig:
 
 
 @dataclass(frozen=True)
+class MemoryConfig:
+    curate_every_tours: int = 10
+
+
+@dataclass(frozen=True)
 class SystemConfig:
     paths: PathConfig
     models: ModelConfig
@@ -102,6 +107,7 @@ class SystemConfig:
     universe: UniverseConfig
     harness: HarnessConfig
     codex: CodexConfig
+    memory: MemoryConfig = field(default_factory=MemoryConfig)
 
 
 @dataclass(frozen=True)
@@ -154,6 +160,7 @@ def load_system_config(root: Path) -> SystemConfig:
         universe=_section(data, "universe", UniverseConfig),
         harness=_section(data, "harness", HarnessConfig),
         codex=_section(data, "codex", CodexConfig),
+        memory=MemoryConfig(**data.get("memory", {})),
     )
 
 
