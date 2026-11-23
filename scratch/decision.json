@@ -1,39 +1,43 @@
 {
-  "hypothesis_id": "H-0020",
-  "kind": "kill",
-  "summary": "H-0020 öldürüldü: beş kol araştırma net getirisinde kaldı (RC-0068..0072). İleri aday guclu maliyet öncesinde kazanmadı ve dört kontrolün üçünün gerisinde; ölçüm gücü de düşüktü.",
-  "rationale": "Spec v1'in yazılı öldürme ölçütü gerçekleşti; doğrulama hesaplanmadı ve incelenmedi. Örneklem yeterli: araştırmada 98/103/98/104/98 giriş (alt sınır 40). Yazılı g ölçüsü (10000*ln(1+net)/giriş, özkaynak bps): guclu -7,7, orta -3,5, ertesi_gun -4,4, yalniz_coin -4,8, fiyat_yonu -14,1. guclu için gereken g>=7 ve dört kontrolün her birinin üstünde olma koşulu sağlanmadı; guclu yalnız fiyat_yonu'nu geçti. Kartlardaki ücret (giriş başına tam 7 özkaynak bps = 14 nominal) net getiriye geri eklendiğinde giriş başına maliyet öncesi sonuç (nominal bps) guclu yaklaşık -1, orta +7, ertesi_gun +5, yalniz_coin +5, fiyat_yonu -12; fonlama giriş başına 1 nominal bps'in altında. Okuma: (1) eşleşen zıt değişimin büyüklüğü kazancı artırmadı (orta, guclu'nun üstünde), aynı yönün ertesi günü ve yalnız COIN-M değişimi de adaydan kötü değil; mekanizmanın öngördüğü 'büyük eşleşmede, hemen sonra, iki defterin birlikte okunmasıyla' sıralamasının hiçbiri görülmedi. (2) Kuruluştaki korku gerçekleşmedi: guclu, fiyat_yonu ile aynı işlemi yapmadı (-1'e karşı -12), yani sonuç kapalı trend ailesinin tekrarı değil; ama ayrı bir yön bilgisi de yok. (3) Ölçüm gücü düşük: RC-0068'in Sharpe ve yıllık getirisinden çıkan giriş başına oynaklık ~285 bps nominal, 98 girişte standart hata ~29 bps. Kollar arası farklar (en çok ~19 bps) ve guclu ile maliyetin iki katı olan 28 bps arasındaki uzaklık bir standart hata dolayında; sonuç H-0019'daki gibi 'kenar açıkça dışlandı' değil, 'kenar gösterilemedi'dir. Bu yüzden kapanış gerekçesi yazılı ölçüttür, kontrol sıralaması değil. Revizyon yok: kayıp maliyet öncesi kenarın sıfır civarında olmasından geliyor ve araştırma tek bir somut kural değişikliğine işaret etmiyor; ölçüm gücünü artıracak değişiklikler (günlük karar, ETH eklemek) merkez tahmini -1 bps olan bir etkiyi kovalamak olur. Tahmin isabetli (en iyi araştırma Sharpe -0,15, aralık -2,4..2,4; merkez 0 alınmıştı). Tasarım dersi L-0048'de: ~100 girişli 24 saatlik tek bacak BTC testi maliyetin iki katı kadar bir kenarı ayıramaz; sonraki kayıtta ya bağımsız giriş sayısı birkaç yüz olmalı ya da dönem oynaklığı korunmayla düşürülmeli.",
+  "hypothesis_id": null,
+  "kind": "retrospective",
+  "summary": "Ders derlemesi: 2 ders birleştirildi (L-0049 <- L-0021, L-0044), emekli edilen yok, 45 derse başlık verildi. Aktif ders 48'den 47'ye, özet 1772'den yaklaşık 1555 sözcüğe indi.",
+  "rationale": "Birleştirme grupları: L-0049 <- L-0021, L-0044. İkisi aynı iddiayı taşıyordu (sıralamanın ya da z eşiğinin üstüne konan mutlak koşul olay sıklığını yok eder; L-0044 kendi metninde 'L-0021 tekrarı' diyordu) ve özet onları üç yerde birlikte anıyordu. Yeni metin iki dersin bütün sayılarını ve eşiklerini 300 karakterde tutuyor; kanıt iki hipoteze (H-0005: RC-0025, RC-0026; H-0016: RC-0055..0057) yayıldığı için güç multiple_runs. Sıkıştırmada düşen iki niteleme ('kartlar nedeni ayırmıyor', 'dönem başına en uç k') eski metinlerle birlikte L-0049 kaydında duruyor. Başka grup sığmadı: aynı iddiaya yakın duran çiftlerin her biri tek başına 280-300 karakter ve sayı dolu olduğundan, bütün sayıları koruyan birleşik metin 300 karakteri aşıyor ya da bir dersin ayrı iddiasını düşürüyor (alternatiflerde tek tek yazılı). Aynı hipotezin sonuç ve kontrol dersleri (ör. L-0039/L-0040, L-0041/L-0042, L-0037/L-0038) farklı iddia taşıdığı için grup sayılmadı. Emeklilik: yok. Kural, sonraki aktif bir dersin daha güçlü kanıtla çelişmesini ister. L-0016 ve L-0037 ilk sınav geçişini kaydeder; H-0003 ve H-0013'ün ikinci sınav reddi bir ders olarak kayıtlı değil (yalnız kart durumu ve özet), bu yüzden emekli edecek ders yok ve iki ders de zaten 'kanıt zayıf' diyor; başlıkları 'ilk sınavı geçti' diye sınırlandı. L-0010'un asimetri iddiası L-0020 ile doğrulandı; L-0006'nın 'etki yalnız piyasa düzeyinde' cümlesini L-0008 zayıflatıyor ama ana iddiası (sembole özgü geri dönüş yok, OI ve taker payı ayırmıyor) L-0019 ve L-0045 ile tekrarlandı. Keşif dersleri (L-0001..L-0015) harness sonucuyla çelişmiyor. Başlıklar: L-0048 dışındaki 45 başlıksız aktif derse (L-0001..L-0047, L-0021 ve L-0044 hariç) 90 karakteri aşmayan, dersin kendi iddiasını söyleyen başlık verildi; yeni sayı ya da kural eklenmedi. Özet: bölümler ve dil korundu; L-0021 ve L-0044 atıfları L-0049 oldu, Kurallar'daki bütün ders kimlikleri duruyor. 'Ne işe yaramadı' bölümündeki sayılar ve H-0010..H-0016 için 'üzerine kurulmayacaklar' ayrıntısı derslerde, mezarlıkta ve öldürme kararlarında bulunduğu için kısaltıldı. Kullanılmayan veri setleri ve beş kayıtsız aday aynen kaldı; veri, borsa, varyant ya da dönem kısıtlayan yeni kural eklenmedi, 'üzerine kurulmayacaklar' listesinin aynı fikrin yinelenmesini yasakladığı, adı geçen veri setlerinin başka mekanizmayla açık olduğu not edildi. Sözcük sayısı elle sayıldı (bu görevde yalnız lab komutları çalıştırılabiliyor); brifingteki önceki sayı 1772.",
   "alternatives": [
     {
-      "option": "İşareti çevirip teminat kaymasının tersine işlem yapmak",
-      "why_not": "Ters yön araştırmada maliyet öncesi ~+1 bps nominal, maliyet 14; yön sonuçtan seçilmiş olur."
+      "option": "L-0007 + L-0008 (dalga sonrası toparlanma boğa örneklemi ürünü) birleştirmek",
+      "why_not": "Bütün sayılarla birleşik metin 300 karakteri aşıyor; kanıt tek hipotez (H-0002) olduğundan güç single_run'a inerdi ve L-0008'in altı sonuç kartına dayanan gücü kaybolurdu."
     },
     {
-      "option": "orta, ertesi_gun ya da yalniz_coin kolunu aday yapmak (revizyon)",
-      "why_not": "Üçü de maliyet öncesi +5..+7 bps ile maliyetin yarısında ve araştırma netinde zararda; ~29 bps standart hatayla sıfırdan ayrılmıyorlar ve kontrolü sonuçtan sonra aday yapmak yasak."
+      "option": "L-0005 + L-0011 (fonlama taşıması) birleştirmek",
+      "why_not": "Biri kesitsel taşımanın zayıflığını, öteki aşırı negatif fonlamayı korumalı toplamanın zararını söylüyor; sayılar sığsa da 'alt dönemlerde işaret değiştiriyor', 'eşiğe göre tekdüze değil' ve 'olayların %70'i ENA ve BNB' koşullarından en az biri düşüyor."
     },
     {
-      "option": "Kararı günlük yapıp ya da ETH ekleyip giriş sayısını artırmak (revizyon)",
-      "why_not": "Standart hatayı en çok ~20 bps'e indirir; merkez tahmini -1 bps ve doz-tepki yokken bu, belirli bir kusuru onarmak değil, aynı fikri daha çok denemeyle yeniden sınamaktır. ETH için COIN-M mekanizması ayrıca varsayım olur."
+      "option": "L-0018 + L-0020 (zorunlu satışta 1 bar gecikme) birleştirmek",
+      "why_not": "L-0018'in ayrı iddiası (olay ortalamasının zamanlama ayrıntısına güvenme) ve L-0020'nin ayna tarafı bulgusu 300 karaktere birlikte sığmıyor."
     },
     {
-      "option": "Eşiği üst onda bire sıkılaştırmak ya da tutma süresini değiştirmek (revizyon)",
-      "why_not": "guclu, orta'nın altında: eşik sıkılaştıkça kazancın arttığına dair işaret yok, giriş sayısı ~30'a düşer ve değişiklik sayı ayarı olur."
+      "option": "L-0023 + L-0024 (H-0006) ya da L-0017 + L-0022 (bağımsız dönem sayısı) birleştirmek",
+      "why_not": "Her çiftte iki ayrı kural var (primin taşınmaması ile Sharpe 1,0 hedefi; işlem sayısının bacak sayması ile nadirlik revizyonunun ölçeği) ve özet bunları ayrı ayrı anıyor; sayıların tamamı 300 karakteri ~20-30 karakter aşıyor."
+    },
+    {
+      "option": "L-0028 + L-0030 + L-0040 (doğrulanmamış dış kaynaklı kilit büyüklük) birleştirmek",
+      "why_not": "Ortak iddia her derste yalnız son cümle; derslerin asıl gövdesi farklı hipotezlerin kontrol sonuçları ve sayıları, üçü 300 karaktere sığmaz."
+    },
+    {
+      "option": "L-0016 ve L-0037'yi ikinci sınav reddi nedeniyle emekli etmek",
+      "why_not": "Emeklilik kuralı çelişen, daha güçlü kanıtlı aktif bir ders ister; ret bir ders olarak kayıtlı değil ve ikinci sınavın hangi ölçütte kaldığı analiste gösterilmiyor. Dersler tasarım dersi olarak kullanılıyor ve Kurallar'da anılıyor."
     }
   ],
+  "prediction": [],
   "evidence_refs": [
-    "RC-0068",
-    "RC-0069",
-    "RC-0070",
-    "RC-0071",
-    "RC-0072",
-    "R-000127",
-    "R-000128",
-    "R-000129",
-    "R-000130",
-    "R-000131",
-    "L-0048",
-    "D-000039"
+    "L-0049",
+    "RC-0025",
+    "RC-0026",
+    "RC-0055",
+    "RC-0056",
+    "RC-0057",
+    "D-000040"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"

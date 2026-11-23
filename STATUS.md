@@ -1,8 +1,8 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 11:52 UTC (14:52 İstanbul)
+Son güncelleme: 2026-11-23 12:41 UTC (15:41 İstanbul)
 Durum: ÇALIŞIYOR
-Hafıza derlemesi: son henüz yok, sonraki 0 tur sonra
+Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 10 tur sonra
 
 ## Sayaçlar
 
@@ -14,7 +14,7 @@ Hafıza derlemesi: son henüz yok, sonraki 0 tur sonra
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
 | Mezarlıktaki fikir | 20 |
-| Aktif ders | 48 |
+| Aktif ders | 47 |
 
 ## Hipotezler (duruma göre)
 
@@ -25,7 +25,7 @@ Hafıza derlemesi: son henüz yok, sonraki 0 tur sonra
 
 ## Sıradaki iş
 
-analyst → hafıza derlemesi
+analyst → yeni hipotez
 
 ## Demoya hazır adaylar
 
@@ -40,6 +40,7 @@ Henüz yok.
 
 ## Son kararlar
 
+- D-000041 · 2026-11-23 12:40 · - · retrospective · Ders derlemesi: 2 ders birleştirildi (L-0049 <- L-0021, L-0044), emekli edilen yok, 45 derse başlık verildi. Aktif ders 48'den 47'ye, özet 1772'den yaklaşık 1555 sözcüğe indi.
 - D-000040 · 2026-11-23 11:49 · H-0020 · kill · H-0020 öldürüldü: beş kol araştırma net getirisinde kaldı (RC-0068..0072). İleri aday guclu maliyet öncesinde kazanmadı ve dört kontrolün üçünün gerisinde; ölçüm gücü de düşüktü.
 - D-000039 · 2026-11-23 11:40 · H-0020 · new_hypothesis · BTC ve USDT teminatlı sözleşmelerde zıt açık pozisyon değişiminin 24 saatlik yön bilgisini sına. Tek ileri aday guclu. Kontroller: orta şiddet, ertesi gün, yalnız COIN-M, fiyat yönü.
 - D-000038 · 2026-11-23 10:34 · H-0019 · kill · H-0019 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0064..0067). İleri aday guclu maliyet öncesinde de kazanmadı ve onceki_yon ile esit_boy kontrollerinden ayrışmadı.
@@ -49,25 +50,24 @@ Henüz yok.
 - D-000034 · 2026-11-22 22:14 · H-0017 · kill · H-0017 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0058..0060). İleri aday yuksek_tasfiye maliyet öncesinde de kaybetti ve iki kontrolden kötü; doz-tepki ters.
 - D-000033 · 2026-11-22 22:08 · H-0017 · new_hypothesis · BTC–ETH çiftinde yoğun uzun tasfiyesinden 15 dakika sonraki göreli toparlanmayı sına. Tek ileri aday yuksek_tasfiye. Düşük tasfiye ve bir hafta kaydırılmış ölçüm kontrol kollarıdır.
 - D-000032 · 2026-11-21 22:58 · H-0016 · kill · H-0016 öldürüldü: doğrulamada üç kolda 8/9/2 çift dönemi (yazılı alt sınır 20); araştırmada aday maliyet öncesinde de kaybetti, doz-tepki ters, kaydırılmış kontrol aynı zararda.
-- D-000031 · 2026-11-21 22:53 · H-0016 · new_hypothesis · Lido’nun öğle çekim penceresindeki güçlü ETH satışını BTC’ye karşı 20 saat izle. Tek ileri aday oglen_yuksek. Zayıf satış ve iki saat kaydırılmış güçlü satış kontrol.
 
 ## Son olaylar
 
-- 2026-11-23 11:50 · analyst · agent_end · H-0020 · H-0020 (spec v1) öldürüldü: beş kol da araştırma net getirisinde kaldı (RC-0068..RC-0072), ileri aday `guclu` maliyet öncesinde yaklaşık -1 bps ile kazanmadı ve dört kontrolün üçünün gerisinde kaldı. Karar D-000040 ve ders L-0048 kaydedildi, `state/summary.md` güncellendi; sıradaki iş Hyblock verisi
-- 2026-11-23 11:50 · orchestrator · cycle_end · H-0020 · analyst_review: ok; H-0020 (spec v1) öldürüldü: beş kol da araştırma net getirisinde kaldı (RC-0068..RC-0072), ileri aday `guclu` maliyet öncesinde yaklaşık -1 bps ile kazanmadı ve dört kontrolün üçünün gerisinde kaldı. Karar D-000040 ve ders L-0048 kaydedildi, `state/summary.md` güncellendi; sıradaki iş Hyblock verisi
-- 2026-11-23 11:49 · analyst · info · H-0020 · Decision D-000040: H-0020 öldürüldü: beş kol araştırma net getirisinde kaldı (RC-0068..0072). İleri aday guclu maliyet öncesinde kazanmadı ve dört kontrolün üçünün gerisinde; ölçüm gücü de düşüktü.
-- 2026-11-23 11:49 · analyst · info · - · Lesson L-0048 (active): H-0020 (BTC, COIN-M/USD-M zıt OI değişimi üst üçte birdeyse kayma yönünde 24s): arş. giriş başına maliyet öncesi (nominal bps) guclu -1, orta +7, ertesi_gun +5, yalniz_coin +5, fiyat_yonu -12; maliyet 14; 98-104 giriş. SE ~29: kollar ayrışmaz; ~100 girişli 24s tek bacak 28 bps kenarı ayıramaz.
-- 2026-11-23 11:49 · analyst · status_change · H-0020 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 98/103/98/104/98 giriş) beş kol da araştırma net getirisinde kaldı (RC-0068..0072); ileri aday guclu giriş başına g=-7,7 özkaynak baz puanıyla +7 eşiğinin altında, maliyet öncesi yaklaşık -1 bps nominal (maliyet 14) ve orta, ertesi_gun, yalniz_coin kontrollerinin gerisinde kaldı: COIN-M ile USD-M arasındaki zıt açık pozisyon kayması BTC'nin 24 saatlik yönünü vermedi.
-- 2026-11-23 11:48 · orchestrator · cycle_start · H-0020 · analyst_review
-- 2026-11-23 11:48 · analyst · agent_start · H-0020 · analyst_review
-- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0068: passed=False; failed checks=research_net_return
-- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0069: passed=False; failed checks=research_net_return
-- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0070: passed=False; failed checks=research_net_return
-- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0071: passed=False; failed checks=research_net_return
-- 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0072: passed=False; failed checks=research_net_return
-- 2026-11-23 11:48 · orchestrator · cycle_end · H-0020 · harness: ok; Harness completed
-- 2026-11-23 11:48 · harness · status_change · H-0020 · implemented -> gate_failed: Best variant p02: failed research_net_return
-- 2026-11-23 11:48 · harness · harness_run · H-0020 · Completed 5 variants, 0 errors, 5 screened out
+- 2026-11-23 12:41 · analyst · agent_end · - · Aktif ders sayısı 48'den 47'ye indi: L-0021 ve L-0044, L-0049'da birleşti, emekli edilen ders olmadı, 45 derse başlık verildi ve derleme kararı D-000041 olarak kaydedildi. Özet 1772 sözcükten yaklaşık 1555 sözcüğe indi; bu sayı elle sayıldı, çünkü bu görevde yalnız `lab` komutları çalıştırılabiliyor
+- 2026-11-23 12:41 · orchestrator · cycle_end · - · analyst_curate: ok; Aktif ders sayısı 48'den 47'ye indi: L-0021 ve L-0044, L-0049'da birleşti, emekli edilen ders olmadı, 45 derse başlık verildi ve derleme kararı D-000041 olarak kaydedildi. Özet 1772 sözcükten yaklaşık 1555 sözcüğe indi; bu sayı elle sayıldı, çünkü bu görevde yalnız `lab` komutları çalıştırılabiliyor
+- 2026-11-23 12:40 · analyst · info · - · Decision D-000041: Ders derlemesi: 2 ders birleştirildi (L-0049 <- L-0021, L-0044), emekli edilen yok, 45 derse başlık verildi. Aktif ders 48'den 47'ye, özet 1772'den yaklaşık 1555 sözcüğe indi.
+- 2026-11-23 12:36 · analyst · info · - · Lesson L-0001 (active): Keşif (araştırma bölgesi, harness dışı): 20 sembolde günlük kesitsel yalnızca-fiyat sepetleri maliyeti karşılamıyor; 5'e 5 sepette 7 günlük momentum net Sharpe 0,44 (gecikmeyle -0,72), 1 günlük geri dönüş -2,29. Fiyat dışı bilgi kaynağı olmadan başlama.
+- 2026-11-23 12:36 · analyst · info · - · Lesson L-0002 (active): Keşif (araştırma bölgesi, harness dışı): sıralama sepetlerinde tampon bandı (sembolü ilk n+3 içinde kaldıkça tut) günlük devri 0,73'ten 0,42'ye indirdi, net sonucu iki yarıda da pozitif tuttu. Maliyeti önceden hesapla: brüt maruziyet x günlük devir x 7 bps.
+- 2026-11-23 12:36 · analyst · info · - · Lesson L-0003 (active): Günlük kesitsel kalabalık-karşıtı sepet (global_account_ls_ratio z-skoru): 6 varyantta araştırma Sharpe 1,0–1,8, doğrulama -1,0/-1,9; kayıp maliyet öncesinde de var. 1 bar gecikme doğrulamayı 5 varyantta iyileştirdi: zararın çoğu ilk günde. Parametre varyantıyla yeniden deneme.
+- 2026-11-23 12:36 · analyst · info · - · Lesson L-0004 (active): Araştırma bölgesi sağlamlık kontrolleri (iki yarı pozitif, 29/30 komşu pozitif, gecikmeyle Sharpe 1,33) doğrulamadaki işaret dönüşünü öngörmedi; hepsi aynı 22 ayı paylaşır. 10 aylık Sharpe'ın standart hatası ~1,1: tahmin aralığı negatifi içermeli. IC ~0,015 uyarı işaretiydi.
+- 2026-11-23 12:36 · analyst · info · - · Lesson L-0005 (active): Keşif (araştırma bölgesi, harness dışı): 20 sembolde kesitsel fonlama taşıması zayıf. 3 günlük fonlamaya göre uç beşlik farkı ~5 bps/gün, long/short sepet oynaklığı ~318 bps/gün (yalnız taşıma Sharpe ~0,3); fiyat bileşeni t~0,1, alt dönemlerde işaret değiştiriyor.
+- 2026-11-23 12:36 · analyst · info · - · Lesson L-0006 (active): Keşif (araştırma bölgesi, harness dışı): 1h barda 3 sigma şoktan sonra piyasaya göreli (sembol eksi evren) getiri ~0 (t<1): sembole özgü geri dönüş yok. Şok saatindeki OI değişimi ve taker satış payı toparlanmayı ayırmıyor (Spearman ~0). Etki yalnızca piyasa düzeyinde.
+- 2026-11-23 12:35 · analyst · info · - · Lesson L-0007 (active): Keşif (araştırma bölgesi, harness dışı): geniş tabanlı -3 sigma saatlerinden sonra 24s evren getirisi +%1,5 (koşulsuz +%0,26), 4 alt dönemde pozitif; ama geniş tabanlı YUKARI şoklardan sonra da +%1,9-2,5. Boğa örneklemi karışıklığı: yalnız-long kuralda doğrulama tahmini temkinli olmalı.
+- 2026-11-23 12:35 · analyst · info · - · Lesson L-0008 (active): H-0002 (dalga sonrası sepet long, 6 varyant): araştırma Sharpe 0,34–0,88, doğrulama -0,73/-1,54. Kayıp maliyet öncesinde de -%9/-%14; ortalama maruziyet 0,03–0,15, beta sürüklenmesinden büyük kayıp. Toparlanma boğa örnekleminin ürünü: varyantla yeniden deneme, nötr kur.
+- 2026-11-23 12:35 · analyst · info · - · Lesson L-0009 (active): H-0002: olay çalışması ortalaması (dalga saati başına +%1,52/24s, t 2,9) harness'te dönem başına ~+%0,75'e, araştırma Sharpe 0,88'e indi; iki varyantta kâr tek aya bağlı. Kümelenen olay saatleri çift sayılır: öncülde olayları dönem başına tekilleştir, en iyi ay hariç bak.
+- 2026-11-23 12:35 · analyst · info · - · Lesson L-0010 (active): Keşif (araştırma, harness dışı): 15m kapanışta işlem-mark sapması yön-simetrik işlenemiyor. Göreli dönüş yalnız perp mark'ın altındayken var (60 dk, 30/50 bps eşik: +41/+88 bps, t 1,4-1,5); üstündeyken ~0. Ham long getirisi boğa sürüklenmesi. 15 bps eşikte etki +3 bps.
+- 2026-11-23 12:35 · analyst · info · - · Lesson L-0011 (active): Keşif (araştırma, harness dışı): aşırı negatif fonlamayı sepet korumalı toplamak zarar: fonlama evren medyanının 5 bps/8s altındayken 24 saatte göreli fiyat -56 bps, toplanan fonlama +17 bps. Olayların %70'i ENA ve BNB; eşiğe göre tekdüze değil. Pozitif aşırılık nadir.
+- 2026-11-23 12:35 · analyst · info · - · Lesson L-0012 (active): Keşif (araştırma, harness dışı): 4h barda 20 günlük kırılma yön-simetrik değil. Aşağı kırılmada short 5/10/20 günde -72/-254/-375 bps; yukarı kırılma kazancı boğa sürüklenmesi (göreli +45 bps, t 1,3). OI birikimi koşulunun göreli +47 bps'i 1000PEPE çıkınca +5 bps.
 
 ## Açık sorular
 
