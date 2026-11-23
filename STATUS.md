@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 13:06 UTC (16:06 İstanbul)
+Son güncelleme: 2026-11-23 13:08 UTC (16:08 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 10 tur sonra
 
@@ -9,7 +9,7 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 10 tur sonra
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 21 |
-| Toplam deneme (ledger satırı) | 131 |
+| Toplam deneme (ledger satırı) | 135 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 10 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0021 |
+| gate_failed | 1 | H-0021 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 18 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0021
+analyst → H-0021
 
 ## Demoya hazır adaylar
 
@@ -54,21 +54,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 13:08 · harness · status_change · H-0021 · implemented -> gate_failed: Best variant p01: failed research_net_return
+- 2026-11-23 13:08 · harness · harness_run · H-0021 · Completed 4 variants, 0 errors, 4 screened out
+- 2026-11-23 13:08 · harness · gate_run · H-0021 · Best variant p01: failed research_net_return
+- 2026-11-23 13:08 · orchestrator · gate_run · H-0021 · RC-0073: passed=False; failed checks=research_net_return
+- 2026-11-23 13:08 · orchestrator · gate_run · H-0021 · RC-0074: passed=False; failed checks=research_net_return
+- 2026-11-23 13:08 · orchestrator · gate_run · H-0021 · RC-0075: passed=False; failed checks=research_net_return
+- 2026-11-23 13:08 · orchestrator · gate_run · H-0021 · RC-0076: passed=False; failed checks=research_net_return
+- 2026-11-23 13:08 · orchestrator · cycle_end · H-0021 · harness: ok; Harness completed
+- 2026-11-23 13:06 · orchestrator · cycle_start · H-0021 · harness
+- 2026-11-23 13:06 · harness · harness_run · H-0021 · Starting backtest
 - 2026-11-23 13:06 · developer · agent_end · H-0021 · `research/H-0021/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü (leakcheck) dört kolun hepsinde ihlal bulmadı ve H-0021 `implemented` durumuna geçti. Analiste soru sormadım. Sonucu değiştirebilecek tek varsayım şu: 2025-02-21 00:00 UTC karar noktasını dakikaları sıfırlama
 - 2026-11-23 13:06 · orchestrator · cycle_end · H-0021 · developer_implement: ok; `research/H-0021/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü (leakcheck) dört kolun hepsinde ihlal bulmadı ve H-0021 `implemented` durumuna geçti. Analiste soru sormadım. Sonucu değiştirebilecek tek varsayım şu: 2025-02-21 00:00 UTC karar noktasını dakikaları sıfırlama
 - 2026-11-23 13:06 · developer · status_change · H-0021 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-23 13:02 · orchestrator · cycle_start · H-0021 · developer_implement
 - 2026-11-23 13:02 · developer · agent_start · H-0021 · developer_implement
-- 2026-11-23 13:02 · analyst · agent_end · - · H-0021 v1 kaydedildi ve `spec_ready` durumunda; karar D-000042, yeni ders ya da sonuç kartı yok. Taslağı gpt-6.2-astra yazdı; örneklem alt sınırlarını (80/40, kontroller 50/25) ve sıralama geçmişi alt sınırını (48) düşürdüm, açık pozisyon uç değerlerinin `available_ts` aralıklarını açık yazdım, kart
-- 2026-11-23 13:02 · orchestrator · cycle_end · - · analyst_new: ok; H-0021 v1 kaydedildi ve `spec_ready` durumunda; karar D-000042, yeni ders ya da sonuç kartı yok. Taslağı gpt-6.2-astra yazdı; örneklem alt sınırlarını (80/40, kontroller 50/25) ve sıralama geçmişi alt sınırını (48) düşürdüm, açık pozisyon uç değerlerinin `available_ts` aralıklarını açık yazdım, kart
-- 2026-11-23 13:02 · analyst · info · H-0021 · Decision D-000042: Bybit BTCUSD’de büyük tasfiye sırasında açık pozisyonun korunmasının Binance BTCUSDT’de dört saatlik aynı yönlü etki verip vermediğini sına. Tek ileri aday korunan.
-- 2026-11-23 13:02 · cli · spec_added · H-0021 · Added spec: H-0021-v1
-- 2026-11-23 13:01 · cli · registered · H-0021 · Registered hypothesis: Bybit BTCUSD’de büyük tasfiye sırasında açık pozisyon görece korununca Binance’te zorunlu işlem yönünü izle
-- 2026-11-23 12:59 · orchestrator · info · - · Codex draft ready (gpt-6.2-astra/max, codex account hesap3)
-- 2026-11-23 12:59 · analyst · agent_start · - · analyst_new
-- 2026-11-23 12:41 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-23 12:41 · analyst · agent_end · - · Aktif ders sayısı 48'den 47'ye indi: L-0021 ve L-0044, L-0049'da birleşti, emekli edilen ders olmadı, 45 derse başlık verildi ve derleme kararı D-000041 olarak kaydedildi. Özet 1772 sözcükten yaklaşık 1555 sözcüğe indi; bu sayı elle sayıldı, çünkü bu görevde yalnız `lab` komutları çalıştırılabiliyor
-- 2026-11-23 12:41 · orchestrator · cycle_end · - · analyst_curate: ok; Aktif ders sayısı 48'den 47'ye indi: L-0021 ve L-0044, L-0049'da birleşti, emekli edilen ders olmadı, 45 derse başlık verildi ve derleme kararı D-000041 olarak kaydedildi. Özet 1772 sözcükten yaklaşık 1555 sözcüğe indi; bu sayı elle sayıldı, çünkü bu görevde yalnız `lab` komutları çalıştırılabiliyor
 
 ## Açık sorular
 
