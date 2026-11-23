@@ -1,0 +1,24 @@
+{
+  "hypothesis_id": "H-0023",
+  "spec_version": 1,
+  "created": "2026-11-23T16:00:00Z",
+  "files": ["research/H-0023/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None (geliştirici kuralı); spec sembol listesi BTCUSDT ve ETHUSDT'yi miras alır, notes_for_developer'daki SYMBOLS listesiyle aynı küme.",
+    "Bütün pencereler ve kaydırmalar ctx.index içindeki bar konumuna göre sayılır (t-3, t-7, t-90..t-1, t-89..t); ilk barlarda pencere 0. bardan başlar, alt sınırlar (60 geçerli değer) yine uygulanır.",
+    "Kovaryans ve varyans ddof=0 ile hesaplanır; b ve beta oranlarında ddof sonucu değiştirmez.",
+    "close sütunu sayıya çevrilir; boş, sonlu olmayan ya da <= 0 satırlar ve variant != 'none' satırlar on_bars'tan önce atılır. Aynı available_ts'e sahip satırlarda on_bars 'last' dosya sırasındaki sonuncuyu alır.",
+    "r_a[u] yalnız C_a[u] ve C_a[u-1] ikisi de sonlu ve > 0 ise geçerlidir; var(r_BTC) = 0 ya da sonuç sonlu değilse beta hesaplanamaz sayılır ve son geçerli beta taşınır.",
+    "Pseudocode adım 1 'bitir' dediği için fiyatın geçersiz olduğu barda eksik sayacı değiştirilmez; s=0 olur ve hedefler 0'dır.",
+    "Eksik sayacı 5'e ulaştıktan sonra da her eksik barda artar ve s=0 kalır; ilk geçerli barda sıfırlanır.",
+    "gecikmeli kolu x=E[t-7], r=q[t-7] değerlerini bar konumuyla 7 bar geriden alır; t<7 için eksiktir.",
+    "Yön değişiminde B = o bardaki etkin beta (hesaplanan ya da son geçerli); s=0'a dönüşte B kullanılmaz, yeniden girişte yenisi dondurulur."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Spec'in istediği veri ölçümleri (ilk geçerli q tarihi, yön değişimi sayısı) çalıştırılmadı; geliştirici betik çalıştıramaz.",
+    "`.venv/Scripts/python -m lab leakcheck H-0023` (dört kol): 'H-0023: leak checks passed', ihlal yok.",
+    "Kod incelemesi: E, q, qm ve beta yalnız t ve öncesindeki barları kullanır; negatif kaydırma, merkezli pencere, geri doldurma ya da tüm seri istatistiği yoktur; O, G, A, m, E doldurulmaz."
+  ]
+}
