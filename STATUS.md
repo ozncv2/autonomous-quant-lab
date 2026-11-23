@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 17:58 UTC (20:58 İstanbul)
+Son güncelleme: 2026-11-23 18:07 UTC (21:07 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 5 tur sonra
 
@@ -9,7 +9,7 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 5 tur sonra
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 26 |
-| Toplam deneme (ledger satırı) | 157 |
+| Toplam deneme (ledger satırı) | 161 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 5 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0026 |
+| gate_failed | 1 | H-0026 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 23 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0026
+analyst → H-0026
 
 ## Demoya hazır adaylar
 
@@ -54,21 +54,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 18:07 · orchestrator · gate_run · H-0026 · RC-0093: passed=False; failed checks=research_net_return
+- 2026-11-23 18:07 · orchestrator · gate_run · H-0026 · RC-0094: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 18:07 · orchestrator · gate_run · H-0026 · RC-0095: passed=False; failed checks=research_net_return
+- 2026-11-23 18:07 · orchestrator · cycle_end · H-0026 · harness: ok; Harness completed
+- 2026-11-23 18:07 · harness · status_change · H-0026 · implemented -> gate_failed: Best variant p02: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 18:07 · harness · harness_run · H-0026 · Completed 3 variants, 0 errors, 2 screened out
+- 2026-11-23 18:07 · harness · gate_run · H-0026 · Best variant p02: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 17:59 · orchestrator · cycle_start · H-0026 · harness
+- 2026-11-23 17:59 · harness · harness_run · H-0026 · Starting backtest
 - 2026-11-23 17:58 · developer · agent_end · H-0026 · `research/H-0026/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ("H-0026: leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor (örneğin ctx'te eksik olan takvim barları geçersiz sayılıyor), spec'teki olay sayım
 - 2026-11-23 17:58 · orchestrator · cycle_end · H-0026 · developer_implement: ok; `research/H-0026/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ("H-0026: leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor (örneğin ctx'te eksik olan takvim barları geçersiz sayılıyor), spec'teki olay sayım
 - 2026-11-23 17:58 · developer · status_change · H-0026 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-23 17:48 · orchestrator · cycle_start · H-0026 · developer_implement
 - 2026-11-23 17:48 · developer · agent_start · H-0026 · developer_implement
 - 2026-11-23 17:47 · analyst · agent_end · - · H-0026 v1 kaydedildi ve `spec_ready` durumunda; karar D-000052 yazıldı, `state/summary.md` güncellendi (1957 sözcük), yeni ders ve sonuç kartı yok. gpt-6.2-astra taslağında doğrulama örneklem sınırını 40'tan 30'a indirdim, iki kontrolün kendi arasındaki sırayı ölçütten çıkardım ve p sıralaması ile g
-- 2026-11-23 17:47 · orchestrator · cycle_end · - · analyst_new: ok; H-0026 v1 kaydedildi ve `spec_ready` durumunda; karar D-000052 yazıldı, `state/summary.md` güncellendi (1957 sözcük), yeni ders ve sonuç kartı yok. gpt-6.2-astra taslağında doğrulama örneklem sınırını 40'tan 30'a indirdim, iki kontrolün kendi arasındaki sırayı ölçütten çıkardım ve p sıralaması ile g
-- 2026-11-23 17:47 · analyst · info · H-0026 · Decision D-000052: OKX tasfiyesinden sonra Binance’e kalan zorunlu işlem tutarını sına. Tek ileri aday bekleyen. Düşük doz ve Binance’in erken katıldığı olaylar kontrol.
-- 2026-11-23 17:47 · cli · spec_added · H-0026 · Added spec: H-0026-v1
-- 2026-11-23 17:46 · cli · registered · H-0026 · Registered hypothesis: OKX’te başlayan BTC tasfiye dalgasının Binance’te geciken bölümünü izle
-- 2026-11-23 17:43 · orchestrator · info · - · Codex draft ready (gpt-6.2-astra/max, codex account hesap2)
-- 2026-11-23 17:43 · analyst · agent_start · - · analyst_new
-- 2026-11-23 17:21 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-23 17:20 · analyst · agent_end · H-0025 · H-0025 v1 öldürüldü (`killed`): ileri aday `guclu` araştırmada ücret öncesi yaklaşık +0,5 bps kazandı ve `fiyat`, `ters_kume` ile `orta` kollarının gerisinde kaldı. Kayıtlar D-000051, L-0055 ve L-0056 (kanıt RC-0089..RC-0092); `state/summary.md` güncellendi (1936 sözcük).  Sırada yeni bir Hyblock hi
-- 2026-11-23 17:20 · orchestrator · cycle_end · H-0025 · analyst_review: ok; H-0025 v1 öldürüldü (`killed`): ileri aday `guclu` araştırmada ücret öncesi yaklaşık +0,5 bps kazandı ve `fiyat`, `ters_kume` ile `orta` kollarının gerisinde kaldı. Kayıtlar D-000051, L-0055 ve L-0056 (kanıt RC-0089..RC-0092); `state/summary.md` güncellendi (1936 sözcük).  Sırada yeni bir Hyblock hi
 
 ## Açık sorular
 
