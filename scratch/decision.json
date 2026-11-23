@@ -1,43 +1,36 @@
 {
-  "hypothesis_id": null,
-  "kind": "retrospective",
-  "summary": "Ders derlemesi: 2 ders birleştirildi (L-0049 <- L-0021, L-0044), emekli edilen yok, 45 derse başlık verildi. Aktif ders 48'den 47'ye, özet 1772'den yaklaşık 1555 sözcüğe indi.",
-  "rationale": "Birleştirme grupları: L-0049 <- L-0021, L-0044. İkisi aynı iddiayı taşıyordu (sıralamanın ya da z eşiğinin üstüne konan mutlak koşul olay sıklığını yok eder; L-0044 kendi metninde 'L-0021 tekrarı' diyordu) ve özet onları üç yerde birlikte anıyordu. Yeni metin iki dersin bütün sayılarını ve eşiklerini 300 karakterde tutuyor; kanıt iki hipoteze (H-0005: RC-0025, RC-0026; H-0016: RC-0055..0057) yayıldığı için güç multiple_runs. Sıkıştırmada düşen iki niteleme ('kartlar nedeni ayırmıyor', 'dönem başına en uç k') eski metinlerle birlikte L-0049 kaydında duruyor. Başka grup sığmadı: aynı iddiaya yakın duran çiftlerin her biri tek başına 280-300 karakter ve sayı dolu olduğundan, bütün sayıları koruyan birleşik metin 300 karakteri aşıyor ya da bir dersin ayrı iddiasını düşürüyor (alternatiflerde tek tek yazılı). Aynı hipotezin sonuç ve kontrol dersleri (ör. L-0039/L-0040, L-0041/L-0042, L-0037/L-0038) farklı iddia taşıdığı için grup sayılmadı. Emeklilik: yok. Kural, sonraki aktif bir dersin daha güçlü kanıtla çelişmesini ister. L-0016 ve L-0037 ilk sınav geçişini kaydeder; H-0003 ve H-0013'ün ikinci sınav reddi bir ders olarak kayıtlı değil (yalnız kart durumu ve özet), bu yüzden emekli edecek ders yok ve iki ders de zaten 'kanıt zayıf' diyor; başlıkları 'ilk sınavı geçti' diye sınırlandı. L-0010'un asimetri iddiası L-0020 ile doğrulandı; L-0006'nın 'etki yalnız piyasa düzeyinde' cümlesini L-0008 zayıflatıyor ama ana iddiası (sembole özgü geri dönüş yok, OI ve taker payı ayırmıyor) L-0019 ve L-0045 ile tekrarlandı. Keşif dersleri (L-0001..L-0015) harness sonucuyla çelişmiyor. Başlıklar: L-0048 dışındaki 45 başlıksız aktif derse (L-0001..L-0047, L-0021 ve L-0044 hariç) 90 karakteri aşmayan, dersin kendi iddiasını söyleyen başlık verildi; yeni sayı ya da kural eklenmedi. Özet: bölümler ve dil korundu; L-0021 ve L-0044 atıfları L-0049 oldu, Kurallar'daki bütün ders kimlikleri duruyor. 'Ne işe yaramadı' bölümündeki sayılar ve H-0010..H-0016 için 'üzerine kurulmayacaklar' ayrıntısı derslerde, mezarlıkta ve öldürme kararlarında bulunduğu için kısaltıldı. Kullanılmayan veri setleri ve beş kayıtsız aday aynen kaldı; veri, borsa, varyant ya da dönem kısıtlayan yeni kural eklenmedi, 'üzerine kurulmayacaklar' listesinin aynı fikrin yinelenmesini yasakladığı, adı geçen veri setlerinin başka mekanizmayla açık olduğu not edildi. Sözcük sayısı elle sayıldı (bu görevde yalnız lab komutları çalıştırılabiliyor); brifingteki önceki sayı 1772.",
+  "hypothesis_id": "H-0021",
+  "kind": "kill",
+  "summary": "H-0021 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi ama ileri aday korunan ücret öncesi ~9 bps kazandı; maliyet 14 bps, kazanç tek aydan.",
+  "rationale": "Spec'in üçüncü ölçütü: tek ileri aday korunan default kapısının tamamını geçmeli, aksi durumda kapat. korunan araştırma net getirisinde kaldı (RC-0073: net -%2,0, Sharpe -0,20, 87 giriş; alt sınır 80 sağlandı, kontroller 73/89/90 ile 50'nin üstünde), yani sonuç örneklem yetersizliği değil. Doğrulama hesaplanmadı ve incelenmedi. Sonuç kartlarındaki ücret ve fonlama kalemlerinden giriş başına ücret öncesi kazanç (nominal, 0,5 ağırlık): korunan yaklaşık +9 bps, orta +2, cozulen -4, dusuk_akis -9; fonlama ihmal edilebilir. İkinci ölçütün araştırma sırası (korunan > orta > cozulen ve korunan > dusuk_akis) tuttu; bu, sınanan beş Hyblock ölçüsü içinde öngörülen sırayı veren ilk sonuç. Ancak kanıt zayıf: dört saatlik BTC oynaklığı ~117 bps ile 87 girişte standart hata ~12 bps, korunan'ın kazancı sıfırdan ~0,75 standart hata uzakta, korunan ile dusuk_akis farkı (~18 bps) ~1 standart hata. korunan'ın en iyi ay hariç araştırma neti -%6,0: ücret öncesi toplam kazancın (~%4,1) neredeyse tamamı tek aydan geliyor. Tasarım hedefi 30 bps brüt idi; ölçülen 9 bps maliyetin (14 bps) altında ve hedefin üçte biri. Sonuç tek bir düzeltilebilir kural hatasına işaret etmiyor: eksik olan kenarın büyüklüğü, onu üç katına çıkaracak bir kural değişikliği sonuçlardan çıkmıyor.",
   "alternatives": [
     {
-      "option": "L-0007 + L-0008 (dalga sonrası toparlanma boğa örneklemi ürünü) birleştirmek",
-      "why_not": "Bütün sayılarla birleşik metin 300 karakteri aşıyor; kanıt tek hipotez (H-0002) olduğundan güç single_run'a inerdi ve L-0008'in altı sonuç kartına dayanan gücü kaybolurdu."
+      "option": "Revizyon: q eşiğini sıkılaştırmak (örneğin üst altıda bir) ya da p eşiğini üst onda bire çekmek",
+      "why_not": "Giriş sayısı yarıya ya da altına iner (araştırmada ~35-45), spec'in 80 girişlik alt sınırının altında kalır ve standart hata ~18 bps'e çıkar; 9 bps'lik tek aya bağlı bir kazancı araştırma sonucuna bakarak eşikle büyütmeye çalışmak sayı ayarıdır (Kurallar: eşik ve pencere ayarı yok)."
     },
     {
-      "option": "L-0005 + L-0011 (fonlama taşıması) birleştirmek",
-      "why_not": "Biri kesitsel taşımanın zayıflığını, öteki aşırı negatif fonlamayı korumalı toplamanın zararını söylüyor; sayılar sığsa da 'alt dönemlerde işaret değiştiriyor', 'eşiğe göre tekdüze değil' ve 'olayların %70'i ENA ve BNB' koşullarından en az biri düşüyor."
+      "option": "Revizyon: tutma süresini 4 saatten 12-24 saate uzatmak",
+      "why_not": "Mekanizma aracının envanterini saatler içinde boşaltmasıdır, etkinin günlük ufukta büyüdüğünü söylemez; uzun tutma oynaklığı artırır ve standart hatayı ~29 bps'e çıkarır (L-0048). Sonuçtan sonra tutma süresi ayarlamak yasak."
     },
     {
-      "option": "L-0018 + L-0020 (zorunlu satışta 1 bar gecikme) birleştirmek",
-      "why_not": "L-0018'in ayrı iddiası (olay ortalamasının zamanlama ayrıntısına güvenme) ve L-0020'nin ayna tarafı bulgusu 300 karaktere birlikte sığmıyor."
+      "option": "Revizyon: ETH eklemek ya da OKX ve Deribit tasfiyelerini katarak örneklemi büyütmek",
+      "why_not": "Örneklem büyümesi standart hatayı düşürür ama ölçülen merkez (9 bps) maliyetin altında kaldığı sürece kapıyı geçirmez; sonuç maliyeti aşan bir kenara işaret etmiyor, bu yüzden yalnız aynı fikrin yinelenmesi olur."
     },
     {
-      "option": "L-0023 + L-0024 (H-0006) ya da L-0017 + L-0022 (bağımsız dönem sayısı) birleştirmek",
-      "why_not": "Her çiftte iki ayrı kural var (primin taşınmaması ile Sharpe 1,0 hedefi; işlem sayısının bacak sayması ile nadirlik revizyonunun ölçeği) ve özet bunları ayrı ayrı anıyor; sayıların tamamı 300 karakteri ~20-30 karakter aşıyor."
-    },
-    {
-      "option": "L-0028 + L-0030 + L-0040 (doğrulanmamış dış kaynaklı kilit büyüklük) birleştirmek",
-      "why_not": "Ortak iddia her derste yalnız son cümle; derslerin asıl gövdesi farklı hipotezlerin kontrol sonuçları ve sayıları, üçü 300 karaktere sığmaz."
-    },
-    {
-      "option": "L-0016 ve L-0037'yi ikinci sınav reddi nedeniyle emekli etmek",
-      "why_not": "Emeklilik kuralı çelişen, daha güçlü kanıtlı aktif bir ders ister; ret bir ders olarak kayıtlı değil ve ikinci sınavın hangi ölçütte kaldığı analiste gösterilmiyor. Dersler tasarım dersi olarak kullanılıyor ve Kurallar'da anılıyor."
+      "option": "Kontrol kollarından birini ya da ters işareti aday yapmak",
+      "why_not": "En büyük ters yön dusuk_akis'in tersi: ücret öncesi ~9 bps, yine maliyetin altında; ayrıca kontrol kolunu aday yapmak yasak."
     }
   ],
-  "prediction": [],
   "evidence_refs": [
-    "L-0049",
-    "RC-0025",
-    "RC-0026",
-    "RC-0055",
-    "RC-0056",
-    "RC-0057",
-    "D-000040"
+    "RC-0073",
+    "RC-0074",
+    "RC-0075",
+    "RC-0076",
+    "R-000132",
+    "R-000133",
+    "R-000134",
+    "R-000135",
+    "D-000042"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
