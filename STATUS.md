@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 10:29 UTC (13:29 İstanbul)
+Son güncelleme: 2026-11-23 10:32 UTC (13:32 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -19,13 +19,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0019 |
+| implemented | 1 | H-0019 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 16 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0019
+harness → H-0019
 
 ## Demoya hazır adaylar
 
@@ -53,6 +53,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 10:32 · developer · agent_end · H-0019 · `research/H-0019/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü "leak checks passed" verdi ve H-0019 `implemented` durumuna geçti. Soru sormadım. Varsayımlar notta duruyor; en önemlisi şu: o günün en son Hyblock görüntüsünde geçerli satır kalmazsa o gün ölçüm yapılmıyor v
+- 2026-11-23 10:32 · orchestrator · cycle_end · H-0019 · developer_implement: ok; `research/H-0019/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü "leak checks passed" verdi ve H-0019 `implemented` durumuna geçti. Soru sormadım. Varsayımlar notta duruyor; en önemlisi şu: o günün en son Hyblock görüntüsünde geçerli satır kalmazsa o gün ölçüm yapılmıyor v
+- 2026-11-23 10:32 · developer · status_change · H-0019 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-23 10:29 · orchestrator · cycle_start · H-0019 · developer_implement
+- 2026-11-23 10:29 · developer · agent_start · H-0019 · developer_implement
 - 2026-11-23 10:29 · analyst · agent_end · - · H-0019 v1 kaydedildi, durumu `spec_ready`; karar D-000037 yazıldı, `state/summary.md` güncellendi (1865 kelime), yeni ders ve sonuç kartı yok. Taslakta (gpt-6.2-astra) yalnız görüntü seçimini tam saat dışı `ts` değerine dayanıklı yaptım, beklenen giriş sayısı bilgisini geliştirici notlarına taşıdım
 - 2026-11-23 10:29 · orchestrator · cycle_end · - · analyst_new: ok; H-0019 v1 kaydedildi, durumu `spec_ready`; karar D-000037 yazıldı, `state/summary.md` güncellendi (1865 kelime), yeni ders ve sonuç kartı yok. Taslakta (gpt-6.2-astra) yalnız görüntü seçimini tam saat dışı `ts` değerine dayanıklı yaptım, beklenen giriş sayısı bilgisini geliştirici notlarına taşıdım
 - 2026-11-23 10:28 · analyst · info · H-0019 · Decision D-000037: BTC’de tahmini zorunlu alım ve satış tutarı farkını 12 saatlik ufukta sına. Tek ileri aday guclu. Zayıf fark, önceki yön ve eşit seviye büyüklüğü kontrol kollarıdır.
@@ -63,11 +68,6 @@ Henüz yok.
 - 2026-11-23 10:10 · orchestrator · error · - · Interrupted cycle: analyst_new started at 2026-11-23T06:46:17Z ended without a result (the process died or the machine stopped)
 - 2026-11-23 10:10 · orchestrator · cycle_end · - · analyst_new: interrupted
 - 2026-11-23 10:10 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-23 06:46 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-23 06:46 · analyst · agent_end · H-0018 · H-0018 (spec v1) `killed` durumuna alındı: üç kol da araştırma net getirisinde kaldı (RC-0061..0063), aday `guclu_guncel` iki kontrolün de altında bitti; karar D-000036, ders L-0046, `state/summary.md` güncellendi.  Sıradaki iş, insan yönergesi gereği yine Hyblock verisiyle ama BTC–ETH bacak seçimi
-- 2026-11-23 06:46 · orchestrator · cycle_end · H-0018 · analyst_review: ok; H-0018 (spec v1) `killed` durumuna alındı: üç kol da araştırma net getirisinde kaldı (RC-0061..0063), aday `guclu_guncel` iki kontrolün de altında bitti; karar D-000036, ders L-0046, `state/summary.md` güncellendi.  Sıradaki iş, insan yönergesi gereği yine Hyblock verisiyle ama BTC–ETH bacak seçimi
-- 2026-11-23 06:45 · analyst · info · H-0018 · Decision D-000036: H-0018 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0061..0063). İleri aday guclu_guncel maliyet öncesinde de kaybetti ve iki kontrolün altında; harita payı bacağı ayırmadı.
-- 2026-11-23 06:45 · analyst · info · - · Lesson L-0046 (active): H-0018 (BTC-ETH ortak uzun tasfiyesi üst üçte birdeyken hb_map_1h %1-2 alt bant payı yüksek bacağı sat, 48s): araştırmada dönem başına maliyet öncesi (nominal bps) aday -13, zayıf satış +7, bir hafta eski harita +12; maliyet 28; 86/84/86 dönem. Harita payı bacağı ayırmıyor; aday en kötü.
 
 ## Açık sorular
 

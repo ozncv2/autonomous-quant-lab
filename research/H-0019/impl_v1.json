@@ -1,0 +1,24 @@
+{
+  "hypothesis_id": "H-0019",
+  "spec_version": 1,
+  "created": "2026-11-23T10:45:00Z",
+  "files": ["research/H-0019/strategy_v1.py", "research/H-0019/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None per the developer contract; it inherits the spec's symbol list ['BTCUSDT']. The module raises if BTCUSDT is not in ctx.symbols.",
+    "DATASETS = ['hb_liquidation_levels@binance_perp_stable'] as in notes_for_developer; rows are additionally filtered to symbol='BTCUSDT', exchange='binance_perp_stable', variant='all_leverage_all_positions'.",
+    "Snapshot selection order: rows with available_ts <= T and T-2h < ts <= T-1h are first restricted to BTC/exchange/variant, then the single largest ts is chosen, then the row validity filter (finite positive price and size, side long/short, finite creation_ts <= ts) is applied. If the chosen snapshot has no valid rows, the day has no measurement (an earlier snapshot is not substituted), following 'geçerli ham satırı kalmamışsa'.",
+    "ctx.mark_close, ctx.quote_volume, ctx.high, ctx.low and ctx.close are used exactly as the harness provides them. The harness fills mark_close with the trade close where mark candles are missing, and fills quote_volume with 0 for hours without klines; the volume condition is applied to these provided values.",
+    "A measurement whose S or G is not finite (only possible through float overflow) is treated as invalid and does not enter the rank history.",
+    "Days are iterated over rows of ctx.index whose open is 00:00 UTC; a day whose decision row T is not in ctx.index (only possible at the final bar) is not processed. This affects no weight.",
+    "The decision-bar close condition is ctx.close of the row with open T (close T+1h). A day that is valid but fails this condition or has S=0 still enters the |S| history, does not trade and does not update the stored strong-day direction.",
+    "Early exit: for rows T+1h..T+11h the first row whose ctx.close is not finite and positive gets weight 0, as do the remaining rows of that holding; the next possible entry is the next daily decision.",
+    "Weight is fixed at +/-0.30 as in position_sizing; the only parameter is 'kurulum', read from params."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "`.venv/Scripts/python -m lab leakcheck H-0019` -> 'H-0019: leak checks passed' (static check, all four kurulum values, truncation comparison).",
+    "`.venv/Scripts/python -m lab validate research/H-0019/impl_v1.json --type implementation_note` -> OK.",
+    "Spec data checks (event counts, expected entry counts) were not run; the developer cannot run scripts."
+  ]
+}
