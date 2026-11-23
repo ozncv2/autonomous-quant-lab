@@ -1,0 +1,66 @@
+{
+  "hypothesis_id": "H-0026",
+  "kind": "new_hypothesis",
+  "summary": "OKX tasfiyesinden sonra Binance’e kalan zorunlu işlem tutarını sına. Tek ileri aday bekleyen. Düşük doz ve Binance’in erken katıldığı olaylar kontrol.",
+  "rationale": "Hyblock iki taraftaki gerçekleşmiş tasfiyeleri ayırır. OKX’in teminat kuralları pozisyonların kısmen veya tamamen kapatılmasına izin verir. Binance’in aynı yöne gecikmeli katılması araştırma varsayımıdır. Bu yüzden büyüklük hesabı geçmiş eşleşmelerde yalnız varsayımsal girişten sonra Binance’te kaydedilen net tutara dayanır. Tek bacakta gidiş-dönüş 14, stres maliyeti 21 baz puandır. L-0048’den türetilen yaklaşık 290 baz puanlık günlük BTC oynaklığı, karekök zaman ölçeğinde sekiz saatte 167 baz puandır. Yılda 70 çakışmayan giriş, bağımsız getiriler ve ortalama sıfır fonlama varsayımıyla merkez Sharpe 1,0 hedefi için giriş başına yaklaşık 20 net, 34 brüt baz puan gerekir. Örnek senaryoda L=%2,4, U=%0,6 ve r=0,125 ise S günlük hacmin %1,35’idir. Bu pay gerçekten yönlü emre dönüşür ve tepe etkinin tamamı çıkışa kalırsa 290 × √0,0135 yaklaşık 34 baz puan verir. Etkinin yarısı kalırsa aynı hedef için yaklaşık %5,5 gerekir. Bunlar ölçülmüş hacimler değildir. 58 bağımsız girişte ortalamanın standart hatası yaklaşık 22 baz puandır. Yerel gecikmenin büyüklüğü doğrulanmadığından koşulsuz araştırma Sharpe öncülünün merkezi 0, tek ileri adayın ilk kapıyı geçme olasılığı öznel olarak %5’tir. Tahmin aralıkları doğrulama Sharpe’ı en yüksek kola aittir. Taslağı gpt-6.2-astra yazdı; analist şunları değiştirdi: doğrulama örneklem alt sınırı 40’tan 30 girişe indi (kapının alt sınırı; sıklık zincirinin alt ucu ~23 olduğundan 40 sınırı ölçümü boşa düşürebilirdi), iki kontrolün kendi arasındaki sıra ölçütten çıktı (mekanizma yalnız adayın ikisini de geçmesini öngörür), p sıralamasındaki işaret eşleşmesi ve 12’den az değer durumu açık yazıldı, geriye bakışların takvim karar zamanı saydığı ve yalnız iki borsanın yükleneceği geliştirici notuna eklendi. Analist çekincesi: örnek senaryodaki %2,4’lük pay olağan bir büyüklük değildir; Binance’te sekiz saatlik net tasfiyenin günlük hacmin %1’ine ulaşması yalnız büyük dalgalarda beklenir, olağan dönemde karekök etkisi 10 baz puanın altında kalır (L-0050’deki ~9 baz puanla uyumlu). Kenar ancak p>=0,5 seçimi büyük dalgaları toplarsa çıkar; %5’lik geçme olasılığı bu yüzden üst sınır gibi okunmalıdır. state/data_quality.md’ye göre iki borsanın tasfiye serisinde eksik dakika yoktur, bu yüzden tam satır koşulu örneklemi daraltmaz.",
+  "alternatives": [
+    {
+      "option": "OKX tasfiyesinin ardından her seferinde aynı yönde gir",
+      "why_not": "Kaynakta gerçekleşen emir, Binance’te girişten sonraya kalan miktarı vermiyor. H-0021’de başka bir devam ölçüsüyle sıra doğru olsa da brüt kazanç yaklaşık 9 baz puanda kaldı."
+    },
+    {
+      "option": "OKX çeyreklik açık pozisyonundaki ani düşüşü işlem yönü olarak kullan",
+      "why_not": "Açık pozisyonun azalması kapanan korumanın yönünü belirlemiyor. H-0023’te borsalar arası açık pozisyon ölçüsü de fiyat kontrolünü aşamadı."
+    },
+    {
+      "option": "Tahmini tasfiye seviyelerinden sonraki dalganın büyüklüğünü çıkar",
+      "why_not": "H-0022 ve H-0025’te model seviyeleri ileri adayı kontrollerden ayıramadı. Bu deneyin ihtiyaç duyduğu büyüklük, hedef borsada belirli bir zaman aralığında gerçekleşen yönlü tutardır."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.3,
+      "high": 2.5
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.17,
+      "high": 0.2
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.01,
+      "high": 0.28
+    },
+    {
+      "metric": "validation_trades",
+      "low": 22,
+      "high": 125
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.9,
+      "high": 1.9
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.24,
+      "high": 0.27
+    }
+  ],
+  "evidence_refs": [
+    "D-000043",
+    "D-000045",
+    "D-000047",
+    "D-000051",
+    "L-0048",
+    "L-0050",
+    "L-0056",
+    "https://academy.hyblockcapital.com/indicators/liquidity-indicators/liquidations",
+    "https://www.okx.com/en-gb/help/frequently-issues-of-contracts-for-compulsory-liquidation",
+    "https://arxiv.org/abs/1412.4503"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

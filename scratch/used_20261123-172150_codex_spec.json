@@ -1,0 +1,86 @@
+{
+  "hypothesis_id": "H-0026",
+  "version": 1,
+  "author_model": "gpt-6.2-astra",
+  "summary": "BTC’de OKX kaynaklı tasfiyenin yönünü, Binance’in ilk katılımı ve geçmişte girişten sonraya kalan yerel zorunlu işlem tutarıyla değerlendir. Sekiz saat taşı.",
+  "universe": "İşlem yapılan tek sözleşme Binance USDT-M BTCUSDT.",
+  "symbols": [
+    "BTCUSDT"
+  ],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_liquidation",
+    "klines_1m"
+  ],
+  "signal": "a, UTC açılışı 00.00 veya 12.00 olan 15m bardır. a+j tam j takvim barı ötede demektir. O=okx_perp_coin, B=binance_perp_stable. Her borsada zorunlu alış short_liquidation, zorunlu satış long_liquidation, net tutar alış eksi satıştır. V, Binance ctx.quote_volume değerlerinin a-96..a-1 toplamıdır. O’nun a-8..a-1 net tutarı D olsun. s=sign(D), x=abs(D)/V. D=0 ise yön yoktur. c, B’nin a-8..a boyunca s yönündeki brüt tasfiye tutarının O’nun a-8..a-1 boyunca aynı yöndeki brüt tutarına oranıdır. Böylece kaynak yönü dondurulduktan sonra Binance’e bir tam bar daha tanınır. Her geçmiş karar zamanı i için Y_i, B’nin i+1..i+32 net tutarının s_i/V_i ile çarpımıdır. Y_i yalnız i+32 kapanınca geçmiş örnekler arasına girer.",
+  "pseudocode": "Önceki 180 takvim karar zamanı içinde Y_i tamamlanmış, s_i=s olan geçerli örnekleri al. abs(ln(x_i/x)) en küçük 24 örneği seç. Eşit uzaklıkta yeni tarih önce gelir. Bu 24 örneği c_i artan sıraya diz, eşitlikte eski tarih önce gelir. İlk sekizin Y_i medyanı L, son sekizin medyanı U olsun. Çift sayıda medyan ortadaki iki değerin ortalamasıdır. Sekizinci ve on yedinci c_i eşitse S=0 al. Diğer durumda q=max(0,min(L,L-U)), r=P(c,{c_i}) ve S=(1-2r)*q hesapla. P(z,W)=(W içinde z’den küçüklerin sayısı + 0,5 × z’ye eşitlerin sayısı)/eleman sayısıdır. q, düşük ilk katılımda geçmişte kalan yönlü tutarı ve yüksek katılıma göre ilave tutarı birlikte sınırlar. Tüm tutar payları Binance’in karar öncesi 24 saatlik hacmi cinsindendir.",
+  "entry_rules": [
+    "Her borsa için yalnız 1..7 büyüklük dilimlerini kullan. Satırları available_ts değerinde veya sonrasında kapanan ilk bara ata. Gerekli her 15m barda 15 ayrı kaynak dakikasının her birinde yedi dilimin her biri tam bir kez bulunmalıdır. Mevcut satırdaki boş tasfiye tutarı sıfırdır. Eksik veya yinelenen satır, negatif ya da sonsuz tutar ilgili borsa barını geçersiz kılar.",
+    "Güncel karar için O’nun sekiz ve B’nin dokuz gözlem barı tam, V’nin 96 barının her biri sonlu ve pozitif, a kapanış fiyatı sonlu ve pozitif olmalıdır. Geçmiş Y için ayrıca B’nin 32 sonuç barı tam olmalıdır. Güncel kararın geçerliliği gelecekteki veriyle değiştirilmez. Eksik pencere, yönsüz olay veya 24’ten az eşleşme varsa hedef sıfırdır.",
+    "S sıfırdan farklıysa önceki 180 takvim karar zamanında hesaplanmış, sıfır dışı ve sign(S_i)=sign(S) olan S_i değerlerini al (s_i yönüne bakılmaz). En az 12 değer varsa p=P(abs(S),{abs(S_i)}) hesapla; 12’den azsa p yoktur ve hedef sıfırdır. Her S_i kendi karar anındaki bilgiyle saklanır. O anda işlem açılmasa veya p için geçmiş henüz yetmese de hesaplanabilen S_i sonraki sıralamalara girer.",
+    "bekleyen kolu S>0 ve p>=0,5 olduğunda, dusuk_doz kolu S>0 ve p<0,5 olduğunda, erken_binance plasebosu S<0 ve p>=0,5 olduğunda girer. Her üç kolun işlem yönü s’dir. Diğer durumlarda hedef sıfırdır. Plasebo, Binance’in aynı yönlü zorunlu işlemleri erkenden yoğun kaydettiği ayrı zamanları seçer."
+  ],
+  "exit_rules": [
+    "Giriş kararı a kapanışındadır. a..a+31 hedefleri sabittir. a+32 kapanışında hedefi sıfırla. Normal dolumlarla pozisyon a+1 açılışından a+33 açılışına kadar tam 32 bar taşınır.",
+    "Sonraki karar zamanına kadar nakitte kal. Tutma sırasında eksilen Hyblock satırı yalnız o olayın geçmiş Y hesabını etkiler. Çıkış UTC takvimine bağlıdır."
+  ],
+  "position_sizing": "Girişte BTCUSDT hedefi s × 0,50, diğer zamanlarda sıfırdır. Üç kol aynı nominal büyüklüğü kullanır.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kol",
+      "values": [
+        "bekleyen",
+        "dusuk_doz",
+        "erken_binance"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.3,
+      "high": 2.5
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.17,
+      "high": 0.2
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.01,
+      "high": 0.28
+    },
+    {
+      "metric": "validation_trades",
+      "low": 22,
+      "high": 125
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -1.9,
+      "high": 1.9
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.24,
+      "high": 0.27
+    }
+  ],
+  "kill_criteria": [
+    "Üç geçerli sonuç kartı gerekir. Eksik kart ölçüm hatasıdır. Geçerli ölçümde herhangi bir kol araştırmada 60 veya doğrulamada 30 girişin altında kalırsa örneklem yetersizliğiyle kapat. Girişler çakışmaz: 30 doğrulama girişi 30 ayrı sekiz saatlik dönemdir ve en az 15 ayrı UTC gününü kapsar.",
+    "Her kol ve bölge için sonuç kartından E=10000 × ln(1+net_return)/(0,50 × trades) hesapla. E, giriş başına nominal net log getiri ölçüsüdür ve baz puan cinsindendir. Tam özkaynak kaybında kol başarısızdır. Araştırmada E_bekleyen >=14, E_bekleyen > E_dusuk_doz ve E_bekleyen > E_erken_binance gerekir. İki kontrolün kendi arasındaki sıra ölçüt değildir. Doğrulamada E_bekleyen her iki kontrolü de aşmalıdır. Aksi durumda kapat.",
+    "Tek ileri aday v1 bekleyen koludur. Default kapısının tüm kontrollerini geçmeli ve geçen kollar arasında doğrulama Sharpe’ı tek başına en yüksek olmalıdır. Diğer sonuçlarda hipotezi kapat."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=['BTCUSDT'], DATASETS=['hb_liquidation@okx_perp_coin','hb_liquidation@binance_perp_stable']; çağrı temel adla yapılır: ctx.hyblock('hb_liquidation'). İki borsa girişi birlikte yüklenemiyorsa DATASETS=['hb_liquidation'] kullan ve satırları başta bu iki borsaya indir. Fonlamayı harness uygular.",
+    "Bütün geriye bakışlar takvim karar zamanı sayar (00.00 ve 12.00 açılışlı 15m barlar; geçerli olsun olmasın 180 karar zamanı = 90 gün), olay ya da geçerli örnek saymaz. Tek istisna en yakın 24 eşleşme ve en az 12 S_i koşuludur; bunlar geçerli örnek sayar. Veri başlangıcından önceki karar zamanları geçersiz örnektir.",
+    "Her kapanışta önce o ana kadar tamamlanan geçmiş Y değerlerini son 32 bardan hesapla. Bölge sınırında geçmişi sıfırlama. Hedefe ek kaydırma uygulama.",
+    "Sıklık öncülü ölçülmemiştir. Doğrulamada 303 gün × 2 = 606 karar zamanı vardır. Kullanılabilir yön ve geçmiş payı %70–95, bunlarda q>0 payı %30–65, gereken S işaretinin payı %40–60, ilgili sıra yarısının payı %45–55 varsayılmıştır. Alt uçların çarpımı yaklaşık 23, üst uçların çarpımı 124 giriş verir. Merkez yaklaşık 58’dir. Sıfırlar sıra havuzuna girmez. Ortak piyasa şokları ayrı günleri de ilişkilendirebilir."
+  ]
+}

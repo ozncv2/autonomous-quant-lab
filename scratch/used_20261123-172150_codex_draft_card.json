@@ -1,0 +1,19 @@
+{
+  "title": "OKX’te başlayan BTC tasfiye dalgasının Binance’te geciken bölümünü izle",
+  "family": "liquidation",
+  "mechanism": "Teminatı yetersiz kalan yatırımcı, pozisyonunun kapanış zamanını seçemez. Hipotez, OKX’in BTC teminatlı sözleşmesinde başlayan bazı dalgalarda Binance USDT-M hesaplarının tasfiye eşiklerine daha sonra ulaşmasıdır. Strateji, bu hesapların zorunlu alışından önce alır veya zorunlu satışından önce satar. Fiyat etkisinin maliyeti karşılayabilmesi için girişten sonra yeterli net emir kalmalıdır. Bunun büyüklüğü, benzer geçmiş OKX olaylarının ardından Binance’te gerçekten kaydedilmiş sekiz saatlik net tasfiye tutarından tahmin edilir. Binance’in ilk dalgaya zaten yoğun katıldığı olaylar karşılaştırma sağlar.",
+  "data_inputs": ["hb_liquidation", "klines_1m"],
+  "timeframes": ["15m"],
+  "universe": "Yalnız Binance USDT-M BTCUSDT. OKX’in BTC teminatlı sürekli vadelisi sinyal kaynağıdır.",
+  "direction": "both",
+  "signal_components": [
+    "OKX’te iki saatte gerçekleşen net zorunlu işlemin yönü ve Binance günlük hacmine oranı",
+    "Aynı yöndeki tasfiyelere Binance’in ilk 135 dakikadaki katılımı",
+    "Benzer geçmiş olaylarda girişten sonra Binance’te gerçekleşen net tasfiye tutarı"
+  ],
+  "entry_logic": ["Binance’in ilk katılımı düşük ve beklenen sonraki net tasfiye payı güçlü olduğunda OKX’teki zorunlu işlem yönünde gir."],
+  "exit_logic": ["Girişten sekiz saat sonra zaman kuralıyla kapat."],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0021 kaynak borsada tasfiye sırasında açık pozisyonun korunmasını kullandı. Burada ayrım, aynı yön ve büyüklükteki kaynak olaylarında hedef borsanın ne kadar erken katıldığı ve sonraki zorunlu işlemlerin nerede gerçekleştiğidir. H-0024’teki uzlaşma takvimi ve koruma yenileme varsayımı kullanılmaz."
+}

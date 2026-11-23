@@ -1,0 +1,37 @@
+{
+  "id": "H-0026",
+  "title": "OKX’te başlayan BTC tasfiye dalgasının Binance’te geciken bölümünü izle",
+  "created": "2026-11-23T17:46:59Z",
+  "updated": "2026-11-23T17:47:14Z",
+  "status": "spec_ready",
+  "family": "liquidation",
+  "mechanism": "Teminatı yetersiz kalan yatırımcı, pozisyonunun kapanış zamanını seçemez. Hipotez, OKX’in BTC teminatlı sözleşmesinde başlayan bazı dalgalarda Binance USDT-M hesaplarının tasfiye eşiklerine daha sonra ulaşmasıdır. Strateji, bu hesapların zorunlu alışından önce alır veya zorunlu satışından önce satar. Fiyat etkisinin maliyeti karşılayabilmesi için girişten sonra yeterli net emir kalmalıdır. Bunun büyüklüğü, benzer geçmiş OKX olaylarının ardından Binance’te gerçekten kaydedilmiş sekiz saatlik net tasfiye tutarından tahmin edilir. Binance’in ilk dalgaya zaten yoğun katıldığı olaylar karşılaştırma sağlar.",
+  "data_inputs": [
+    "hb_liquidation",
+    "klines_1m"
+  ],
+  "timeframes": [
+    "15m"
+  ],
+  "universe": "Yalnız Binance USDT-M BTCUSDT. OKX’in BTC teminatlı sürekli vadelisi sinyal kaynağıdır.",
+  "direction": "both",
+  "signal_components": [
+    "aynı_yöndeki_tasfiyelere_binance’in_ilk_135_dakikadaki_katılımı",
+    "benzer_geçmiş_olaylarda_girişten_sonra_binance’te_gerçekleşen_net_tasfiye_tutarı",
+    "okx’te_iki_saatte_gerçekleşen_net_zorunlu_işlemin_yönü_ve_binance_günlük_hacmine_oranı"
+  ],
+  "entry_logic": [
+    "binance’in_ilk_katılımı_düşük_ve_beklenen_sonraki_net_tasfiye_payı_güçlü_olduğunda_okx’teki_zorunlu_işlem_yönünde_gir."
+  ],
+  "exit_logic": [
+    "girişten_sekiz_saat_sonra_zaman_kuralıyla_kapat."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "a87845a0c63d8d98",
+  "similar_to": [],
+  "novelty_note": "H-0021 kaynak borsada tasfiye sırasında açık pozisyonun korunmasını kullandı. Burada ayrım, aynı yön ve büyüklükteki kaynak olaylarında hedef borsanın ne kadar erken katıldığı ve sonraki zorunlu işlemlerin nerede gerçekleştiğidir. H-0024’teki uzlaşma takvimi ve koruma yenileme varsayımı kullanılmaz.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": []
+}
