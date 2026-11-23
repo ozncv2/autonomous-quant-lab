@@ -1,7 +1,8 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 11:48 UTC (14:48 İstanbul)
+Son güncelleme: 2026-11-23 11:52 UTC (14:52 İstanbul)
 Durum: ÇALIŞIYOR
+Hafıza derlemesi: son henüz yok, sonraki 0 tur sonra
 
 ## Sayaçlar
 
@@ -12,20 +13,19 @@ Durum: ÇALIŞIYOR
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
-| Mezarlıktaki fikir | 19 |
-| Aktif ders | 47 |
+| Mezarlıktaki fikir | 20 |
+| Aktif ders | 48 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| gate_failed | 1 | H-0020 |
 | rejected | 2 | H-0003, H-0013 |
-| killed | 17 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
+| killed | 18 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-analyst → H-0020
+analyst → hafıza derlemesi
 
 ## Demoya hazır adaylar
 
@@ -40,6 +40,7 @@ Henüz yok.
 
 ## Son kararlar
 
+- D-000040 · 2026-11-23 11:49 · H-0020 · kill · H-0020 öldürüldü: beş kol araştırma net getirisinde kaldı (RC-0068..0072). İleri aday guclu maliyet öncesinde kazanmadı ve dört kontrolün üçünün gerisinde; ölçüm gücü de düşüktü.
 - D-000039 · 2026-11-23 11:40 · H-0020 · new_hypothesis · BTC ve USDT teminatlı sözleşmelerde zıt açık pozisyon değişiminin 24 saatlik yön bilgisini sına. Tek ileri aday guclu. Kontroller: orta şiddet, ertesi gün, yalnız COIN-M, fiyat yönü.
 - D-000038 · 2026-11-23 10:34 · H-0019 · kill · H-0019 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0064..0067). İleri aday guclu maliyet öncesinde de kazanmadı ve onceki_yon ile esit_boy kontrollerinden ayrışmadı.
 - D-000037 · 2026-11-23 10:28 · H-0019 · new_hypothesis · BTC’de tahmini zorunlu alım ve satış tutarı farkını 12 saatlik ufukta sına. Tek ileri aday guclu. Zayıf fark, önceki yön ve eşit seviye büyüklüğü kontrol kollarıdır.
@@ -49,10 +50,16 @@ Henüz yok.
 - D-000033 · 2026-11-22 22:08 · H-0017 · new_hypothesis · BTC–ETH çiftinde yoğun uzun tasfiyesinden 15 dakika sonraki göreli toparlanmayı sına. Tek ileri aday yuksek_tasfiye. Düşük tasfiye ve bir hafta kaydırılmış ölçüm kontrol kollarıdır.
 - D-000032 · 2026-11-21 22:58 · H-0016 · kill · H-0016 öldürüldü: doğrulamada üç kolda 8/9/2 çift dönemi (yazılı alt sınır 20); araştırmada aday maliyet öncesinde de kaybetti, doz-tepki ters, kaydırılmış kontrol aynı zararda.
 - D-000031 · 2026-11-21 22:53 · H-0016 · new_hypothesis · Lido’nun öğle çekim penceresindeki güçlü ETH satışını BTC’ye karşı 20 saat izle. Tek ileri aday oglen_yuksek. Zayıf satış ve iki saat kaydırılmış güçlü satış kontrol.
-- D-000030 · 2026-11-21 22:27 · H-0015 · kill · H-0015 öldürüldü: yeterli örneklemle üç varyant iki bölgede zararda (RC-0052..0054). İleri aday yüksek_tahsilat maliyet öncesinde de kaybetti ve iki bölgede iki kontrolden kötü.
 
 ## Son olaylar
 
+- 2026-11-23 11:50 · analyst · agent_end · H-0020 · H-0020 (spec v1) öldürüldü: beş kol da araştırma net getirisinde kaldı (RC-0068..RC-0072), ileri aday `guclu` maliyet öncesinde yaklaşık -1 bps ile kazanmadı ve dört kontrolün üçünün gerisinde kaldı. Karar D-000040 ve ders L-0048 kaydedildi, `state/summary.md` güncellendi; sıradaki iş Hyblock verisi
+- 2026-11-23 11:50 · orchestrator · cycle_end · H-0020 · analyst_review: ok; H-0020 (spec v1) öldürüldü: beş kol da araştırma net getirisinde kaldı (RC-0068..RC-0072), ileri aday `guclu` maliyet öncesinde yaklaşık -1 bps ile kazanmadı ve dört kontrolün üçünün gerisinde kaldı. Karar D-000040 ve ders L-0048 kaydedildi, `state/summary.md` güncellendi; sıradaki iş Hyblock verisi
+- 2026-11-23 11:49 · analyst · info · H-0020 · Decision D-000040: H-0020 öldürüldü: beş kol araştırma net getirisinde kaldı (RC-0068..0072). İleri aday guclu maliyet öncesinde kazanmadı ve dört kontrolün üçünün gerisinde; ölçüm gücü de düşüktü.
+- 2026-11-23 11:49 · analyst · info · - · Lesson L-0048 (active): H-0020 (BTC, COIN-M/USD-M zıt OI değişimi üst üçte birdeyse kayma yönünde 24s): arş. giriş başına maliyet öncesi (nominal bps) guclu -1, orta +7, ertesi_gun +5, yalniz_coin +5, fiyat_yonu -12; maliyet 14; 98-104 giriş. SE ~29: kollar ayrışmaz; ~100 girişli 24s tek bacak 28 bps kenarı ayıramaz.
+- 2026-11-23 11:49 · analyst · status_change · H-0020 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 98/103/98/104/98 giriş) beş kol da araştırma net getirisinde kaldı (RC-0068..0072); ileri aday guclu giriş başına g=-7,7 özkaynak baz puanıyla +7 eşiğinin altında, maliyet öncesi yaklaşık -1 bps nominal (maliyet 14) ve orta, ertesi_gun, yalniz_coin kontrollerinin gerisinde kaldı: COIN-M ile USD-M arasındaki zıt açık pozisyon kayması BTC'nin 24 saatlik yönünü vermedi.
+- 2026-11-23 11:48 · orchestrator · cycle_start · H-0020 · analyst_review
+- 2026-11-23 11:48 · analyst · agent_start · H-0020 · analyst_review
 - 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0068: passed=False; failed checks=research_net_return
 - 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0069: passed=False; failed checks=research_net_return
 - 2026-11-23 11:48 · orchestrator · gate_run · H-0020 · RC-0070: passed=False; failed checks=research_net_return
@@ -61,13 +68,6 @@ Henüz yok.
 - 2026-11-23 11:48 · orchestrator · cycle_end · H-0020 · harness: ok; Harness completed
 - 2026-11-23 11:48 · harness · status_change · H-0020 · implemented -> gate_failed: Best variant p02: failed research_net_return
 - 2026-11-23 11:48 · harness · harness_run · H-0020 · Completed 5 variants, 0 errors, 5 screened out
-- 2026-11-23 11:48 · harness · gate_run · H-0020 · Best variant p02: failed research_net_return
-- 2026-11-23 11:46 · orchestrator · cycle_start · H-0020 · harness
-- 2026-11-23 11:46 · harness · harness_run · H-0020 · Starting backtest
-- 2026-11-23 11:46 · developer · agent_end · H-0020 · `research/H-0020/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0020: leak checks passed`), not doğrulandı ve hipotez `implemented` durumuna geçti. Soru sormadım; dakika satırlarını bara atarken `on_bars` kuralını aynen yeniden yazdım, bu ve diğer küçük
-- 2026-11-23 11:46 · orchestrator · cycle_end · H-0020 · developer_implement: ok; `research/H-0020/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0020: leak checks passed`), not doğrulandı ve hipotez `implemented` durumuna geçti. Soru sormadım; dakika satırlarını bara atarken `on_bars` kuralını aynen yeniden yazdım, bu ve diğer küçük
-- 2026-11-23 11:45 · developer · status_change · H-0020 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-23 11:41 · orchestrator · cycle_start · H-0020 · developer_implement
 
 ## Açık sorular
 
