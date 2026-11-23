@@ -26,6 +26,7 @@ Direction = Literal["long", "short", "both"]
 Actor = Literal["orchestrator", "analyst", "developer", "auditor", "harness", "gate", "human", "cli"]
 Timeframe = Annotated[str, Field(pattern=r"^\d+(m|h|d)$")]
 HypothesisId = Annotated[str, Field(pattern=r"^H-\d{4}$")]
+LessonId = Annotated[str, Field(pattern=r"^L-\d{4}$")]
 ParameterValue = float | int | str | bool
 
 
@@ -307,9 +308,6 @@ class Outcome(Contract):
     actual: dict[str, float] = Field(default_factory=dict)
     prediction_hit: bool | None = None
     note: str = ""
-
-
-LessonId = Annotated[str, Field(pattern=r"^L-\d{4}$")]
 
 
 class Lesson(Contract):

@@ -11,7 +11,7 @@ from lab.paths import paths_for
 from lab.records import answer, ask, decide, lesson
 from lab.registry import add_spec, register_hypothesis
 from lab.schemas import Decision, GraveyardEntry, ImplementationNote, Lesson
-from lab.store import append_jsonl, atomic_write_json
+from lab.store import append_jsonl, atomic_write_json, read_json
 from lab.timeutil import to_iso, utcnow
 
 
@@ -124,6 +124,7 @@ def test_developer_briefing_excludes_research_feedback(tmp_root, draft, spec, re
     answer(tmp_root, "Q-0001", "Use the close")
     atomic_write_json(paths.hypothesis_dir(hid) / "leak_v1.json", {"static": ["FIX THIS LEAK"]})
     text = build_context(tmp_root, "developer", hid)
+    assert (tmp_root / "config" / "data_catalog.md").read_text(encoding="utf-8") in text
     for forbidden in ("RESULT_SENTINEL", "LEDGER_SENTINEL", "DECISION_SENTINEL", "LESSON_SENTINEL",
                       "54321.09876", "## Kapı eşikleri", "## Sonuçlar", "RC-0001"):
         assert forbidden not in text
@@ -135,6 +136,7 @@ def test_developer_briefing_excludes_research_feedback(tmp_root, draft, spec, re
 def test_auditor_gets_numbered_full_source_and_only_gate_feedback(tmp_root, draft, spec, result_card):
     hid = setup_focus(tmp_root, draft, spec, result_card)
     text = build_context(tmp_root, "auditor", hid)
+    assert (tmp_root / "config" / "data_catalog.md").read_text(encoding="utf-8") in text
     assert "1: import pandas as pd\n2: VALUE = 1" in text
     assert "Only settled observations are used." in text and '"passed": true' in text
     assert '"checks": [' in text and "DATA CATALOG" in text and "## Strateji sözleşmesi" in text
@@ -284,6 +286,10 @@ def test_related_lessons_use_hypothesis_any_result_version_family_and_each_input
     unfocused = build_context(tmp_root, "analyst")
     assert section(unfocused, "İlgili dersler (tam metin)").split(" · ")[-1] == "General full claim"
     assert "Family full claim" not in unfocused and "Unrelated full claim" not in unfocused
+    card = read_json(paths.card_path(hid))
+    del card["id"]
+    atomic_write_json(paths.card_path(hid), card)
+    assert section(build_context(tmp_root, "analyst", hid), "İlgili dersler (tam metin)") == related
 
 
 def test_curation_briefing_keeps_full_memory_catalogue_and_decisions_since_last_attempt(tmp_root, draft):

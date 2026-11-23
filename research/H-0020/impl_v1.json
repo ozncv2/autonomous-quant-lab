@@ -1,0 +1,25 @@
+{
+  "hypothesis_id": "H-0020",
+  "spec_version": 1,
+  "created": "2026-11-23T12:00:00Z",
+  "files": ["research/H-0020/strategy_v1.py", "research/H-0020/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None per the developer contract; it inherits the spec's symbol list ['BTCUSDT']. The module raises if BTCUSDT is not in ctx.symbols and returns only a BTCUSDT column.",
+    "DATASETS = ['hb_open_interest_delta@binance_perp_coin', 'metrics_5m'] as in notes_for_developer; rows are additionally filtered to symbol='BTCUSDT', exchange='binance_perp_coin', variant='none'.",
+    "Minute rows are assigned to bars with the on_bars rule (first bar whose close >= available_ts), reimplemented with the same searchsorted call so that per-bar row count, distinct-minute count and finite count can be computed. A minute is floor(ts / 60000). c[u] is valid only if the bar has exactly 60 rows, 60 distinct minutes and 60 finite deltas; a row with non-finite ts counts as a row but not as a distinct minute, so it invalidates its bar. Rows with non-finite available_ts are dropped.",
+    "O and A are ctx.metric('oi') and ctx.metric('oi_value') exactly as the harness provides them (last value with available_ts <= bar close, no shift, no interpolation); V is ctx.quote_volume, which the harness fills with 0 for hours without klines, so such hours fail the positive-V condition.",
+    "The common sample for all five arms at measurement row f requires O[f-12..f] finite and > 0, A[f-12..f-1] finite and > 0, V[f-11..f] finite and > 0 and c[f-11..f] valid; otherwise neither S nor T is measured and the day does not enter either rank history.",
+    "Measurements are made at every row of ctx.index whose open is 00:00 UTC. The rank history of a day uses the valid |S| (resp. |T|) of the 00:00 rows exactly 1..60 days earlier; zero values are valid. Ranks use the doubled count k2 = 2*less + equal with exact integer comparisons: pX >= 2/3 iff 3*k2 >= 4*n, and 1/3 <= pX < 2/3 iff 2*n <= 3*k2 < 4*n.",
+    "Decision rows are the 00:00 rows whose Unix hour number (open_ms // 3600000) is a multiple of 48. Non-decision days are measured and stored in the history but never trade.",
+    "fiyat_yonu uses P = ctx.close of BTCUSDT; return P[f]/P[f-12]-1 with P[f-12] finite and > 0 and the return non-zero and finite.",
+    "Early exit: for rows f+j..f+j+23 the first row whose ctx.close is not finite and positive gets weight 0, as do the remaining rows of that window; the next possible entry is the next decision. Windows truncated by the end of the data are clipped. Holding windows of successive decisions (48 h apart) cannot overlap for j=1 or j=25.",
+    "Weight is fixed at +/-0.50 as in position_sizing; the only parameter is 'kol', read from params."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "`.venv/Scripts/python -m lab leakcheck H-0020` -> 'H-0020: leak checks passed' (static check, all five kol values, truncation comparison).",
+    "`.venv/Scripts/python -m lab validate research/H-0020/impl_v1.json --type implementation_note` -> OK.",
+    "Spec data checks (expected entry counts) were not run; the developer cannot run scripts."
+  ]
+}

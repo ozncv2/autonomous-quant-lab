@@ -141,7 +141,7 @@ def lesson(
     with _lock(root):
         paths = paths_for(root)
         latest = {item.lesson_id: item for item in load_lessons(paths)} if lesson_id or supersedes else {}
-        values = {"supersedes": []}
+        values: dict[str, Any] = {"supersedes": []}
         if lesson_id is not None:
             if lesson_id not in latest:
                 raise RecordRejected(f"Lesson does not exist: {lesson_id}")
@@ -157,7 +157,7 @@ def lesson(
         replaced = _superseded_lessons(new_id, supersedes or [], latest)
         if replaced:
             inherited = [ref for item in replaced for ref in item.evidence_refs]
-            values.update(supersedes=supersedes, evidence_refs=[*evidence, *inherited])
+            values.update(supersedes=supersedes, evidence_refs=(evidence or []) + inherited)
 
         ts = datetime.now(UTC)
         result = Lesson.model_validate({**values, "lesson_id": new_id, "ts": ts})
@@ -171,7 +171,8 @@ def lesson(
         events.extend(Event(ts=ts, type="info", actor="analyst", ref=item.lesson_id,
                             message=f"Lesson {item.lesson_id} (retired): superseded by {new_id}")
                       for item in retired)
-        append_jsonl_many(paths.lessons, (item.model_dump(mode="json", exclude_unset=True) for item in [result, *retired]))
+        rows = [item.model_dump(mode="json", exclude_unset=True) for item in [result, *retired]]
+        append_jsonl_many(paths.lessons, rows)
         append_jsonl_many(paths.events, events)
         return result
 

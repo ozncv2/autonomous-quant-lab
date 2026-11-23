@@ -67,8 +67,7 @@ def _questions(paths: Paths, hid: str) -> str:
     )
 
 
-def _focus(paths: Paths, card: HypothesisCard) -> str:
-    hid = card.id
+def _focus(paths: Paths, hid: str, card: HypothesisCard) -> str:
     version = card.current_spec_version
     parts = [("Kart", _json(card.model_dump(mode="json")))]
     if version is not None:
@@ -142,12 +141,9 @@ def _lesson_line(item: Lesson, *, index: bool = False) -> str:
             f"{', '.join(map(_inline, item.scope))} · {_inline(_lesson_title(item) if index else item.text)}")
 
 
-def _related_lessons(paths: Paths, lessons: list[Lesson], card: HypothesisCard | None) -> str:
-    if card is None:
-        matches = [item for item in lessons if "general" in item.scope]
-        return _limited_lines([_lesson_line(item) for item in matches], 10, "genel ders")
+def _related_lessons(paths: Paths, hid: str, card: HypothesisCard, lessons: list[Lesson]) -> str:
     scope = {f"family:{card.family}", *(f"data:{tag}" for tag in card.data_inputs)}
-    evidence = {card.id, *(path.stem for path in paths.results_dir(card.id).glob("RC-*.json"))}
+    evidence = {hid, *(path.stem for path in paths.results_dir(hid).glob("RC-*.json"))}
     # Evidence may be an id or a repository path to the record.
     matches = [item for item in lessons if not scope.isdisjoint(item.scope) or any(
         not evidence.isdisjoint(re.findall(r"\b(?:H|RC)-\d{4}\b", ref)) for ref in item.evidence_refs
@@ -251,14 +247,19 @@ def build_analyst_briefing(root: Path, hid: str | None = None) -> AnalystBriefin
         index += "\n" + _limited_lines([_lesson_line(item, index=True) for item in lessons], 150, "ders")
     if len(lessons) > 150:
         cuts.append("Ders dizini")
-    card = load_card(root, hid) if hid else None
-    related = _related_lessons(paths, lessons, card)
+    if hid:
+        card = load_card(root, hid)
+        focus = _focus(paths, hid, card)
+        related = _related_lessons(paths, hid, card, lessons)
+    else:
+        focus = ""
+        general = [_lesson_line(item) for item in lessons if "general" in item.scope]
+        related = _limited_lines(general, 10, "genel ders")
     counters = _counters(paths, cards)
     graves = _visible_graves(root, cards)
     decision_lines = [_decision_line(item) for item in _decisions(paths)]
     hypothesis_lines = _hypotheses(cards, graves)
     coverage = _coverage(cards)
-    focus = _focus(paths, card) if card else ""
     catalog = _catalog(root)
     guidance = _guidance(paths.notes)
     thresholds = _thresholds(root)

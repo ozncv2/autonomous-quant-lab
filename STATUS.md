@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 11:41 UTC (14:41 İstanbul)
+Son güncelleme: 2026-11-23 11:46 UTC (14:46 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -19,13 +19,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0020 |
+| implemented | 1 | H-0020 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 17 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0020
+harness → H-0020
 
 ## Demoya hazır adaylar
 
@@ -53,6 +53,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 11:46 · developer · agent_end · H-0020 · `research/H-0020/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0020: leak checks passed`), not doğrulandı ve hipotez `implemented` durumuna geçti. Soru sormadım; dakika satırlarını bara atarken `on_bars` kuralını aynen yeniden yazdım, bu ve diğer küçük
+- 2026-11-23 11:46 · orchestrator · cycle_end · H-0020 · developer_implement: ok; `research/H-0020/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı (`H-0020: leak checks passed`), not doğrulandı ve hipotez `implemented` durumuna geçti. Soru sormadım; dakika satırlarını bara atarken `on_bars` kuralını aynen yeniden yazdım, bu ve diğer küçük
+- 2026-11-23 11:45 · developer · status_change · H-0020 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-23 11:41 · orchestrator · cycle_start · H-0020 · developer_implement
+- 2026-11-23 11:41 · developer · agent_start · H-0020 · developer_implement
 - 2026-11-23 11:41 · analyst · agent_end · - · H-0020 v1 (Binance COIN-M ile USD-M arasındaki zıt açık pozisyon değişimiyle 24 saatlik BTCUSDT yönü) kaydedildi ve durumu `spec_ready`; karar D-000039, `state/summary.md` güncellendi, sırada geliştiricinin uygulaması var. gpt-6.2-astra taslağının kuralları korundu; beşinci kol olarak `fiyat_yonu` k
 - 2026-11-23 11:41 · orchestrator · cycle_end · - · analyst_new: ok; H-0020 v1 (Binance COIN-M ile USD-M arasındaki zıt açık pozisyon değişimiyle 24 saatlik BTCUSDT yönü) kaydedildi ve durumu `spec_ready`; karar D-000039, `state/summary.md` güncellendi, sırada geliştiricinin uygulaması var. gpt-6.2-astra taslağının kuralları korundu; beşinci kol olarak `fiyat_yonu` k
 - 2026-11-23 11:40 · analyst · info · H-0020 · Decision D-000039: BTC ve USDT teminatlı sözleşmelerde zıt açık pozisyon değişiminin 24 saatlik yön bilgisini sına. Tek ileri aday guclu. Kontroller: orta şiddet, ertesi gün, yalnız COIN-M, fiyat yönü.
@@ -63,11 +68,6 @@ Henüz yok.
 - 2026-11-23 11:21 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-23 10:35 · analyst · agent_end · H-0019 · H-0019 (spec v1) öldürüldü: dört kol da araştırma net getirisinde kaldı ve ileri aday `guclu` maliyet öncesinde de kazanmadı (RC-0064..0067). Karar D-000038 ve ders L-0047 kaydedildi; `state/summary.md` 2000 kelime sınırına dayandığı için tek seferde yeniden yazıldı. Sırada, insan yönergesi gereği H
 - 2026-11-23 10:35 · orchestrator · cycle_end · H-0019 · analyst_review: ok; H-0019 (spec v1) öldürüldü: dört kol da araştırma net getirisinde kaldı ve ileri aday `guclu` maliyet öncesinde de kazanmadı (RC-0064..0067). Karar D-000038 ve ders L-0047 kaydedildi; `state/summary.md` 2000 kelime sınırına dayandığı için tek seferde yeniden yazıldı. Sırada, insan yönergesi gereği H
-- 2026-11-23 10:34 · analyst · info · H-0019 · Decision D-000038: H-0019 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0064..0067). İleri aday guclu maliyet öncesinde de kazanmadı ve onceki_yon ile esit_boy kontrollerinden ayrışmadı.
-- 2026-11-23 10:34 · analyst · info · - · Lesson L-0047 (active): H-0019 (BTC, hb_liquidation_levels kısa eksi uzun seviye tutarı/12s hacim üst üçte birdeyse o yönde 12s): araştırmada giriş başına maliyet öncesi (nominal bps) guclu -3, zayif -5, onceki_yon -3, esit_boy -3; maliyet 14; 183-194 giriş. Güçlü gün kolları aynı: işaret kalıcı, yön bilgisi yok.
-- 2026-11-23 10:34 · analyst · status_change · H-0019 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 194/183/194/194 giriş) dört kol da araştırma net getirisinde kaldı (RC-0064..0067: -%10,0/-%10,5/-%9,8/-%9,8); ileri aday guclu maliyet öncesinde de kazanmadı (giriş başına yaklaşık -3 bps nominal, maliyet 14) ve onceki_yon ile esit_boy kontrollerinin altında kaldı: BTC'de tahmini tasfiye seviyesi tutarı farkı 12 saatlik yön bilgisi taşımadı.
-- 2026-11-23 10:32 · orchestrator · cycle_start · H-0019 · analyst_review
-- 2026-11-23 10:32 · analyst · agent_start · H-0019 · analyst_review
 
 ## Açık sorular
 
