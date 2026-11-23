@@ -1,8 +1,8 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 15:51 UTC (18:51 İstanbul)
+Son güncelleme: 2026-11-23 15:54 UTC (18:54 İstanbul)
 Durum: ÇALIŞIYOR
-Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 8 tur sonra
+Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 7 tur sonra
 
 ## Sayaçlar
 
@@ -13,20 +13,19 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 8 tur sonra
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
-| Mezarlıktaki fikir | 22 |
-| Aktif ders | 49 |
+| Mezarlıktaki fikir | 23 |
+| Aktif ders | 51 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| gate_failed | 1 | H-0023 |
 | rejected | 2 | H-0003, H-0013 |
-| killed | 20 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
+| killed | 21 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-analyst → H-0023
+analyst → yeni hipotez
 
 ## Demoya hazır adaylar
 
@@ -41,6 +40,7 @@ Henüz yok.
 
 ## Son kararlar
 
+- D-000047 · 2026-11-23 15:53 · H-0023 · kill · H-0023 öldürüldü: ileri aday aday araştırma Sharpe'ında üç kontrolün gerisinde (RC-0080..0083), dört kol doğrulamada ücret öncesinde de kaybetti. Açık pozisyon artığı yön bilgisi katmadı.
 - D-000046 · 2026-11-23 15:42 · H-0023 · new_hypothesis · Dört borsadaki fiyattan arındırılmış kaldıraç akışının beta-nötr ETH–BTC farkını yönlendirip yönlendirmediğini düşük devirle sına. Tek ileri aday: aday. Kontroller: zayif, gecikmeli, fiyat.
 - D-000045 · 2026-11-23 15:05 · H-0022 · kill · H-0022 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0077..0079). İleri aday guclu ücret öncesinde de kaybetti, orta kolundan ayrışmadı ve eşleşmiş plasebonun gerisinde kaldı.
 - D-000044 · 2026-11-23 14:59 · H-0022 · new_hypothesis · BTC kırılmasının önündeki tahmini tasfiye yoğunluğunun saatlik artışını sına. Tek ileri aday guclu. Daha küçük artış ve yakın tarihteki aynı yönlü kırılma kontrol kollarıdır.
@@ -50,10 +50,17 @@ Henüz yok.
 - D-000040 · 2026-11-23 11:49 · H-0020 · kill · H-0020 öldürüldü: beş kol araştırma net getirisinde kaldı (RC-0068..0072). İleri aday guclu maliyet öncesinde kazanmadı ve dört kontrolün üçünün gerisinde; ölçüm gücü de düşüktü.
 - D-000039 · 2026-11-23 11:40 · H-0020 · new_hypothesis · BTC ve USDT teminatlı sözleşmelerde zıt açık pozisyon değişiminin 24 saatlik yön bilgisini sına. Tek ileri aday guclu. Kontroller: orta şiddet, ertesi gün, yalnız COIN-M, fiyat yönü.
 - D-000038 · 2026-11-23 10:34 · H-0019 · kill · H-0019 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0064..0067). İleri aday guclu maliyet öncesinde de kazanmadı ve onceki_yon ile esit_boy kontrollerinden ayrışmadı.
-- D-000037 · 2026-11-23 10:28 · H-0019 · new_hypothesis · BTC’de tahmini zorunlu alım ve satış tutarı farkını 12 saatlik ufukta sına. Tek ileri aday guclu. Zayıf fark, önceki yön ve eşit seviye büyüklüğü kontrol kollarıdır.
 
 ## Son olaylar
 
+- 2026-11-23 15:54 · analyst · agent_end · H-0023 · H-0023 (spec v1) öldürüldü: ileri aday `aday` araştırma Sharpe'ında üç kontrolün de gerisinde kaldı ve dört kol doğrulamada ücret öncesinde de kaybetti (RC-0080..RC-0083). Kayıtlar: D-000047, L-0052, L-0053 ve güncellenen `state/summary.md`; sırada Hyblock verisi kullanan, olay başına kurulan yeni b
+- 2026-11-23 15:54 · orchestrator · cycle_end · H-0023 · analyst_review: ok; H-0023 (spec v1) öldürüldü: ileri aday `aday` araştırma Sharpe'ında üç kontrolün de gerisinde kaldı ve dört kol doğrulamada ücret öncesinde de kaybetti (RC-0080..RC-0083). Kayıtlar: D-000047, L-0052, L-0053 ve güncellenen `state/summary.md`; sırada Hyblock verisi kullanan, olay başına kurulan yeni b
+- 2026-11-23 15:53 · analyst · info · H-0023 · Decision D-000047: H-0023 öldürüldü: ileri aday aday araştırma Sharpe'ında üç kontrolün gerisinde (RC-0080..0083), dört kol doğrulamada ücret öncesinde de kaybetti. Açık pozisyon artığı yön bilgisi katmadı.
+- 2026-11-23 15:53 · analyst · info · - · Lesson L-0053 (active): H-0023: 90 günlük sıranın üst yarısında işaret güncelleyen sürekli taşıma (3g sinyal, 1d) yılda 46–61 kez çevrildi (tahmin 35–50), ücret yılda özkaynağın %6,4–8,5'i. Doğrulamada dört kol Sharpe -1,4..-2,3: kayıp ücretten değil yönden; düşük devir yalnız maliyeti sınırlar.
+- 2026-11-23 15:53 · analyst · info · - · Lesson L-0052 (active): H-0023 (4 borsa OI 3g değişiminin fiyat artığı güçlüyken beta-nötr ETH–BTC, 1d): araştırma Sharpe aday 0,24, zayif 0,42, gecikmeli 0,53, fiyat 1,04; doğrulama -1,80/-2,26/-1,84/-1,38, ücret öncesi de -%7..-11. Artık yön bilgisi katmadı; fiyat kolunun araştırma kazancı doğrulamada döndü.
+- 2026-11-23 15:53 · analyst · status_change · H-0023 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 174/228/168/174 işlem) ileri aday aday araştırma Sharpe'ında (0,24) üç kontrolün (zayif 0,42, gecikmeli 0,53, fiyat 1,04) hepsinin gerisinde kaldı ve dört kol da doğrulamada ücret öncesinde de kaybetti (RC-0080..0083: doğrulama Sharpe -1,80/-2,26/-1,84/-1,38); fiyattan arındırılmış dört borsa açık pozisyon değişimi beta-nötr ETH–BTC yönünü ayırmadı.
+- 2026-11-23 15:51 · orchestrator · cycle_start · H-0023 · analyst_review
+- 2026-11-23 15:51 · analyst · agent_start · H-0023 · analyst_review
 - 2026-11-23 15:51 · harness · status_change · H-0023 · implemented -> gate_failed: Best variant p04: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-23 15:51 · harness · harness_run · H-0023 · Completed 4 variants, 0 errors, 0 screened out
 - 2026-11-23 15:51 · harness · gate_run · H-0023 · Best variant p04: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
@@ -61,14 +68,6 @@ Henüz yok.
 - 2026-11-23 15:51 · orchestrator · gate_run · H-0023 · RC-0081: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-23 15:51 · orchestrator · gate_run · H-0023 · RC-0082: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-23 15:51 · orchestrator · gate_run · H-0023 · RC-0083: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-23 15:51 · orchestrator · cycle_end · H-0023 · harness: ok; Harness completed
-- 2026-11-23 15:48 · harness · harness_run · H-0023 · Starting backtest
-- 2026-11-23 15:48 · orchestrator · cycle_start · H-0023 · harness
-- 2026-11-23 15:48 · developer · agent_end · H-0023 · H-0023 için `research/H-0023/strategy_v1.py` modülünü ve `research/H-0023/impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı, hipotez `implemented` durumuna geçti ve soru sormam gerekmedi. Notta varsayımlarım var; en önemlisi, fiyat verisi geçersiz olan günde (spec'teki adım 1) eksik veri s
-- 2026-11-23 15:48 · orchestrator · cycle_end · H-0023 · developer_implement: ok; H-0023 için `research/H-0023/strategy_v1.py` modülünü ve `research/H-0023/impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı, hipotez `implemented` durumuna geçti ve soru sormam gerekmedi. Notta varsayımlarım var; en önemlisi, fiyat verisi geçersiz olan günde (spec'teki adım 1) eksik veri s
-- 2026-11-23 15:48 · developer · status_change · H-0023 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-23 15:43 · orchestrator · cycle_start · H-0023 · developer_implement
-- 2026-11-23 15:43 · developer · agent_start · H-0023 · developer_implement
 
 ## Açık sorular
 

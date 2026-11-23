@@ -1,37 +1,35 @@
 {
-  "hypothesis_id": "H-0022",
+  "hypothesis_id": "H-0023",
   "kind": "kill",
-  "summary": "H-0022 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0077..0079). İleri aday guclu ücret öncesinde de kaybetti, orta kolundan ayrışmadı ve eşleşmiş plasebonun gerisinde kaldı.",
-  "rationale": "Spec v1'in ikinci öldürme ölçütü Z=10000*ln(1+R)/(0.50*N) ile araştırmada Z(guclu)>=15, Z(guclu)>Z(orta) ve Z(guclu)-Z(eslesmis_plasebo)>=14 istiyordu. Örneklem yeterli (333/309/246 giriş; alt sınırlar 160/80/80), yani ölçüm geçerli. Gerçekleşen: Z(guclu) yaklaşık -20,5 bps, Z(orta) yaklaşık -20,6 bps, Z(eslesmis_plasebo) yaklaşık -12,0 bps. RC-0077'de ücret giriş başına nominalin 14 bps'i, fonlama ~0; dolayısıyla ücret öncesi kazanç guclu ve orta için yaklaşık -6,5 bps, plasebo için yaklaşık +2 bps. Üç koşulun yalnız biri (guclu>orta) 0,1 bps farkla kâğıt üstünde sağlandı; bu fark ölçüm gürültüsünün çok altında. Dört saatlik BTC oynaklığı ~100 bps varsayımıyla giriş başına standart hata ~5,5 bps (333 giriş): 28 bps'lik tasarım hedefi yaklaşık altı standart hata uzakta, sonuç hedefi açıkça dışlar. Mekanizma okuması: ileri banttaki tahmini tasfiye payının saatlik artışı doz-tepki vermedi (üst çeyrek = ikinci çeyrek) ve aday, yakın tarihte güçlü kırılma görmüş ama şimdi güçlü olmayan aynı yönlü kırılmadan ~8,5 bps kötü çıktı; fark ~1,2 standart hata olduğundan ters işaret de kanıt değil. Altı saatlik takvimde dört kapanışlık BTC kırılması bir bar gecikmeyle dört saatte ücret öncesinde de devam etmedi; bu L-0035 ile aynı yönde. Revizyon yok: sonuç tek bir düzeltilebilir kurala işaret etmiyor, kenar maliyet öncesinde negatif ve sıra ters; eşik, bant genişliği, pencere ya da tutma süresi oynamak ayar olurdu. Doğrulama hesaplanmadı ve incelenmedi. Tahmin: araştırma Sharpe ve net getiri aralıkları isabet etti (merkez 0, geçme olasılığı ~%5 yazılmıştı). Harita geçmişe dönük model tahmini olduğu hâlde olumlu sonuç vermedi; ileriye bakma şüphesi bu sonucu açıklamaz.",
+  "summary": "H-0023 öldürüldü: ileri aday aday araştırma Sharpe'ında üç kontrolün gerisinde (RC-0080..0083), dört kol doğrulamada ücret öncesinde de kaybetti. Açık pozisyon artığı yön bilgisi katmadı.",
+  "rationale": "Teşhis. Spec v1'in ikinci öldürme ölçütü gerçekleşti: aday kolunun araştırma neti pozitif (RC-0080) ama araştırma Sharpe'ı zayif (RC-0081), gecikmeli (RC-0082) ve fiyat (RC-0083) kollarının her birinden düşük. Üç okuma aynı yöne bakıyor: (1) fiyat kolu adaydan iyi, yani dört borsanın açık pozisyonu fiyatın ötesinde bilgi katmadı; (2) zayif kolu adaydan iyi, yani doz-tepki ters; (3) yedi gün gecikmeli kol adaydan iyi, yani etki akışın zamanına bağlı değil. Mekanizmanın öngördüğü sıra (aday en üstte) tam tersine çıktı. Örneklem ölçütü sorun değil: aday araştırmada 174, doğrulamada 76 işlem (alt sınırlar 60 ve 30). Doğrulamada dört kol da kapının yedi kontrolünden altısında ya da yedisinde kaldı; ücret doğrulamada özkaynağın yalnız %5,3–9,7'si iken net kayıp %13–20, yani kayıp ücret öncesinde de var (yaklaşık -%7..-11). Maliyeti aşan bir kenar yok; düzeltilecek belirli bir kusur da yok. Devir tahmini kabaca tuttu (yılda 46–61 çevirme, tahmin 35–50; ücret yılda %6,4–8,5, tahmin %5–7): başarısızlık maliyet aritmetiğinden değil, yön bilgisinin yokluğundan. Tahmin karşılaştırması: puanlanan varyant kontrol kolu fiyat (RC-0083); altı aralığın beşi isabet, research_net_return üst sınırı 0,001 ile aştı. aday kolunun kendi değerleri altı aralığın hepsinin içinde; doğrulama Sharpe'ı kenar 0 beklentisinin (-0,35) yaklaşık 1,3 standart hata altında, ters işaret kanıtı sayılmaz. Ölçüm gücü sınırlı: araştırma Sharpe'ının standart hatası ~0,85, aday ile fiyat farkı ~1 standart hata; sonuç küçük bir kenarı dışlamaz, yalnız yazılı ölçütü karşılamadı. Dört kolun araştırmada birlikte kazanıp doğrulamada birlikte kaybetmesi ortak bir bileşene işaret eder (olası: ETH/BTC oranının birkaç günlük momentumu); ayrıştırılmadı ve üzerine kurulmayacak. Kayıt öncesi geçme olasılığı ~%3 yazılmıştı; sonuç beklenen dağılımın içinde.",
   "alternatives": [
     {
-      "option": "Revizyon: q eşiğini sıkılaştırmak (üst ondalık) ya da bandı daraltmak",
-      "why_not": "guclu ile orta aynı sonucu verdi; doz-tepki yokken eşiği sıkılaştırmak L-0019'a aykırı bir ayar olur ve örneklemi küçültür."
+      "option": "Revize: fiyat kolunu (3 günlük fiyat yönüyle beta-nötr ETH–BTC) ileri aday yapmak",
+      "why_not": "Kontrol kolunu aday yapmak yasak; ayrıca araştırma Sharpe'ı 1,04 olan bu kol doğrulamada -1,38 verdi (RC-0083), işaret bölgeler arasında döndü. Yalnız fiyat trendi ailesi zaten kapalı (L-0035)."
     },
     {
-      "option": "İşareti çevirip kırılmayı güçlü bantta tersine almak",
-      "why_not": "Ücret öncesi ters yön ~6,5 bps, 14 bps maliyetin altında; ayrıca sonuçtan sonra işaret çevirmek kurallarla yasak."
+      "option": "Revize: işareti çevirmek (kaldıraç birikirken ETH kısa)",
+      "why_not": "Doğrulama sonucuna bakarak işaret çevirmek aşırı uyum; araştırmada aday ücret öncesi pozitifti, ters işaret orada kaybeder. Doğrulamadaki ücret öncesi ~-%11 ters çevrilince ücretten sonra ~+%6 eder, 1,3 standart hatalık bir sapmaya dayanır."
     },
     {
-      "option": "eslesmis_plasebo kolunu aday yapmak",
-      "why_not": "Ücret öncesi ~+2 bps, net -12 bps; kontrol kolunu aday yapmak yasak ve kenar maliyetin çok altında."
+      "option": "Revize: pencereleri (3 gün, 90 gün), üst yarı eşiğini ya da borsa kümesini değiştirmek",
+      "why_not": "Sonuç belirli, düzeltilebilir bir kusur göstermiyor: doz-tepki, zamanlama ve fiyat kontrolü üçü birden mekanizmaya aykırı. Parametre değiştirmek doğrulama sayılarını kovalamak olur."
     },
     {
-      "option": "ETH eklemek ya da Bybit haritasıyla yeniden kurmak",
-      "why_not": "Aynı ölçünün başka veriyle yinelenmesi; BTC'de maliyet öncesi negatif sonucun ETH'de neden döneceğine dair mekanizma yok."
+      "option": "Park",
+      "why_not": "Fikir eksik bir veriyi beklemiyor; gereken dört borsanın açık pozisyon kaydı eksiksiz kullanıldı."
     }
   ],
   "prediction": [],
   "evidence_refs": [
-    "RC-0077",
-    "RC-0078",
-    "RC-0079",
-    "R-000136",
-    "R-000137",
-    "R-000138",
-    "D-000044",
-    "L-0035",
-    "L-0019"
+    "RC-0080",
+    "RC-0081",
+    "RC-0082",
+    "RC-0083",
+    "L-0052",
+    "L-0053",
+    "D-000046"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
