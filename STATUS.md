@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 06:41 UTC (09:41 İstanbul)
+Son güncelleme: 2026-11-23 06:43 UTC (09:43 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -19,13 +19,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0018 |
+| implemented | 1 | H-0018 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 15 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0018
+harness → H-0018
 
 ## Demoya hazır adaylar
 
@@ -53,6 +53,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 06:43 · orchestrator · cycle_end · H-0018 · developer_implement: ok; `research/H-0018/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı, H-0018 de `implemented` durumuna geçti. Soru sormadım; spec'in istediği `SYMBOLS=[...]` yerine kuralı izleyip `SYMBOLS = None` kullandım ve bu da aynı BTC/ETH çiftini test ediyor. Bu tercih ile
+- 2026-11-23 06:43 · developer · agent_end · H-0018 · `research/H-0018/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı, H-0018 de `implemented` durumuna geçti. Soru sormadım; spec'in istediği `SYMBOLS=[...]` yerine kuralı izleyip `SYMBOLS = None` kullandım ve bu da aynı BTC/ETH çiftini test ediyor. Bu tercih ile
+- 2026-11-23 06:43 · developer · status_change · H-0018 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-23 06:41 · developer · agent_start · H-0018 · developer_implement
+- 2026-11-23 06:41 · orchestrator · cycle_start · H-0018 · developer_implement
 - 2026-11-23 06:41 · orchestrator · cycle_end · - · analyst_new: ok; H-0018 v1 (taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000035 yazıldı, yeni ders ya da sonuç kartı yok, `state/summary.md` güncellendi (1777 kelime). Kurallar değişmedi, yalnız spec'te üç cümle netleştirildi ve kararın modeli düzeltildi; sırada geliştiricinin uygulaması ve ba
 - 2026-11-23 06:41 · analyst · agent_end · - · H-0018 v1 (taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000035 yazıldı, yeni ders ya da sonuç kartı yok, `state/summary.md` güncellendi (1777 kelime). Kurallar değişmedi, yalnız spec'te üç cümle netleştirildi ve kararın modeli düzeltildi; sırada geliştiricinin uygulaması ve ba
 - 2026-11-23 06:40 · analyst · info · H-0018 · Decision D-000035: Ortak zorunlu satıştan sonra olay öncesi alt tasfiye bandı yoğun olan bacağı sat. İleri aday guclu_guncel. Zayıf satış ve aynı saatlerde bir hafta eski harita kontrol.
@@ -63,11 +68,6 @@ Henüz yok.
 - 2026-11-23 06:22 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-22 22:14 · analyst · agent_end · H-0017 · H-0017 v1 öldürüldü (`killed`): üç kol da araştırma net getirisinde kaldı ve ileri aday `yuksek_tasfiye` iki kontrolden de kötü çıktı (RC-0058..RC-0060); karar D-000034, ders L-0045, `state/summary.md` güncellendi. Sırada Hyblock tasfiye haritasına (`hb_map_1h`) dayanan yeni bir hipotez var; bu aday
 - 2026-11-22 22:14 · orchestrator · cycle_end · H-0017 · analyst_review: ok; H-0017 v1 öldürüldü (`killed`): üç kol da araştırma net getirisinde kaldı ve ileri aday `yuksek_tasfiye` iki kontrolden de kötü çıktı (RC-0058..RC-0060); karar D-000034, ders L-0045, `state/summary.md` güncellendi. Sırada Hyblock tasfiye haritasına (`hb_map_1h`) dayanan yeni bir hipotez var; bu aday
-- 2026-11-22 22:14 · analyst · info · - · Lesson L-0045 (active): H-0017 (BTC-ETH 6s göreli kaybedenini 1 bar sonra al, 24s, hb_liq_1m): araştırmada dönem başına maliyet öncesi (nominal bps) yüksek tasfiye -55, düşük +3, 7 gün kaydırılmış -21, maliyet 28 (68/106/68 dönem). Uzun tasfiye yoğunluğu toparlanmayı ayırmıyor, sıra ters (L-0006).
-- 2026-11-22 22:14 · analyst · info · H-0017 · Decision D-000034: H-0017 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0058..0060). İleri aday yuksek_tasfiye maliyet öncesinde de kaybetti ve iki kontrolden kötü; doz-tepki ters.
-- 2026-11-22 22:13 · analyst · status_change · H-0017 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 68/106/68 çift dönemi) üç kol da araştırma net getirisinde kaldı (RC-0058..RC-0060: -%14,0, -%6,7, -%8,3) ve ileri aday yuksek_tasfiye dönem başına iki kontrolden de kötü çıktı (maliyet öncesi nominal -55 bps, düşük tasfiye +3, bir hafta kaydırılmış -21, maliyet 28): gerçekleşmiş uzun tasfiye yoğunluğu BTC-ETH göreli kaybedeninin 24 saatlik toparlanmasını ayırmıyor, sıra öngörülenin tersi.
-- 2026-11-22 22:12 · analyst · agent_start · H-0017 · analyst_review
-- 2026-11-22 22:12 · orchestrator · cycle_start · H-0017 · analyst_review
 
 ## Açık sorular
 
