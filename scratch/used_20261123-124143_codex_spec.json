@@ -1,0 +1,88 @@
+{
+  "hypothesis_id": "H-0021",
+  "version": 1,
+  "author_model": "gpt-6.2-astra",
+  "summary": "Bybit BTCUSD’de aynı büyüklük sınıfındaki tasfiyeleri açık pozisyonun ne kadar çözüldüğüne göre karşılaştır. Binance BTCUSDT’de bir bar bekleyip zorunlu işlem yönünü dört saat taşı.",
+  "universe": "Sinyal için Bybit bybit_perp_coin, işlem için Binance USDT-M BTCUSDT.",
+  "symbols": [
+    "BTCUSDT"
+  ],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_open_interest",
+    "hb_liquidation",
+    "klines_1m"
+  ],
+  "signal": "Karar barı t için nominal bitiş T = ctx.index[t] + 900000 olsun. Yalnız T'nin UTC saati 00:00, 06:00, 12:00 veya 18:00 olduğunda ölç. K = ctx.bar_close_ts[t]. Bybit tasfiye satırlarını available_ts ile (K−60 dakika, K] aralığına al. Yedi büyüklük diliminde short_liquidation tutarlarının mutlak değerleri toplamı S, long_liquidation tutarlarınınki L olsun. D = S−L, A = abs(D). O0, available_ts değeri (K−61 dakika, K−60 dakika] içinde olan hb_open_interest satırının close değeridir. O1, available_ts değeri (K−1 dakika, K] içinde olan satırın close değeridir. U = (O1−O0)/(S+L). D pozitifse hedef uzun, negatifse kısadır. U yalnız aynı sözleşmenin geçmişi içinde sıralanır.",
+  "pseudocode": "H, T'den önceki 56 takvim gününün 224 adet altı saatlik karar noktasından geçerli ve D işareti bugünküyle aynı olan gözlemlerdir. İşlem açılmayan noktaları da geçmişe al. r(x,V) = (x'ten küçük değer sayısı + 0,5 × x'e eşit değer sayısı) / V'nin eleman sayısı. p = r(A,H içindeki A değerleri). Geçmişteki her A için de aynı H üzerinde p_i hesapla. p ≥ 0,75 ise B, p_i ≥ 0,75 olan gözlemlerdir. 0,25 ≤ p < 0,50 ise B, 0,25 ≤ p_i < 0,50 olanlardır. Diğer p değerlerinde olay yoktur. q = r(U,B içindeki U değerleri). Kol koşulunu sağlayan günün ilk t noktasında işareti sabitle.",
+  "entry_rules": [
+    "Her iki Hyblock tablosunda exchange=bybit_perp_coin ve symbol=BTCUSDT kullan. Tasfiyede (K−60 dakika,K] içindeki 60 ayrı dakikanın her birinde 1..7 varyantlarının her biri için tam bir satır gerekir. Mevcut satırdaki boş tutar sıfırdır. Eksik veya yinelenen satır, sonsuz tutar ya da D=0 ölçümü geçersiz kılar. Açık pozisyonda variant=none kullan. İki uç aralığın her birinde tek, sonlu ve pozitif kapanış gerekir. BTC işlem kapanışı da sonlu ve pozitif olmalıdır.",
+    "İlk referans dönemi 2023-11-23 00:00 UTC’de başlar. Bybit’in tasfiye yayını değişikliğini duyurduğu günün ardından 2025-02-21 00:00 UTC’de geçmişi bir kez sıfırla. Her dönemde ölçümün bütün dakikaları o döneme ait olmalı ve ilk karardan önce 56 takvim günü dolmalıdır. H için en az 48, B için en az 12 geçerli gözlem gerekir. Eksikleri doldurma. Araştırmadan doğrulamaya geçerken pencereyi sürdür.",
+    "korunan, orta ve cozulen kollarının üçünde de p ≥ 0,75 gerekir. korunan için q ≥ 2/3, orta için 1/3 ≤ q < 2/3, cozulen için q < 1/3 kullan. dusuk_akis plasebosunda 0,25 ≤ p < 0,50 ve q ≥ 2/3 kullan. Dört kolun olayları aynı karar noktasında birbirini dışlar.",
+    "Her kol kendi UTC gününde en çok bir sinyal kullanır. Gün T'nin tarihidir. İlk uygun t kapanışında günü kullanılmış say ve hedefi sıfır tut. Ardışık t+1 barının kapanışı sonlu ve pozitifse o kapanışta hedefi ver. Normal giriş t+2 açılışındadır. Bekleme barı eksik veya geçersizse sinyali iptal et."
+  ],
+  "exit_rules": [
+    "Normal durumda t+1..t+16 hedef satırları aynı ağırlığı taşır. t+17 kapanışında hedef sıfır, çıkış t+18 açılışındadır. İki dolum arasında 16 adet 15m bar vardır.",
+    "Taşıma sırasında BTC kapanışı eksik, sonsuz veya sıfır ya da altındaysa o kapanışta hedefi sıfırla. Bar dizisi kesilirse ilk mevcut kapanışta sıfırla. Aynı olayla tekrar girme."
+  ],
+  "position_sizing": "BTCUSDT hedefi sign(D) × 0,50, diğer zamanlarda sıfırdır. Her iki yön ve dört kol aynı nominal büyüklüğü kullanır.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kol",
+      "values": [
+        "korunan",
+        "orta",
+        "cozulen",
+        "dusuk_akis"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -3.0,
+      "high": 3.2
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.22,
+      "high": 0.24
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.005,
+      "high": 0.3
+    },
+    {
+      "metric": "validation_trades",
+      "low": 24,
+      "high": 146
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.8,
+      "high": 2.8,
+      "note": "Önsel merkez 0."
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.36,
+      "high": 0.4
+    }
+  ],
+  "kill_criteria": [
+    "Dört geçerli sonuç kartı üzerinden karar ver. Eksik kart ölçüm hatasıdır. korunan için araştırmada en az 80, doğrulamada en az 40 giriş gerekir. Her kontrol için alt sınırlar sırasıyla 50 ve 25’tir. Altında kalınırsa örneklem yetersizliğiyle kapat. Tek sembol ve günlük sınır sayesinde her giriş ayrı bir UTC işlem günüdür.",
+    "Her kol ve bölge için R = net_return, n = trades ve G = ln(1+R)/n hesapla. R ≤ −1 doğrudan başarısızlıktır. Araştırmada G_korunan > G_orta > G_cozulen ve G_korunan > G_dusuk_akis gerekir. Doğrulamada G_korunan üç kontrolün her birini aşmalıdır. Eşitlik dahil herhangi bir ihlalde mekanizma desteklenmediği için kapat.",
+    "Tek ileri aday korunan'dır. Default kapısının tamamını geçmeli ve kapıyı geçen kollar arasında doğrulama Sharpe’ı tek başına en yüksek olmalıdır. Aksi durumda kapat. Terfi kararında doğrulama giriş sayısını ve günlük getirilerden yaklaşık t = validation_sharpe × sqrt(303/365) değerini bildir."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=['BTCUSDT'], DATASETS=['hb_open_interest@bybit_perp_coin','hb_liquidation@bybit_perp_coin']. ctx.hyblock çağrılarında temel adları kullan. Hedefleri ctx.index üzerinde üret. Bekleme kuralına ek olarak dolum kaydırması uygulama.",
+    "Sıklık öncülü her kol için dört fırsat/gün × 1/4 büyüklük payı × 1/3 koşullu sıra payıdır. Tam veri ve gün içinde bağımsız fırsat varsayımıyla günlük sınır sonrası doğrulama merkezi 303 × [1−(11/12)^4] ≈ 89 giriştir. Alt senaryoda 1212 fırsat × 0,65 kullanılabilirlik × 0,18 büyüklük payı × 0,25 koşullu pay × 0,70 günlük sınır sonrası kalan pay ≈ 25 giriş eder. Üst senaryoda 1212 × 1 × 0,30 × 0,40 × 1 ≈ 145’tir. Bunlar tasarım varsayımlarıdır. Hiç tasfiye olmayan saatler (D=0) geçersiz sayıldığı ve büyük tasfiye saatleri aynı güne kümelendiği için gerçekleşen giriş merkezin altında kalabilir.",
+    "Altı tahmin, dört kol içinde doğrulama Sharpe’ı en yüksek çıkan kol için puanlanır. İleri aday önceden sabittir."
+  ]
+}

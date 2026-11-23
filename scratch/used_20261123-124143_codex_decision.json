@@ -1,0 +1,71 @@
+{
+  "hypothesis_id": "H-0021",
+  "kind": "new_hypothesis",
+  "summary": "Bybit BTCUSD’de büyük tasfiye sırasında açık pozisyonun korunmasının Binance BTCUSDT’de dört saatlik aynı yönlü etki verip vermediğini sına. Tek ileri aday korunan.",
+  "rationale": "Hyblock gerçekleşmiş tasfiye tutarını kaydeder. Bybit, ters BTCUSD sözleşmesinin açık pozisyonunu USD cinsinden yayımlar. Birimlerde sabit bir çarpan U sırasını değiştirmez. Aracının devraldığı riski dış piyasada azaltması envanter modellerinde mümkündür. Buradaki sınanabilir çıkarım, bu işlemin Binance fiyatına ilk 15 dakikadan sonra da yansımasıdır. L-0048’deki 98 giriş ve yaklaşık 29 baz puan standart hata, 24 saatlik BTC oynaklığı için yaklaşık 287 baz puan verir. Karekök-zaman varsayımıyla dört saatte 117 baz puan eder. Merkezdeki 89 doğrulama girişinde ortalamanın standart hatası yaklaşık 12,4 baz puan, eşit büyüklükte iki kolun farkında yaklaşık 17,5 baz puandır. Stres günlerinin kümelenmesi bu hataları büyütebilir. Tasarım senaryosu, beklemeden sonra 30 baz puan brüt hareket, 14 baz puan gidiş-dönüş maliyeti ve aleyhte 1 baz puan fonlamadır. Nominal net 15 baz puan, 1,5 kat işlem maliyetinde yaklaşık 8 baz puan kalır. Yılda yaklaşık 107 girişle mekanizma çalışırsa Sharpe merkezi 15 × sqrt(107)/117 ≈ 1,3’tür. Brüt hareket ters yönde 14 baz puan olursa aynı hesap yaklaşık −2,6 verir. Yerel sonuçlar 30 baz puanlık etkiyi henüz göstermediği için araştırma Sharpe önsel merkezi 0, korunan kolunun ilk kapıyı geçme olasılığı öznel olarak %5’tir. Taslağı gpt-6.2-astra yazdı; analist şunları değiştirdi: örneklem alt sınırları 100/80 (kontroller 60/40) yerine 80/40 (kontroller 50/25), sıralama geçmişi alt sınırı 64 yerine 48, O0 ve O1 için available_ts aralıkları açık yazıldı, kart mekanizmasındaki hedef cümlesi düzeltildi. Gerekçe: state/data_quality.md’ye göre bybit_perp_coin BTC tasfiye serisinde eksik dakika yok, ama satırların ~%97’si boş; hiç tasfiye olmayan saat (D=0) geçersiz sayıldığından ve büyük tasfiye saatleri aynı güne kümelendiğinden doğrulama girişi 89’luk bağımsızlık merkezinin altında (~60-75) beklenir. Taslaktaki 80’lik alt sınır fikri ölçmeden örneklemle kapatırdı. ~75 yıllık girişte mekanizma Sharpe merkezi 15 × sqrt(75)/117 ≈ 1,1’dir. Açık şüphe: Hyblock’un Bybit ters sözleşme açık pozisyonunu USD yerine BTC cinsinden vermesi hâlinde fiyat hareketi U’ya mekanik olarak karışır; birim doğrulanmadı. Ayrıca bir saatlik açık pozisyon değişimi tasfiye dışı işlemleri de içerir, U gürültülü bir vekildir.",
+  "alternatives": [
+    {
+      "option": "Yalnız büyük tasfiyelerin yönünü izle.",
+      "why_not": "Aynı tutardaki zorunlu işlem, açık sözleşmeleri azaltabilir veya riski başka bir hesaba devredebilir. Orta ve düşük U kolları bu ayrımın getiriye katkısını ölçer."
+    },
+    {
+      "option": "Tek emir büyüklüğü 1 milyon USD’yi aşınca gir.",
+      "why_not": "Parçalara bölünmüş büyük bir zorunlu işlem eşik altında kalabilir. Ayrıca Bybit’in 20 Şubat 2025’te kullanımdan kaldırdığı yayın saniyede tek tasfiye iletiyordu. Göreli sıralama ve yayın değişikliği sonrası yeni referans penceresi bu iki soruna daha uygundur."
+    },
+    {
+      "option": "Tasfiye edilen bacağı ETH ile koruyup göreli toparlanmayı işle.",
+      "why_not": "H-0017 bu getiri hedefinde başarısız oldu. İkinci bacak olay başına yaklaşık 28 baz puan işlem maliyeti getirir ve BTC envanterinin korunmasına ilişkin soruyu değiştirir."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -3.0,
+      "high": 3.2
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.22,
+      "high": 0.24
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.005,
+      "high": 0.3
+    },
+    {
+      "metric": "validation_trades",
+      "low": 24,
+      "high": 146
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.8,
+      "high": 2.8,
+      "note": "Önsel merkez 0."
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.36,
+      "high": 0.4
+    }
+  ],
+  "evidence_refs": [
+    "L-0017",
+    "L-0032",
+    "L-0045",
+    "L-0048",
+    "L-0049",
+    "L-0020",
+    "L-0042",
+    "D-000040",
+    "state/data_quality.md",
+    "https://academy.hyblockcapital.com/indicators/liquidity-indicators/liquidations",
+    "https://bybit-exchange.github.io/docs/v5/market/open-interest",
+    "https://bybit-exchange.github.io/docs/changelog/v5#2025-02-20",
+    "https://arxiv.org/abs/2106.06974",
+    "https://arxiv.org/abs/2310.14973"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

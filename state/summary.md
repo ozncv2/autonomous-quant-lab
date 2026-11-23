@@ -1,10 +1,10 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-23 (analist, ders derlemesi D-000041; son hipotez kararı D-000040)
+Son güncelleme: 2026-11-23 (analist, H-0021 kaydı D-000042)
 
 ## Şu anki yön
 
-**Açık hipotez yok; sıradaki iş yeni kayıt.** İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
+**Açık hipotez: H-0021 (v1, spec_ready, D-000042).** Bybit BTCUSD'de (`bybit_perp_coin`) son bir saatin net tasfiyesi kendi yönündeki 56 günlük geçmişin üst dörtte birindeyken, tasfiye başına açık pozisyon değişimi üst üçte birdeyse (`korunan`) Binance BTCUSDT'de zorunlu işlem yönünde 1 bar gecikmeyle 4 saat. Kontroller: `orta`, `cozulen`, `dusuk_akis`. Günde dört karar noktası, günde en çok bir giriş. Geçme olasılığı ~%5; ölçüt spec'te yazılı (araştırmada korunan > orta > cozulen sırası ve plasebonun üstü). İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
 
 Hyblock ile dört fikir kapandı (H-0017..H-0020; L-0045..L-0048): dördünde de ileri aday maliyet öncesinde kazanmadı. Hiç kullanılmayan setler: `hb_open_interest`, `hb_open_interest_delta`'nın Binance COIN-M dışındaki borsaları, `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation_heatmap`, `hb_liquidation`'ın Binance dışı borsaları ve büyüklük dilimleri.
 
@@ -26,6 +26,8 @@ Yeni fikrin ön koşulları:
 H-0006..H-0020 arasındaki on beş düşük olasılıklı testin on dördü ilk sınavda kaldı; geçen H-0013 ikinci sınavda kaldı.
 
 ## Açık şüpheler
+
+**H-0021 (açık):** Hyblock'un Bybit ters sözleşme açık pozisyonunu USD mi BTC mi verdiği doğrulanmadı; BTC ise fiyat hareketi ölçüye mekanik karışır. Bir saatlik açık pozisyon değişimi tasfiye dışı işlemleri de içerir. Tasfiyesiz saatler geçersiz sayılır ve büyük tasfiye saatleri kümelenir: doğrulama girişi 89'luk merkezin altında (~60-75) beklenir; alt sınır 40. Bybit'in 2025-02-20 tasfiye yayını değişikliği için sıralama geçmişi 2025-02-21'de sıfırlanır, Hyblock'un fiilî geçiş tarihi belirsiz.
 
 **H-0020 (kapandı):** standart hata ~29 bps (98 giriş): sonuç 28 bps'lik kenarı dışlamaz, yalnız gösteremedi. `guclu` `fiyat_yonu` kolundan ayrıştı (-1'e karşı -12 bps), trend tekrarı değil. `hb_open_interest_delta` biriminin USD olduğu ve iki defterdeki zıt değişimin aynı masaya ait olduğu doğrulanmadı.
 
@@ -90,7 +92,7 @@ Sayılar mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 Kayıtsız adaylar (hepsi Hyblock verisi kullanır; BTCUSDT ve/veya ETHUSDT):
 
 1. **Borsalar arası açık pozisyon (`hb_open_interest`, `hb_open_interest_delta`):** kaydedilmiş veridir, ileriye bakma riski yok. Teminat türü kayması kapandı (L-0048). Kalan: açık pozisyonun Binance dışı bir borsada ötekilere göre ani boşalması ya da birikmesi, sıklık sıralamayla; ölçüm gücü ön koşul 8'e göre kurulur. H-0009 ve H-0012'nin ölçüsü yeniden kullanılmaz; mekanizma kimin zorunlu işlem yaptığını söylemeli.
-2. **Gerçekleşmiş tasfiyenin başka kullanımı (`hb_liquidation`):** büyüklük dilimleri (tek tasfiye 1M USD üstü) ve Binance dışı borsalar kullanılmadı. Hedef BTC–ETH göreli toparlanması olamaz (L-0045, L-0046); seyrek büyük olay, gecikmeli giriş, baştan yazılı kontrol.
+2. **Gerçekleşmiş tasfiyenin başka kullanımı (`hb_liquidation`):** Bybit tasfiyesi + aynı sözleşmenin açık pozisyonu H-0021'de sınanıyor; büyüklük dilimleri (tek tasfiye 1M USD üstü) ile OKX ve Deribit kullanılmadı. Hedef BTC–ETH göreli toparlanması olamaz (L-0045, L-0046); seyrek büyük olay, gecikmeli giriş, baştan yazılı kontrol.
 3. **Seviye ve harita setlerinin düzey dışı kullanımı:** `hb_liq_levels_count`/`hb_liq_levels_size` dakikalık serisindeki sıçrama (bir tarafın seviyelerinin toplu silinmesi) olay olarak; haritayı (`hb_liquidation_heatmap`) yön yerine oynaklık bilgisi olarak okumak (harness yalnız yön işler, bu yüzden ancak başka bir sinyalin koşulu olabilir). Düzey farkı kapandı (L-0047); ileriye bakma riski mekanizmada yazılır.
 4. **Hyblock dışı adaylar (yönerge kalkana dek kayıt dışı):** seyrek, sembole özgü takvimli arz olayı + ölçülen akış (H-0013'ün reddi önceliği düşürdü; L-0043, L-0049); Binance'in kendi takvimli olayları (fonlama aralığı ya da kaldıraç kademesi değişimi; rutin fonlama ödemesi değil, H-0015).
 5. **Evren ya da veri genişlerse:** likidite riski primi, gösterge çıkışı etkisi, sektör momentumu; opsiyon açık pozisyonu gelirse vade etkisi; emir defteri gelirse doğrudan gözlenen emilim.

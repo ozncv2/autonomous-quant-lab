@@ -1,0 +1,37 @@
+{
+  "id": "H-0021",
+  "title": "Bybit BTCUSD’de büyük tasfiye sırasında açık pozisyon görece korununca Binance’te zorunlu işlem yönünü izle",
+  "created": "2026-11-23T13:01:51Z",
+  "updated": "2026-11-23T13:02:10Z",
+  "status": "spec_ready",
+  "family": "liquidation",
+  "mechanism": "Zorunlu satışı karşılayan aracı BTC riski alır. Bu riski başka bir piyasada satış yaparak azaltabilir. Zorunlu alımı karşılayan aracının korunma işlemi ise alım yönündedir. Benzer büyüklükteki tasfiyelerde açık pozisyonun görece az çözülmesi, riskin yeni bir karşı tarafa devredilmiş olabileceğinin vekilidir. Hipotez, büyük envanteri parça parça azaltan aracıların Binance BTCUSDT’de ilk 15 dakikadan sonra da fiyat tavizi vermesidir. Bu taviz aynı yönde pozisyon alan stratejinin kazanç kaynağıdır. Karşı tarafın kimliği ve korunma emri doğrudan gözlenmez. İki girdi de (hb_liquidation, hb_open_interest) kaydedilmiş olaydır, model tahmini değildir. Tasarım hedefi, girişten itibaren dört saatte nominal başına 30 baz puan brüt etkidir. 14 baz puan gidiş-dönüş maliyetinden sonra yaklaşık 15 baz puan kalır. Maliyet dört saatlik BTC oynaklığının (~117 baz puan) ~0,12 katıdır.",
+  "data_inputs": [
+    "hb_liquidation",
+    "hb_open_interest",
+    "klines_1m"
+  ],
+  "timeframes": [
+    "15m"
+  ],
+  "universe": "Sinyal Bybit’in BTC teminatlı BTCUSD sürekli sözleşmesinden alınır. İşlem yalnız Binance USDT-M BTCUSDT’de yapılır.",
+  "direction": "both",
+  "signal_components": [
+    "aynı_bybit_sözleşmesinde_açık_pozisyon_değişiminin_toplam_tasfiye_tutarına_oranı",
+    "bir_saatte_gerçekleşen_zorunlu_alım_eksi_zorunlu_satışın_usd_tutarı"
+  ],
+  "entry_logic": [
+    "net_tasfiye_büyüklüğü_aynı_yöndeki_geçmiş_gözlemlerin_üst_dörtte_birindeyken,_tasfiye_başına_açık_pozisyon_değişimi_bu_büyüklük_sınıfının_üst_üçte_birindeyse_zorunlu_işlem_yönünü_al._bir_kapanmış_15_dakikalık_bar_bekle._utc_günü_başına_ilk_uygun_olayı_işle."
+  ],
+  "exit_logic": [
+    "pozisyonu_16_bar_taşı_ve_kapat._taşıma_sırasında_btc_kapanışı_geçersizleşirse_ilk_karar_kapanışında_hedefi_sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "7d13beb52576e6f8",
+  "similar_to": [],
+  "novelty_note": "H-0017, BTC ile ETH arasındaki göreli toparlanmayı sınadı. H-0020, iki teminat defterindeki zıt açık pozisyon değişimini kullandı. Burada tasfiye ve açık pozisyon aynı Bybit sözleşmesinde ölçülür. Sınanan sonuç tek Binance bacağında zorunlu işlem yönünün devamıdır.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": []
+}
