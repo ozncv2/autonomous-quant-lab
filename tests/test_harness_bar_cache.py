@@ -6,11 +6,10 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from lab.data.convert import empty_frame, write_parquet
+from lab.data.convert import SCHEMAS, empty_frame, write_parquet
 from lab.data.load import load, zone_range
 from lab.data.manifest import ManifestEntry, append_entry
 from lab.harness import bar_cache, runner
-from lab.harness.api import HYBLOCK_FIELDS
 from lab.harness.bars import build_bars
 from lab.paths import paths_for
 from lab.timeutil import utcnow
@@ -33,7 +32,6 @@ def frames(bars, ctx=None):
     found = {field.name: getattr(ctx, field.name) for field in fields(ctx)
              if isinstance(getattr(ctx, field.name), pd.DataFrame)}
     found.update({"metric." + name: frame for name, frame in (ctx._metrics or {}).items()})
-    found.update(ctx._hyblock or {})
     return found
 
 
@@ -99,33 +97,60 @@ def test_a_replaced_month_is_rebuilt(harness_root):
     assert len(archives(harness_root)) == 2
 
 
-def test_runner_uses_hyblock_datasets_and_restores_cached_features(data_root, write_month, monkeypatch):
+def test_runner_attaches_selected_hyblock_rows_after_build_or_cache_hit(data_root, hyblock_source, write_month, monkeypatch):
     _, end = zone_range(data_root, "all_open")
     last_bar = end + 1 - 3_600_000
-    liq = empty_frame("hb_liq_1m").reindex([0]).assign(ts=last_bar, available_ts=last_bar + 60_000, long_liq=10.0)
-    hourly = empty_frame("hb_map_1h").reindex([0]).assign(
-        ts=last_bar, available_ts=end + 1, long_1pct=20.0, ref_price=100.0, levels=5,
-    )
-    liq_path = write_month("hb_liq_1m", "BTCUSDT", "2026-06", liq)
-    write_month("hb_map_1h", "BTCUSDT", "2026-06", hourly)
+    dataset = "hb_liquidation"
+    binance = dataset + "@binance_perp_stable"
+    bybit = dataset + "@bybit_perp_coin"
+    rows = empty_frame(dataset).reindex([0, 1]).assign(
+        ts=last_bar, available_ts=last_bar + 60_000, exchange=["binance_perp_stable", "bybit_perp_coin"],
+        variant=["1", "2"], long_liquidation=[10.0, 20.0],
+    ).astype(SCHEMAS[dataset])
+    liq_path = write_month(dataset, "BTCUSDT", "2026-06", rows)
+    write_month(dataset, "ETHUSDT", "2026-06", rows)
+    write_month(dataset, "BTCUSDT", "2026-07", rows.assign(ts=end + 1, available_ts=end + 60_001))
+    config_path = data_root / "config" / "data.toml"
+    config_path.write_text(config_path.read_text(encoding="utf-8").replace(', ETH = "ETHUSDT"', ""), encoding="utf-8")
     append_entry(paths_for(data_root).data_dir / "manifest.jsonl", ManifestEntry(
-        dataset="hb_liq_1m", symbol="BTCUSDT", month="2026-06", zone_dir="data", path=str(liq_path),
-        rows=1, first_ts=last_bar, last_ts=last_bar, sources=[], missing_days=[], checksum_ok=True, written_at=utcnow(),
+        dataset=dataset, symbol="BTCUSDT", month="2026-06", zone_dir="data", path=str(liq_path),
+        rows=2, first_ts=last_bar, last_ts=last_bar, sources=[], missing_days=[], checksum_ok=True, written_at=utcnow(),
     ))
-    assert runner.data_snapshot(data_root, ["hb_liq_1m"], SYMBOLS) != runner.data_snapshot(data_root, [], SYMBOLS)
-    datasets = tuple(HYBLOCK_FIELDS)
-    fresh = context(data_root, datasets=datasets)
-    assert fresh.ctx.hyblock("hb_long_liq").BTCUSDT.loc[last_bar] == 10.0
-    assert fresh.ctx.hyblock("hb_long_1pct").BTCUSDT.loc[last_bar] == 20.0
-    assert fresh.ctx.hyblock("hb_long_lvl_count").isna().all().all()
+    snapshot = runner.data_snapshot(data_root, [binance], SYMBOLS)
+    assert snapshot == runner.data_snapshot(data_root, [dataset], SYMBOLS)
+    assert snapshot != runner.data_snapshot(data_root, [], SYMBOLS)
+
+    fresh = context(data_root, datasets=(binance, "hb_liquidation_heatmap"))
+    raw = fresh.ctx.hyblock(dataset)
+    assert list(raw) == ["symbol", *SCHEMAS[dataset]]
+    assert raw.long_liquidation.tolist() == [10.0] and raw.symbol.tolist() == ["BTCUSDT"]
+    assert all(str(raw[name].dtype) == "category" for name in ("symbol", "exchange", "variant"))
+    assert fresh.ctx.hyblock("hb_liquidation_heatmap").empty
 
     (archive,) = archives(data_root)
-    monkeypatch.setattr(runner, "load", no_load)
-    cached = context(data_root, datasets=datasets)
+    calls = []
+
+    def only_hyblock(root, name, symbols, start, end, **kwargs):
+        assert name == dataset and symbols == ["BTCUSDT"]
+        calls.append(kwargs["exchange"])
+        return load(root, name, symbols, start, end, **kwargs)
+
+    with monkeypatch.context() as patched:
+        patched.setattr(runner, "load", only_hyblock)
+        cached = context(data_root, datasets=(bybit,))
+        assert cached.ctx.hyblock(dataset).long_liquidation.tolist() == [20.0]
+        union = context(data_root, datasets=(binance, bybit))
+        assert union.ctx.hyblock(dataset).long_liquidation.tolist() == [10.0, 20.0]
+        assert calls == ["bybit_perp_coin", "binance_perp_stable", "bybit_perp_coin"]
+    assert archives(data_root) == [archive]
     assert_same_values(frames(fresh), frames(cached))
-    assert_same_memory_order(frames(fresh, fresh.ctx.copy()), frames(cached, cached.ctx.copy()))
-    restored = bar_cache._restore(archive, SYMBOLS, "1h", ["hb_liq_1m"], False)
-    assert set(restored.ctx._hyblock) == set(HYBLOCK_FIELDS["hb_liq_1m"])
+    with np.load(archive, allow_pickle=False) as stored:
+        assert not set(stored.files) & set(SCHEMAS[dataset])
+
+    strategy = SimpleNamespace(TIMEFRAME="1h", DATASETS=[binance], SYMBOLS=None)
+    locked, _ = runner._context(data_root, SimpleNamespace(symbols=None), strategy, allow_holdout=True)
+    assert locked.ctx.hyblock(dataset).ts.tolist() == [last_bar, end + 1]
+    assert archives(data_root) == [archive]
 
 
 def test_a_damaged_archive_is_rebuilt_and_replaced(harness_root, monkeypatch):

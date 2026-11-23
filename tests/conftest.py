@@ -117,6 +117,10 @@ def screened_result(result_card: ResultCard, gate_profile: GateProfile) -> Resul
 
 @pytest.fixture
 def data_root(tmp_root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    system = tmp_root / "config" / "system.toml"
+    system.write_text(system.read_text(encoding="utf-8")
+                      .replace('"H:/algoritmic_hyblock_data"', '"market"')
+                      .replace('"H:/algoritmic_hyblock_locked"', '"locked"'), encoding="utf-8")
     monkeypatch.setenv("LAB_DATA_DIR", str(tmp_root / "market"))
     monkeypatch.setenv("LAB_LOCKED_DIR", str(tmp_root / "locked"))
     (tmp_root / "config" / "universe.toml").write_text(
@@ -140,6 +144,24 @@ timeout_seconds = 60
 retries = 0
 '''.lstrip(), encoding="utf-8")
     return tmp_root
+
+
+@pytest.fixture
+def hyblock_source(data_root: Path) -> Path:
+    from lab.data.hyblock_schema import HYBLOCK_ENDPOINTS
+
+    path = data_root / "config" / "data.toml"
+    datasets = ", ".join(f'"{spec.dataset}"' for spec in HYBLOCK_ENDPOINTS.values())
+    text = path.read_text(encoding="utf-8").replace('"metrics_5m"]', f'"metrics_5m", {datasets}]')
+    path.write_text(text + '''
+[hyblock]
+source_dir = "archive"
+drive_folder_id = "test-folder"
+coins = { BTC = "BTCUSDT", ETH = "ETHUSDT" }
+''', encoding="utf-8")
+    source = data_root / "archive"
+    source.mkdir()
+    return source
 
 
 class FakeFetch:

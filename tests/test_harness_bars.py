@@ -1,11 +1,11 @@
-from dataclasses import FrozenInstanceError
+from dataclasses import FrozenInstanceError, replace
 
 import numpy as np
 import pandas as pd
 import pytest
 
 from lab.data.convert import empty_frame
-from lab.harness.api import HYBLOCK_FIELDS, METRIC_NAMES
+from lab.harness.api import METRIC_NAMES, on_bars
 from lab.harness.bars import build_bars
 
 
@@ -47,8 +47,8 @@ def test_empty_data_grid_mark_fallback_and_optional_datasets():
         _ = ctx.funding_interval_hours
     with pytest.raises(AttributeError, match="metrics_5m"):
         ctx.metric("oi")
-    with pytest.raises(AttributeError, match="hb_liq_1m"):
-        ctx.hyblock("hb_long_liq")
+    with pytest.raises(AttributeError, match="hb_liquidation"):
+        ctx.hyblock("hb_liquidation")
     with pytest.raises(FrozenInstanceError):
         ctx.period_ms = 1
 
@@ -75,42 +75,50 @@ def test_features_use_settlement_and_available_timestamp_boundaries():
         ctx.metric("future")
 
 
-@pytest.mark.parametrize("dataset,feature", [("hb_liq_1m", "long_liq"), ("hb_levels_1m", "long_lvl_count")])
-def test_hyblock_flows_sum_by_bar_and_preserve_missing_values(dataset, feature):
-    data = minute_data([0, 5, 10, 15, 20])
-    frame = empty_frame(dataset).reindex(range(6)).assign(
-        ts=[0, 60_000, 240_000, 300_000, 600_000, 1_200_000], symbol="BTCUSDT",
-    )
-    frame["available_ts"] = frame["ts"] + 60_000
-    frame[feature] = [2.0, np.nan, 5.0, 6.0, np.nan, 0.0]
-    data[dataset] = frame
-    ctx = build_bars(data, ("BTCUSDT", "ETHUSDT"), "5m", 0, 1_200_000).ctx
-    assert set(ctx._hyblock) == set(HYBLOCK_FIELDS[dataset])
-    feature = f"hb_{feature}"
-    # A bar whose rows are all null is quiet (0); a bar without any row stays NaN.
-    np.testing.assert_equal(ctx.hyblock(feature).BTCUSDT.to_numpy(), [7.0, 6.0, 0.0, np.nan, 0.0])
-    assert ctx.hyblock(feature).ETHUSDT.isna().all()
-    other = ctx.hyblock(HYBLOCK_FIELDS[dataset][1])
-    np.testing.assert_equal(other.BTCUSDT.to_numpy(), [0.0, 0.0, 0.0, np.nan, 0.0])
-    assert other.ETHUSDT.isna().all()
-
-
-def test_hyblock_map_asof_and_context_copy():
-    data = minute_data([58, 59, 60])
-    data["hb_map_1h"] = empty_frame("hb_map_1h").reindex([0]).assign(
-        ts=0, available_ts=3_600_000, long_1pct=11.0, levels=1, symbol="BTCUSDT",
-    )
-    ctx = build_bars(data, ("BTCUSDT", "ETHUSDT"), "1m", 58 * 60_000, 3_600_000).ctx
-    assert set(ctx._hyblock) == set(HYBLOCK_FIELDS["hb_map_1h"])
-    feature = ctx.hyblock("hb_long_1pct")
-    np.testing.assert_equal(feature.BTCUSDT.to_numpy(), [np.nan, 11.0, 11.0])
-    assert feature.ETHUSDT.isna().all()
-    with pytest.raises(ValueError, match="Unknown hyblock feature: hb_future"):
+def test_hyblock_filters_by_close_and_context_copy_isolates_rows():
+    ctx = build_bars(minute_data([0, 1, 2]), ("BTCUSDT", "ETHUSDT"), "1m", 0, 120_000).ctx
+    rows = pd.DataFrame({
+        "symbol": ["BTCUSDT", "BTCUSDT", "ETHUSDT", "BTCUSDT"],
+        "available_ts": [60_000, 120_000, 120_001, 180_001],
+        "price": [3.0, 6.0, 9.0, 12.0],
+    })
+    ctx = replace(ctx, _hyblock={"hb_liquidation_levels": rows})
+    visible = ctx.hyblock("hb_liquidation_levels")
+    pd.testing.assert_frame_equal(visible, rows.iloc[:3])
+    with pytest.raises(ValueError, match="Unknown hyblock dataset: hb_future"):
         ctx.hyblock("hb_future")
     with pytest.raises(AttributeError) as error:
-        ctx.hyblock("hb_long_liq")
-    assert str(error.value) == 'hyblock("hb_long_liq") requires DATASETS = ["hb_liq_1m"]'
+        ctx.hyblock("hb_liquidation")
+    assert str(error.value) == 'hyblock("hb_liquidation") requires DATASETS = ["hb_liquidation"]'
+    assert ctx.copy(0).hyblock("hb_liquidation_levels").empty
     clone = ctx.copy(2)
-    pd.testing.assert_frame_equal(clone.hyblock("hb_long_1pct"), feature.iloc[:2])
-    clone.hyblock("hb_long_1pct").iloc[1, 0] = -1.0
-    assert feature.iloc[1, 0] == 11.0
+    clone_rows = clone.hyblock("hb_liquidation_levels")
+    pd.testing.assert_frame_equal(clone_rows, visible.iloc[:2])
+    assert np.shares_memory(clone_rows.price.to_numpy(), visible.price.to_numpy())
+    clone_rows.loc[1, "price"] = -1.0
+    assert clone_rows.price.iloc[1] == -1.0 and visible.price.iloc[1] == 6.0
+
+
+@pytest.mark.parametrize(("how", "first", "second"), [
+    ("sum", 17, 0), ("last", 5, np.nan), ("first", 10, np.nan),
+    ("max", 10, np.nan), ("min", 2, np.nan), ("mean", 17 / 3, np.nan), ("count", 3, 0),
+])
+def test_on_bars_uses_availability_and_observed_rows(how, first, second):
+    symbols = ("BTCUSDT", "ETHUSDT", "SOLUSDT")
+    ctx = build_bars(minute_data([0]), symbols, "5m", 0, 900_000).ctx
+    rows = pd.DataFrame({
+        "symbol": pd.Categorical(["BTCUSDT"] * 5 + ["ETHUSDT", "BTCUSDT"]),
+        "available_ts": [299_999, 300_000, 300_000, 300_000, 300_001, 1_200_000, 1_200_001],
+        "long_liquidation": [10.0, np.nan, 2.0, 5.0, np.nan, 4.0, 99.0],
+    })
+    result = on_bars(ctx, rows, "long_liquidation", how=how)
+    expected = pd.DataFrame({
+        "BTCUSDT": [first, second, np.nan, np.nan],
+        "ETHUSDT": [np.nan, np.nan, np.nan, 1 if how == "count" else 4],
+        "SOLUSDT": np.nan,
+    }, index=ctx.index, dtype="float64")
+    pd.testing.assert_frame_equal(result, expected)
+    assert on_bars(ctx, rows.iloc[-1:], "long_liquidation", how).isna().all().all()
+    if how in {"first", "last"}:
+        unordered = rows.iloc[[4, 1, 2, 3, 0, 5, 6]]
+        pd.testing.assert_frame_equal(on_bars(ctx, unordered, "long_liquidation", how), expected)

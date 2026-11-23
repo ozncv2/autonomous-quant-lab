@@ -11,7 +11,7 @@ from typing import Literal
 import pandas as pd
 
 from lab.config import load_data_config, load_universe
-from lab.data.catalog import KNOWN_DATASETS
+from lab.data.catalog import HYBLOCK_DATASETS, KNOWN_DATASETS, split_dataset
 from lab.data.convert import empty_frame, midnight_ms, month_starts
 from lab.paths import paths_for
 
@@ -39,14 +39,19 @@ def zone_range(
 
 def load(
     root: Path, dataset: str, symbols: Sequence[str], start_ms: int, end_ms: int,
-    *, allow_holdout: bool = False,
+    *, allow_holdout: bool = False, columns: Sequence[str] | None = None, exchange: str | None = None,
 ) -> pd.DataFrame:
     """Read overlapping months and inclusive ts bounds, sorted by (symbol, ts).
 
     Missing files are skipped. The holdout guard applies even if no file exists.
+    A column projection can include the synthetic symbol column.
     """
+    dataset, selector = split_dataset(dataset)
     if dataset not in KNOWN_DATASETS:
         raise ValueError(f"Unknown dataset: {dataset}")
+    if exchange is not None and (dataset not in HYBLOCK_DATASETS or selector not in (None, exchange)):
+        raise ValueError(f"Invalid exchange filter for {dataset}")
+    exchange = exchange if exchange is not None else selector
     universe = load_universe(root)
     unknown = set(symbols) - set(universe.symbols)
     if unknown:
@@ -63,6 +68,14 @@ def load(
     frames = []
     empty = empty_frame(dataset)
     empty["symbol"] = pd.Series(dtype="string")
+    projection = list(columns) if columns is not None else None
+    parquet_columns = None
+    if projection is not None:
+        parquet_columns = list(dict.fromkeys(["ts", *(c for c in projection if c != "symbol")]))
+        empty = empty.loc[:, [*parquet_columns, "symbol"]]
+    filters = [("ts", ">=", start_ms), ("ts", "<=", end_ms)]
+    if exchange is not None:
+        filters.append(("exchange", "==", exchange))
     schema = empty.dtypes
     ordered = True
     for symbol in dict.fromkeys(symbols):
@@ -74,9 +87,7 @@ def load(
             base = paths.locked_dir if locked else paths.data_dir
             path = base / "parquet" / dataset / symbol / f"{month:%Y-%m}.parquet"
             if path.is_file():
-                frame = pd.read_parquet(path, engine="pyarrow", filters=[
-                    ("ts", ">=", start_ms), ("ts", "<=", end_ms),
-                ])
+                frame = pd.read_parquet(path, engine="pyarrow", columns=parquet_columns, filters=filters)
                 frame["symbol"] = pd.Series(symbol, index=frame.index, dtype="string")
                 # Legacy schemas can depend on concat order, e.g. categorical dictionaries.
                 if ordered:
@@ -88,10 +99,10 @@ def load(
                     last_ts = times.iat[-1]
                 frames.append((symbol, frame))
     if not frames:
-        return empty
+        return empty if projection is None else empty.loc[:, projection]
     if ordered:
         frames.sort(key=lambda item: item[0])
     combined = pd.concat([frame for _, frame in frames], ignore_index=True)
-    if ordered:
-        return combined
-    return combined.sort_values(["symbol", "ts"], kind="stable", ignore_index=True)
+    if not ordered:
+        combined = combined.sort_values(["symbol", "ts"], kind="stable", ignore_index=True)
+    return combined if projection is None else combined.loc[:, projection]

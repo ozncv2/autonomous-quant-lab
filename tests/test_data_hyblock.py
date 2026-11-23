@@ -1,193 +1,286 @@
 import csv
-from datetime import date, timedelta
+from datetime import date
 import gzip
-from pathlib import Path
+from io import StringIO
+import json
+import sqlite3
+from zipfile import ZipFile
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from lab.data.catalog import DATASETS
-from lab.data.convert import SCHEMAS, midnight_ms
+from lab.data.convert import SCHEMAS, midnight_ms, write_parquet
 from lab.data.hyblock import import_hyblock
+from lab.data.hyblock_verify import verify_hyblock
 from lab.data.load import HoldoutAccessError, load
 from lab.data.manifest import read_latest
 from lab.paths import paths_for
 
 
-EXCHANGE = "binance_perp_stable"
 SYMBOL = "BTCUSDT"
-MINUTE = 60_000
-HOUR = 3_600_000
+BINANCE = "binance_perp_stable"
+BYBIT = "bybit_perp_coin"
+MAY = midnight_ms(date(2026, 5, 28)) // 1000
+JUNE = midnight_ms(date(2026, 6, 1)) // 1000
+JULY = midnight_ms(date(2026, 7, 1)) // 1000
+AFTER_WINDOW = midnight_ms(date(2026, 7, 4)) // 1000
+LIQUIDATION = "hb_liquidation"
+LEVELS = "hb_liquidation_levels"
+DELTA = "hb_open_interest_delta"
+
 HEADERS = {
-    "liquidation": "openDate,longLiquidation,shortLiquidation,longCount,shortCount",
-    "liqLevelsCount": "openDate,longLiqLevelCount,shortLiqLevelCount,liqLevelCountDelta",
-    "liqLevelsSize": "openDate,longLiqLevelSize,shortLiqLevelSize,liqLevelSizeDelta",
-    "liquidationLevels": "timestamp,creationDate,price,size,side,leverage,openDuration",
+    "liquidation": ("openDate", "longLiquidation", "shortLiquidation", "longCount", "shortCount"),
+    "liquidationLevels": ("timestamp", "creationDate", "price", "size", "side", "leverage", "openDuration"),
+    "openInterestDelta": ("openDate", "openInterestDelta"),
 }
 
 
-@pytest.fixture
-def archive(data_root: Path) -> Path:
-    path = data_root / "hyblock-source"
-    config = data_root / "config" / "data.toml"
-    text = config.read_text(encoding="utf-8").replace(
-        '"metrics_5m"]', '"metrics_5m", "hb_liq_1m", "hb_levels_1m", "hb_map_1h"]',
-    )
-    config.write_text(text + f'\n[hyblock]\nsource_dir = "{path.as_posix()}"\nexchange = "{EXCHANGE}"\n'
-                      f'coins = {{ BTC = "{SYMBOL}" }}\n', encoding="utf-8")
-    return path
+def chunk(archive, endpoint, month, start, rows, *, coin="BTC", exchange=BINANCE, variant="1",
+          suffix="a", ham_exchanges=None, header=None):
+    columns = header or HEADERS.get(endpoint, HEADERS["liquidation"])
+    group = "oi_ve_oi_degisimi" if endpoint.startswith("openInterest") else "likidasyon"
+    path = f"{endpoint}/{coin}/{exchange}/{variant}/{month}/{start}_{suffix}"
+    prefix = f"hyblock_veri_arsivi/{group}"
+    buffer = StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(columns)
+    writer.writerows(rows)
+    archive.writestr(f"{prefix}/tablolar/{path}.csv.gz", gzip.compress(buffer.getvalue().encode()))
+    raw = {"data": [dict(zip(columns, row, strict=True)) for row in rows],
+           "metadata": {"exchanges": [exchange] if ham_exchanges is None else ham_exchanges}}
+    archive.writestr(f"{prefix}/ham/{path}.json.gz", gzip.compress(json.dumps(raw).encode()))
+
+
+def split_month(source, priority_value):
+    with ZipFile(source / "likidasyon_2026-06_extra.zip", "w") as archive:
+        chunk(archive, "liquidation", "2026-06", JUNE, [(JUNE, priority_value, None, 8, 9)], suffix="z")
+        later = JUNE + 2 * 86_400
+        chunk(archive, "liquidation", "2026-06", later, [(later, 7, 8, 9, 10)])
 
 
 @pytest.fixture
-def write_csv(archive: Path):
-    def write(endpoint, variant, month, rows, *, label="a", exchange=EXCHANGE):
-        directory = archive / "likidasyon" / "tablolar" / endpoint / "BTC" / exchange / variant / month
-        directory.mkdir(parents=True, exist_ok=True)
-        path = directory / f"{rows[0][0]}_{label}.csv.gz"
-        with gzip.open(path, "wt", newline="", encoding="utf-8") as handle:
-            writer = csv.writer(handle)
-            writer.writerow(HEADERS[endpoint].split(","))
-            writer.writerows(rows)
-        return path
+def prepared_archive(hyblock_source):
+    with ZipFile(hyblock_source / "likidasyon_2026-05.zip", "w") as archive:
+        chunk(archive, "liquidation", "2026-05", MAY, [(MAY, 0, None, 1, 2)])
+    with ZipFile(hyblock_source / "likidasyon_2026-06.zip", "w") as archive:
+        for exchange in (BINANCE, BYBIT):
+            for variant in ("1", "2"):
+                chunk(archive, "liquidation", "2026-06", JUNE,
+                      [(JUNE, -1.2345678901234567, 12, None, 2)], exchange=exchange, variant=variant)
+        chunk(archive, "liquidation", "2026-06", JUNE, [(JUNE, 0, 1, 2, 3)], coin="ETH", variant="7")
+        settings = {"variant": "all_leverage_all_positions"}
+        chunk(archive, "liquidationLevels", "2026-06", JUNE,
+              [(JUNE, JUNE - 30, 10.0, 1, "long", "100x", 30)], **settings)
+        chunk(archive, "liquidationLevels", "2026-06", JUNE,
+              [(JUNE, None, 16.0, 3.5, "short", "NA", 12.25),
+               (JUNE, JUNE - 72, 14.0, 4, "long", "25x", 72)], suffix="b", **settings)
+        second = JUNE + 3_600
+        chunk(archive, "liquidationLevels", "2026-06", second,
+              [(second, second - 50, 15.0, None, "long", None, 50)], **settings)
+        third = second + 3_600
+        chunk(archive, "liquidationLevels", "2026-06", third,
+              [(third, third - 1, 17, 1, "short", "10x", 1)], **settings)
+        chunk(archive, "liquidationLevels", "2026-06", third, [], suffix="b", **settings)
+    split_month(hyblock_source, 80)
+    with ZipFile(hyblock_source / "oi_ve_oi_degisimi_2026-07.zip", "w") as archive:
+        for variant in ("none", "anchor_4h"):
+            chunk(archive, "openInterestDelta", "2026-07", JULY,
+                  [(JULY, 0), (AFTER_WINDOW, None if variant == "none" else -4.25)], variant=variant)
+    return hyblock_source
 
-    return write
+
+def entries(root):
+    return read_latest(paths_for(root).data_dir / "manifest.jsonl")
 
 
-def manifest_path(root: Path) -> Path:
-    return paths_for(root).data_dir / "manifest.jsonl"
+def expected(dataset, rows):
+    schema = SCHEMAS[dataset]
+    return pd.DataFrame(rows, columns=list(schema)).astype(schema)
 
 
-def test_liq_import_sums_buckets_clips_months_and_routes_holdout(data_root, archive, write_csv):
-    start = midnight_ms(date(2026, 5, 30))
-    june = midnight_ms(date(2026, 6, 30))
-    july = midnight_ms(date(2026, 7, 1))
-    last = midnight_ms(date(2026, 7, 3)) - MINUTE
-    may_ts = start // 1000
-    bucket1 = write_csv("liquidation", "1", "2026-05", [
-        (midnight_ms(date(2026, 5, 29)) // 1000, 99, 98, 97, 96),
-        (may_ts, 99, 98, 97, 96), (midnight_ms(date(2026, 5, 31)) // 1000, None, None, None, None),
-    ])
-    write_csv("liquidation", "1", "2026-05", [(may_ts, 10, None, 2, None), (may_ts + 60, 0, 1, None, 1)], label="b")
-    bucket5 = write_csv("liquidation", "5", "2026-05", [
-        (may_ts, 100_000, 200_000, None, 3), (may_ts + 120, None, 300_000, 4, None),
-    ])
-    write_csv("liquidation", "7", "2026-05", [(may_ts, 9_000_000, 9_000_000, 100, 100)], exchange="other")
-    write_csv("liquidation", "1", "2026-04", [(midnight_ms(date(2026, 4, 30)) // 1000, 1, 2, 3, 4)])
-    write_csv("liquidation", "1", "2026-06", [(june // 1000, 1, 2, 3, 4)])
-    write_csv("liquidation", "1", "2026-07", [
-        (july // 1000, 1, 2, 3, 4), (last // 1000, 1, 2, 3, 4), ((last + MINUTE) // 1000, 1, 2, 3, 4),
-    ])
+def test_import_all_columns_exchanges_variants_and_dates(data_root, prepared_archive, capsys):
+    result = import_hyblock(data_root, workers=2)
+    assert sum(result.values()) == 5 and result["error"] == result["skipped"] == 0
+    assert f"missing {LIQUIDATION} {SYMBOL} 2026-06 rows=5" in capsys.readouterr().out
+    assert all(path.suffix == ".zip" for path in prepared_archive.iterdir())
+    manifest = entries(data_root)
+    june = manifest[LIQUIDATION, SYMBOL, "2026-06"]
+    t = JUNE * 1000
+    v = -1.2345678901234567
+    pd.testing.assert_frame_equal(pd.read_parquet(june.path), expected(LIQUIDATION, [
+        (t, t + 60_000, BINANCE, "1", 80, np.nan, 8, 9),
+        (t, t + 60_000, BINANCE, "2", v, 12, np.nan, 2),
+        (t, t + 60_000, BYBIT, "1", v, 12, np.nan, 2),
+        (t, t + 60_000, BYBIT, "2", v, 12, np.nan, 2),
+        (t + 172_800_000, t + 172_860_000, BINANCE, "1", 7, 8, 9, 10),
+    ]), check_exact=True)
+    assert june.source_fingerprint and len(june.sources) == 5
+    assert any(source.startswith("likidasyon_2026-06_extra.zip!/") for source in june.sources)
+    assert june.zone_dir == "data" and "2026-06-02" in june.missing_days
+    assert manifest[LIQUIDATION, SYMBOL, "2026-05"].first_ts == MAY * 1000
+    assert manifest[LIQUIDATION, SYMBOL, "2026-05"].missing_days == ["2026-05-29", "2026-05-30", "2026-05-31"]
+    assert manifest[LIQUIDATION, "ETHUSDT", "2026-06"].rows == 1
 
-    args = {"datasets": ["hb_liq_1m"], "symbols": [SYMBOL], "workers": 2}
-    result = import_hyblock(data_root, **args)
-    assert result == {"ok": 2, "missing": 1, "skipped": 0, "error": 0}
-    manifest = manifest_path(data_root)
-    entries = read_latest(manifest)
-    may, open_month, locked = [entries["hb_liq_1m", SYMBOL, f"2026-{m:02}"] for m in (5, 6, 7)]
-    assert len(entries) == 3
-    assert may.sources == [path.parent.relative_to(archive).as_posix() for path in (bucket1, bucket5)]
-    assert may.rows == 4 and may.first_ts == start and may.last_ts == midnight_ms(date(2026, 5, 31))
-    assert may.checksum_ok and may.written_at.utcoffset() == timedelta(0) and may.missing_days == []
-    paths = paths_for(data_root)
-    assert open_month.zone_dir == "data" and Path(open_month.path).is_relative_to(paths.data_dir)
-    assert open_month.missing_days == [f"2026-06-{day:02}" for day in range(1, 30)]
-    assert locked.zone_dir == "locked" and Path(locked.path).is_relative_to(paths.locked_dir)
-    assert locked.rows == 2 and locked.last_ts == last and locked.missing_days == []
+    levels = manifest[LEVELS, SYMBOL, "2026-06"]
+    pd.testing.assert_frame_equal(pd.read_parquet(levels.path), expected(LEVELS, [
+        (t, t + 3_600_000, BINANCE, "all_leverage_all_positions", None, 16.0, 3.5, "short", "NA", 12.25),
+        (t, t + 3_600_000, BINANCE, "all_leverage_all_positions", t - 72_000, 14.0, 4, "long", "25x", 72),
+        (t + 3_600_000, t + 7_200_000, BINANCE, "all_leverage_all_positions", t + 3_550_000,
+         15.0, None, "long", None, 50),
+    ]), check_exact=True)
+    assert levels.empty_snapshots == {BINANCE: 1}
+
+    locked = manifest[DELTA, SYMBOL, "2026-07"]
+    assert locked.zone_dir == "locked" and locked.last_ts == AFTER_WINDOW * 1000
+    t1, t2 = JULY * 1000, AFTER_WINDOW * 1000
+    pd.testing.assert_frame_equal(pd.read_parquet(locked.path), expected(DELTA, [
+        (t1, t1 + 60_000, BINANCE, "anchor_4h", 0),
+        (t1, t1 + 60_000, BINANCE, "none", 0),
+        (t2, t2 + 60_000, BINANCE, "anchor_4h", -4.25),
+        (t2, t2 + 60_000, BINANCE, "none", np.nan),
+    ]), check_exact=True)
     with pytest.raises(HoldoutAccessError):
-        load(data_root, "hb_liq_1m", [SYMBOL], july, last)
-    assert load(data_root, "hb_liq_1m", [SYMBOL], july, last, allow_holdout=True).ts.tolist() == [july, last]
-
-    frame = pd.read_parquet(may.path)
-    expected = pd.DataFrame({
-        "ts": [start, start + MINUTE, start + 2 * MINUTE, may.last_ts],
-        "available_ts": [start + MINUTE, start + 2 * MINUTE, start + 3 * MINUTE, may.last_ts + MINUTE],
-        "long_liq": [100_010.0, 0.0, np.nan, np.nan], "short_liq": [200_000.0, 1.0, 300_000.0, np.nan],
-        "long_liq_n": [2.0, np.nan, 4.0, np.nan], "short_liq_n": [3.0, 1.0, np.nan, np.nan],
-        "long_liq_large": [100_000.0, np.nan, np.nan, np.nan],
-        "short_liq_large": [200_000.0, np.nan, 300_000.0, np.nan],
-    })
-    pd.testing.assert_frame_equal(frame, expected)
-
-    before = manifest.read_bytes()
-    write_csv("liquidation", "1", "2026-05", [(may_ts, 20, None, 2, None)], label="b")
-    assert import_hyblock(data_root, **args) == {"ok": 0, "missing": 0, "skipped": 3, "error": 0}
-    assert manifest.read_bytes() == before
-    assert pd.read_parquet(may.path).long_liq.iat[0] == 100_010
-    assert import_hyblock(data_root, **args, force=True) == result
-    assert manifest.read_bytes().startswith(before)
-    assert len(manifest.read_text(encoding="utf-8").splitlines()) == 6
-    assert pd.read_parquet(may.path).long_liq.iat[0] == 100_020
+        load(data_root, DELTA, [SYMBOL], t1, t2)
+    assert load(data_root, DELTA, [SYMBOL], t1, t1, allow_holdout=True).ts.tolist() == [t1, t1]
 
 
-def test_levels_import_outer_joins_and_preserves_nulls(data_root, write_csv):
-    config = data_root / "config" / "data.toml"
-    text = config.read_text(encoding="utf-8").replace(', "hb_liq_1m"', '').replace(', "hb_map_1h"', '')
-    config.write_text(text, encoding="utf-8")
-    start = midnight_ms(date(2026, 5, 30))
-    ts = start // 1000
-    write_csv("liqLevelsCount", "none", "2026-05", [(ts, 3, None, 9), (ts + 60, None, 0, 8)])
-    write_csv("liqLevelsSize", "none", "2026-05", [(ts, 100, 200, 7), (ts + 120, None, 2, 6)])
+def test_only_changed_source_month_is_reimported(data_root, prepared_archive):
+    import_hyblock(data_root)
+    original = entries(data_root)
+    assert import_hyblock(data_root) == {"ok": 0, "missing": 0, "skipped": 5, "error": 0}
+    assert entries(data_root) == original
 
+    split_month(prepared_archive, 90)
     totals = import_hyblock(data_root)
-    assert totals == {"ok": 0, "missing": 3, "skipped": 0, "error": 0}
-    entries = read_latest(manifest_path(data_root))
-    may = entries["hb_levels_1m", SYMBOL, "2026-05"]
-    assert may.missing_days == ["2026-05-31"]
-    assert entries["hb_levels_1m", SYMBOL, "2026-06"].sources == []
-    pd.testing.assert_frame_equal(pd.read_parquet(may.path), pd.DataFrame({
-        "ts": [start, start + MINUTE, start + 2 * MINUTE],
-        "available_ts": [start + MINUTE, start + 2 * MINUTE, start + 3 * MINUTE],
-        "long_lvl_count": [3.0, np.nan, np.nan], "short_lvl_count": [np.nan, 0.0, np.nan],
-        "long_lvl_size": [100.0, np.nan, np.nan], "short_lvl_size": [200.0, np.nan, 2.0],
-    }))
+    assert totals == {"ok": 0, "missing": 1, "skipped": 4, "error": 0}
+    changed = entries(data_root)
+    key = LIQUIDATION, SYMBOL, "2026-06"
+    assert changed[key].sources == original[key].sources
+    assert changed[key].source_fingerprint != original[key].source_fingerprint
+    assert pd.read_parquet(changed[key].path).long_liquidation.iloc[0] == 90
+    assert all(entry == original[other] for other, entry in changed.items() if other != key)
+    assert import_hyblock(data_root, force=True)["skipped"] == 0
 
 
-def test_map_import_uses_previous_close_and_keeps_last_whole_snapshot(data_root, write_csv, write_month, candle_row):
-    start = midnight_ms(date(2026, 7, 1))
-    variant = "all_leverage_all_positions"
-    may = midnight_ms(date(2026, 5, 30)) // 1000
-    write_csv("liquidationLevels", variant, "2026-05", [(may, may - 1800, 99, 1, "long", "low", 1800)])
-
-    def level(hour, price, size, side):
-        ts = (start + hour * HOUR) // 1000
-        return ts, ts - 1800, price, size, side, "medium", 1800
-
-    write_csv("liquidationLevels", variant, "2026-07", [level(0, 99.5, 1_000, "long"), level(1, 198, 5, "long")])
-    snapshot = [level(0, price, size, side) for price, size, side in (
-        (99, 10, "long"), (98, 20, "long"), (95, 30, "long"), (90, 50, "long"),
-        (89, 1_000, "long"), (100, 1_000, "long"), (101, 1_000, "long"),
-        (101, 1, "short"), (102, 2, "short"), (105, 3, "short"), (109, 20, "short"),
-        (111, 1_000, "short"), (98, 1_000, "short"), (100.5, None, "short"),
-    )]
-    write_csv("liquidationLevels", variant, "2026-07", snapshot + [level(2, 299, 1, "long")], label="b")
-    parse = DATASETS["klines_1m"].parse
-    write_month("klines_1m", SYMBOL, "2026-06", parse(candle_row(start - MINUTE, close=100)))
-    write_month("klines_1m", SYMBOL, "2026-07", parse(candle_row(start, close=200) + candle_row(start + 2 * HOUR, close=300)))
-
-    assert import_hyblock(data_root, datasets=["hb_map_1h"]) == {"ok": 0, "missing": 3, "skipped": 0, "error": 0}
-    entries = read_latest(manifest_path(data_root))
-    without_klines = pd.read_parquet(entries["hb_map_1h", SYMBOL, "2026-05"].path)
-    assert without_klines.ts.tolist() == [may * 1000] and without_klines.levels.tolist() == [1]
-    assert without_klines.loc[0, "ref_price":"short_peak_dist"].isna().all()
-    entry = entries["hb_map_1h", SYMBOL, "2026-07"]
-    frame = pd.read_parquet(entry.path)
-    assert frame.dtypes.astype(str).to_dict() == SCHEMAS["hb_map_1h"]
-    assert frame.ts.tolist() == [start, start + HOUR, start + 2 * HOUR]
-    assert (frame.available_ts == frame.ts + HOUR).all()
-    assert frame.levels.tolist() == [len(snapshot), 1, 1]
-    assert frame.ref_price.iloc[:2].tolist() == [100.0, 200.0]
-    assert frame.loc[0, ["long_1pct", "long_2pct", "long_5pct"]].tolist() == [10.0, 30.0, 60.0]
-    assert frame.loc[0, ["short_1pct", "short_2pct", "short_5pct"]].tolist() == [1.0, 3.0, 6.0]
-    assert frame.loc[0, ["long_peak_dist", "short_peak_dist"]].tolist() == pytest.approx([0.1, 0.09])
-    assert frame.loc[1, ["long_1pct", "short_1pct", "short_2pct", "short_5pct"]].tolist() == [5.0, 0.0, 0.0, 0.0]
-    assert np.isnan(frame.short_peak_dist.iat[1])
-    assert frame.loc[2, "ref_price":"short_peak_dist"].isna().all()
+def test_selected_import_keeps_symbol_coverage_from_other_imported_endpoints(data_root, prepared_archive):
+    with ZipFile(prepared_archive / "liquidation_july.zip", "w") as archive:
+        chunk(archive, "liquidation", "2026-07", JULY, [(JULY, 1, 2, 3, 4)])
+    assert import_hyblock(data_root)["error"] == 0
+    key = LIQUIDATION, SYMBOL, "2026-07"
+    entry = entries(data_root)[key]
+    assert entry.missing_days == ["2026-07-02", "2026-07-03", "2026-07-04"]
+    assert import_hyblock(data_root, datasets=[LIQUIDATION])["skipped"] == 4
+    assert entries(data_root)[key] == entry
 
 
-def test_import_reports_missing_expected_archive_folders(data_root, archive):
-    with pytest.raises(FileNotFoundError, match="likidasyon.*tablolar"):
-        import_hyblock(data_root, datasets=["hb_liq_1m"])
-    (archive / "likidasyon" / "tablolar").mkdir(parents=True)
-    with pytest.raises(FileNotFoundError, match="liquidation.*BTC.*binance_perp_stable"):
-        import_hyblock(data_root, datasets=["hb_liq_1m"])
+@pytest.mark.parametrize(("endpoint", "coin", "message"), [
+    ("unknownEndpoint", "BTC", "Unknown Hyblock endpoint: unknownEndpoint"),
+    ("liquidation", "DOGE", "Unmapped Hyblock coin: DOGE"),
+])
+def test_import_fails_on_unmapped_inventory(data_root, hyblock_source, endpoint, coin, message):
+    with ZipFile(hyblock_source / "bad.zip", "w") as archive:
+        chunk(archive, endpoint, "2026-06", JUNE, [(JUNE, 1, 2, 3, 4)], coin=coin)
+    with pytest.raises(ValueError, match=message):
+        import_hyblock(data_root, datasets=[DELTA])
+    assert entries(data_root) == {}
+
+
+def test_import_reports_unmapped_column_without_dropping_it(data_root, hyblock_source, capsys):
+    with ZipFile(hyblock_source / "bad.zip", "w") as archive:
+        chunk(archive, "liquidation", "2026-06", JUNE, [(JUNE, 1, 2, 3, 4, 5)],
+              header=(*HEADERS["liquidation"], "extra"))
+    assert import_hyblock(data_root)["error"] == 1
+    assert f"error {LIQUIDATION} {SYMBOL} 2026-06 rows=0" in capsys.readouterr().out
+    assert entries(data_root) == {}
+
+
+def catalogue(source, filename, member, rows):
+    database = source / "catalogue.sqlite"
+    with sqlite3.connect(database) as db:
+        db.execute("PRAGMA journal_mode=WAL")
+        db.execute("CREATE TABLE tasks(endpoint, coin, exchange, variant, status, rows, null_values)")
+        db.executemany("INSERT INTO tasks VALUES (?, ?, ?, ?, ?, ?, ?)", rows)
+    db.close()
+    with ZipFile(source / filename, "w") as archive:
+        archive.write(database, member)
+    database.unlink()
+
+
+def test_verify_catalogue_counts_overlap_and_ham_samples(data_root, hyblock_source, capsys):
+    with ZipFile(hyblock_source / "liquidation.zip", "w") as archive:
+        chunk(archive, "liquidation", "2026-06", JUNE, [(JUNE, None, 2, 3, 4)])
+        chunk(archive, "liquidation", "2026-06", JUNE, [(JUNE, 1, 2, 3, None)], suffix="z")
+    oi_zip = hyblock_source / "oi.zip"
+    with ZipFile(oi_zip, "w") as archive:
+        chunk(archive, "openInterestDelta", "2026-07", AFTER_WINDOW, [(AFTER_WINDOW, 12)], variant="none")
+    catalogue(hyblock_source, "00_katalog_ve_araclar.zip", "hyblock_veri_arsivi/_yonetim/archive.sqlite", [
+        ("liquidation", "BTC", BINANCE, "1", "done", 1, 1),
+        ("liquidation", "BTC", BINANCE, "1", "done", 1, 1),
+        ("liquidation", "BTC", BINANCE, "1", "pending", 12, 4),
+    ])
+    catalogue(hyblock_source, "01_oi_katalog_ve_araclar.zip", "a/different/catalogue.sqlite", [
+        ("openInterestDelta", "BTC", BINANCE, "none", "done", 1, 0),
+    ])
+    assert import_hyblock(data_root)["error"] == 0
+    capsys.readouterr()
+    assert verify_hyblock(data_root) == 0
+    output = capsys.readouterr().out
+    assert f"match liquidation BTC {BINANCE} 1 rows=1/2 nulls=1/2" in output
+    assert f"match openInterestDelta BTC {BINANCE} none rows=1/1 nulls=0/0" in output
+    assert "match ham liquidation" in output and "match ham openInterestDelta" in output
+    report = paths_for(data_root).state / "hyblock_verify.md"
+    assert "1 satır ve 1 boş hücre" in report.read_text(encoding="utf-8")
+    assert list((paths_for(data_root).data_dir / "cache").iterdir()) == []
+
+    with ZipFile(oi_zip, "w") as archive:
+        chunk(archive, "openInterestDelta", "2026-07", AFTER_WINDOW, [(AFTER_WINDOW, 12)],
+              variant="none", ham_exchanges=[BYBIT])
+    assert verify_hyblock(data_root) == 1
+    assert "MISMATCH ham openInterestDelta" in capsys.readouterr().out
+
+    delta = entries(data_root)[DELTA, SYMBOL, "2026-07"]
+    write_parquet(pd.read_parquet(delta.path).iloc[0:0], paths_for(data_root).locked_dir / "parquet" /
+                  DELTA / SYMBOL / "2026-07.parquet")
+    assert verify_hyblock(data_root) == 1
+    assert f"MISMATCH openInterestDelta BTC {BINANCE} none rows=0/1 nulls=0/0" in capsys.readouterr().out
+
+
+def test_month_boundary_routes_and_deduplicates_spill_into_holdout(data_root, hyblock_source, capsys):
+    with ZipFile(hyblock_source / "liquidation_june.zip", "w") as archive:
+        chunk(archive, "liquidation", "2026-06", JULY - 60, [
+            (JULY - 60, 1, 0, 1, 0), (JULY, None, 0, 1, 0), (JULY + 60, 3, 0, 1, 0),
+        ])
+        chunk(archive, "liquidation", "2026-06", JULY - 60, [
+            (JULY - 60, 1, 0, 1, 0), (JULY, 2, 0, 1, 0),
+        ], coin="ETH")
+    with ZipFile(hyblock_source / "liquidation_july.zip", "w") as archive:
+        chunk(archive, "liquidation", "2026-07", JULY, [(JULY, 4, 0, 1, 0)])
+    catalogue(hyblock_source, "00_katalog_ve_araclar.zip", "hyblock_veri_arsivi/_yonetim/archive.sqlite", [
+        ("liquidation", "BTC", BINANCE, "1", "done", 3, 1),
+        ("liquidation", "BTC", BINANCE, "1", "done", 1, 0),
+        ("liquidation", "ETH", BINANCE, "1", "done", 2, 0),
+    ])
+    assert import_hyblock(data_root) == {"ok": 4, "missing": 0, "skipped": 0, "error": 0}
+    manifest = entries(data_root)
+    june = manifest[LIQUIDATION, "BTCUSDT", "2026-06"]
+    july = manifest[LIQUIDATION, "BTCUSDT", "2026-07"]
+    assert june.zone_dir == "data" and july.zone_dir == "locked" and len(july.sources) == 2
+    assert pd.read_parquet(june.path).ts.tolist() == [(JULY - 60) * 1000]
+    locked = pd.read_parquet(july.path)
+    assert locked.ts.tolist() == [JULY * 1000, (JULY + 60) * 1000]
+    assert locked.long_liquidation.tolist() == [4, 3]
+    assert manifest[LIQUIDATION, "ETHUSDT", "2026-07"].rows == 1
+    assert verify_hyblock(data_root) == 0
+    assert f"match liquidation BTC {BINANCE} 1 rows=3/4 nulls=0/1" in capsys.readouterr().out
+
+
+def test_concat_keeps_categories_when_one_frame_has_an_empty_column():
+    import pandas as pd
+    from lab.data.hyblock import _concat
+
+    full = pd.DataFrame({"side": pd.Series(["long", "short"], dtype="string").astype("category")})
+    empty = pd.DataFrame({"side": pd.Series([pd.NA], dtype="object").astype("category")})
+    result = _concat([full, empty])
+    assert isinstance(result["side"].dtype, pd.CategoricalDtype)
+    assert result["side"].tolist()[:2] == ["long", "short"] and result["side"].isna().iat[2]

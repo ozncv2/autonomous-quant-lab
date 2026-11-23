@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 from lab.data.catalog import DATASETS
-from lab.data.convert import midnight_ms
+from lab.data.convert import SCHEMAS, empty_frame, midnight_ms
 from lab.data.load import HoldoutAccessError, load, zone_range
 from lab.paths import paths_for
 
@@ -49,6 +49,27 @@ def test_loader_sorts_symbols_times_and_reads_only_overlapping_months(
     assert str(frame["symbol"].dtype) == "string"
     sliced = load(data_root, "klines_1m", ["BTCUSDT"], first + 1, first + 60_000)
     assert sliced["ts"].tolist() == [first + 60_000]
+
+
+def test_hyblock_exchange_filter_and_projection_are_pushed_to_parquet(data_root, write_month, monkeypatch):
+    start = midnight_ms(date(2026, 6, 1))
+    name = "hb_open_interest_delta"
+    frame = empty_frame(name).reindex([0, 1]).assign(
+        ts=start, available_ts=start + 60_000, exchange=["bybit", "binance"], variant="none",
+        open_interest_delta=[0.5, -1.0],
+    ).astype(SCHEMAS[name])
+    write_month(name, "BTCUSDT", "2026-06", frame)
+    read_parquet = pd.read_parquet
+
+    def read(path, **kwargs):
+        assert kwargs["columns"] == ["ts", "open_interest_delta"]
+        assert ("exchange", "==", "bybit") in kwargs["filters"]
+        return read_parquet(path, **kwargs)
+
+    monkeypatch.setattr(pd, "read_parquet", read)
+    result = load(data_root, name + "@bybit", ["BTCUSDT"], start, start, columns=["symbol", "open_interest_delta"])
+    assert list(result) == ["symbol", "open_interest_delta"]
+    assert result.to_dict("records") == [{"symbol": "BTCUSDT", "open_interest_delta": 0.5}]
 
 
 def test_ordered_months_skip_the_sort_and_give_the_same_frame(

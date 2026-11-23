@@ -74,20 +74,20 @@ def test_coverage_requires_locked_months_only_for_pairs_with_open_data(data_root
     core = ("klines_1m", "mark_1m", "funding")
     manifest = {(dataset, symbol, "2026-07"): SimpleNamespace(zone_dir="locked")
                 for dataset in core for symbol in ("BTCUSDT", "DOGEUSDT")}
-    manifest[("hb_liq_1m", "BTCUSDT", "2026-01")] = SimpleNamespace(zone_dir="data")
-    manifest[("hb_liq_1m", "BTCUSDT", "2026-07")] = SimpleNamespace(zone_dir="locked")
+    manifest[("hb_liquidation", "BTCUSDT", "2026-01")] = SimpleNamespace(zone_dir="data")
+    manifest[("hb_liquidation", "BTCUSDT", "2026-07")] = SimpleNamespace(zone_dir="locked")
     monkeypatch.setattr(holdout, "read_latest", lambda path: manifest)
     for (dataset, symbol, month), entry in manifest.items():
         if entry.zone_dir == "locked":
             target = paths.locked_dir / "parquet" / dataset / symbol / f"{month}.parquet"
             target.parent.mkdir(parents=True, exist_ok=True)
             target.touch()
-    datasets, symbols = {*core, "hb_liq_1m"}, {"BTCUSDT", "DOGEUSDT"}
+    datasets, symbols = {*core, "hb_liquidation@binance_perp_stable"}, {"BTCUSDT", "DOGEUSDT"}
 
     holdout._check_coverage(data_root, datasets, symbols)  # DOGE never had Hyblock data
 
-    del manifest[("hb_liq_1m", "BTCUSDT", "2026-07")]
-    with pytest.raises(ValueError, match="hb_liq_1m/BTCUSDT/2026-07"):
+    del manifest[("hb_liquidation", "BTCUSDT", "2026-07")]
+    with pytest.raises(ValueError, match="hb_liquidation/BTCUSDT/2026-07"):
         holdout._check_coverage(data_root, datasets, symbols)
     del manifest[("funding", "DOGEUSDT", "2026-07")]
     with pytest.raises(ValueError, match="funding/DOGEUSDT/2026-07"):

@@ -12,6 +12,7 @@ from lab.config import (
     HoldoutThresholds, SystemConfig, TradingConfig, load_data_config, load_holdout_thresholds,
     load_system_config,
 )
+from lab.data.catalog import split_dataset
 from lab.data.convert import month_starts
 from lab.data.load import zone_range
 from lab.data.manifest import read_latest
@@ -59,7 +60,7 @@ def _select_variant(results: list[ResultCard]) -> ResultCard:
 
 
 def _spec_datasets(spec: Spec) -> list[str]:
-    return [name.removeprefix("binance_um_") for name in spec.data_inputs]
+    return [split_dataset(name.removeprefix("binance_um_"))[0] for name in spec.data_inputs]
 
 
 def _check_coverage(root: Path, datasets: set[str], symbols: set[str]) -> None:
@@ -70,7 +71,8 @@ def _check_coverage(root: Path, datasets: set[str], symbols: set[str]) -> None:
     # The loader skips a dataset a symbol never had (Hyblock covers two symbols): such a pair is not required.
     open_pairs = {(dataset, symbol) for (dataset, symbol, _), entry in manifest.items()
                   if entry.zone_dir == "data"}
-    keys = [(dataset, symbol, month) for dataset in sorted(datasets) for symbol in sorted(symbols)
+    names = {split_dataset(entry)[0] for entry in datasets}
+    keys = [(dataset, symbol, month) for dataset in sorted(names) for symbol in sorted(symbols)
             if dataset in CORE_DATASETS or (dataset, symbol) in open_pairs for month in months]
     missing = ["/".join(key) for key in keys if key not in manifest or manifest[key].zone_dir != "locked"]
     if missing:

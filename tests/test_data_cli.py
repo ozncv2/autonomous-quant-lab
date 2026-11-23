@@ -88,10 +88,30 @@ def test_cli_hyblock_import_exit_status_and_flags(data_root: Path, monkeypatch: 
         return {"error": 1 if kwargs["force"] else 0}
 
     monkeypatch.setattr("lab.data.hyblock.import_hyblock", import_hyblock)
-    assert main(["data", "hyblock-import", "--datasets", "hb_liq_1m", "--symbols", "BTCUSDT", "--force", "--workers", "2"]) == 1
-    assert received == {"root": data_root, "datasets": ["hb_liq_1m"], "symbols": ["BTCUSDT"], "force": True, "workers": 2}
+    assert main(["data", "hyblock-import", "--datasets", "hb_liquidation", "--symbols", "BTCUSDT", "--force", "--workers", "2"]) == 1
+    assert received == {"root": data_root, "datasets": ["hb_liquidation"], "symbols": ["BTCUSDT"], "force": True, "workers": 2}
     assert main(["data", "hyblock-import"]) == 0
     assert received == {"root": data_root, "datasets": None, "symbols": None, "force": False, "workers": 4}
+
+
+@pytest.mark.parametrize("exit_code", [0, 1])
+def test_cli_hyblock_fetch_and_verify_exit_status(data_root, monkeypatch, exit_code):
+    monkeypatch.setattr("lab.cli.repo_root", lambda: data_root)
+    calls = []
+
+    def fetch(root):
+        calls.append(("fetch", root))
+        return {"failed": exit_code}
+
+    def verify(root):
+        calls.append(("verify", root))
+        return exit_code
+
+    monkeypatch.setattr("lab.data.hyblock_fetch.fetch_hyblock", fetch)
+    monkeypatch.setattr("lab.data.hyblock_verify.verify_hyblock", verify)
+    assert main(["data", "hyblock-fetch"]) == exit_code
+    assert main(["data", "hyblock-verify"]) == exit_code
+    assert calls == [("fetch", data_root), ("verify", data_root)]
 
 
 def test_cli_snapshot_uses_injected_fetch(data_root: Path, fake_fetch, monkeypatch: pytest.MonkeyPatch, capsys) -> None:

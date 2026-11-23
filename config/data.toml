@@ -13,12 +13,16 @@ validation_end = "2026-06-30"
 holdout_start = "2026-07-01"
 
 [datasets]
-enabled = ["klines_1m", "mark_1m", "funding", "metrics_5m", "hb_liq_1m", "hb_levels_1m", "hb_map_1h"]
+enabled = [
+    "klines_1m", "mark_1m", "funding", "metrics_5m",
+    "hb_liquidation", "hb_liq_levels_count", "hb_liq_levels_size", "hb_liquidation_levels",
+    "hb_liquidation_heatmap", "hb_open_interest", "hb_open_interest_delta",
+]
 
 [hyblock]
-# Local Hyblock archive (read only). Only Binance USDT perp is imported.
+# Hyblock archive zips (read directly, never extracted). Every exchange and variant is imported.
 source_dir = "H:/hyblock/gelen"
-exchange = "binance_perp_stable"
+drive_folder_id = "YOUR_HYBLOCK_DRIVE_FOLDER_ID"
 coins = { BTC = "BTCUSDT", ETH = "ETHUSDT" }
 
 [download]

@@ -192,7 +192,7 @@ class DataConfig:
     timeout_seconds: int
     retries: int
     hyblock_dir: str | None = None
-    hyblock_exchange: str | None = None
+    hyblock_drive_folder_id: str | None = None
     hyblock_coins: dict[str, str] = field(default_factory=dict)
 
 
@@ -218,9 +218,14 @@ def load_data_config(root: Path) -> DataConfig:
     zones = _required(data, "zones")
     download = _required(data, "download")
     hyblock = data.get("hyblock", {})
+    for key in ("source_dir", "drive_folder_id"):
+        if key in hyblock and not isinstance(hyblock[key], str):
+            raise ValueError(f"hyblock.{key} must be a string")
     coins = hyblock.get("coins", {})
     if not isinstance(coins, dict) or any(not isinstance(symbol, str) for symbol in coins.values()):
         raise ValueError("hyblock.coins must map coin names to universe symbols")
+    if len(set(coins.values())) != len(coins):
+        raise ValueError("hyblock.coins must map to distinct symbols")
     config = DataConfig(
         window_start=_date(_required(window, "start"), "window.start"),
         window_end=_date(_required(window, "end"), "window.end"),
@@ -229,7 +234,7 @@ def load_data_config(root: Path) -> DataConfig:
         holdout_start=_date(_required(zones, "holdout_start"), "zones.holdout_start"),
         datasets=tuple(_required(_required(data, "datasets"), "enabled")),
         hyblock_dir=hyblock.get("source_dir"),
-        hyblock_exchange=hyblock.get("exchange"),
+        hyblock_drive_folder_id=hyblock.get("drive_folder_id"),
         hyblock_coins=coins,
         **{key: _required(download, key, "download.") for key in (
             "archive_url", "rest_url", "workers", "timeout_seconds", "retries",

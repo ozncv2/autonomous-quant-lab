@@ -55,8 +55,9 @@ def test_template_and_past_only_operations_pass_static():
 
 
 def test_static_hyblock_dataset_names():
-    assert static_check(CLEAN + 'DATASETS = ["hb_liq_1m"]\n') == []
-    assert any("Invalid DATASETS" in error for error in static_check(CLEAN + 'DATASETS = ["foo"]\n'))
+    assert static_check(CLEAN + 'DATASETS = ["hb_liquidation", "hb_liquidation@binance_perp_stable"]\n') == []
+    for entry in ("foo", "foo@bybit", "hb_liquidation@", "metrics_5m@binance", "hb_liquidation@a@b"):
+        assert any("Invalid DATASETS" in error for error in static_check(CLEAN + f'DATASETS = ["{entry}"]\n'))
 
 
 def module(source):
@@ -102,3 +103,24 @@ def test_truncation_exceptions_are_violations_and_frames_are_isolated(bars_facto
     errors = truncation_check(module(source), ctx, {}, [0.2, 0.5])
     assert len(errors) == 2 and all("ValueError" in error for error in errors)
     assert ctx.close.iloc[0, 0] == 100
+
+
+@pytest.mark.parametrize(("return_value", "leaks"), [
+    ('on_bars(ctx, rows, "long_liquidation").fillna(0) / 1000', False),
+    ("ctx.close * 0 + rows.available_ts.max() / 1_000_000_000", True),
+    ("ctx.close * 0 + rows.iloc[len(rows) // 2].long_liquidation / 1000", True),
+])
+def test_hyblock_truncation_detects_future_rows_and_preserves_on_bars(bars_factory, return_value, leaks):
+    ctx = bars_factory(np.arange(100)).ctx
+    rows = pd.DataFrame({"symbol": "BTCUSDT", "available_ts": ctx.bar_close_ts.to_numpy(),
+                         "long_liquidation": np.arange(100, dtype=float)})
+    ctx = replace(ctx, _hyblock={"hb_liquidation": rows})
+    source = ('from lab.harness.api import on_bars\nTIMEFRAME = "1h"\n'
+              'DATASETS = ["hb_liquidation@binance_perp_stable"]\n'
+              'def target_weights(ctx, params):\n    rows = ctx.hyblock("hb_liquidation")\n'
+              f'    return {return_value}\n')
+    assert static_check(source) == []
+    findings = truncation_check(module(source), ctx, {}, [0.2, 0.5, 0.8])
+    assert bool(findings) == leaks
+    if leaks:
+        assert len(findings) == 3 and all("weights differ" in finding for finding in findings)

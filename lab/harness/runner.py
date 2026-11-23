@@ -1,7 +1,7 @@
 """Run strategy grids, publish evidence, and apply the existing acceptance gate."""
 
 from copy import deepcopy
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 import hashlib
 import importlib.util
@@ -14,8 +14,9 @@ from uuid import uuid4
 import numpy as np
 import pandas as pd
 
-from lab.config import load_gate_profile, load_system_config, load_universe
-from lab.data.convert import month_starts, write_parquet
+from lab.config import load_data_config, load_gate_profile, load_system_config, load_universe
+from lab.data.catalog import HYBLOCK_DATASETS, KNOWN_DATASETS, split_dataset
+from lab.data.convert import SCHEMAS, month_starts, write_parquet
 from lab.data.load import load, zone_range
 from lab.data.manifest import read_latest
 from lab.gate import best_result, evaluate
@@ -96,6 +97,9 @@ def _market_inputs(root, spec, strategy):
     if not symbols or len(set(symbols)) != len(symbols):
         raise ValueError("Strategy must select a nonempty, unique symbol list")
     declared = list(getattr(strategy, "DATASETS", []))
+    for entry in declared:
+        if split_dataset(entry)[0] not in KNOWN_DATASETS:
+            raise ValueError(f"Unknown dataset: {entry}")
     # Funding settlements are charged in every simulation, whether or not the signal uses funding.
     datasets = list(dict.fromkeys(["klines_1m", "mark_1m", "funding", *declared]))
     return symbols, datasets, "funding" in declared
@@ -108,21 +112,55 @@ def _data_range(root, allow_holdout):
     return start, end
 
 
+def _attach_hyblock(root, bars, selections, start, end, allow_holdout):
+    if not selections:
+        return bars
+    coins = set(load_data_config(root).hyblock_coins.values())
+    symbols = [symbol for symbol in bars.ctx.symbols if symbol in coins]
+    raw = {}
+    for dataset, exchanges in selections.items():
+        selected = [None] if None in exchanges else exchanges
+        if len(selected) == 1:
+            frame = load(root, dataset, symbols, start, end, allow_holdout=allow_holdout, exchange=selected[0])
+        else:
+            frame = pd.concat([
+                load(root, dataset, symbols, start, end, allow_holdout=allow_holdout, exchange=exchange)
+                for exchange in selected
+            ], ignore_index=True)
+        frame = frame.loc[:, ["symbol", *SCHEMAS[dataset]]]
+        strings = {name: "category" for name, dtype in frame.dtypes.items() if isinstance(dtype, pd.StringDtype)}
+        frame = frame.astype(strings)
+        if frame["available_ts"].is_monotonic_increasing:
+            frame = frame.reset_index(drop=True)
+        else:
+            frame = frame.sort_values("available_ts", kind="stable", ignore_index=True)
+        raw[dataset] = frame
+    return replace(bars, ctx=replace(bars.ctx, _hyblock=raw))
+
+
 def _context(root, spec, strategy, *, allow_holdout=False):
     symbols, datasets, signal = _market_inputs(root, spec, strategy)
     start, end = _data_range(root, allow_holdout)
+    market_datasets = []
+    hyblock_selections = {}
+    for entry in datasets:
+        dataset, exchange = split_dataset(entry)
+        if dataset in HYBLOCK_DATASETS:
+            hyblock_selections.setdefault(dataset, []).append(exchange)
+        else:
+            market_datasets.append(dataset)
 
     def build():
         data = {dataset: load(root, dataset, symbols, start, end, allow_holdout=allow_holdout)
-                for dataset in datasets}
+                for dataset in market_datasets}
         return build_bars(data, symbols, strategy.TIMEFRAME, start, end, funding_signal=signal)
 
     if allow_holdout:
-        return build(), datasets
-    # Bars depend only on open data and harness code, so they are reused across runs.
-    bars = cached_bars(root, paths_for(root).data_dir / "cache" / "bars", datasets, symbols,
-                       strategy.TIMEFRAME, start, end, signal, build)
-    return bars, datasets
+        bars = build()
+    else:
+        bars = cached_bars(root, paths_for(root).data_dir / "cache" / "bars", market_datasets, symbols,
+                           strategy.TIMEFRAME, start, end, signal, build)
+    return _attach_hyblock(root, bars, hyblock_selections, start, end, allow_holdout), datasets
 
 
 def _runtime_check(strategy, ctx, params, leverage) -> list[str]:
@@ -198,19 +236,23 @@ def harness_hash() -> str:
 
 def data_snapshot(root, datasets, symbols, *, allow_holdout=False) -> str:
     paths = paths_for(root)
+    names = {split_dataset(entry)[0] for entry in datasets}
     start, end = _data_range(root, allow_holdout)
     months = {month.strftime("%Y-%m") for month in month_starts(
         datetime.fromtimestamp(start / 1000, UTC).date(), datetime.fromtimestamp(end / 1000, UTC).date(),
     )}
     lines = []
     for entry in read_latest(paths.data_dir / "manifest.jsonl").values():
-        if entry.dataset not in datasets or entry.symbol not in symbols or entry.month not in months:
+        if entry.dataset not in names or entry.symbol not in symbols or entry.month not in months:
             continue
         if entry.zone_dir == "locked" and not allow_holdout:
             continue
         base = paths.locked_dir if entry.zone_dir == "locked" else paths.data_dir
         if (base / "parquet" / entry.dataset / entry.symbol / f"{entry.month}.parquet").is_file():
-            lines.append(f"{entry.dataset}|{entry.symbol}|{entry.month}|{entry.rows}|{entry.last_ts}")
+            line = f"{entry.dataset}|{entry.symbol}|{entry.month}|{entry.rows}|{entry.last_ts}"
+            if entry.source_fingerprint is not None:
+                line += f"|{entry.source_fingerprint}"
+            lines.append(line)
     return hashlib.sha256("\n".join(sorted(lines)).encode()).hexdigest()[:16]
 
 

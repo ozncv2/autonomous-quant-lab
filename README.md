@@ -56,14 +56,25 @@ Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `c
 
 İndirmeyi sınırlamak için `--datasets klines_1m funding`, `--symbols BTCUSDT ETHUSDT`; mevcut ayları yenilemek için `--force` kullanılır. Testlerde `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` ortam değişkenleri sistemdeki veri yollarını geçersiz kılar.
 
-`python -m lab data hyblock-import` komutu, yapılandırılan yerel Hyblock arşivinden BTCUSDT ve ETHUSDT için aylık likidasyon verisi üretir. Saatlik görüntü özetleri referans fiyatı için Binance `klines_1m` verisini kullanır.
+`python -m lab data hyblock-fetch` ortak Drive klasörünü günceller ve ZIP dosyalarını SHA-256 ile doğrular. `python -m lab data hyblock-import` tabloları doğrudan ZIP dosyalarından aylık Parquet'e yazar. Her veri seti bir uç noktaya karşılık gelir ve tüm borsa, varyant ve değer sütunlarını içerir. Ayı aşan kaynak parçalarının satırları zaman damgasının UTC ayına yazılır. Tekrarlanan dakikalarda ve görüntülerde sıralamadaki son kaynak dosya geçerlidir. `python -m lab data hyblock-verify` Parquet satır ve boş hücre sayılarını kaynak kataloglarıyla karşılaştırır ve `state/hyblock_verify.md` raporunu yazar.
 
-2026-07-01 ve sonrası kilitli holdout olarak `H:/algoritmic_hyblock_locked/parquet/` dizinine yazılır. Yükleyici bu aralığı okumak için `allow_holdout=True` gerektirir. Kalite denetimi kilitli dosyaları da inceler ve Hyblock içe aktarıcısı saatlik özetler için kilitli mumları okuyabilir. Verideki `ts` UTC milisaniyedir. Stratejiler `metrics_5m` satırlarını yalnızca `available_ts` anından itibaren kullanmalıdır.
+2026-07-01 ve sonrası kilitli holdout olarak `H:/algoritmic_hyblock_locked/parquet/` dizinine yazılır. Yükleyici bu aralığı okumak için `allow_holdout=True` gerektirir. Hyblock içe aktarımı arşivin tamamını saklar ve yükleyici istenen tarih aralığını uygular. Verideki `ts` UTC milisaniyedir. Stratejiler Hyblock ve `metrics_5m` satırlarını `available_ts` anından itibaren kullanır.
 
 ## Backtest
 
 `implemented` durumundaki hipotezin geçerli spec, implementation note ve
 `strategy_v<N>.py` dosyalarıyla çalışır. Örnek sözleşme `templates/strategy.example.README.md` içindedir.
+
+Hyblock satırları yalnızca BTCUSDT ve ETHUSDT için bulunur. Veri setini `DATASETS` içinde bildirin ve `ctx.hyblock(dataset)` ile ham satırlarını alın. `@exchange` eki tek borsayı yükler. Örnekte `on_bars` Binance USDT perpetual uzun tasfiyelerini, tüm büyüklük dilimleri dahil, bilindikleri ilk bar kapanışına göre toplar.
+
+```python
+from lab.harness.api import on_bars
+
+DATASETS = ["hb_liquidation@binance_perp_stable"]
+
+def long_liquidations(ctx):
+    return on_bars(ctx, ctx.hyblock("hb_liquidation"), "long_liquidation")
+```
 
 ```powershell
 .\.venv\Scripts\python -m lab leakcheck H-0001

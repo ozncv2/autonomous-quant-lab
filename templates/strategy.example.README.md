@@ -2,7 +2,7 @@
 
 Her sürüm `research/<H-id>/strategy_v<N>.py` dosyasında bulunur.
 `TIMEFRAME`, `config/system.toml` içindeki harness listesinden seçilir.
-`DATASETS` isteğe bağlı `funding`, `metrics_5m`, `hb_liq_1m`, `hb_levels_1m` ve `hb_map_1h` girdilerini içerir.
+`DATASETS` sinyalin kullandığı isteğe bağlı fonlama, metrik ve Hyblock veri setlerini içerir.
 `SYMBOLS = None`, önce spec sembollerini, sonra sabit evreni kullanır.
 Kline ve mark verileri her zaman yüklenir.
 Fonlama her pozisyona harness tarafından her zaman uygulanır; `funding` yalnızca sinyalde kullanılacaksa `DATASETS` içine yazılır.
@@ -25,7 +25,22 @@ Gelecek kaydırma, geriye doldurma ve tüm seriyle normalizasyon kullanmayın.
 Harness statik kontrol ve kesilmiş veriyle sonuç eşitliği kontrolü uygular.
 Holdout bu aşamada okunmaz.
 
-Hyblock özelliklerine ilgili veri setini `DATASETS` içinde bildirip `ctx.hyblock("hb_long_liq")` gibi erişin.
-`hb_liq_1m` ve `hb_levels_1m` için bar içindeki dakikalar toplanır.
-`hb_map_1h` için bar kapanışında mevcut olan son görüntü kullanılır. Her görüntü `available_ts = görüntü zamanı + 1 saat` anında kullanılabilir.
-Hyblock verileri BTCUSDT ve ETHUSDT için bulunur. Diğer sembollerin sütunları `NaN` kalır.
+Hyblock veri setini `DATASETS` içinde bildirin ve ham satırlarını `ctx.hyblock(dataset)` ile alın.
+`dataset@exchange` biçimi tek borsayı yükler. Çağrıda veri setinin temel adını kullanın.
+Ham satırlar `symbol`, `ts`, `available_ts`, `exchange`, `variant` ve uç noktanın değer sütunlarını içerir.
+Dakika verileri bir dakika, saatlik görüntüler bir saat sonra kullanılabilir. Hyblock satırları BTCUSDT ve ETHUSDT için bulunur.
+
+`on_bars` her satırı `available_ts` anında veya sonrasında kapanan ilk bara atar. Kullanacağınız satırları önce filtreleyebilirsiniz.
+Bu örnek Binance USDT perpetual için tüm büyüklük dilimlerindeki uzun tasfiyeleri bar başına toplar.
+
+```python
+from lab.harness.api import on_bars
+
+DATASETS = ["hb_liquidation@binance_perp_stable"]
+
+def long_liquidations(ctx):
+    rows = ctx.hyblock("hb_liquidation")
+    return on_bars(ctx, rows, "long_liquidation")
+```
+
+`on_bars` için işlemler `sum`, `last`, `first`, `max`, `min`, `mean` ve `count` değerleridir. Satırı olmayan bar ve semboller `NaN` kalır.

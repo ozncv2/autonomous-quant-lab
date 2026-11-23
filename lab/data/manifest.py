@@ -26,6 +26,8 @@ class ManifestEntry(BaseModel):
     missing_days: list[str]
     checksum_ok: bool
     written_at: datetime
+    source_fingerprint: str | None = None
+    empty_snapshots: dict[str, int] = Field(default_factory=dict)
 
     @field_validator("written_at")
     @classmethod
@@ -48,7 +50,9 @@ def append_entry(path: Path, entry: ManifestEntry) -> None:
     # Preserve the complete log prefix while atomically publishing the new line.
     with _APPEND_LOCK:
         previous = path.read_text(encoding="utf-8") if path.exists() else ""
-        atomic_write_text(path, previous + entry.model_dump_json() + "\n")
+        atomic_write_text(path, previous + entry.model_dump_json(
+            exclude_unset=True,
+        ) + "\n")
 
 
 def print_summary(root: Path) -> None:

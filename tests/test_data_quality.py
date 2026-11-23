@@ -4,7 +4,7 @@ from pathlib import Path
 import pandas as pd
 
 from lab.data.catalog import DATASETS
-from lab.data.convert import empty_frame, midnight_ms
+from lab.data.convert import SCHEMAS, empty_frame, midnight_ms
 from lab.data.manifest import ManifestEntry, append_entry
 from lab.data.quality import run_checks
 from lab.paths import paths_for
@@ -84,31 +84,51 @@ def test_quality_without_data_writes_all_dataset_symbol_rows(data_root: Path) ->
     assert "| klines_1m | BTCUSDT | 0 | 100,00 |" in paths_for(data_root).data_quality_report.read_text(encoding="utf-8")
 
 
-def test_quality_reports_hyblock_cadence_and_null_rows_for_configured_symbols(data_root: Path, write_month) -> None:
+def test_quality_reports_hyblock_by_exchange_and_stream(data_root: Path, hyblock_source, write_month) -> None:
     config = data_root / "config" / "data.toml"
-    text = config.read_text(encoding="utf-8").replace(
-        '"metrics_5m"]', '"metrics_5m", "hb_liq_1m", "hb_levels_1m", "hb_map_1h"]',
-    )
-    config.write_text(text + '\n[hyblock]\ncoins = { BTC = "BTCUSDT" }\n', encoding="utf-8")
-    end = midnight_ms(date(2026, 7, 3))
-    for dataset, step, column in (
-        ("hb_liq_1m", 60_000, "long_liq"),
-        ("hb_levels_1m", 60_000, "long_lvl_count"),
-        ("hb_map_1h", 3_600_000, "long_1pct"),
-    ):
-        frame = empty_frame(dataset).reindex([0, 1]).assign(
-            ts=[end - 4 * step, end - 2 * step], available_ts=[end - 3 * step, end - step],
-        )
-        frame[column] = [float("nan"), 0.0]
-        if dataset == "hb_map_1h":
-            frame["levels"] = 5
-        write_month(dataset, "BTCUSDT", "2026-07", frame)
+    config.write_text(config.read_text(encoding="utf-8").replace(', ETH = "ETHUSDT"', ""), encoding="utf-8")
+    start = midnight_ms(date(2026, 7, 1))
+    dataset = "hb_open_interest_delta"
+    frame = empty_frame(dataset).reindex(range(4)).assign(
+        ts=[start, start, start, start + 120_000],
+        available_ts=[start + 60_000] * 3 + [start + 180_000],
+        exchange=["binance", "binance", "bybit", "binance"], variant=["none", "anchor_1h", "none", "none"],
+        open_interest_delta=[float("nan"), 0.0, 10.0, 2.0],
+    ).astype(SCHEMAS[dataset])
+    write_month(dataset, "BTCUSDT", "2026-07", frame)
+    write_month(dataset, "ETHUSDT", "2026-07", frame)
+
+    snapshot = "hb_liquidation_heatmap"
+    end = midnight_ms(date(2026, 8, 1))
+    assert end > midnight_ms(date(2026, 7, 3))  # This entire month is beyond the backtest window.
+    frame = empty_frame(snapshot).reindex(range(3)).assign(
+        ts=[end, end, end + 3_600_000], available_ts=[end + 3_600_000] * 2 + [end + 7_200_000],
+        exchange="binance", variant="12h_all_relative", starting_price=100.0, ending_price=110.0,
+        side="long", size=[0.0, float("nan"), 2.0],
+    ).astype(SCHEMAS[snapshot])
+    path = write_month(snapshot, "BTCUSDT", "2026-08", frame)
+    append_entry(paths_for(data_root).data_dir / "manifest.jsonl", ManifestEntry(
+        dataset=snapshot, symbol="BTCUSDT", month="2026-08", zone_dir="locked", path=str(path),
+        rows=3, first_ts=end, last_ts=end + 3_600_000, sources=[], missing_days=[],
+        checksum_ok=True, written_at=utcnow(), empty_snapshots={"binance": 2, "bybit": 1},
+    ))
 
     report = run_checks(data_root)
-    for dataset in ("hb_liq_1m", "hb_levels_1m", "hb_map_1h"):
-        assert set(report["datasets"][dataset]) == {"BTCUSDT"}
-        stats = report["datasets"][dataset]["BTCUSDT"]
-        assert stats["expected_rows"] == 4 and stats["missing_rows"] == 2
-        assert stats["null_rows"] == (0 if dataset == "hb_map_1h" else 1)
+    assert set(report["datasets"][dataset]) == {"BTCUSDT"}
+    minute = report["datasets"][dataset]["BTCUSDT"]
+    assert minute["binance"] == {
+        "rows": 3, "first_day": "2026-07-01", "last_day": "2026-07-01",
+        "null_cells_by_column": {"open_interest_delta": 1}, "null_cells": 1,
+        "missing_minutes": {"anchor_1h": 0, "none": 1},
+    }
+    assert minute["bybit"]["missing_minutes"] == {"none": 0}
+    images = report["datasets"][snapshot]["BTCUSDT"]
+    assert images["binance"]["rows"] == 3
+    assert images["binance"]["first_day"] == images["binance"]["last_day"] == "2026-08-01"
+    assert images["binance"]["snapshots"] == 4 and images["binance"]["empty_snapshots"] == 2
+    assert images["binance"]["null_cells_by_column"]["size"] == 1
+    assert images["bybit"]["snapshots"] == images["bybit"]["empty_snapshots"] == 1
     markdown = paths_for(data_root).data_quality_report.read_text(encoding="utf-8")
-    assert markdown.count("boş satır: 1") == 2
+    assert "| hb_open_interest_delta | BTCUSDT | bybit | 1 |" in markdown
+    assert "Varyanta göre eksik dakika (anchor_1h 0, none 1)" in markdown
+    assert "4 görüntü, 2 boş" in markdown

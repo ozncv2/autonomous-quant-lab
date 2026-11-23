@@ -11,6 +11,7 @@ from dataclasses import dataclass
 import pandas as pd
 
 from lab.data.convert import parse_funding, parse_klines, parse_mark, parse_metrics
+from lab.data.hyblock_schema import HYBLOCK_ENDPOINTS
 
 
 @dataclass(frozen=True)
@@ -41,5 +42,12 @@ DATASETS = {
     ),
 }
 
-HYBLOCK_DATASETS = ("hb_liq_1m", "hb_levels_1m", "hb_map_1h")
-KNOWN_DATASETS = frozenset(DATASETS) | frozenset(HYBLOCK_DATASETS)
+HYBLOCK_DATASETS = frozenset(spec.dataset for spec in HYBLOCK_ENDPOINTS.values())
+KNOWN_DATASETS = frozenset(DATASETS) | HYBLOCK_DATASETS
+
+
+def split_dataset(entry: str) -> tuple[str, str | None]:
+    dataset, separator, exchange = entry.partition("@")
+    if separator and (dataset not in HYBLOCK_DATASETS or not exchange.strip() or "@" in exchange):
+        raise ValueError(f"Invalid dataset selector: {entry}")
+    return dataset, exchange if separator else None

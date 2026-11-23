@@ -57,7 +57,7 @@ def _parser() -> argparse.ArgumentParser:
         transfer.add_argument("--symbols", nargs="+")
         transfer.add_argument("--force", action="store_true")
     hyblock.add_argument("--workers", type=int, default=4)
-    for name in ("check", "snapshot", "summary"):
+    for name in ("check", "snapshot", "summary", "hyblock-fetch", "hyblock-verify"):
         data_commands.add_parser(name, exit_on_error=False)
     for name in ("backtest", "leakcheck"):
         harness = commands.add_parser(name, exit_on_error=False)
@@ -190,6 +190,14 @@ def _data_command(root: Path, args: argparse.Namespace) -> int:
         totals = import_hyblock(root, datasets=args.datasets, symbols=args.symbols,
                                 force=args.force, workers=args.workers)
         return 1 if totals["error"] else 0
+    elif args.data_command == "hyblock-fetch":
+        from lab.data.hyblock_fetch import fetch_hyblock
+
+        return int(bool(fetch_hyblock(root)["failed"]))
+    elif args.data_command == "hyblock-verify":
+        from lab.data.hyblock_verify import verify_hyblock
+
+        return verify_hyblock(root)
     else:
         from lab.config import load_data_config
         from lab.data.download import download, http_fetch, retrying

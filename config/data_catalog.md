@@ -1,6 +1,6 @@
 # Data catalogue (build-and-test phase, free Binance data)
 
-This file is written by the human and shown to every agent. It describes what data exists, when each value becomes known, and how trades are simulated. The first Hyblock dataset (liquidations for BTC and ETH) is available below; more vendor data will follow, and ideas built on approximations will be re-tested then.
+This file is written by the human and shown to every agent. It describes what data exists, when each value becomes known, and how trades are simulated. The full Hyblock liquidation and open-interest archive for BTC and ETH is available below, raw and complete; more vendor data will follow, and ideas built on approximations will be re-tested then.
 
 ## Universe
 
@@ -31,21 +31,42 @@ All timestamps are int64 milliseconds UTC. In strategies the data arrives throug
 
 Derived quantities you can build from these: returns, volatility, volume and taker-flow imbalance, cumulative volume delta (`2 * taker_buy_volume - volume`, exact at 1-minute resolution), open-interest change and OI/volume ratios, funding level, change and cross-symbol dispersion, long/short positioning of all accounts versus top traders, basis between trade and mark price, cross-sectional ranks across the 20 symbols.
 
-### Hyblock liquidation data (BTCUSDT and ETHUSDT only)
+### Hyblock data (BTCUSDT and ETHUSDT only, every exchange, raw)
 
-Imported from a Hyblock archive of Binance USDT-M perpetual data. **Only BTCUSDT and ETHUSDT have values**; for every other symbol these features are NaN, so a spec that uses them must set `symbols` to BTCUSDT and/or ETHUSDT. Coverage starts 2023-11-22 (earlier bars are NaN). Sizes are in the provider's own unit (USD notional for this contract); counts are numbers of orders or levels. In `ctx` the features come from `ctx.hyblock(name)`, and the spec's `DATASETS` must list the dataset.
+The full Hyblock archive the owner bought is imported **unchanged**: every table, exchange, variant, column and row, nulls kept, nothing summarized. Row counts match the archive's own catalogue exactly (448,739,409 rows; `state/hyblock_verify.md`). **Only BTCUSDT and ETHUSDT have rows**, so a spec that uses Hyblock data sets `symbols` to BTCUSDT and/or ETHUSDT. Coverage starts 2023-11-22 or 2023-11-23 (later for some exchanges, see below) and runs past the window end; rows after 2026-11-15 sit in the locked zone like all holdout data.
 
-| dataset | rows | `ctx.hyblock` features | when a value is known |
-|---|---|---|---|
-| `hb_liq_1m` | realized forced liquidations per minute | hb_long_liq, hb_short_liq (size), hb_long_liq_n, hb_short_liq_n (order count), hb_long_liq_large, hb_short_liq_large (only single liquidations ≥ 100k) | at the minute's close; a bar holds the **sum** of its minutes |
-| `hb_levels_1m` | estimated liquidation levels per minute (Hyblock model, non-anchored) | hb_long_lvl_count, hb_short_lvl_count, hb_long_lvl_size, hb_short_lvl_size | at the minute's close; a bar holds the **sum** of its minutes; mostly zero with spikes |
-| `hb_map_1h` | one summary per hourly liquidation-level snapshot | hb_long_1pct/2pct/5pct (estimated long-liquidation size between price and 1/2/5 % below it), hb_short_1pct/2pct/5pct (short size up to 1/2/5 % above), hb_long_peak_dist, hb_short_peak_dist (distance, as a fraction of price, to the largest level within 10 %) | from `available_ts` = snapshot time + 1 h; as-of, like metrics |
+Every Hyblock dataset has the columns `ts` (source time, ms), `available_ts` (ms, when the row may be used), `exchange`, `variant` and the value columns below. One file holds all exchanges and variants of a symbol and month. Values are exactly as Hyblock delivered them; sizes are in Hyblock's unit (USD notional), counts are numbers of orders or levels.
 
-A long liquidation is a forced sell (longs wiped out on a drop); a short liquidation is a forced buy. In the minute series an empty minute means nothing happened and counts as zero inside a bar; a bar is NaN only where the archive has no rows (about 1 % of minutes, in a few gaps of up to about 15 hours; ETHUSDT's map also lacks 2026-02-24 and 2026-02-25).
+| dataset | Hyblock endpoint | rows | value columns (Hyblock name) | `variant` | `available_ts` |
+|---|---|---|---|---|---|
+| `hb_liquidation` | liquidation | realized forced liquidations, one row per minute, exchange and size bucket | long_liquidation (longLiquidation), short_liquidation (shortLiquidation), long_count (longCount), short_count (shortCount) | size bucket of a single liquidation in USD: `1` 0–100, `2` 100–1k, `3` 1k–10k, `4` 10k–100k, `5` 100k–1M, `6` 1M–10M, `7` above 10M | ts + 1 min |
+| `hb_liq_levels_count` | liqLevelsCount | estimated liquidation levels per minute (Hyblock model) | long_liq_level_count, short_liq_level_count, liq_level_count_delta (longLiqLevelCount, shortLiqLevelCount, liqLevelCountDelta) | `none` | ts + 1 min |
+| `hb_liq_levels_size` | liqLevelsSize | as above, sizes | long_liq_level_size, short_liq_level_size, liq_level_size_delta (longLiqLevelSize, shortLiqLevelSize, liqLevelSizeDelta) | `none` | ts + 1 min |
+| `hb_liquidation_levels` | liquidationLevels | hourly snapshot of every estimated liquidation level, about 500 rows per snapshot | creation_ts (creationDate, ms), price, size, side (long/short), leverage (low/medium/high), open_duration (openDuration, raw value) | `all_leverage_all_positions` | snapshot time + 1 h |
+| `hb_liquidation_heatmap` | liquidationHeatmap | hourly snapshot of the liquidation heatmap, about 1,100 price bands per snapshot | starting_price, ending_price (startingPrice, endingPrice), side, size | `12h_all_relative` | snapshot time + 1 h |
+| `hb_open_interest` | openInterest | open interest candle per minute | open, high, low, close | `none` | ts + 1 min |
+| `hb_open_interest_delta` | openInterestDelta | open-interest change per minute | open_interest_delta (openInterestDelta) | `none` change in the minute; `anchor_1h`, `anchor_4h`, `anchor_1d` change accumulated since the last UTC 1 h / 4 h / 1 d boundary | ts + 1 min |
 
-Caution on `hb_levels_1m` and `hb_map_1h`: these are Hyblock model estimates that Hyblock computed for past dates, not values recorded live at the time, so they may contain information that was not available then. Realized liquidations (`hb_liq_1m`) are events and carry no such risk. A strategy that depends on levels or the map must say so in its mechanism and will be re-checked on live data.
+Exchanges and first day (BTC and ETH alike; all run to the archive end):
 
-Not available in this phase: liquidation data for the other 18 symbols, liquidation heatmaps, order-book depth, other exchanges, on-chain or sentiment data. A liquidation idea on other symbols must use a proxy (for example a sharp price move with falling open interest and a taker-volume spike) and say so in its mechanism.
+| dataset | exchanges |
+|---|---|
+| `hb_liquidation` | binance_perp_stable 2023-11-22, binance_perp_coin 2023-12-22, bybit_perp_coin 2023-11-22, bybit_perp_stable 2025-10-10, okx_perp_coin 2023-11-22, okx_perp_stable 2025-09-24, okx_qtrly 2025-05-19, deribit_perp_stable 2023-11-22, hyperliquid_perp_stable 2025-05-25 |
+| `hb_liq_levels_count`, `hb_liq_levels_size` | binance_perp_stable 2023-11-22, binance_perp_coin 2024-01-05, bybit_perp_coin 2023-11-22 |
+| `hb_liquidation_levels`, `hb_liquidation_heatmap` | binance_perp_stable 2023-11-22, bybit_perp_coin 2023-11-22 |
+| `hb_open_interest`, `hb_open_interest_delta` | binance_perp_stable 2023-11-23, binance_perp_coin 2023-12-13, bybit_perp_coin 2023-11-23, bybit_perp_stable 2025-10-09, okx_perp_coin 2023-11-23, okx_perp_stable 2025-09-22, okx_qtrly 2023-11-23, deribit_perp_stable 2023-11-23, hyperliquid_perp_stable 2026-03-02 |
+
+`_stable` is the USDT/USDC-margined contract, `_coin` the coin-margined one, `okx_qtrly` OKX's quarterly future. Binance USDT (`binance_perp_stable`) is the contract this system trades; the others show what happens on the rest of the market.
+
+How to use it:
+- In a strategy, list the dataset in `DATASETS` (for example `DATASETS = ["hb_liquidation"]`), or `"<dataset>@<exchange>"` to load one exchange only; several entries of the same dataset load several exchanges. Prefer the selector for `hb_liquidation` and the two snapshot datasets: all of `hb_liquidation` over the open zones is 122.5 million rows and about 5.8 GB in memory, one exchange about 19 million rows; the Binance USDT heatmap alone is 51 million rows. `ctx.hyblock(dataset)` returns the raw rows (`symbol, ts, available_ts, exchange, variant, ...`) that are known by the last bar's close. `on_bars(ctx, rows, column, how)` from `lab.harness.api` puts each row on the first bar that closes at or after its `available_ts` and reduces it with `sum`, `last`, `first`, `max`, `min`, `mean` or `count`; filter the rows (exchange, variant, side, price band, …) first. See `templates/strategy.example.README.md`.
+- In exploratory scripts, `lab.data.load.load(root, dataset, symbols, start_ms, end_ms)` returns the same rows (research zone only, as for all data).
+
+Meaning: a long liquidation is a forced sell (longs wiped out on a drop); a short liquidation is a forced buy. In the minute series a blank value means Hyblock recorded nothing in that minute; `on_bars(..., "sum")` counts it as zero where the bar has rows and gives NaN where it has none.
+
+Caution on `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation_levels` and `hb_liquidation_heatmap`: these are Hyblock model estimates that Hyblock computed for past dates, not values recorded live at the time, so they may contain information that was not available then; the snapshots are therefore used only one hour after their time. Realized liquidations and open interest are recorded events and carry no such risk. A strategy that depends on the estimates must say so in its mechanism and will be re-checked on live data.
+
+Not available in this phase: Hyblock data for the other 18 symbols, and the Hyblock groups the owner has not downloaded yet (order-book depth, funding and positioning, volume delta/CVD, position maps), on-chain or sentiment data. A liquidation idea on other symbols must use a proxy (for example a sharp price move with falling open interest and a taker-volume spike) and say so in its mechanism.
 
 Known data gaps are listed in `state/data_quality.md`.
 

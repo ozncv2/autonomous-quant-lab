@@ -8,6 +8,8 @@ from pathlib import Path
 
 import pandas as pd
 
+from lab.data.hyblock_schema import HYBLOCK_ENDPOINTS
+
 
 SCHEMAS = {
     "klines_1m": {
@@ -26,21 +28,7 @@ SCHEMAS = {
         "top_account_ls_ratio": "float64", "top_position_ls_ratio": "float64",
         "global_account_ls_ratio": "float64", "taker_buy_sell_ratio": "float64",
     },
-    "hb_liq_1m": {
-        "ts": "int64", "available_ts": "int64", "long_liq": "float64", "short_liq": "float64",
-        "long_liq_n": "float64", "short_liq_n": "float64",
-        "long_liq_large": "float64", "short_liq_large": "float64",
-    },
-    "hb_levels_1m": {
-        "ts": "int64", "available_ts": "int64", "long_lvl_count": "float64", "short_lvl_count": "float64",
-        "long_lvl_size": "float64", "short_lvl_size": "float64",
-    },
-    "hb_map_1h": {
-        "ts": "int64", "available_ts": "int64", "ref_price": "float64",
-        "long_1pct": "float64", "long_2pct": "float64", "long_5pct": "float64",
-        "short_1pct": "float64", "short_2pct": "float64", "short_5pct": "float64",
-        "long_peak_dist": "float64", "short_peak_dist": "float64", "levels": "int64",
-    },
+    **{spec.dataset: spec.schema for spec in HYBLOCK_ENDPOINTS.values()},
 }
 
 KLINE_COLUMNS = [
