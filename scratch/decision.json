@@ -1,36 +1,37 @@
 {
-  "hypothesis_id": "H-0018",
+  "hypothesis_id": "H-0019",
   "kind": "kill",
-  "summary": "H-0018 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0061..0063). İleri aday guclu_guncel maliyet öncesinde de kaybetti ve iki kontrolün altında; harita payı bacağı ayırmadı.",
-  "rationale": "Doğrulama hesaplanmadı; karar yalnız araştırma sonucuna dayanır. Örneklem yeterli ve sıklık tasarlandığı gibi: N=trades/2 ile 86/84/86 çift dönemi (yazılı alt sınır 20, kuruluş tahmini ~75), yani ölçüm geçerli ve sonuç fikrin kendisine ait. Yazılı birinci ölçüt (adayın araştırma neti <= 0) gerçekleşti: RC-0061 net -%8,9. Yazılı ikinci ölçüt de gerçekleşti: dönem başına net g (özkaynak bps) aday -10,8, zayif_guncel -5,3, guclu_eski -4,2; aday iki kontrolü aşmak yerine ikisinin de altında. Dönem başına maliyet öncesi kazanç, (net_return+fees_paid)/N/0,25 ile bacak nominalinde: aday ~-13 bps, zayıf ortak satış ~+7, bir hafta eski harita ~+12; maliyet 28 bps (fees_paid/N = 7,0 bps özkaynak, kuruluş aritmetiğiyle aynı), fonlama ihmal edilebilir. Mekanizma açısından: (1) doz-tepki yok: güçlü ortak tasfiye saatinde güncel harita yönü, zayıf saatlerdeki aynı yönden kötü. (2) Haritanın tazeliği bilgi taşımıyor: aynı 86 dönemde bir hafta eski haritanın yönü güncel haritanınkinden dönem başına ~25 bps daha iyi; iki kolun sonucu ayrıştığına göre alt bant payı farkının işareti kalıcı değil, yani kuruluştaki 'iki kol aynı işlemi yapar' şüphesi gerçekleşmedi ve harita gerçekten ölçüldü. (3) Üç kolun Sharpe'ı (-0,80/-0,44/-0,30) sıfır kenar eksi maliyet beklentisinin (dönem başına 7 bps özkaynak maliyet, ~90 bps özkaynak dönem oynaklığı, yılda ~47 dönem: ~-0,5) çevresinde; adayın maliyet öncesi ortalamasının standart hatası ~39 bps nominal, yani -13 sıfırdan ayrılmaz. Sonuç 'ters yönde kenar var' değil, 'olay öncesi %1-2 alt bant payı ikinci satış dalgasına açık bacağı seçmiyor' demektir. Kuruluşta araştırma Sharpe merkezi 0, geçme olasılığı %5-10 yazılmıştı; gerçekleşen bununla uyumlu. Revizyon için düzeltilebilir neden yok: kayıp maliyetin kenarı yemesinden değil kenarın yokluğundan geliyor, sıklık ve maliyet tasarlandığı gibi, kod sapması yok (impl_v1 deviations boş, leak check temiz). Tahmin: puanlanan iki araştırma ölçütü isabet (en iyi kol Sharpe -0,30, net -%3,5; aralıklar -2,6..2,6 ve -0,22..0,26); doğrulama ölçütleri değerlendirilmedi. Kalan belirsizlik: 86 dönemlik test ~80 bps altındaki bir kenarı ayıramaz; harita geçmişe dönük model tahmini olduğundan olumsuz sonuç ileriye bakma şüphesinden etkilenmez (ileriye bakma olsaydı adayı iyileştirirdi). Sonraki adım: insan yönergesi gereği yine Hyblock verisiyle, ama çift içi bacak seçimi ve toparlanma/devam öncülü dışında bir mekanizma (L-0045, L-0046).",
+  "summary": "H-0019 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0064..0067). İleri aday guclu maliyet öncesinde de kazanmadı ve onceki_yon ile esit_boy kontrollerinden ayrışmadı.",
+  "rationale": "Spec v1'in yazılı öldürme ölçütü gerçekleşti; doğrulama hesaplanmadı ve incelenmedi. Örneklem yeterli: araştırmada 194/183/194/194 giriş (alt sınır 60). Kartlardaki ücret ve fonlama net getiriye geri eklendiğinde giriş başına maliyet öncesi sonuç (nominal bps) guclu yaklaşık -3, zayif -5, onceki_yon -3, esit_boy -3; gidiş-dönüş maliyeti 14. Yazılı g ölçüsü (ln(1+net)/giriş): guclu -0,00054, onceki_yon -0,00053, esit_boy -0,00053, zayif -0,00061; guclu için gereken g>=0,00042 ve üç kontrolün üstünde olma koşulu sağlanmadı. Araştırma Sharpe ve yıllık getiriden çıkan giriş başına oynaklık ~117 bps nominal, 194 girişte standart hata ~8 bps: maliyetin iki katı olan 28 bps'lik kenar ölçümden ~3,7 standart hata uzakta, yani sonuç gürültüyle açıklanamayacak kadar net bir 'yeterli kenar yok'tur. Üç güçlü gün kolu aynı maruziyet ve devirle neredeyse aynı net getiriyi verdi (guclu ile esit_boy en büyük düşüşü 12 haneye kadar aynı): güçlü günlerde farkın işareti bir önceki güçlü günle ve eşit büyüklüklü sayımla hemen hep aynı. Kuruluştaki açık şüphe gerçekleşti: işaret kalıcı bir konum özelliği, günlük yön bilgisi değil; seviye tutarı da seviye sayısına ek bilgi vermedi. Doz-tepki zayıf yönde bile maliyetin altında (guclu - zayif ~+2 bps). Revizyon yok: kayıp maliyetten değil, maliyet öncesi kenarın sıfır olmasından geliyor; araştırma sonucu tek bir somut kural değişikliğine işaret etmiyor. Tahmin isabetli (araştırma Sharpe -1,15..-1,57, aralık -2,6..2,6; merkez 0 alınmıştı, sonuç maliyet kadar negatif kenar tarafında).",
   "alternatives": [
     {
-      "option": "İşareti çevir: ortak zorunlu satıştan sonra alt bant payı yüksek bacağı al, eşini sat.",
-      "why_not": "Araştırmada ters yönün maliyet öncesi kazancı ~13 bps, maliyet 28: oran ~0,5, net negatif. Yön sonuç görüldükten sonra seçilmiş olur ve standart hata ~39 bps iken 13 bps gürültüdür."
+      "option": "İşareti çevirip dengesizliğin tersine işlem yapmak",
+      "why_not": "Ters yön araştırmada maliyet öncesi ~+3 bps nominal, maliyet 14; oran 2'nin çok altında ve yön sonuçtan seçilmiş olur."
     },
     {
-      "option": "guclu_eski ya da zayif_guncel kolunu ileri aday yap.",
-      "why_not": "İkisi de araştırma netinde zararda (maliyet öncesi +12 ve +7 bps, maliyet 28). Kontrol kolunu sonuçtan sonra aday yapmak spec'te baştan dışlandı; bir hafta eski haritanın yön bilgisi taşıması için mekanizma da yok."
+      "option": "Tutma süresini uzatıp ya da eşiği sıkılaştırıp maliyeti seyreltmek (revizyon)",
+      "why_not": "Maliyet öncesi kenar sıfır civarında ve güçlü ile zayıf günler arasındaki fark ~2 bps; seyreltilecek bir kenar yok, değişiklik sayı ayarı olur."
     },
     {
-      "option": "Bandı (%1-2 yerine %0-1 ya da %2-5), payın paydasını, 60 saatlik takvimi, üçte birlik eşiği ya da 48 saatlik tutmayı değiştirip revize et.",
-      "why_not": "Sonuç bunlardan hiçbirini somut neden olarak göstermiyor: kayıp sıklıktan ya da maliyetten değil, yön bilgisinin yokluğundan. Sayı ayarlamak revizyon bütçesini aşırı uyuma harcar; 48 saati kısaltmak maliyet/oynaklık oranını bozar (L-0042)."
+      "option": "Aynı ölçüyü ETH'ye, hb_liquidation_heatmap'e ya da hb_liq_levels_size serisine taşımak",
+      "why_not": "Aynı model tahmininin aynı kısa-uzun farkı; sembol ya da veri seti sonuçtan sonra seçilmiş olur ve işaretin kalıcılığı sorunu değişmez."
     },
     {
-      "option": "Kısa tasfiyeleri ve üst bant payıyla ayna tarafı ekle.",
-      "why_not": "Uzun taraf öngörülen işareti vermedi; ayna taraf L-0010 ile baştan dışlanmıştı ve örneklemi büyütmek dışında gerekçesi yok."
+      "option": "Yalnız işaret değişim günlerinde işlem yapmak",
+      "why_not": "Kollar neredeyse aynı işlemi yaptığı için işaret değişimi araştırmada bir avuç gün; kapının 30 doğrulama işlemine yetmez ve sonuçtan türetilmiş bir filtredir."
     }
   ],
   "evidence_refs": [
-    "RC-0061",
-    "RC-0062",
-    "RC-0063",
-    "R-000120",
-    "R-000121",
-    "R-000122",
-    "L-0045",
-    "L-0046",
-    "D-000035"
+    "RC-0064",
+    "RC-0065",
+    "RC-0066",
+    "RC-0067",
+    "R-000123",
+    "R-000124",
+    "R-000125",
+    "R-000126",
+    "L-0047",
+    "D-000037"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"
