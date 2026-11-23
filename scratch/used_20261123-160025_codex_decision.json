@@ -1,0 +1,75 @@
+{
+  "hypothesis_id": "H-0024",
+  "kind": "new_hypothesis",
+  "summary": "Deribit kârının serbest kaldığı 08.00 sonrasında Binance’te kaybedilen BTC korumasının yeniden kurulmasını sına. Tek ileri aday uzlasma08.",
+  "rationale": "Belgelenen kısıt, seans kârının Deribit dışına aktarılabildiği saattir. Sınanan çıkarım, Binance’teki büyük tasfiyelerin bir bölümünün bu nakdi bekleyen korunma emirlerine dönüşmesidir. Maliyet hesabının ölçülebilir girdisi olay anındaki Q/V’dir. Donier ve Bonart’ın BTC spot için bulduğu yaklaşık 0,9 katsayılı karekök fiyat etkisini yalnız büyüklük hesabında kullanıyoruz. Günlük BTC oynaklığı için brifingdeki L-0048 ölçeği 290 baz puandır. Kapanan tutarın yarısının yeniden işleme girdiği ve tepe etkinin %75’inin gecikmeli giriş ile çıkış arasında yakalandığı varsayımında brüt hareket 0,75×0,9×290×sqrt(0,5×Q/V) baz puandır. Olağan 14 baz puanlık maliyetin iki katı için Q/V yaklaşık %4,1 olmalıdır. Q/V=%4,7 senaryosu yaklaşık 30 baz puan brüt, olağan maliyetle 16 ve 1,5 kat stresle 9 baz puan bırakır. Bunlar fonlama öncesi senaryolardır. Bu oranların görüldüğüne ilişkin yerel ölçüm yoktur. Yılda 78 giriş ve giriş başına 120 baz puan oynaklıkla mekanizma çalışırsa merkez Sharpe yaklaşık 1,18’dir. Brüt kenar sıfırsa maliyet tek başına yaklaşık −1,03 Sharpe verir. Yerel teyit öncesi adayın araştırma Sharpe merkezi 0, tüm ilk kapıyı geçme olasılığı için öznel tahmin %2’dir. Cuma günlerini haftalık vadeyle çakıştığı için dışarıda bıraktık. Taslağı gpt-6.2-astra yazdı; analist kuralları değiştirmedi, sahte16 kolunun yönünü açık yazdı, örneklem alt sınırlarını 80/40’tan 60/30’a indirdi (alt senaryoda %20 seçilme × %80 geçerli gün 79 giriş verir; 80’lik sınır fikri ölçmeden kapatabilirdi, 30 kapının sınırıdır), geliştirici notuna veri yoğunluğunu ekledi, yenilik notuna H-0014 farkını yazdı ve geçme olasılığını %3’ten %2’ye indirdi. Analistin açık şüpheleri: (1) %4,1’lik Q/V eşiği tek yönlü 100 bin USD üstü Binance tasfiyelerinin günlük hacmin yirmide birine yaklaşmasını ister; bunu destekleyen yerel ölçüm yok ve beklentim üst çeyrekte oranın bunun çok altında kalmasıdır, yani en olası sonuç m<14 ile kapanıştır. (2) Kapanan tutarın yarısının yeniden işleme girmesi cömert bir varsayımdır; tasfiye edilenlerin çoğu korunma bacağı değil yönlü pozisyon olabilir. (3) Açık pozisyon ağırlıkları w[j] 1’e yakın kaldıkça g 24 saatlik getiriye yaklaşır; aday fiilen 24 saatlik hareket × karşı taraftaki büyük tasfiye puanıyla 08.00’de geri dönüşü seçer, Deribit verisinin katkısı küçüktür. (4) Yerel dersler tasfiye sonrası geri dönüşü desteklemiyor (L-0006, L-0045; L-0050’de sıra devam yönünde). Kaydı yine de değerli kılan: ölçü olay anında ve Binance’in kendi verisinde (L-0040 ve L-0034’teki ölçülemeyen akıştan farklı), belgelenmiş bir kurumsal kısıt saate özgülüğü 16.00 koluyla sınanabilir yapıyor, büyüklük dilimleri ve Deribit serisi ilk kez kullanılıyor, D-000042’deki gibi tasarım senaryosu açık yazılı ve kapanış ölçütü sonuçtan önce sabit.",
+  "alternatives": [
+    {
+      "option": "08.00’de yalnız önceki fiyat hareketini veya yalnız büyük tasfiyeyi tersine almak",
+      "why_not": "İki açıklama da uzlaşma sonrasında korumanın yeniden kurulmasıyla aynı işareti üretebilir. fiyat08 ve tasfiye08 bunları ayrı ölçer. Aday her ikisini de geçmelidir."
+    },
+    {
+      "option": "Bybit’te tasfiye sonrası açık pozisyonu korunan sözleşmenin yönünü daha uzun izlemek",
+      "why_not": "H-0021’de yaklaşık 9 baz puanlık brüt etki 14 baz puanlık maliyeti karşılamadı. Ufku uzatmak aynı işlemi yeniden sınardı."
+    },
+    {
+      "option": "Sinyali yalnız çeyreklik vadelerde çalıştırmak",
+      "why_not": "On aylık doğrulamada dört çeyrek vadesi bulunur. Bu takvim bağımsız dönem hedefini karşılamaz ve günlük kâr aktarımının etkisini ayırmaz."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.8,
+      "high": 2.8
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.15,
+      "high": 0.17
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.003,
+      "high": 0.22
+    },
+    {
+      "metric": "validation_trades",
+      "low": 30,
+      "high": 105
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.4,
+      "high": 2.4
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.24,
+      "high": 0.28
+    }
+  ],
+  "evidence_refs": [
+    "H-0011",
+    "D-000043",
+    "D-000047",
+    "L-0017",
+    "L-0048",
+    "L-0050",
+    "L-0051",
+    "L-0052",
+    "L-0006",
+    "L-0034",
+    "L-0040",
+    "L-0045",
+    "D-000042",
+    "state/data_quality.md",
+    "https://insights.deribit.com/education/the-deribit-insurance-fund-and-socialised-loss-system/",
+    "https://insights.deribit.com/exchange-updates/usdc-perpetuals-product-launch/",
+    "https://support.deribit.com/hc/en-us/articles/25944688876957-Contract-Introduction-Policy",
+    "https://academy.hyblockcapital.com/indicators/liquidity-indicators/liquidations",
+    "https://arxiv.org/abs/1412.4503"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

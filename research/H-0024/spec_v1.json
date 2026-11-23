@@ -1,0 +1,97 @@
+{
+  "hypothesis_id": "H-0024",
+  "version": 1,
+  "created": "2026-11-23T16:30:50Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "Deribit’te kazanan tarafın karşısındaki büyük Binance tasfiyelerini ölç. Uzlaşmadan 15 dakika sonra kaybedilen BTC koruması yönünde gir ve dört saat taşı. Tek ileri aday uzlasma08’dir.",
+  "universe": "Sinyal ve işlem için tek dayanak BTC. İşlem yeri Binance USDT-M’dir.",
+  "symbols": [
+    "BTCUSDT"
+  ],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_liquidation",
+    "hb_open_interest",
+    "klines_1m",
+    "mark_1m"
+  ],
+  "signal": "T, kolun UTC karar saatidir. u[j] = T−24 saat+j×15 dakika, j=0..96. P[j], açılış etiketi u[j]−15 dakika olan Binance barının ctx.mark_close değeridir. j=0..95 için O[j], deribit_perp_stable ve variant=none satırlarında u[j]−15 dakika < available_ts <= u[j] aralığındaki son sonlu, pozitif close değeridir. j=1..96 üzerinden w[j]=O[j−1]/O[0], A=sum(w[j]×(P[j]−P[j−1])/P[0]), B=sum(w[j]×(P[j]/P[j−1]−1)) hesapla. A, açık pozisyonun BTC veya sabit BTC büyüklüğünde kontrat olarak, B ise dolar nominali olarak bildirildiği yoruma karşılık gelir. A×B>0 ise g=sign(A)×min(abs(A),abs(B)), diğer hâllerde g=0. Bu, Deribit uzun tarafının fiyat kaynaklı seans kârı için vekildir. Aynı 24 saatte binance_perp_stable üzerinde yalnız 5, 6 ve 7 büyüklük dilimlerini kullan. L ve S sırasıyla long_liquidation ve short_liquidation mutlak tutarlarının toplamıdır. V, açılış etiketi [T−24 saat,T) içinde olan 96 Binance barının ctx.quote_volume toplamıdır. g>0 ise Q=S ve yön −1, g<0 ise Q=L ve yön +1, g=0 ise Q ve yön sıfırdır. Aday puanı X=abs(g)×Q/V’dir.",
+  "pseudocode": "Her kolu ayrı çalıştır. UTC cuma günlerini karar takviminden çıkar. Her T için güncel puanı yalnız T’ye kadar gelen bilgiyle dondur. Sıra p=(daha küçük geçmiş puan sayısı+0,5×eşit geçmiş puan sayısı)/geçerli geçmiş puan sayısıdır. Geçmiş, aynı saatteki önceki 60 cuma dışı takvim günüdür. Bugünü dışarıda bırak. Giriş koşulu sağlanırsa açılış etiketi T olan barın kapanışında işaretli hedefi yaz. T’den T+225 dakikaya kadar 16 ardışık hedef satırını taşı. T+240 dakika etiketli satırdan itibaren sıfır yaz. Başlangıçta ve diğer bütün satırlarda hedef sıfırdır.",
+  "entry_rules": [
+    "uzlasma08 için T=08.00, puan X, yön −sign(g) ve p>=0,75. orta08 aynı saat, puan ve yönle 0,50<=p<0,75 aralığını kullanır. sahte16 için T=16.00, puan X, yön −sign(g) ve p>=0,75. Bu kol kendi 16.00–16.00 penceresini ve kendi 16.00 geçmişini kullanır.",
+    "fiyat08 için T=08.00, r=P[96]/P[0]−1, puan abs(r), yön −sign(r). tasfiye08 için T=08.00, puan abs(L−S)/V, yön sign(L−S). İki kontrol de kendi puanının p>=0,75 koşulunu kullanır. Bütün kollarda güncel puan ve yön sıfırdan farklı olmalıdır. Geçerli sıfır puanlar geçmiş sıraya dahildir.",
+    "Bütün kollarda veri uygunluğu aynıdır. 97 mark kapanışı sonlu ve pozitif, 96 hacim sonlu ve negatif olmayan, V pozitif ve 96 O gözlemi tanımlı olmalıdır. Ham tasfiye satırlarında T−24 saat < available_ts <= T kullan. Üç dilimin her birinde 1.440 ayrı dakika gerekir. Mevcut satırdaki boş tutarı sıfır say. Eksik dakika, yinelenen dakika-dilim anahtarı veya sonsuz tutar seansı geçersiz kılar. Açık pozisyonda yinelenen dakika anahtarı da seansı geçersiz kılar. Pencere dışından veri taşıma.",
+    "İlk 60 geçmiş takvim yeri dolduktan sonra, bunların en az 48’i geçerliyse sıra hesapla. Daha eski günle ikame etme. Araştırmadan doğrulamaya geçerken geçmişi ve takvimi sürdür. Bir kol günde en çok bir BTC pozisyonu açar."
+  ],
+  "exit_rules": [
+    "Normal dolumda uzlasma08 pozisyonu 08.15 açılışından 12.15 açılışına, sahte16 pozisyonu 16.15 açılışından 20.15 açılışına kadar taşınır. Arada yönü veya büyüklüğü yeniden hesaplama.",
+    "Giriş kararından itibaren bir barın ctx.close değeri sonlu ve pozitif olma koşulunu kaybederse o kapanışta hedefi sıfırla. O gün yeniden girme."
+  ],
+  "position_sizing": "BTCUSDT hedefi yön×0,50’dir. Tek bacakta brüt hedef özkaynağın en fazla yarısıdır.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kol",
+      "values": [
+        "uzlasma08",
+        "orta08",
+        "sahte16",
+        "fiyat08",
+        "tasfiye08"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.8,
+      "high": 2.8,
+      "note": ""
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.15,
+      "high": 0.17,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.003,
+      "high": 0.22,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 30.0,
+      "high": 105.0,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.4,
+      "high": 2.4,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.24,
+      "high": 0.28,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Araştırmada adayın veya bir kontrolün 60’tan az girişi varsa karşılaştırmayı örneklem yetersizliğiyle kapat. Aday için doğrulama hesaplandığında en az 30 giriş iste. Tek sembol ve günlük tek giriş sayesinde her giriş ayrı bir işlem günüdür.",
+    "Araştırma sonuç kartındaki net getiri R ve giriş sayısı n ile her kol için m=10000×ln(1+R)/(0,50×n) hesapla. Bu, nominal başına yaklaşık net baz puandır ve fonlamayı içerir. Adayın R<=−1 olması, m<14 kalması veya m değerinin dört kontrolün her birini kesin olarak aşamaması hipotezi kapatır. Bir kontrolün R<=−1 olması hâlinde onun m değerini eksi sonsuz kabul et.",
+    "Yalnız uzlasma08 ileri gidebilir. Örneklem ve araştırma koşullarını geçtikten sonra default kapısının tamamını da geçmeli ve kapıyı geçen diğer kollardan kesin olarak daha yüksek doğrulama Sharpe’ı üretmelidir. Aksi durumda kapat. Gerekli sonuç kartının üretilememesini ölçüm hatası olarak kaydet."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=['BTCUSDT'], DATASETS=['hb_liquidation@binance_perp_stable','hb_open_interest@deribit_perp_stable']. ctx.hyblock çağrılarında temel veri seti adını kullan. Dakika satırlarını available_ts ile kes. Fonlama simülatörde uygulanır. Brifingdeki sözleşme ve kabul örneği, mark kapanışının yedeği için lab/harness/bars.py:83, sonraki açılışta dolum için lab/harness/simulate.py:82.",
+    "Sıklık tahmini sonuç öncesidir. Doğrulamada cuma dışı 260 gün vardır. Üst çeyrek yaklaşık 65 giriş verir. Geçerli gün payı %80–100 ve seçilme payı %20–33 varsayılırsa 42–86 giriş beklenir. Araştırmada ısınma sonrası yaklaşık 500 takvim fırsatı aynı hesapla 80–165 giriş verir. Sıra ve sıfır puanlar bu sayıları garanti etmez.",
+    "Bilgi (state/data_quality.md): BTCUSDT hb_liquidation binance_perp_stable serisinde yedi dilimin hiçbirinde eksik dakika yok, ama hücrelerin yaklaşık %75’i boş; boş hücre satırın var olduğu dakikada sıfırdır ve dakikayı eksik yapmaz. hb_open_interest deribit_perp_stable serisinde eksik dakika yok, close hücrelerinin yaklaşık %0,2’si boş; boş hücre O[j] için atlanır. Dilim değerleri variant sütununda 5, 6 ve 7 olarak durur; karşılaştırmayı metin ve sayı biçimine dayanıklı yaz.",
+    "Ölçüm gücü için dört saatlik BTC oynaklığını 120 baz puan varsaydık. Brifingde H-0022 için kullanılan yaklaşık 100 baz puana stres payı eklenmiştir. Günler bağımsızsa giriş ortalamasının standart hatası 65 girişte yaklaşık 15, 125 girişte 11 baz puandır. Kümelenme bu hatayı büyütür. Tahmin listesi doğrulama Sharpe’ı en yüksek kola aittir."
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "title": "Deribit uzlaşmasından sonra Binance’te tasfiye edilen BTC korumasının yeniden kurulması",
+  "family": "seasonality",
+  "mechanism": "Deribit’te seans kârı aynı hesapta hemen teminat olarak kullanılabilir. Başka bir hesaba aktarım veya çekim ise günlük 08.00 UTC uzlaşmasından sonra mümkün olur. Hipotez, iki borsada zıt BTC pozisyonları taşıyan bazı masaların bu süre içinde Binance’teki koruma bacağını tasfiyede kaybetmesidir. Deribit’teki uzun bacak kazandıysa masanın Binance’te yeniden satış yapması, kısa bacak kazandıysa yeniden alım yapması gerekir. Fiyatı bekleme esnekliğini kaybeden masa, korumasını yeniden kurarken fiyat etkisini üstlenir. Strateji bu emrin bir bölümünü öncelemeyi amaçlar. Gözlenen büyüklük Binance’te kapanan pozisyondur. Bunun ne kadarının aynı masalara ait olduğu ve 15 dakika sonra ne kadar emrin kaldığı bilinmiyor. Karardaki maliyet hesabı, bu payın hangi ölçekte işlem yapılabilir hâle geldiğini gösterir.",
+  "data_inputs": ["hb_liquidation", "hb_open_interest", "mark_1m", "klines_1m"],
+  "timeframes": ["15m"],
+  "universe": "Yalnız Binance USDT-M BTCUSDT. Deribit BTC sürekli vadelisi sinyal girdisidir.",
+  "direction": "both",
+  "signal_components": [
+    "Deribit açık pozisyonu ve BTC mark hareketinden hesaplanan seans kârının yönü",
+    "Binance’te karşı bacaktaki 100 bin USD ve üzeri gerçekleşmiş tasfiyelerin günlük hacme oranı",
+    "08.00 UTC uzlaşması ve aynı saatin geçmiş seanslarına göre büyüklük sırası"
+  ],
+  "entry_logic": [
+    "Cuma dışındaki günlerde 08.00 UTC’de ölçümü dondur. Birleşik puan geçmiş seansların üst çeyreğindeyse bir tam 15 dakikalık bar bekle ve Binance’te kapanan koruma yönünde pozisyon aç."
+  ],
+  "exit_logic": [
+    "Dört saat sonra hedefi sıfırla. Açık pozisyonda işlem kapanışı geçersizleşirse ilk karar kapanışında çık."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0011 cuma vadesi sonrasındaki fiyat dönüşünü, H-0021 tasfiye sırasında açık pozisyon korunmasını, H-0023 ise borsalar toplamındaki açık pozisyon değişimini sınadı. Burada günlük kârın aktarılabildiği saat, diğer borsada kaybedilen korumanın yönü ve gerçekleşmiş emir büyüklüğü birlikte sınanıyor. H-0014’te (Gate 16.00 ayarı, L-0040) akış başka borsadaydı ve büyüklüğü ölçülemiyordu; burada yeniden kurulacak emir Binance’te beklenir ve üst sınırı Binance’in kendi 100 bin USD üstü tasfiye dilimleriyle (hiç kullanılmamış) olay anında ölçülür. 16.00 kolu saate özgülüğü, fiyat08 ve tasfiye08 kolları yalın geri dönüşü ayırır. Aile seasonality; son üç kayıt pairs, breakout ve liquidation idi.",
+  "tags": ["günlük_uzlaşma", "gerçekleşmiş_tasfiye"]
+}
