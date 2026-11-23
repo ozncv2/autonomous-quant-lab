@@ -2,6 +2,8 @@
 
 from collections.abc import Callable
 from datetime import datetime, timedelta
+import ctypes
+import os
 from pathlib import Path
 import time
 
@@ -16,6 +18,33 @@ from lab.timeutil import as_utc, to_istanbul, utcnow
 
 CYCLE_ACTORS = {"analyst", "developer", "auditor", "harness", "holdout"}
 WAIT_SECONDS = 30
+
+
+# Console events that end the process without a Python exception (Windows).
+CONSOLE_EVENTS = {2: "konsol penceresi kapatıldı", 5: "oturum kapatıldı", 6: "sistem kapanıyor"}
+_console_handler = None
+
+
+def console_event_message(event: int) -> str | None:
+    reason = CONSOLE_EVENTS.get(event)
+    return None if reason is None else f"RUN KILLED: {reason}"
+
+
+def report_console_close(echo: Callable[..., None] = print) -> bool:
+    """Log the reason before Windows ends the run with its console; returns whether it was installed."""
+    global _console_handler
+    if os.name != "nt":
+        return False
+
+    @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_uint)
+    def handler(event):
+        message = console_event_message(event)
+        if message is not None:
+            echo(message, flush=True)
+        return False  # let the default handling go on
+
+    _console_handler = handler  # the callback must outlive this call
+    return bool(ctypes.windll.kernel32.SetConsoleCtrlHandler(handler, True))
 
 
 def _statuses(root: Path) -> dict[str, HypothesisStatus]:

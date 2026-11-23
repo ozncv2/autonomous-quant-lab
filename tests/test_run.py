@@ -125,3 +125,11 @@ def test_run_stops_at_cycle_cap(tmp_root, capsys, limit, expected):
     assert run_tours(tmp_root, 2, max_cycles=limit, cycle=cycle) == 1
     assert len(calls) == expected
     assert capsys.readouterr().out.splitlines()[-1] == f"RUN STOPPED: döngü sınırı ({expected}), 0/2 tur"
+
+
+def test_console_events_that_end_the_run_are_named():
+    from lab.run import console_event_message
+
+    assert console_event_message(2) == "RUN KILLED: konsol penceresi kapatıldı"
+    assert console_event_message(6) == "RUN KILLED: sistem kapanıyor"
+    assert console_event_message(0) is None  # Ctrl+C is reported by the command itself

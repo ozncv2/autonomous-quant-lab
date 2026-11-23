@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 import sys
@@ -300,9 +301,15 @@ def main(argv: list[str] | None = None) -> int:
                 print(result.message)
             return 0 if result.ok else 1
         elif args.command == "run":
-            from lab.run import run_tours
+            from lab.run import report_console_close, run_tours
 
-            return run_tours(root, args.tours, max_cycles=args.max_cycles)
+            report_console_close()
+            print(f"RUN START: pid {os.getpid()}, {args.tours} tur", flush=True)
+            try:
+                return run_tours(root, args.tours, max_cycles=args.max_cycles)
+            except KeyboardInterrupt:
+                print("RUN STOPPED: Ctrl+C", flush=True)
+                return 130
         elif args.command == "schedule":
             from lab.schedule import print_schedule
 

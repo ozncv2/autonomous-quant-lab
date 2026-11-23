@@ -17,7 +17,7 @@ Sistemin durumunu, son 24 saatteki hipotez ve deneme sayısını, kapıyı geçe
 
 ## Turları başlatmak
 
-`python -m lab run --tours N` ile N tur çalıştır. Windows'ta arka planda başlatmak için `scripts\run_tours.cmd N` kullan.
+`python -m lab run --tours N` ile N tur çalıştır. Windows'ta arka planda başlatmak için `scripts\run_tours.cmd N` kullan: çalışma görünmez bir pencerede koşar, terminal ya da uygulama kapansa da sürer; günlüğü `G:\algoritmic_hyblock_data\logs\run.log`.
 Kökte `STOP` dosyası oluşturmak çalışmayı bir sonraki döngüden önce bitirir. Yeniden başlatmadan önce dosyayı sil.
 
 ## Kurallar
