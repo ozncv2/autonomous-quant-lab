@@ -1,0 +1,25 @@
+{
+  "hypothesis_id": "H-0026",
+  "spec_version": 1,
+  "created": "2026-11-23T18:10:00Z",
+  "files": ["research/H-0026/strategy_v1.py"],
+  "deviations": [],
+  "assumptions": [
+    "DATASETS = ['hb_liquidation@okx_perp_coin', 'hb_liquidation@binance_perp_stable'] (developer notu); harness iki girişi birleştirip tek ctx.hyblock('hb_liquidation') tablosu veriyor. Satırlar ayrıca symbol == BTCUSDT, exchange ve variant '1'..'7' ile süzülür.",
+    "Satır ataması on_bars ile aynıdır: ctx.bar_close_ts üzerinde searchsorted(available_ts, side='left'). Sonra her şey takvim 15m ızgarasına (ilk bardan son bara) taşınır; ctx.index içinde olmayan takvim barı hacim, fiyat ve Hyblock bakımından geçersizdir. Eksik bar yüzünden satırları sonraki bara düşen bar da 105'ten fazla satır taşıdığı için geçersiz olur.",
+    "Borsa barı tamlığı: 105 satır, 105 farklı (kaynak dakikası, dilim) çifti ve 15 farklı kaynak dakikası; kaynak dakikası floor(ts / 60000). Herhangi bir satırda long_liquidation veya short_liquidation negatif ya da sonsuzsa bar geçersizdir; NaN tutar sıfır sayılır. long_count/short_count kullanılmaz.",
+    "Net tutar = pencere boyunca short_liquidation toplamı eksi long_liquidation toplamı (önce toplam, sonra fark). D == 0 tam eşitlikle yönsüzdür.",
+    "c'nin paydası O'nun s yönündeki brüt tutarıdır; D != 0 ve tutarlar >= 0 olduğundan her zaman pozitiftir.",
+    "Önceki 180 takvim karar zamanı, kendisinden önceki t-12h..t-180*12h zamanlarıdır (güncel karar hariç). Izgara başlangıcından önceki karar zamanları yoktur, yani geçersiz örnektir. Geçmiş örnek geçerliliği güncel kararla aynı koşullardır (O 8 bar, B 9 bar, V 96 bar, a kapanışı, D != 0) artı B'nin i+1..i+32 barlarının tamlığı.",
+    "En yakın 24: abs(ln(x_i / x)) artan, eşitlikte daha yeni zaman önce (lexsort). Seçilen 24, c_i artan, eşitlikte eski zaman önce sıralanır. L = ilk sekizin Y medyanı, U = son sekizin (17..24) Y medyanı; 8. ve 17. c_i eşitse S = 0.",
+    "r ve p eşitlik toleransı olmadan float karşılaştırmasıyla hesaplanır; p >= 0,5 kararı 2*(küçük)+(eşit) >= n tam sayı biçimiyle verilir (matematiksel olarak aynı).",
+    "S hesaplanabilen her karar zamanında (geçerli karar ve en az 24 eşleşme) saklanır; S = 0 olanlar saklanır ama p havuzuna girmez. 24'ten az eşleşmede S hesaplanmaz ve saklanmaz.",
+    "Giriş hedefi a..a+31 satırlarında 0,50*s, a+32 satırında 0. Tutma sırasında veri eksikliği hedefi değiştirmez; ctx.index'te olmayan takvim satırları yazılmaz."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Spec'in sıklık öncülü ve olay sayımı çalıştırılmadı (geliştirici veri betiği çalıştıramaz).",
+    "Nedensellik elle gözden geçirildi: a kararı yalnız a ve öncesi barlar (O a-8..a-1, B a-8..a, V a-96..a-1, close a) ile geçmiş Y_i (i+32 <= a-16) ve geçmiş S_i değerlerini kullanır; negatif kaydırma, merkezli pencere, geriye doldurma veya tüm seri istatistiği yok.",
+    "`.venv/Scripts/python -m lab leakcheck H-0026` -> 'H-0026: leak checks passed' (üç kol için çökme ve kaldıraç; ilk ve son kombinasyonda kesilmiş veriyle eşitlik)."
+  ]
+}

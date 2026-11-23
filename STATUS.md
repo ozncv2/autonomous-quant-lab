@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 17:47 UTC (20:47 İstanbul)
+Son güncelleme: 2026-11-23 17:58 UTC (20:58 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 5 tur sonra
 
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 5 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0026 |
+| implemented | 1 | H-0026 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 23 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0026
+harness → H-0026
 
 ## Demoya hazır adaylar
 
@@ -54,6 +54,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 17:58 · developer · agent_end · H-0026 · `research/H-0026/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ("H-0026: leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor (örneğin ctx'te eksik olan takvim barları geçersiz sayılıyor), spec'teki olay sayım
+- 2026-11-23 17:58 · orchestrator · cycle_end · H-0026 · developer_implement: ok; `research/H-0026/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ("H-0026: leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor (örneğin ctx'te eksik olan takvim barları geçersiz sayılıyor), spec'teki olay sayım
+- 2026-11-23 17:58 · developer · status_change · H-0026 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-23 17:48 · orchestrator · cycle_start · H-0026 · developer_implement
+- 2026-11-23 17:48 · developer · agent_start · H-0026 · developer_implement
 - 2026-11-23 17:47 · analyst · agent_end · - · H-0026 v1 kaydedildi ve `spec_ready` durumunda; karar D-000052 yazıldı, `state/summary.md` güncellendi (1957 sözcük), yeni ders ve sonuç kartı yok. gpt-6.2-astra taslağında doğrulama örneklem sınırını 40'tan 30'a indirdim, iki kontrolün kendi arasındaki sırayı ölçütten çıkardım ve p sıralaması ile g
 - 2026-11-23 17:47 · orchestrator · cycle_end · - · analyst_new: ok; H-0026 v1 kaydedildi ve `spec_ready` durumunda; karar D-000052 yazıldı, `state/summary.md` güncellendi (1957 sözcük), yeni ders ve sonuç kartı yok. gpt-6.2-astra taslağında doğrulama örneklem sınırını 40'tan 30'a indirdim, iki kontrolün kendi arasındaki sırayı ölçütten çıkardım ve p sıralaması ile g
 - 2026-11-23 17:47 · analyst · info · H-0026 · Decision D-000052: OKX tasfiyesinden sonra Binance’e kalan zorunlu işlem tutarını sına. Tek ileri aday bekleyen. Düşük doz ve Binance’in erken katıldığı olaylar kontrol.
@@ -64,11 +69,6 @@ Henüz yok.
 - 2026-11-23 17:21 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-23 17:20 · analyst · agent_end · H-0025 · H-0025 v1 öldürüldü (`killed`): ileri aday `guclu` araştırmada ücret öncesi yaklaşık +0,5 bps kazandı ve `fiyat`, `ters_kume` ile `orta` kollarının gerisinde kaldı. Kayıtlar D-000051, L-0055 ve L-0056 (kanıt RC-0089..RC-0092); `state/summary.md` güncellendi (1936 sözcük).  Sırada yeni bir Hyblock hi
 - 2026-11-23 17:20 · orchestrator · cycle_end · H-0025 · analyst_review: ok; H-0025 v1 öldürüldü (`killed`): ileri aday `guclu` araştırmada ücret öncesi yaklaşık +0,5 bps kazandı ve `fiyat`, `ters_kume` ile `orta` kollarının gerisinde kaldı. Kayıtlar D-000051, L-0055 ve L-0056 (kanıt RC-0089..RC-0092); `state/summary.md` güncellendi (1936 sözcük).  Sırada yeni bir Hyblock hi
-- 2026-11-23 17:19 · analyst · info · H-0025 · Decision D-000051: H-0025 öldürüldü: ileri aday guclu araştırma net getirisinde kaldı (RC-0089, ücret öncesi ~+0,5 bps) ve fiyat, ters_kume ve orta kollarının gerisinde; başa baş kümesi dönüşü ayırmadı.
-- 2026-11-23 17:19 · analyst · status_change · H-0025 · gate_failed -> killed: İleri aday guclu yeterli örneklemle (104 giriş) araştırma net getirisinde kaldı (RC-0089: -%6,8, ücret öncesi giriş başına ~+0,5 bps), önceden yazılı ölçütün tersine fiyat (RC-0092) ve ters_kume (RC-0091) plasebolarının ve orta kolunun (RC-0090, 34 giriş) gerisinde kaldı; tahmini giriş maliyetine dönen küme 8 saatlik dönüşü ayırmadı.
-- 2026-11-23 17:19 · analyst · info · - · Lesson L-0056 (active): H-0025: sıfıra kırpılmış puanda (max(B-K,0)/V) sıra bantları nominal sıklığı vermedi: nominal ~105 giriş beklenen orta bandı araştırmada 34 giriş, guclu 104, ters_kume 114. Doz-tepki kolu 45 giriş alt sınırının altında kaldı. Sıfır yığan puanda kontrol bandını pozitif değerler içinde tanımla.
-- 2026-11-23 17:19 · analyst · info · - · Lesson L-0055 (active): H-0025 (BTC 4 saatlik hareket kümelerin creation_ts maliyetini geçince ters 8 saat): guclu araştırma net -%6,8, 104 giriş, ücret öncesi ~+0,5 bps. Giriş başına net bps: guclu -14, ters_kume -8, fiyat +23, orta +28 (34 giriş). Aday iki plasebonun gerisinde; başa baş kümesi dönüşü ayırmadı.
-- 2026-11-23 17:17 · orchestrator · cycle_start · H-0025 · analyst_review
 
 ## Açık sorular
 
