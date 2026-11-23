@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 15:48 UTC (18:48 İstanbul)
+Son güncelleme: 2026-11-23 15:51 UTC (18:51 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 8 tur sonra
 
@@ -9,7 +9,7 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 8 tur sonra
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 23 |
-| Toplam deneme (ledger satırı) | 138 |
+| Toplam deneme (ledger satırı) | 146 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 8 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0023 |
+| gate_failed | 1 | H-0023 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 20 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0023
+analyst → H-0023
 
 ## Demoya hazır adaylar
 
@@ -54,21 +54,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 15:51 · harness · status_change · H-0023 · implemented -> gate_failed: Best variant p04: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 15:51 · harness · harness_run · H-0023 · Completed 4 variants, 0 errors, 0 screened out
+- 2026-11-23 15:51 · harness · gate_run · H-0023 · Best variant p04: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 15:51 · orchestrator · gate_run · H-0023 · RC-0080: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, max_drawdown, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 15:51 · orchestrator · gate_run · H-0023 · RC-0081: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 15:51 · orchestrator · gate_run · H-0023 · RC-0082: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 15:51 · orchestrator · gate_run · H-0023 · RC-0083: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 15:51 · orchestrator · cycle_end · H-0023 · harness: ok; Harness completed
+- 2026-11-23 15:48 · harness · harness_run · H-0023 · Starting backtest
+- 2026-11-23 15:48 · orchestrator · cycle_start · H-0023 · harness
 - 2026-11-23 15:48 · developer · agent_end · H-0023 · H-0023 için `research/H-0023/strategy_v1.py` modülünü ve `research/H-0023/impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı, hipotez `implemented` durumuna geçti ve soru sormam gerekmedi. Notta varsayımlarım var; en önemlisi, fiyat verisi geçersiz olan günde (spec'teki adım 1) eksik veri s
 - 2026-11-23 15:48 · orchestrator · cycle_end · H-0023 · developer_implement: ok; H-0023 için `research/H-0023/strategy_v1.py` modülünü ve `research/H-0023/impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı, hipotez `implemented` durumuna geçti ve soru sormam gerekmedi. Notta varsayımlarım var; en önemlisi, fiyat verisi geçersiz olan günde (spec'teki adım 1) eksik veri s
 - 2026-11-23 15:48 · developer · status_change · H-0023 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-23 15:43 · orchestrator · cycle_start · H-0023 · developer_implement
 - 2026-11-23 15:43 · developer · agent_start · H-0023 · developer_implement
-- 2026-11-23 15:43 · analyst · agent_end · - · H-0023 v1 kaydedildi ve `spec_ready` durumunda (karar D-000046, yeni ders yok); gpt-6.2-astra'nın taslağını (ortak tasfiye duyarlılığının risk primi) maliyet aritmetiği tutmadığı için reddedip yerine kendi fikrimi yazdım: dört borsadaki fiyattan arındırılmış açık pozisyon akışıyla, yalnız yön değişi
-- 2026-11-23 15:43 · orchestrator · cycle_end · - · analyst_new: ok; H-0023 v1 kaydedildi ve `spec_ready` durumunda (karar D-000046, yeni ders yok); gpt-6.2-astra'nın taslağını (ortak tasfiye duyarlılığının risk primi) maliyet aritmetiği tutmadığı için reddedip yerine kendi fikrimi yazdım: dört borsadaki fiyattan arındırılmış açık pozisyon akışıyla, yalnız yön değişi
-- 2026-11-23 15:42 · analyst · info · H-0023 · Decision D-000046: Dört borsadaki fiyattan arındırılmış kaldıraç akışının beta-nötr ETH–BTC farkını yönlendirip yönlendirmediğini düşük devirle sına. Tek ileri aday: aday. Kontroller: zayif, gecikmeli, fiyat.
-- 2026-11-23 15:42 · cli · spec_added · H-0023 · Added spec: H-0023-v1
-- 2026-11-23 15:41 · cli · registered · H-0023 · Registered hypothesis: Borsalar toplamında kaldıraç boşalırken ETH’yi BTC’ye karşı sat, birikirken al: düşük devirli beta-nötr çift
-- 2026-11-23 15:24 · orchestrator · info · - · Codex draft ready (gpt-6.2-astra/max, codex account hesap3)
-- 2026-11-23 15:24 · analyst · agent_start · - · analyst_new
-- 2026-11-23 15:07 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-23 15:05 · analyst · agent_end · H-0022 · H-0022 v1 öldürüldü (`killed`): üç kol da araştırma net getirisinde kaldı (RC-0077..0079) ve ileri aday `guclu` ücret öncesinde de kaybetti. Karar D-000045 ve ders L-0051 kaydedildi, `state/summary.md` güncellendi; sıradaki iş Hyblock verisi kullanan yeni bir hipotez kaydı.
-- 2026-11-23 15:05 · orchestrator · cycle_end · H-0022 · analyst_review: ok; H-0022 v1 öldürüldü (`killed`): üç kol da araştırma net getirisinde kaldı (RC-0077..0079) ve ileri aday `guclu` ücret öncesinde de kaybetti. Karar D-000045 ve ders L-0051 kaydedildi, `state/summary.md` güncellendi; sıradaki iş Hyblock verisi kullanan yeni bir hipotez kaydı.
 
 ## Açık sorular
 
