@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 06:43 UTC (09:43 İstanbul)
+Son güncelleme: 2026-11-23 06:46 UTC (09:46 İstanbul)
 Durum: ÇALIŞIYOR
 
 ## Sayaçlar
@@ -12,20 +12,19 @@ Durum: ÇALIŞIYOR
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
-| Mezarlıktaki fikir | 17 |
-| Aktif ders | 45 |
+| Mezarlıktaki fikir | 18 |
+| Aktif ders | 46 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| gate_failed | 1 | H-0018 |
 | rejected | 2 | H-0003, H-0013 |
-| killed | 15 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
+| killed | 16 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-analyst → H-0018
+analyst → yeni hipotez
 
 ## Demoya hazır adaylar
 
@@ -40,6 +39,7 @@ Henüz yok.
 
 ## Son kararlar
 
+- D-000036 · 2026-11-23 06:45 · H-0018 · kill · H-0018 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0061..0063). İleri aday guclu_guncel maliyet öncesinde de kaybetti ve iki kontrolün altında; harita payı bacağı ayırmadı.
 - D-000035 · 2026-11-23 06:40 · H-0018 · new_hypothesis · Ortak zorunlu satıştan sonra olay öncesi alt tasfiye bandı yoğun olan bacağı sat. İleri aday guclu_guncel. Zayıf satış ve aynı saatlerde bir hafta eski harita kontrol.
 - D-000034 · 2026-11-22 22:14 · H-0017 · kill · H-0017 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0058..0060). İleri aday yuksek_tasfiye maliyet öncesinde de kaybetti ve iki kontrolden kötü; doz-tepki ters.
 - D-000033 · 2026-11-22 22:08 · H-0017 · new_hypothesis · BTC–ETH çiftinde yoğun uzun tasfiyesinden 15 dakika sonraki göreli toparlanmayı sına. Tek ileri aday yuksek_tasfiye. Düşük tasfiye ve bir hafta kaydırılmış ölçüm kontrol kollarıdır.
@@ -49,10 +49,16 @@ Henüz yok.
 - D-000029 · 2026-11-21 22:21 · H-0015 · new_hypothesis · ENA ve TAO’da dört saatlik fonlama tahsilatından sonraki satışı BTC’ye karşı sına. İleri aday yüksek_tahsilat, kontroller düşük tahsilat ve ödemeden iki saat sonraki satıştır.
 - D-000028 · 2026-11-21 22:02 · H-0014 · kill · H-0014 öldürüldü: yeterli örneklemle üç varyant iki bölgede zararda (RC-0049..0051). İleri aday guclu_16 maliyet öncesinde de kaybetti, doğrulamada iki kontrolden kötü; saate özgülük yok.
 - D-000027 · 2026-11-21 21:58 · H-0014 · new_hypothesis · DOGE’de Gate’in 16.00 UTC kaldıraç ayarı sonrası güçlü taker akışının geri dönüşünü sına. İleri aday guclu_16, kontroller aynı saatte zayıf akış ve 08.00’de güçlü akıştır.
-- D-000026 · 2026-11-21 21:39 · H-0013 · promote_forward · H-0013 ileri test adayı: RC-0046, spec v1, kurulum=odul_yuksek. Kapı, denetim ve önceden yazılı üç ölçüt tamam; kanıt zayıf (29 doğrulama dönemi, plasebo araştırmada kârlı).
 
 ## Son olaylar
 
+- 2026-11-23 06:46 · analyst · agent_end · H-0018 · H-0018 (spec v1) `killed` durumuna alındı: üç kol da araştırma net getirisinde kaldı (RC-0061..0063), aday `guclu_guncel` iki kontrolün de altında bitti; karar D-000036, ders L-0046, `state/summary.md` güncellendi.  Sıradaki iş, insan yönergesi gereği yine Hyblock verisiyle ama BTC–ETH bacak seçimi
+- 2026-11-23 06:46 · orchestrator · cycle_end · H-0018 · analyst_review: ok; H-0018 (spec v1) `killed` durumuna alındı: üç kol da araştırma net getirisinde kaldı (RC-0061..0063), aday `guclu_guncel` iki kontrolün de altında bitti; karar D-000036, ders L-0046, `state/summary.md` güncellendi.  Sıradaki iş, insan yönergesi gereği yine Hyblock verisiyle ama BTC–ETH bacak seçimi
+- 2026-11-23 06:45 · analyst · info · H-0018 · Decision D-000036: H-0018 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0061..0063). İleri aday guclu_guncel maliyet öncesinde de kaybetti ve iki kontrolün altında; harita payı bacağı ayırmadı.
+- 2026-11-23 06:45 · analyst · info · - · Lesson L-0046 (active): H-0018 (BTC-ETH ortak uzun tasfiyesi üst üçte birdeyken hb_map_1h %1-2 alt bant payı yüksek bacağı sat, 48s): araştırmada dönem başına maliyet öncesi (nominal bps) aday -13, zayıf satış +7, bir hafta eski harita +12; maliyet 28; 86/84/86 dönem. Harita payı bacağı ayırmıyor; aday en kötü.
+- 2026-11-23 06:45 · analyst · status_change · H-0018 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 86/84/86 çift dönemi) ileri aday guclu_guncel araştırma net getirisinde kaldı (RC-0061: net -%8,9, Sharpe -0,80) ve dönem başına iki kontrolün de altında bitti (RC-0062, RC-0063); maliyet öncesi kazanç adayda -13, zayıf satışta +7, bir hafta eski haritada +12 bps, maliyet 28: olay öncesi haritadaki %1-2 alt bant payı ortak zorunlu satıştan sonra zayıf kalacak bacağı ayırmadı.
+- 2026-11-23 06:43 · analyst · agent_start · H-0018 · analyst_review
+- 2026-11-23 06:43 · orchestrator · cycle_start · H-0018 · analyst_review
 - 2026-11-23 06:43 · orchestrator · gate_run · H-0018 · RC-0062: passed=False; failed checks=research_net_return
 - 2026-11-23 06:43 · orchestrator · gate_run · H-0018 · RC-0063: passed=False; failed checks=research_net_return
 - 2026-11-23 06:43 · orchestrator · cycle_end · H-0018 · harness: ok; Harness completed
@@ -61,13 +67,6 @@ Henüz yok.
 - 2026-11-23 06:43 · harness · gate_run · H-0018 · Best variant p03: failed research_net_return
 - 2026-11-23 06:43 · orchestrator · gate_run · H-0018 · RC-0061: passed=False; failed checks=research_net_return
 - 2026-11-23 06:43 · orchestrator · cycle_start · H-0018 · harness
-- 2026-11-23 06:43 · harness · harness_run · H-0018 · Starting backtest
-- 2026-11-23 06:43 · orchestrator · cycle_end · H-0018 · developer_implement: ok; `research/H-0018/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı, H-0018 de `implemented` durumuna geçti. Soru sormadım; spec'in istediği `SYMBOLS=[...]` yerine kuralı izleyip `SYMBOLS = None` kullandım ve bu da aynı BTC/ETH çiftini test ediyor. Bu tercih ile
-- 2026-11-23 06:43 · developer · agent_end · H-0018 · `research/H-0018/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü ihlal bulmadı, H-0018 de `implemented` durumuna geçti. Soru sormadım; spec'in istediği `SYMBOLS=[...]` yerine kuralı izleyip `SYMBOLS = None` kullandım ve bu da aynı BTC/ETH çiftini test ediyor. Bu tercih ile
-- 2026-11-23 06:43 · developer · status_change · H-0018 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-23 06:41 · developer · agent_start · H-0018 · developer_implement
-- 2026-11-23 06:41 · orchestrator · cycle_start · H-0018 · developer_implement
-- 2026-11-23 06:41 · orchestrator · cycle_end · - · analyst_new: ok; H-0018 v1 (taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000035 yazıldı, yeni ders ya da sonuç kartı yok, `state/summary.md` güncellendi (1777 kelime). Kurallar değişmedi, yalnız spec'te üç cümle netleştirildi ve kararın modeli düzeltildi; sırada geliştiricinin uygulaması ve ba
 
 ## Açık sorular
 
