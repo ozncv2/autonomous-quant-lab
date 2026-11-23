@@ -1,10 +1,10 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-23 (analist, H-0024 öldürüldü, L-0054)
+Son güncelleme: 2026-11-23 (analist, H-0025 kaydedildi, D-000050)
 
 ## Şu anki yön
 
-**Sınavda hipotez yok; sıradaki iş yeni kayıt.** H-0024 (Deribit 08.00 uzlaşması sonrası Binance'te tasfiye edilen BTC korumasının yeniden kurulması) araştırmada kapandı: aday ücret öncesi ~+1 bps kazandı, yalın fiyat ve tasfiye kontrollerinden ayrışmadı (L-0054). İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
+**Sınavda H-0025 v1 (`spec_ready`, D-000050):** BTC'nin 08.15–12.15 hareketi, `hb_liquidation_levels` kümelerinin `creation_ts` anından tahmin edilen giriş maliyetini zarar tarafından geçtiğinde harekete ters 8 saat (15m, tek bacak, ağırlık 0,5). Olay, benzer büyüklükteki son hareketler içinde üst çeyrek sırayla tanımlı. Tek ileri aday `guclu`; kontroller `orta`, `ters_kume` (aynı geçişte zarara giren taraf ağır) ve `fiyat` (ayrılmış günlerde yalın ters işlem). Seviye seti geçmişe dönük model tahmini; araştırma Sharpe merkezi 0, kapıyı geçme olasılığı ~%5. H-0024 araştırmada kapandı (L-0054). İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
 
 Hyblock ile sekiz fikir kapandı (H-0017..H-0024; L-0045..L-0048, L-0050..L-0052, L-0054): yedisinde ileri aday kontrollerinden ayrışmadı ya da maliyet öncesinde kazanmadı, H-0021'de kollar öngörülen sırada dizildi ama kazanç ~9 bps ile maliyetin altında kaldı. Hiç kullanılmayan setler: `hb_open_interest_delta`'nın Bybit ve Binance COIN-M dışındaki borsaları, `hb_open_interest`'in OKX çeyreklik ve geç başlayan borsaları, `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation`'ın OKX, Deribit ve Hyperliquid kayıtları.
 
@@ -27,6 +27,8 @@ Yeni fikrin ön koşulları:
 H-0006..H-0024 arasındaki on dokuz düşük olasılıklı testin on sekizi ilk sınavda kaldı; geçen H-0013 ikinci sınavda kaldı.
 
 ## Açık şüpheler
+
+**H-0025 (sınavda):** Hyblock'un gösterdiği kümenin gerçekte açık kalıp kalmadığı ve bar açılışının gerçek maliyeti ne kadar temsil ettiği bilinmiyor; çıkışlar ilk temasta bitiyorsa bir bar gecikmeli girişe kazanç kalmaz. Ayırt edici karşılaştırma `guclu` ile `ters_kume`; önceden yazılı fark ~1 standart hata (167×kök(1/n+1/n) bps). Geçen sonuç canlı görüntüyle yeniden sınanır.
 
 **H-0024 (kapandı):** giriş başına standart hata ~10 bps; adayın kontrollerden 2–4 bps iyi olması yarım standart hatanın altında, sıra kanıtı değil. Sonuç ~10 bps'den küçük bir brüt etkiyi dışlamaz, ama o da 14 bps maliyeti karşılamaz. `sahte16` ücret öncesi ~-22 bps (~2 standart hata, beş koldan biri): 16.00 sonrasında ters alınan hareket sürdü; açıklanmadı. Deribit açık pozisyon ağırlığının katkısı ayrıştırılmadı (`fiyat08` ≈ aday).
 

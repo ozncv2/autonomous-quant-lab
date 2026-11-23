@@ -1,0 +1,70 @@
+{
+  "hypothesis_id": "H-0025",
+  "kind": "new_hypothesis",
+  "summary": "BTC’de başa başa dönen pozisyonların sekiz saatlik çıkış baskısını sına. Tek ileri aday guclu. Aynı fiyat geçişinde zarara giren taraf ve yalnız fiyat kullanan kol plasebodur.",
+  "rationale": "Hyblock seviyeleri kaldıraçlı giriş kümelerinden tahmin ediyor. Kore endeks vadelilerinde kârı gerçekleştirme eğilimi gözlenmiş ve uzunlarda daha güçlü bulunmuş. Binance BTC’de hangi hesabın açık kaldığı, iki yönün etkisinin büyüklüğü ve emirlerin girişimizden sonra sürmesi hipotezdir. Önceki yerel deneylerde yakın tasfiye tutarı ve ileri harita bandı fiyat yönünü ayırmadı (L-0047, L-0051). Bu nedenle fiyat hareketinden önce bilinen görüntüyü sabitliyor, aynı geçişte zarara giren kümeleri ve benzer büyüklükteki yalın fiyat hareketlerini kontrol olarak kullanıyoruz. Büyüklük hesabında L-0048'in 24 saatlik BTC ölçeği yaklaşık 290 baz puan, karekök zaman varsayımıyla sekiz saatlik ölçek 167 baz puandır. Donier ve Bonart'ın BTC spot için ölçtüğü yaklaşık 0,9 etki katsayısını aktaran senaryoda A=%8,5, bu fazlanın girişten sonra yönlü emre dönüşen payı 1/3 ve sekiz saatlik çıkışa kadar yakalanan etki payı %80 alınır. Böylece günlük hacmin %2,83'ü kadar akıştan 0,9×0,8×290×sqrt(0,085/3)≈35 baz puan brüt etki çıkar. A olay anındaki model ölçüsüdür. %8,5 ve iki dönüşüm payı ölçülmemiş varsayımlardır, giriş eşiği olarak kullanılmaz. Brifingdeki 14 baz puan gidiş-dönüş ve varsayılan 1 baz puan aleyhte fonlama sonrası yaklaşık 20 baz puan kalır. Yılda 73 girişte koşullu merkez Sharpe 20×sqrt(73)/167≈1,0'dır. Doğrulamada 61 giriş için ortalamanın standart hatası yaklaşık 21 baz puandır ve seri bağımlılık bunu büyütebilir. Brüt etkinin eksi 14 baz puan olduğu senaryo, örnekleme hatasından önce yaklaşık -1,5 Sharpe verir. Yerel gerçekleşmiş gönüllü emir kanıtı olmadığı için araştırma Sharpe önsel merkezim 0, guclu'nun default kapısını geçme olasılığı tahminim %5'tir. Puanlanan tahmin dört kol arasında doğrulama Sharpe'ı en yüksek olana aittir. Taslağı gpt-6.2-astra yazdı; analist incelemesinde kurallar değişmedi, yalnız küme tüketim kuralı iki taraf ve atlanan günler için netleştirildi, harness notu düzeltildi ve H-0012'den fark yenilik notuna eklendi (L-0036).",
+  "alternatives": [
+    {
+      "option": "Yakın tasfiye seviyelerindeki toplam büyüklüğe göre yön almak",
+      "why_not": "H-0019 ve H-0022 bu tür ölçüleri sınadı. Tahmini giriş maliyetine dönüş, tasfiye fiyatına uzaklıktan farklı bir olaydır."
+    },
+    {
+      "option": "Dakikalık hb_liq_levels_count ve hb_liq_levels_size sıçramalarını kullanmak",
+      "why_not": "Bu serilerde tekil seviyenin creation_ts alanı bulunmuyor. Hangi taraftaki pozisyonun kendi giriş fiyatına döndüğünü eşlemek için saatlik görüntü gerekiyor."
+    },
+    {
+      "option": "Dört saatlik her fiyat hareketini tersine almak",
+      "why_not": "Bu işlem, maliyetine dönen hesapların katkısını ölçemez. Benzer yön ve büyüklükteki hareketlere ayrılan fiyat kolu bu açıklamayı doğrudan sınar."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.5,
+      "high": 2.7
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.19,
+      "high": 0.22
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.29
+    },
+    {
+      "metric": "validation_trades",
+      "low": 18,
+      "high": 100
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.0,
+      "high": 2.0
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.3,
+      "high": 0.32
+    }
+  ],
+  "evidence_refs": [
+    "H-0019",
+    "H-0022",
+    "H-0012",
+    "L-0017",
+    "L-0036",
+    "L-0047",
+    "L-0048",
+    "L-0049",
+    "L-0051",
+    "lab/harness/bars.py:83",
+    "lab/harness/simulate.py:82",
+    "https://academy.hyblockcapital.com/tools/liquidation-levels",
+    "https://onlinelibrary.wiley.com/doi/abs/10.1002/fut.20398",
+    "https://arxiv.org/abs/1412.4503"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

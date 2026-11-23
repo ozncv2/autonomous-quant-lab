@@ -1,0 +1,42 @@
+{
+  "id": "H-0025",
+  "title": "BTC’de fiyat giriş maliyetine döndüğünde kaldıraçlı pozisyonların çıkış baskısı",
+  "created": "2026-11-23T17:04:16Z",
+  "updated": "2026-11-23T17:04:27Z",
+  "status": "spec_ready",
+  "family": "mean_reversion",
+  "mechanism": "Zarardaki pozisyonunu taşımış yatırımcı, fiyat giriş seviyesine dönünce riski hemen kapatmak isteyebilir. Aynı fiyat çevresinde açılmış çok sayıda uzun pozisyon toparlanmada satarsa, sonraki satıcılar daha düşük gerçekleşme fiyatına razı olur. Kısa pozisyonlar başa başa döndüğünde geri alımların maliyetini son alıcılar taşır. Strateji bu emirlerin beklenen yönünde pozisyon açar. Kenar, farklı hesapların çıkışlarını zamana yaymasına ve girişimizden sonra kalan akışın tek bacakta 14 baz puanlık maliyeti aşmasına bağlıdır. Hyblock’un geçmişe dönük tahmin ettiği seviyelerin oluşum zamanı ve büyüklüğü, bu hesapları yaklaşık olarak tanımlar. Gerçek giriş fiyatı, gönüllü kapanış ve kalan emir miktarı gözlenemediği için başarılı sonuç canlı görüntülerle yeniden sınanır.",
+  "data_inputs": [
+    "hb_liquidation_levels",
+    "klines_1m",
+    "mark_1m"
+  ],
+  "timeframes": [
+    "15m"
+  ],
+  "universe": "Binance USDT-M BTCUSDT sürekli vadeli sözleşmesi.",
+  "direction": "both",
+  "signal_components": [
+    "günlük_btc_işlem_hacmine_bölünen_farkın_benzer_fiyat_hareketlerindeki_tarihsel_sırası",
+    "seviyenin_oluştuğu_15_dakikalık_barın_açılışından_tahmini_giriş_fiyatı",
+    "zarardan_başa_başa_dönen_ve_aynı_fiyat_geçişinde_zarara_giren_pozisyonların_büyüklük_farkı"
+  ],
+  "entry_logic": [
+    "başa_başa_dönen_pozisyonların_göreli_büyüklüğü_üst_dörtteyse_bir_bar_bekle._yukarı_geçişte_btc_sat,_aşağı_geçişte_btc_al."
+  ],
+  "exit_logic": [
+    "sekiz_saat_sonra_kapat._gerekli_fiyat_verisi_kaybolursa_ilk_karar_kapanışında_hedefi_sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "4be1786b8a1a6928",
+  "similar_to": [],
+  "novelty_note": "H-0019 yakın tasfiye fiyatlarındaki büyüklük farkını, H-0022 kırılmanın önündeki harita bandını kullandı. Burada sınanan fiyat, pozisyonun açıldığı andaki tahmini maliyettir. Aynı fiyatı karşı yönden geçen pozisyonlar ayrıca plasebo oluşturur. H-0012 saatlik açık pozisyon artışını VWAP ile konumlayıp trend ağırlığını değiştirmişti; burada maliyet Hyblock kümesinin creation_ts anından gelir ve işlem trend değil, başa baş geçişinde harekete terstir.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "başa_baş",
+    "btc",
+    "davranışsal_finans"
+  ]
+}

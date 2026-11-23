@@ -1,0 +1,24 @@
+{
+  "title": "BTC’de fiyat giriş maliyetine döndüğünde kaldıraçlı pozisyonların çıkış baskısı",
+  "family": "mean_reversion",
+  "mechanism": "Zarardaki pozisyonunu taşımış yatırımcı, fiyat giriş seviyesine dönünce riski hemen kapatmak isteyebilir. Aynı fiyat çevresinde açılmış çok sayıda uzun pozisyon toparlanmada satarsa, sonraki satıcılar daha düşük gerçekleşme fiyatına razı olur. Kısa pozisyonlar başa başa döndüğünde geri alımların maliyetini son alıcılar taşır. Strateji bu emirlerin beklenen yönünde pozisyon açar. Kenar, farklı hesapların çıkışlarını zamana yaymasına ve girişimizden sonra kalan akışın tek bacakta 14 baz puanlık maliyeti aşmasına bağlıdır. Hyblock’un geçmişe dönük tahmin ettiği seviyelerin oluşum zamanı ve büyüklüğü, bu hesapları yaklaşık olarak tanımlar. Gerçek giriş fiyatı, gönüllü kapanış ve kalan emir miktarı gözlenemediği için başarılı sonuç canlı görüntülerle yeniden sınanır.",
+  "data_inputs": ["hb_liquidation_levels", "klines_1m", "mark_1m"],
+  "timeframes": ["15m"],
+  "universe": "Binance USDT-M BTCUSDT sürekli vadeli sözleşmesi.",
+  "direction": "both",
+  "signal_components": [
+    "Seviyenin oluştuğu 15 dakikalık barın açılışından tahmini giriş fiyatı",
+    "Zarardan başa başa dönen ve aynı fiyat geçişinde zarara giren pozisyonların büyüklük farkı",
+    "Günlük BTC işlem hacmine bölünen farkın benzer fiyat hareketlerindeki tarihsel sırası"
+  ],
+  "entry_logic": [
+    "Başa başa dönen pozisyonların göreli büyüklüğü üst dörtteyse bir bar bekle. Yukarı geçişte BTC sat, aşağı geçişte BTC al."
+  ],
+  "exit_logic": [
+    "Sekiz saat sonra kapat. Gerekli fiyat verisi kaybolursa ilk karar kapanışında hedefi sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0019 yakın tasfiye fiyatlarındaki büyüklük farkını, H-0022 kırılmanın önündeki harita bandını kullandı. Burada sınanan fiyat, pozisyonun açıldığı andaki tahmini maliyettir. Aynı fiyatı karşı yönden geçen pozisyonlar ayrıca plasebo oluşturur. H-0012 saatlik açık pozisyon artışını VWAP ile konumlayıp trend ağırlığını değiştirmişti; burada maliyet Hyblock kümesinin creation_ts anından gelir ve işlem trend değil, başa baş geçişinde harekete terstir.",
+  "tags": ["başa_baş", "davranışsal_finans", "btc"]
+}

@@ -1,0 +1,88 @@
+{
+  "hypothesis_id": "H-0025",
+  "version": 1,
+  "author_model": "gpt-6.2-astra",
+  "summary": "BTC’nin dört saatlik hareketi sırasında tahmini maliyetine dönen pozisyonları ölç. Benzer fiyat hareketlerine göre büyüklükleri yüksekse çıkış emirlerinin yönünde sekiz saat pozisyon taşı.",
+  "universe": "Sinyal ve işlem için yalnız Binance USDT-M BTCUSDT.",
+  "symbols": [
+    "BTCUSDT"
+  ],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_liquidation_levels",
+    "klines_1m",
+    "mark_1m"
+  ],
+  "signal": "a, her UTC gününde 12.00'de açılan 15m barıdır. C işlem kapanışı, T bar kapanış zamanıdır. P0=C[a-16], P1=C[a], r=ln(P1/P0), d=işaret(r). r=0 ise günü atla. V, a dahil son 96 ardışık barın quote_volume toplamıdır. d=+1 için başa başa dönen taraf long, d=-1 için short'tur. Her uygun kümenin tahmini giriş fiyatı E, creation_ts anını içeren 15m barın işlem açılışıdır. Geçiş koşulları d×(E-P0)>0 ve d×(P1-E)>=0'dır. h, a-31..a-16 arasındaki 16 kapanışın kaçında d×(C-E)<0 olduğunun 16'ya bölümüdür. Kümenin katkısı size×h'dir. B, başa başa dönen taraftaki katkıların toplamı, K aynı fiyat geçişinde kârdan zarara dönen karşı taraftaki toplamdır. A=max(B-K,0)/V ve Y=max(K-B,0)/V. A ve Y'nin sırası ayrı hesaplanır.",
+  "pseudocode": "Günleri sırayla işle. Geçerli günün puanlarını yalnız daha önce tamamlanmış günlerle karşılaştır. Aynı d işaretindeki son 60 geçerli günlük gözlemden, mutlak getirisi bugünkü |r|'ye en yakın 19'unu seç. Uzaklık eşitse yakın tarihi al. x=A ve x=Y için ayrı ayrı R(x)=1+geçmişte x'ten küçük değer sayısı+0,5×eşit değer sayısı hesapla. Günün fiyat grubu d ve |r|'nin bu 60 günün medyan |r| değerini aşıp aşmadığıdır. Eşitlik alt gruba gider. n, 60 günlük geçmişi hazır olduğundan beri aynı fiyat grubuna atanmış önceki geçerli günlerin sayısıdır. n mod 5=0 gününü yalnız fiyat koluna ayır. Diğer günlerde guclu için R(A)>15,5, orta için 10,5<R(A)<=15,5, ters_kume için R(Y)>15,5 koşulunu kullan. Seçilen kolun koşulu sağlanırsa -d yönünü kaydet. Sonra geçmişi ve sayacı güncelle. Tüm kollar aynı gözlem geçmişini kullanır.",
+  "entry_rules": [
+    "Yalnız exchange=binance_perp_stable ve variant=all_leverage_all_positions kullan. Dört saatlik hareket başlamadan önceki görüntüyü sabitle. available_ts<=T[a-16] olan en yeni ts görüntüsünü seç. T[a-16]-available_ts bir saate ulaşıyorsa veya görüntü yoksa günü atla.",
+    "creation_ts, T[a-16] eksi yedi takvim günü ile T[a-31] arasında, iki uç dahil olmalıdır. side long veya short, price ve size sonlu ve pozitif olmalıdır. Görüntünün ts anından sonra ve T[a] dahil tüm 15m mark kapanışlarını kullan. Herhangi biri long için price'a veya altına, short için price'a veya üstüne geldiyse o satırı düşür.",
+    "Geçişi sağlayan satırları (side, creation_ts) ile grupla ve gruptaki en büyük geçerli size değerini bir kez say. Daha önce tüketilmiş (side, creation_ts) kümeleri B'ye ve K'ye girmez. Geçerli bir günde geçiş koşullarını sağlayan her küme, B ya da K tarafında olsun ve h=0 olsa bile, o günün puanı hesaplandıktan sonra tüketilir. Isınma ve plasebo günlerinde de tüketilir. Eksik girdi ya da r=0 nedeniyle atlanan günde küme tüketilmez. Böylece aynı tahmini pozisyon sonraki bir günde tekrar örnek oluşturamaz.",
+    "Gerekli fiyat barları ardışık, açılış ve kapanışlar sonlu ve pozitif olmalıdır. Gerekli mark kapanışları da sonlu ve pozitif, 96 hacmin her biri sonlu ve negatif olmayan, V pozitif olmalıdır. Eksik girdide günü geçmişe ekleme. Geçerli görüntüde eşleşen küme bulunmazsa ilgili toplam sıfırdır. İlk 60 aynı yönlü geçerli gün yalnız geçmişi oluşturur. Araştırmadan doğrulamaya geçerken geçmiş ve sayaçlar devam eder.",
+    "Karar a kapanışında verilir. a hedefi sıfırdır. Bir tam bar bekledikten sonra ilk hedefi a+1 kapanışında ver. Olağan giriş a+2 açılışındadır."
+  ],
+  "exit_rules": [
+    "a+1..a+32 hedef satırlarında ağırlığı sabit tut. a+33 kapanışında sıfır ver. Olağan çıkış a+34 açılışındadır. Tutma süresi 32 bar, yani sekiz saattir.",
+    "Bekleme veya tutma sırasında işlem ya da mark kapanışı eksik veya geçersizleşirse o kapanışta sıfır hedef ver ve o gün yeniden girme. Diğer tüm satırlarda hedef sıfırdır."
+  ],
+  "position_sizing": "Seçilen günde BTCUSDT hedefi -0,50×d'dir. Günde en fazla bir giriş yapılır. Dönemler çakışmaz.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kol",
+      "values": [
+        "guclu",
+        "orta",
+        "ters_kume",
+        "fiyat"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.5,
+      "high": 2.7
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.19,
+      "high": 0.22
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.29
+    },
+    {
+      "metric": "validation_trades",
+      "low": 18,
+      "high": 100
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.0,
+      "high": 2.0
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.3,
+      "high": 0.32
+    }
+  ],
+  "kill_criteria": [
+    "Her kol için araştırmada en az 45, doğrulamada en az 30 giriş gerekir. Geçerli sonuç kartlarında bu sayılar sağlanmazsa örneklem yetersizliğiyle kapat. Sonuç kartı üretilememesi ölçüm hatasıdır.",
+    "Her bölge ve kol için n=trades ve G=10000×ln(1+net_return)/(0,50×n) hesapla. G, nominal başına yaklaşık net baz puandır. Araştırmada G(guclu)>G(orta) gerekir. Ayrıca j=fiyat ve j=ters_kume için G(guclu)-G(j) en az 167×sqrt(1/n_guclu+1/n_j) baz puan olmalıdır. Bu önceden belirlenmiş fark sağlanmazsa mekanizma ayrışmamıştır.",
+    "Tek ileri aday guclu'dur. Doğrulamada G(guclu) iki plaseboyu da aşmalı ve guclu default kapısının tamamını geçmelidir. Birden fazla kol kapıyı geçerse guclu bunlar arasında en yüksek doğrulama Sharpe'ına sahip olmalıdır. Koşullardan biri bozulursa hipotezi kapat."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=['BTCUSDT'], DATASETS=['hb_liquidation_levels@binance_perp_stable']. Ham görüntüyü ctx.hyblock('hb_liquidation_levels') ile al. creation_ts yalnız giriş fiyatını eşlemek içindir. Bilginin kullanılabilirliğini available_ts belirler.",
+    "Mark için ctx.mark_close kullan. Harness eksik markı işlem kapanışıyla doldurur (lab/harness/bars.py:83) ve hedefi sonraki barın açılışında doldurur (lab/harness/simulate.py:82). Bu yüzden ctx.mark_close'ta ayrıca eksik aramak gerekmez; hedefe ayrıca dolum kaydırması uygulama.",
+    "Sıra değerleri süreklilik gösterirse guclu için nominal sıklık günlerin 4/5×5/20=%20'sidir. Brifingdeki 303 doğrulama gününde yaklaşık 61, araştırmada ısınma sonrasında yaklaşık 105 giriş beklenir. Günlerin yalnız %80'i geçerliyse ve ayrılmamış günlerin %10'u üst sıraya girerse doğrulamada yaklaşık 19 giriş kalır. Sıfır puanlardaki eşitlikleri bozma."
+  ]
+}
