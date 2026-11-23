@@ -8,7 +8,7 @@ Durum: ÇALIŞIYOR
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 19 |
-| Toplam deneme (ledger satırı) | 122 |
+| Toplam deneme (ledger satırı) | 126 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
@@ -19,13 +19,13 @@ Durum: ÇALIŞIYOR
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0019 |
+| gate_failed | 1 | H-0019 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 16 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0019
+analyst → H-0019
 
 ## Demoya hazır adaylar
 
@@ -53,21 +53,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 10:32 · orchestrator · gate_run · H-0019 · RC-0064: passed=False; failed checks=research_net_return
+- 2026-11-23 10:32 · orchestrator · gate_run · H-0019 · RC-0065: passed=False; failed checks=research_net_return
+- 2026-11-23 10:32 · orchestrator · gate_run · H-0019 · RC-0066: passed=False; failed checks=research_net_return
+- 2026-11-23 10:32 · orchestrator · gate_run · H-0019 · RC-0067: passed=False; failed checks=research_net_return
+- 2026-11-23 10:32 · orchestrator · cycle_end · H-0019 · harness: ok; Harness completed
+- 2026-11-23 10:32 · harness · status_change · H-0019 · implemented -> gate_failed: Best variant p02: failed research_net_return
+- 2026-11-23 10:32 · harness · harness_run · H-0019 · Completed 4 variants, 0 errors, 4 screened out
+- 2026-11-23 10:32 · harness · gate_run · H-0019 · Best variant p02: failed research_net_return
+- 2026-11-23 10:32 · orchestrator · cycle_start · H-0019 · harness
+- 2026-11-23 10:32 · harness · harness_run · H-0019 · Starting backtest
 - 2026-11-23 10:32 · developer · agent_end · H-0019 · `research/H-0019/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü "leak checks passed" verdi ve H-0019 `implemented` durumuna geçti. Soru sormadım. Varsayımlar notta duruyor; en önemlisi şu: o günün en son Hyblock görüntüsünde geçerli satır kalmazsa o gün ölçüm yapılmıyor v
 - 2026-11-23 10:32 · orchestrator · cycle_end · H-0019 · developer_implement: ok; `research/H-0019/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü "leak checks passed" verdi ve H-0019 `implemented` durumuna geçti. Soru sormadım. Varsayımlar notta duruyor; en önemlisi şu: o günün en son Hyblock görüntüsünde geçerli satır kalmazsa o gün ölçüm yapılmıyor v
 - 2026-11-23 10:32 · developer · status_change · H-0019 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-23 10:29 · orchestrator · cycle_start · H-0019 · developer_implement
 - 2026-11-23 10:29 · developer · agent_start · H-0019 · developer_implement
-- 2026-11-23 10:29 · analyst · agent_end · - · H-0019 v1 kaydedildi, durumu `spec_ready`; karar D-000037 yazıldı, `state/summary.md` güncellendi (1865 kelime), yeni ders ve sonuç kartı yok. Taslakta (gpt-6.2-astra) yalnız görüntü seçimini tam saat dışı `ts` değerine dayanıklı yaptım, beklenen giriş sayısı bilgisini geliştirici notlarına taşıdım
-- 2026-11-23 10:29 · orchestrator · cycle_end · - · analyst_new: ok; H-0019 v1 kaydedildi, durumu `spec_ready`; karar D-000037 yazıldı, `state/summary.md` güncellendi (1865 kelime), yeni ders ve sonuç kartı yok. Taslakta (gpt-6.2-astra) yalnız görüntü seçimini tam saat dışı `ts` değerine dayanıklı yaptım, beklenen giriş sayısı bilgisini geliştirici notlarına taşıdım
-- 2026-11-23 10:28 · analyst · info · H-0019 · Decision D-000037: BTC’de tahmini zorunlu alım ve satış tutarı farkını 12 saatlik ufukta sına. Tek ileri aday guclu. Zayıf fark, önceki yön ve eşit seviye büyüklüğü kontrol kollarıdır.
-- 2026-11-23 10:28 · cli · spec_added · H-0019 · Added spec: H-0019-v1
-- 2026-11-23 10:28 · cli · registered · H-0019 · Registered hypothesis: BTC’de yakın tasfiye seviyelerindeki zorunlu alım ve satım farkının 12 saatlik fiyat etkisi
-- 2026-11-23 10:26 · orchestrator · info · - · Codex draft ready (gpt-6.2-astra/max, codex account hesap2)
-- 2026-11-23 10:26 · analyst · agent_start · - · analyst_new
-- 2026-11-23 10:10 · orchestrator · error · - · Interrupted cycle: analyst_new started at 2026-11-23T06:46:17Z ended without a result (the process died or the machine stopped)
-- 2026-11-23 10:10 · orchestrator · cycle_end · - · analyst_new: interrupted
-- 2026-11-23 10:10 · orchestrator · cycle_start · - · analyst_new
 
 ## Açık sorular
 
