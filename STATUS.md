@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 17:12 UTC (20:12 İstanbul)
+Son güncelleme: 2026-11-23 17:17 UTC (20:17 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 6 tur sonra
 
@@ -9,7 +9,7 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 6 tur sonra
 | Gösterge | Değer |
 |---|---|
 | Toplam hipotez | 25 |
-| Toplam deneme (ledger satırı) | 151 |
+| Toplam deneme (ledger satırı) | 157 |
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 6 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| implemented | 1 | H-0025 |
+| gate_failed | 1 | H-0025 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 22 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-harness → H-0025
+analyst → H-0025
 
 ## Demoya hazır adaylar
 
@@ -54,21 +54,21 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 17:17 · harness · status_change · H-0025 · implemented -> gate_failed: Best variant p02: failed validation_sharpe, sharpe_ratio_val_to_research, trades_total, cost_stress_net_return, ex_best_month_net_return
+- 2026-11-23 17:17 · harness · harness_run · H-0025 · Completed 4 variants, 0 errors, 2 screened out
+- 2026-11-23 17:17 · harness · gate_run · H-0025 · Best variant p02: failed validation_sharpe, sharpe_ratio_val_to_research, trades_total, cost_stress_net_return, ex_best_month_net_return
+- 2026-11-23 17:17 · orchestrator · gate_run · H-0025 · RC-0089: passed=False; failed checks=research_net_return
+- 2026-11-23 17:17 · orchestrator · gate_run · H-0025 · RC-0090: passed=False; failed checks=validation_sharpe, sharpe_ratio_val_to_research, trades_total, cost_stress_net_return, ex_best_month_net_return
+- 2026-11-23 17:17 · orchestrator · gate_run · H-0025 · RC-0091: passed=False; failed checks=research_net_return
+- 2026-11-23 17:17 · orchestrator · gate_run · H-0025 · RC-0092: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
+- 2026-11-23 17:17 · orchestrator · cycle_end · H-0025 · harness: ok; Harness completed
+- 2026-11-23 17:12 · orchestrator · cycle_start · H-0025 · harness
+- 2026-11-23 17:12 · harness · harness_run · H-0025 · Starting backtest
 - 2026-11-23 17:12 · developer · agent_end · H-0025 · `research/H-0025/strategy_v1.py` dosyasını yazdım; sızıntı kontrolü (`leakcheck`) ihlal bulmadı ve hipotez `implemented` durumuna geçti. Soru sormadım. Spec'in iki uç durumu kesin söylemediği yerlerde, örneğin mark penceresinin snapshot `ts` anını hariç tutması ve eksik fiyatta günün atlanması, vars
 - 2026-11-23 17:12 · orchestrator · cycle_end · H-0025 · developer_implement: ok; `research/H-0025/strategy_v1.py` dosyasını yazdım; sızıntı kontrolü (`leakcheck`) ihlal bulmadı ve hipotez `implemented` durumuna geçti. Soru sormadım. Spec'in iki uç durumu kesin söylemediği yerlerde, örneğin mark penceresinin snapshot `ts` anını hariç tutması ve eksik fiyatta günün atlanması, vars
 - 2026-11-23 17:12 · developer · status_change · H-0025 · spec_ready -> implemented: strategy_v1 ready
 - 2026-11-23 17:04 · orchestrator · cycle_start · H-0025 · developer_implement
 - 2026-11-23 17:04 · developer · agent_start · H-0025 · developer_implement
-- 2026-11-23 17:04 · orchestrator · cycle_end · - · analyst_new: ok; H-0025 v1 (BTC'de tahmini giriş maliyetine dönen pozisyonların çıkış baskısı, taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000050, yeni ders ya da sonuç kartı yok, `state/summary.md` güncellendi (1886 sözcük). Sırada geliştiricinin dört kolu (`guclu`, `orta`, `ters_kume`, `fiy
-- 2026-11-23 17:04 · analyst · agent_end · - · H-0025 v1 (BTC'de tahmini giriş maliyetine dönen pozisyonların çıkış baskısı, taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000050, yeni ders ya da sonuç kartı yok, `state/summary.md` güncellendi (1886 sözcük). Sırada geliştiricinin dört kolu (`guclu`, `orta`, `ters_kume`, `fiy
-- 2026-11-23 17:04 · analyst · info · H-0025 · Decision D-000050: BTC’de başa başa dönen pozisyonların sekiz saatlik çıkış baskısını sına. Tek ileri aday guclu. Aynı fiyat geçişinde zarara giren taraf ve yalnız fiyat kullanan kol plasebodur.
-- 2026-11-23 17:04 · cli · spec_added · H-0025 · Added spec: H-0025-v1
-- 2026-11-23 17:04 · cli · registered · H-0025 · Registered hypothesis: BTC’de fiyat giriş maliyetine döndüğünde kaldıraçlı pozisyonların çıkış baskısı
-- 2026-11-23 17:02 · orchestrator · info · - · Codex draft ready (gpt-6.2-astra/max, codex account hesap1)
-- 2026-11-23 17:02 · analyst · agent_start · - · analyst_new
-- 2026-11-23 16:41 · orchestrator · cycle_start · - · analyst_new
-- 2026-11-23 16:40 · analyst · agent_end · H-0024 · H-0024 (spec v1) öldürüldü: beş kol da araştırma net getirisinde kaldı (RC-0084..RC-0088), aday `uzlasma08` ücret öncesi yalnız ~+1 bps kazandı ve kontrollerden ayrışmadı. Karar D-000049 ve ders L-0054 kaydedildi, `state/summary.md` güncellendi; sırada Hyblock verisi kullanan yeni bir hipotezin kayd
-- 2026-11-23 16:40 · orchestrator · cycle_end · H-0024 · analyst_review: ok; H-0024 (spec v1) öldürüldü: beş kol da araştırma net getirisinde kaldı (RC-0084..RC-0088), aday `uzlasma08` ücret öncesi yalnız ~+1 bps kazandı ve kontrollerden ayrışmadı. Karar D-000049 ve ders L-0054 kaydedildi, `state/summary.md` güncellendi; sırada Hyblock verisi kullanan yeni bir hipotezin kayd
 
 ## Açık sorular
 
