@@ -1,35 +1,36 @@
 {
-  "hypothesis_id": "H-0025",
+  "hypothesis_id": "H-0026",
   "kind": "kill",
-  "summary": "H-0025 öldürüldü: ileri aday guclu araştırma net getirisinde kaldı (RC-0089, ücret öncesi ~+0,5 bps) ve fiyat, ters_kume ve orta kollarının gerisinde; başa baş kümesi dönüşü ayırmadı.",
-  "rationale": "Teşhis: spec'in ikinci ölçütü yeterli örneklemle bozuldu. Giriş başına net G=10000×ln(1+net)/(0,50×n), araştırma: guclu -14 bps (104 giriş, RC-0089), ters_kume -8 (114, RC-0091), fiyat +23 (108, RC-0092), orta +28 (34, RC-0090). Maliyet 14 bps olduğundan guclu ücret öncesinde ~+0,5 bps kazandı; giriş başına standart hata ~16 bps. Ölçüt G(guclu)-G(j) farkının en az +1 standart hata olmasını istiyordu; gerçekleşen fark fiyat kolunda -37 bps (~-1,6 standart hata), ters_kume kolunda -6 bps (~-0,3). Aday, aynı fiyat geçişinde zarara giren tarafın ağır olduğu günlerden ve kümeye hiç bakmayan yalın ters işlemden ayrışmadı; doz-tepki de ters (orta > guclu, ama orta 34 girişle 45 alt sınırının altında, bu karşılaştırma ölçülemedi). Mekanizma açısından: tahmini giriş maliyetine dönen kümenin göreli büyüklüğü, sekiz saatlik dönüş için yön bilgisi taşımıyor; nedenin Hyblock kümesinin gerçek açık pozisyonu temsil etmemesi mi, çıkışların ilk temasta bitmesi mi olduğu bu ölçümle ayrılamaz. Doğrulamada kapıya giren iki kol da kaldı: fiyat net -%2,0 (61 giriş, ücret öncesi ~+7 bps; araştırmadaki ~+37 bps tutmadı), orta net +%0,1 (38 giriş, Sharpe 0,05). Tahmin: puanlanan varyant orta (RC-0090), altı aralığın altısı isabet; aralıklar geniş olduğu için bu kalibrasyon bilgisi zayıf, ama araştırma Sharpe merkezi 0 ve kapıyı geçme olasılığı ~%5 öngörüsüyle uyumlu. Revizyon nedeni yok: kayıp maliyetten değil, brüt etkinin ~0 olmasından geliyor; düzeltilebilir tek kusur (orta bandının seyrekliği, L-0056) adayın kendi sonucunu değiştirmez.",
+  "summary": "H-0026 öldürüldü: üç kol 18/20/29 araştırma girişiyle 60 alt sınırının altında (RC-0093..0095); aday bekleyen net ~-81 bps/giriş ile en kötü kol, havuz ücret öncesi ~-17 bps.",
+  "rationale": "Teşhis: spec'in birinci ölçütü (herhangi bir kol araştırmada 60 girişin altındaysa örneklem yetersizliğiyle kapat) üç kolda birden gerçekleşti: bekleyen 18, dusuk_doz 20, erken_binance 29 giriş; kapıya giren tek kol dusuk_doz doğrulamada 10 giriş yaptı (öngörü 22–125, tek ıska; öteki beş aralık isabet ama aralıklar geniş). Neden veri değil: state/data_quality.md iki borsa ve yedi dilim için eksik dakika göstermiyor, yani katı tamlık koşulu olay düşürmedi. Kayıp sinyal zincirinde: aday kolun payı araştırmada karar zamanlarının ~%1,5'i, zincirin alt ucu ~%3,8 idi. q=max(0,min(L,L-U)) iki koşullu medyanın kesişimini istiyor ve sıfıra kırpılıyor; pozitif payı ölçülmeden %30–65 varsayılmıştı. Kartlar hangi halkanın (yönsüz olay, 24 eşleşme, L<=0, L<=U) koptuğunu ayırmıyor. Ölçülebilen kadarıyla kenar işareti de yok: giriş başına net E=10000×ln(1+net)/(0,50×n) araştırmada bekleyen -81 bps (RC-0093), dusuk_doz +24 (RC-0094; en iyi ay hariç net negatif), erken_binance -37 (RC-0095); dusuk_doz doğrulamada -105 (10 giriş). Maliyet 14 bps olduğundan aday ücret öncesi ~-67 bps; 8 saatlik BTC oynaklığı ~160 bps ile standart hatası ~38 bps, başa başın ~2 standart hata altında. Üç kolun havuzu (67 giriş, hepsi OKX net tasfiye yönünde) ücret öncesi ~-17 bps, standart hata ~20: OKX'te başlayan dalganın yönü Binance'te 8 saatte sürmedi; öngörülen sıra (aday iki kontrolün üstünde) tersine çıktı. Bu, kayıt anındaki açık şüpheyle (olağan dönemde beklenen etki 10 bps altında, L-0050) uyumlu. Revizyon nedeni yok: sıklık onarılabilir bir kusur, ama sonuç onarılmış ölçümün kazanacağına işaret etmiyor; önceden yazılı ölçüt de kapatmayı söylüyor. Bu sonuç 18–29 girişe dayandığı için mekanizmanın çürütülmesi değil, zayıf kanıttır (L-0057); kalıcı ders sıklık tasarımındadır (L-0058).",
   "alternatives": [
     {
-      "option": "Revize: orta bandını pozitif puanlar içinde yeniden tanımlayıp doz-tepkiyi ölçmek",
-      "why_not": "Aday 104 girişle ücret öncesi ~0 kazandı ve iki plasebonun gerisinde; kontrol kolunu onarmak adayın sonucunu değiştirmez, yalnız revizyon bütçesi harcar."
+      "option": "Revize v2: kırpmayı kaldırıp kolları kırpılmamış tek bir sıralamayla (örneğin L-U sırası) kurarak nominal sıklığı geri getirmek",
+      "why_not": "Sıklığı onarır ama ölçülen 67 girişte yön brüt ~-17 bps, aday kol brüt ~-67 bps; onarılmış ölçümün maliyetin iki katına (28 bps) çıkacağını gösteren hiçbir sonuç yok. Kol tanımını değiştirmek fiilen yeni bir puanla aynı fikri yeniden kaydetmek olur ve spec'in kendi kapanış ölçütünü çiğner."
     },
     {
-      "option": "fiyat kolunu (08.15–12.15 hareketini yalın ters al, 8 saat) aday yapmak",
-      "why_not": "Kontrol kolunu aday yapmak yasak; araştırmadaki ~+37 bps brüt doğrulamada ~+7 bps'ye indi ve net -%2,0 ile kapıdan kaldı (RC-0092). Yalnız fiyat kullanan geri dönüş daha önce de tutmadı (L-0001, L-0033)."
+      "option": "dusuk_doz kolunu (araştırmada tek pozitif kol) aday yapmak",
+      "why_not": "Kontrol kolunu aday yapmak yasak; araştırmadaki +24 bps 20 girişten ve tek aydan geliyor (en iyi ay hariç net -%1,1), doğrulamada giriş başına -105 bps."
     },
     {
-      "option": "ETH'ye, Bybit kümelerine ya da başka saat penceresine taşımak; tutma süresini kısaltmak",
-      "why_not": "Sonuç belirli bir düzeltilebilir nedene işaret etmiyor; sembol, borsa, saat ya da ufuk değiştirmek aynı fikri sonuçtan sonra ayarlamak olur."
+      "option": "İşareti çevirip OKX tasfiye yönünün tersini 8 saat almak",
+      "why_not": "Sonuca bakarak işaret çevirmek yasak; havuzun ters yönü brüt ~+17 bps, standart hata ~20, maliyetin iki katının altında. Tasfiye sonrası 4 saatlik dönüş daha önce de ~+1 bps verdi (L-0054)."
     },
     {
-      "option": "Park etmek (canlı Hyblock görüntüsü gelene kadar)",
-      "why_not": "Eksik veri yok; geçmişe dönük tahmin canlı görüntüden bilgi bakımından zayıf değil, olası sızıntıyla daha güçlü. Onunla bile brüt etki ~0."
+      "option": "Park etmek",
+      "why_not": "Eksik veri yok: iki borsanın kaydı tam; sorun sinyal tasarımında ve etkinin büyüklüğünde."
     }
   ],
   "prediction": [],
   "evidence_refs": [
-    "RC-0089",
-    "RC-0090",
-    "RC-0091",
-    "RC-0092",
-    "L-0055",
+    "RC-0093",
+    "RC-0094",
+    "RC-0095",
+    "L-0057",
+    "L-0058",
     "L-0056",
-    "D-000050"
+    "L-0050",
+    "D-000052"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"

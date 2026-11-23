@@ -1,8 +1,8 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 18:07 UTC (21:07 İstanbul)
+Son güncelleme: 2026-11-23 18:12 UTC (21:12 İstanbul)
 Durum: ÇALIŞIYOR
-Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 5 tur sonra
+Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 4 tur sonra
 
 ## Sayaçlar
 
@@ -13,20 +13,19 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 5 tur sonra
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
-| Mezarlıktaki fikir | 25 |
-| Aktif ders | 54 |
+| Mezarlıktaki fikir | 26 |
+| Aktif ders | 56 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| gate_failed | 1 | H-0026 |
 | rejected | 2 | H-0003, H-0013 |
-| killed | 23 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
+| killed | 24 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-analyst → H-0026
+analyst → yeni hipotez
 
 ## Demoya hazır adaylar
 
@@ -41,6 +40,7 @@ Henüz yok.
 
 ## Son kararlar
 
+- D-000053 · 2026-11-23 18:10 · H-0026 · kill · H-0026 öldürüldü: üç kol 18/20/29 araştırma girişiyle 60 alt sınırının altında (RC-0093..0095); aday bekleyen net ~-81 bps/giriş ile en kötü kol, havuz ücret öncesi ~-17 bps.
 - D-000052 · 2026-11-23 17:47 · H-0026 · new_hypothesis · OKX tasfiyesinden sonra Binance’e kalan zorunlu işlem tutarını sına. Tek ileri aday bekleyen. Düşük doz ve Binance’in erken katıldığı olaylar kontrol.
 - D-000051 · 2026-11-23 17:19 · H-0025 · kill · H-0025 öldürüldü: ileri aday guclu araştırma net getirisinde kaldı (RC-0089, ücret öncesi ~+0,5 bps) ve fiyat, ters_kume ve orta kollarının gerisinde; başa baş kümesi dönüşü ayırmadı.
 - D-000050 · 2026-11-23 17:04 · H-0025 · new_hypothesis · BTC’de başa başa dönen pozisyonların sekiz saatlik çıkış baskısını sına. Tek ileri aday guclu. Aynı fiyat geçişinde zarara giren taraf ve yalnız fiyat kullanan kol plasebodur.
@@ -50,10 +50,17 @@ Henüz yok.
 - D-000046 · 2026-11-23 15:42 · H-0023 · new_hypothesis · Dört borsadaki fiyattan arındırılmış kaldıraç akışının beta-nötr ETH–BTC farkını yönlendirip yönlendirmediğini düşük devirle sına. Tek ileri aday: aday. Kontroller: zayif, gecikmeli, fiyat.
 - D-000045 · 2026-11-23 15:05 · H-0022 · kill · H-0022 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0077..0079). İleri aday guclu ücret öncesinde de kaybetti, orta kolundan ayrışmadı ve eşleşmiş plasebonun gerisinde kaldı.
 - D-000044 · 2026-11-23 14:59 · H-0022 · new_hypothesis · BTC kırılmasının önündeki tahmini tasfiye yoğunluğunun saatlik artışını sına. Tek ileri aday guclu. Daha küçük artış ve yakın tarihteki aynı yönlü kırılma kontrol kollarıdır.
-- D-000043 · 2026-11-23 13:09 · H-0021 · kill · H-0021 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi ama ileri aday korunan ücret öncesi ~9 bps kazandı; maliyet 14 bps, kazanç tek aydan.
 
 ## Son olaylar
 
+- 2026-11-23 18:12 · analyst · agent_end · H-0026 · H-0026 (spec v1) `killed` durumuna geçti: üç kol da araştırmada 60 giriş alt sınırının altında kaldı (18/20/29; RC-0093, RC-0094, RC-0095) ve ölçülebilen kadarıyla ileri aday `bekleyen` en kötü koldu. Kayıtlar D-000053, L-0057 ve L-0058; `state/summary.md` güncellendi, sıradaki iş Hyblock verisi kul
+- 2026-11-23 18:12 · orchestrator · cycle_end · H-0026 · analyst_review: ok; H-0026 (spec v1) `killed` durumuna geçti: üç kol da araştırmada 60 giriş alt sınırının altında kaldı (18/20/29; RC-0093, RC-0094, RC-0095) ve ölçülebilen kadarıyla ileri aday `bekleyen` en kötü koldu. Kayıtlar D-000053, L-0057 ve L-0058; `state/summary.md` güncellendi, sıradaki iş Hyblock verisi kul
+- 2026-11-23 18:10 · analyst · info · H-0026 · Decision D-000053: H-0026 öldürüldü: üç kol 18/20/29 araştırma girişiyle 60 alt sınırının altında (RC-0093..0095); aday bekleyen net ~-81 bps/giriş ile en kötü kol, havuz ücret öncesi ~-17 bps.
+- 2026-11-23 18:09 · analyst · info · - · Lesson L-0058 (active): H-0026: q=max(0,min(L,L-U)) puanı iki koşullu medyandan kuruldu; sıklık zincirinin alt ucu doğrulamada 23 giriş derken 10, araştırmada kollar 18/20/29 (sınır 60). Sıfırları sıra havuzundan çıkarmak (L-0056) yetmedi: pozitif pay bilinmiyorsa kol sıklığı bilinmez. Kolu kırpılmamış sıralamayla kur.
+- 2026-11-23 18:09 · analyst · info · - · Lesson L-0057 (active): H-0026 (OKX BTC coin-M 2s net tasfiye yönünde BTCUSDT 8s): araştırma net bps/giriş bekleyen -81 (18 giriş), dusuk_doz +24 (20), erken_binance -37 (29); havuz ücret öncesi ~-17, standart hata ~20. dusuk_doz doğrulamada -105 (10). Aday en kötü kol; örneklem 60 sınırının altında, kanıt zayıf.
+- 2026-11-23 18:09 · analyst · status_change · H-0026 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: üç kol da araştırmada 60 giriş alt sınırının altında kaldı (18/20/29 giriş; RC-0093, RC-0094, RC-0095), örneklem yetersiz; ölçülebilen kadarıyla ileri aday bekleyen araştırmada giriş başına net ~-81 bps ile iki kontrolün de gerisinde ve üç kolun havuzunda OKX tasfiye yönünü 8 saat izlemek ücret öncesi ~-17 bps verdi, bu yüzden sıklığı onaracak revizyon için kenar işareti yok.
+- 2026-11-23 18:07 · analyst · agent_start · H-0026 · analyst_review
+- 2026-11-23 18:07 · orchestrator · cycle_start · H-0026 · analyst_review
 - 2026-11-23 18:07 · orchestrator · gate_run · H-0026 · RC-0093: passed=False; failed checks=research_net_return
 - 2026-11-23 18:07 · orchestrator · gate_run · H-0026 · RC-0094: passed=False; failed checks=validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-23 18:07 · orchestrator · gate_run · H-0026 · RC-0095: passed=False; failed checks=research_net_return
@@ -61,14 +68,6 @@ Henüz yok.
 - 2026-11-23 18:07 · harness · status_change · H-0026 · implemented -> gate_failed: Best variant p02: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 - 2026-11-23 18:07 · harness · harness_run · H-0026 · Completed 3 variants, 0 errors, 2 screened out
 - 2026-11-23 18:07 · harness · gate_run · H-0026 · Best variant p02: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
-- 2026-11-23 17:59 · orchestrator · cycle_start · H-0026 · harness
-- 2026-11-23 17:59 · harness · harness_run · H-0026 · Starting backtest
-- 2026-11-23 17:58 · developer · agent_end · H-0026 · `research/H-0026/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ("H-0026: leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor (örneğin ctx'te eksik olan takvim barları geçersiz sayılıyor), spec'teki olay sayım
-- 2026-11-23 17:58 · orchestrator · cycle_end · H-0026 · developer_implement: ok; `research/H-0026/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım; sızıntı kontrolü ihlal bulmadı ("H-0026: leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; varsayımlar notta duruyor (örneğin ctx'te eksik olan takvim barları geçersiz sayılıyor), spec'teki olay sayım
-- 2026-11-23 17:58 · developer · status_change · H-0026 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-23 17:48 · orchestrator · cycle_start · H-0026 · developer_implement
-- 2026-11-23 17:48 · developer · agent_start · H-0026 · developer_implement
-- 2026-11-23 17:47 · analyst · agent_end · - · H-0026 v1 kaydedildi ve `spec_ready` durumunda; karar D-000052 yazıldı, `state/summary.md` güncellendi (1957 sözcük), yeni ders ve sonuç kartı yok. gpt-6.2-astra taslağında doğrulama örneklem sınırını 40'tan 30'a indirdim, iki kontrolün kendi arasındaki sırayı ölçütten çıkardım ve p sıralaması ile g
 
 ## Açık sorular
 
