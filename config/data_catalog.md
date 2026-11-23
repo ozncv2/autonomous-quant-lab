@@ -1,4 +1,4 @@
-# Data catalogue (build-and-test phase, free Binance data)
+# Data catalogue (build-and-test phase: Binance and Hyblock data)
 
 This file is written by the human and shown to every agent. It describes what data exists, when each value becomes known, and how trades are simulated. The full Hyblock liquidation and open-interest archive for BTC and ETH is available below, raw and complete; more vendor data will follow, and ideas built on approximations will be re-tested then.
 
@@ -56,7 +56,7 @@ Exchanges and first day (BTC and ETH alike; all run to the archive end):
 | `hb_liquidation_levels`, `hb_liquidation_heatmap` | binance_perp_stable 2023-11-22, bybit_perp_coin 2023-11-22 |
 | `hb_open_interest`, `hb_open_interest_delta` | binance_perp_stable 2023-11-23, binance_perp_coin 2023-12-13, bybit_perp_coin 2023-11-23, bybit_perp_stable 2025-10-09, okx_perp_coin 2023-11-23, okx_perp_stable 2025-09-22, okx_qtrly 2023-11-23, deribit_perp_stable 2023-11-23, hyperliquid_perp_stable 2026-03-02 |
 
-`_stable` is the USDT/USDC-margined contract, `_coin` the coin-margined one, `okx_qtrly` OKX's quarterly future. Binance USDT (`binance_perp_stable`) is the contract this system trades; the others show what happens on the rest of the market.
+`_stable` is the USDT/USDC-margined contract, `_coin` the coin-margined one, `okx_qtrly` OKX's quarterly future. Trades are executed on the Binance USDT-M contracts of the universe; the data of every exchange in the tables may be used in signals.
 
 How to use it:
 - In a strategy, list the dataset in `DATASETS` (for example `DATASETS = ["hb_liquidation"]`), which loads every exchange and variant. `"<dataset>@<exchange>"` loads only the named exchange. `ctx.hyblock(dataset)` returns the raw rows (`symbol, ts, available_ts, exchange, variant, ...`) that are known by the last bar's close. `on_bars(ctx, rows, column, how)` from `lab.harness.api` puts each row on the first bar that closes at or after its `available_ts` and reduces it with `sum`, `last`, `first`, `max`, `min`, `mean` or `count`; filter the rows (exchange, variant, side, price band, …) first. See `templates/strategy.example.README.md`.
