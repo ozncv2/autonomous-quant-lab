@@ -1,0 +1,94 @@
+{
+  "hypothesis_id": "H-0019",
+  "version": 1,
+  "created": "2026-11-23T10:28:42Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "BTC’de günde bir kez yakın tasfiye seviyelerindeki tahmini zorunlu alım ve satım tutarını karşılaştır. Hacme göre fark büyükse baskın yönde bir saat gecikmeyle gir ve 12 saat taşı.",
+  "universe": "Sinyal ve işlem için yalnız Binance USDT-M BTCUSDT.",
+  "symbols": [
+    "BTCUSDT"
+  ],
+  "timeframe": "1h",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_liquidation_levels",
+    "klines_1m",
+    "mark_1m"
+  ],
+  "signal": "T her UTC gününün 00:00 anıdır. i=1 en yakın bar olmak üzere M_i, açılışı T-i saat olan kapanmış 1h barın ctx.mark_close değeridir. Son 168 ardışık saatlik getiriden h=sqrt((12/168) × sum_{i=1..168}(ln(M_i/M_{i+1})²)) hesapla. V, T'de biten son 12 ardışık barın ctx.quote_volume toplamıdır. H ve L, açılışı T-1 saat olan işlem barının ctx.high ve ctx.low değerleridir. available_ts<=T ve T-2 saat<ts<=T-1 saat olan BTC satırları içinde ts değeri en büyük olan tek görüntüyü kullan (görüntüler tam saatte ise bu ts=T-1 saattir). Her seviye için p=price, a=size, w=2^(-abs(ln(p/M_1))/h). U, side='short' ve p>max(H,M_1) olan satırlarda a×w toplamıdır. D, side='long' ve p<min(L,M_1) olan satırlarda a×w toplamıdır. Böylece görüntünün yayımlanmasını beklerken işlem fiyatının geçtiği seviyeler elenir. S=(U-D)/V. Pozitif S zorunlu alım, negatif S zorunlu satış yönüdür. Eşit büyüklük kontrolü için G, aynı kısa pozisyon satırlarındaki w toplamından aynı uzun pozisyon satırlarındaki w toplamının çıkarılmasıyla bulunur.",
+  "pseudocode": "Günleri sırayla işle. Bugün hariç önceki 60 geçerli günlük |S| ölçümünde r = bugünkünden küçük olanların sayısı + 0,5 × eşit olanların sayısı. Sonra bugünkü geçerli ölçümü geçmişe ekle. İlk 60 ölçüm yalnız geçmişi oluşturur. S sıfırdan farklı ve giriş karar barının işlem kapanışı geçerliyse r>40 güçlü gün, r<20 zayıf gündür. İlk güçlü günde yönü sakla ve güçlü gün kollarını nakitte tut. Sonraki güçlü günlerde guclu bugünkü sign(S), onceki_yon önceki güçlü günün saklanan yönü, esit_boy ise sign(G) ile işlem yapar. G=0 ise esit_boy da saklanan yönü kullanır. Bugünkü yönü ancak bu atamalardan sonra sakla. zayif yalnız zayıf günlerde bugünkü sign(S) ile girer. Diğer durumlarda hedef sıfırdır. Geçmiş ve saklanan yön bölge sınırında devam eder.",
+  "entry_rules": [
+    "ctx.hyblock('hb_liquidation_levels') içinde exchange='binance_perp_stable' ve variant='all_leverage_all_positions' seç. Tek görüntünün bütün kaldıraç sınıflarını birlikte kullan. Fiyatı ve büyüklüğü sonlu ve pozitif, tarafı long veya short, creation_ts değeri sonlu ve ts'den küçük veya eşit olan satırları al. Aynı fiyattaki ayrı satırları koru.",
+    "Görüntü yoksa veya geçerli ham satırı kalmamışsa o gün ölçüm üretme. Geçerli görüntüde uzaklık ve taraf seçimine giren satırı olmayan tarafın toplamı sıfırdır. S=0 geçmişe girer ve işlem açmaz. Eksik görüntüyü eski görüntüyle ikame etme.",
+    "169 ardışık sonlu ve pozitif mark kapanışı, 12 ardışık sonlu ve negatif olmayan hacim, V>0, h>0 ve sonlu 0<L<=H gerekir. Eksik saati atlayarak pencereyi uzatma. Sıra penceresi ise her geçerli UTC gününden bir ölçüm sayar. Tutar/hacim oranında USD ve USDT nominalini bire bir kabul et.",
+    "T'de bilinen yönü dondur. İlk hedefi açılışı T olan 1h barın kapanışında ver. Normal giriş T+1 saat açılışındadır. Günde en fazla bir giriş vardır."
+  ],
+  "exit_rules": [
+    "Normal işlemde açılışı T ile T+11 saat arasındaki 12 hedef satırını aynı ağırlıkta tut. Açılışı T+12 saat olan barın kapanışında sıfır hedef ver. Normal çıkış T+13 saat açılışındadır.",
+    "Taşıma sırasında ctx.close sonlu ve pozitif olma koşulunu kaybederse o kapanışta sıfır hedef ver. Erken çıkıştan sonra bir sonraki günlük karara kadar nakitte kal."
+  ],
+  "position_sizing": "Giriş yönü +1 ise BTC hedefi +0,30, -1 ise -0,30 özkaynak ağırlığıdır. Dört kol aynı nominal büyüklüğü kullanır. Diğer bütün hedefler sıfırdır.",
+  "leverage": 0.3,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kurulum",
+      "values": [
+        "guclu",
+        "zayif",
+        "onceki_yon",
+        "esit_boy"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.6,
+      "high": 2.8,
+      "note": ""
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.17,
+      "high": 0.2,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.005,
+      "high": 0.27,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 45.0,
+      "high": 155.0,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.6,
+      "high": 2.6,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.28,
+      "high": 0.32,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Dört geçerli sonuç kartı gerekir. Eksik kart ölçüm hatasıdır. Geçerli kartlarda herhangi bir kol araştırmada 60 veya doğrulamada 40 girişin altında kalırsa örneklem yetersizliğiyle kapat. Tek sembol ve zorunlu nakit aralığı sayesinde her giriş ayrı bir taşıma dönemidir.",
+    "Her kol ve bölge için g=ln(1+net_return)/trades hesapla. Net getiri -1 veya altındaysa kol başarısızdır. guclu kolunun g değeri her iki bölgede de üç kontrolün her birinden yüksek olmalıdır. Ayrıca araştırmada g>=0,00042 gerekir. Bu, yüzde 30 ağırlıkta giriş başına bir normal gidiş-dönüş maliyeti kadar ek net tampon demektir.",
+    "Tek ileri aday guclu'dur. Örneklem, karşılaştırmalar ve default kapısının tamamı geçilirse ve geçen kollar içinde en yüksek doğrulama Sharpe'ı tek başına guclu'ya aitse denetime gönder. Geçerli ölçüm bu koşulları karşılamazsa hipotezi kapat. Tahminler, dört kol içinde doğrulama Sharpe'ı en yüksek olanın sonuçlarıyla puanlanır."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='1h', SYMBOLS=['BTCUSDT'], DATASETS=['hb_liquidation_levels@binance_perp_stable']. Kline ve mark otomatik yüklenir. Günlük seçimde aynı seviyeyi birden fazla saatlik görüntüden toplama.",
+    "ctx.mark_close için harness'in sunduğu kapanışı kullan. H ve L işlem fiyatı uçlarıdır. Hedeflere ikinci bir yürütme kaydırması ekleme. Brifingde verilen kod dayanakları lab/harness/bars.py:83 ve lab/harness/simulate.py:82.",
+    "Yalnız bilgi, doğrulama istenmez: bağsız, bağımsız ve aynı dağılımlı günlük büyüklükler varsayımında her uç dilimin olasılığı 20/61'dir. Katalog takvimi ve ısınmayla kol başına araştırmada yaklaşık 190, 303 günlük doğrulamada yaklaşık 99 örtüşmeyen giriş beklenir. Eksik ölçümler ve seri bağımlılığı bu sayıları değiştirebilir."
+  ]
+}

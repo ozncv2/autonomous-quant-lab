@@ -1,0 +1,25 @@
+{
+  "title": "BTC’de yakın tasfiye seviyelerindeki zorunlu alım ve satım farkının 12 saatlik fiyat etkisi",
+  "family": "positioning",
+  "mechanism": "Teminatı yetersiz kalan kısa pozisyon sahibi yükselişte almak, uzun pozisyon sahibi düşüşte satmak zorunda kalabilir. Bu yatırımcı çıkış zamanını seçemediği için emrinin fiyat etkisini taşır. İki yönde seviyeye ulaşma olasılığı eşit olsa bile, bir tarafta piyasa hacmine göre daha büyük bir zorunlu emir birikmişse o yöndeki hareket daha büyük olabilir. Önceden pozisyon alan taraf, seviyenin hiç görülmemesi veya etkinin çıkıştan önce sönmesi riskini üstlenir. Maliyet sonrası kazanç için tek BTC bacağında bu etkinin yeterli kısmının 12 saat sonraki doluma kalması gerekir. Hyblock seviyeleri geçmiş tarihler için sonradan üretilmiş model tahminleridir. İleriye bakma riski nedeniyle geçen sonuç, canlı kaydedilmiş görüntülerle yeniden sınanır.",
+  "data_inputs": ["hb_liquidation_levels", "mark_1m", "klines_1m"],
+  "timeframes": ["1h"],
+  "universe": "Binance USDT-M BTCUSDT sürekli vadeli sözleşmesi.",
+  "direction": "both",
+  "signal_components": [
+    "Aynı BTC görüntüsünde mark fiyatına uzaklıkla ağırlıklandırılmış tahmini zorunlu alım ve satım tutarları",
+    "İki tutarın farkının son 12 saatlik BTC işlem hacmine oranı",
+    "Mutlak farkın önceki günlük ölçümler içindeki sırası"
+  ],
+  "entry_logic": [
+    "Günlük fark üst üçte birlik dilimdeyse, tahmini zorunlu alım ağır bastığında BTC al, satış ağır bastığında BTC sat. Ölçümden sonra bir tam saat bekle."
+  ],
+  "exit_logic": [
+    "Pozisyonu 12 saat taşı ve planlı kapanışta sıfır hedef ver.",
+    "Açık pozisyonda işlem kapanışı geçersizleşirse hedefi sıfırla ve o gün yeniden girme."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0017 ve H-0018 gerçekleşmiş uzun tasfiyelerinden sonra BTC ile ETH arasında bacak seçti. Burada takvim önceden sabittir. Tek BTC görüntüsündeki iki tarafın tahmini emir tutarı, BTC’nin kendi işlem yönünü belirler. Aynı seviyeleri eşit büyüklükte sayan kontrol, tutar bilgisinin katkısını ayırır.",
+  "tags": ["hyblock", "btc", "tasfiye_seviyeleri"]
+}

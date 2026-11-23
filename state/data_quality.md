@@ -1,6 +1,6 @@
 # Veri kalitesi
 
-Son kontrol: 2026-11-23 09:23 UTC · Pencere: 2023-11-01 – 2026-11-15 · Sembol: 20
+Son kontrol: 2026-11-23 10:05 UTC · Pencere: 2023-11-01 – 2026-11-15 · Sembol: 20
 
 | Veri seti | Sembol | Satır | Eksik (%) | En büyük boşluk | Not |
 |---|---|---|---|---|---|

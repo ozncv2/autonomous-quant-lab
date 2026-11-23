@@ -1,0 +1,70 @@
+{
+  "hypothesis_id": "H-0019",
+  "kind": "new_hypothesis",
+  "summary": "BTC’de tahmini zorunlu alım ve satış tutarı farkını 12 saatlik ufukta sına. Tek ileri aday guclu. Zayıf fark, önceki yön ve eşit seviye büyüklüğü kontrol kollarıdır.",
+  "rationale": "H-0017 ve H-0018'in sonuçları, tasfiye verisiyle BTC–ETH bacağı seçimini desteklemedi. Yeni deneyde kilit büyüklük, tek BTC görüntüsünde ölçülen zorunlu emir farkının işlem hacmine oranıdır. Osler'in bulgusu seviyeye erişildikten sonraki fiyat etkisiyle ilgilidir. Binance BTC'de bu oranı çıkış getirisine çeviren yerel katsayı bilinmiyor. Nominal gidiş-dönüş ücret ve kayması 14 baz puan, stres altında 21 baz puandır. Aleyhte 2 baz puan fonlama varsayımıyla normal toplam maliyetin iki katı için 32 baz puan brüt gerekir. Ek etki işlemlerin yarısında çıkışa kadar kalıyorsa o yarıda gereken ortalama katkı 64 baz puandır. Yılda 120 bağımsız giriş ve giriş başına 160 baz puan oynaklık senaryosunda 32 baz puan brüt, yaklaşık (32-14-2)/160 × √120 = 1,10 net Sharpe verir. Brüt fark -16 baz puansa aynı hesap -2,19 verir. Bunlar tasarım senaryolarıdır. Ölçüm öncesi araştırma Sharpe merkezim 0, adayın ilk default kapısını geçmesi için öznel olasılığım %5–10'dur. Taslağı gpt-6.2-astra yazdı; analist görüntü seçimini tam saat dışı ts değerine dayanıklı hale getirdi (T-2 saat<ts<=T-1 saat içindeki en yeni görüntü), beklenen giriş sayısı bilgisini giriş kurallarından geliştirici notlarına taşıdı, başka kural değiştirmedi. Açık bırakılan şüphe: fiyatın geçtiği seviyeler haritadan silindiği için S son fiyat hareketinin ters yönünü taşıyabilir; yalnız fiyata dayalı bir kontrol kolu yok, bu yüzden geçen sonuç yön bilgisinin haritadan geldiğini tek başına göstermez.",
+  "alternatives": [
+    {
+      "option": "Ortak tasfiyeden sonra BTC ile ETH arasında satılacak bacağı seçmek",
+      "why_not": "H-0018'de güncel alt bant kolu araştırmada iki kontrolün de altında kaldı. H-0017'de gerçekleşmiş tasfiye yoğunluğunun sıralaması da öngörünün tersiydi."
+    },
+    {
+      "option": "Yönü yalnız en yakın seviye veya seviye sayısından çıkarmak",
+      "why_not": "Aynı uzaklıktaki küçük ve büyük zorunlu emirler bu seçimde aynı etkiyi yapar. esit_boy kolu, uzaklıkları ve seviye sayılarını koruyarak bu açıklamayı aynı giriş günlerinde sınar."
+    },
+    {
+      "option": "BTC açık pozisyon artışı ile fonlama değişiminden yön üretmek",
+      "why_not": "H-0009'da açık pozisyonun daraldığı kontrol iki bölgede de daha iyi sonuç verdi. Bu öncülü tekrarlamak için yeni yön kanıtı yok."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.6,
+      "high": 2.8
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.17,
+      "high": 0.2
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.005,
+      "high": 0.27
+    },
+    {
+      "metric": "validation_trades",
+      "low": 45,
+      "high": 155
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.6,
+      "high": 2.6
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.28,
+      "high": 0.32
+    }
+  ],
+  "evidence_refs": [
+    "https://www.binance.com/en/support/faq/detail/360033525271",
+    "https://academy.hyblockcapital.com/tools/liquidation-levels",
+    "https://www.newyorkfed.org/research/staff_reports/sr150.html",
+    "D-000034",
+    "D-000036",
+    "L-0030",
+    "L-0038",
+    "L-0042",
+    "L-0044",
+    "L-0045",
+    "L-0046",
+    "Brifing — Veri kataloğu: Zones, Hyblock data, How trades are simulated",
+    "lab/harness/bars.py:83",
+    "lab/harness/simulate.py:82"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

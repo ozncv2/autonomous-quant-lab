@@ -1,12 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-23 (analist, D-000036)
+Son güncelleme: 2026-11-23 (analist, D-000037)
 
 ## Şu anki yön
 
-**H-0018 öldürüldü (D-000036, L-0046).** İlk harita kaydı (`hb_map_1h` + `hb_liq_1m`): BTC–ETH ortak uzun tasfiyesi üst üçte birdeyken olay öncesi haritada %1–2 alt bant payı yüksek bacağı sat, 48 saat. Üç kol araştırma net getirisinde kaldı (RC-0061..0063); aday iki kontrolün altında, üçü de sıfır kenar eksi maliyetle uyumlu. Sıradaki kayıt insan yönergesi gereği yine Hyblock verisiyle, ama BTC–ETH bacak seçimi ve toparlanma/devam öncülü dışında bir mekanizmayla aranır.
+**H-0019 kayıtlı, spec v1 hazır (D-000037; taslak gpt-6.2-astra).** Tek BTCUSDT, 1h: her gün 00:00 UTC'de `hb_liquidation_levels` görüntüsünde mark fiyatına uzaklıkla ağırlıklı kısa (üstte) eksi uzun (altta) seviye tutarı, 12 saatlik hacme oranlanır (S). |S| son 60 günün üst üçte birindeyse sign(S) yönünde 1 saat gecikmeyle gir, 12 saat taşı. İleri aday `guclu`; kontroller `zayif`, `onceki_yon`, `esit_boy`. Araştırma Sharpe merkezi 0, geçme olasılığı %5–10.
 
-**H-0017 öldürüldü (D-000034, L-0045):** gerçekleşmiş tasfiye yoğunluğu (`hb_liq_1m`) BTC–ETH'de göreli toparlanmayı ayırmadı (RC-0058..0060).
+**H-0018 ve H-0017 öldürüldü (D-000036, D-000034; L-0046, L-0045):** harita payı ve gerçekleşmiş tasfiye yoğunluğu BTC–ETH'de bacağı ayırmadı (RC-0058..0063).
 
 **H-0003 ve H-0013 ikinci sınavda reddedildi (2026-11-22, kapı; RC-0016 ve RC-0046).** İkisi de `rejected`: revizyona ve yeni öneriye kapalı. İlk sınavı geçen iki sonuç da kilitli veride tutmadı; ilk sınav bulguları (L-0016, L-0037, L-0038) yalnız tasarım dersi olarak kalır, kenar kanıtı sayılmaz. H-0013 kalıbı (takvimli olay + ölçülen akış + doz-tepki ve plasebo + gecikmeli giriş + günlük tutma) deney biçimi olarak geçerli, ama biçim kenar vermiyor (H-0014, H-0015, H-0016 da kaldı).
 
@@ -23,17 +23,19 @@ Yeni fikrin ön koşulları:
 3. Kuruluş aritmetiğinde merkez Sharpe 1,0 hedeftir (L-0024). Kayıt yasağı değil, sıralama ölçütü; karara merkez Sharpe ve geçme olasılığı açık yazılır.
 4. Kilit büyüklük yerel bir sonuca ya da olay anında ölçülen bir niceliğe dayanmalı; doğrulanmamış dış kaynaklı kayıtlar (H-0008, H-0009, H-0012, H-0014) araştırmada bile öngörülen işareti vermedi. Böyle kayıtta araştırma Sharpe merkezi 0 alınır; yerel dersle çelişen kaynak sayılmaz (L-0028, L-0030, L-0040).
 5. Tutma ufku maliyeti küçültmeli: korunmalı çiftte 28 bps, tutma süresindeki çift oynaklığının ~0,15 katını aşmamalı (L-0042). Bu koşul giriş filtresiyle değil, ufuk ve çift seçimiyle sağlanır (L-0044). Tahminin alt sınırı maliyet kadar negatif kenardan kurulur (H-0016: araştırma Sharpe -2,0).
-6. Hyblock: `hb_liq_1m` gerçekleşmiş olaydır; `hb_levels_1m` ve `hb_map_1h` geçmişe dönük model tahminidir, onlara dayanan kayıt bunu mekanizmada söyler ve canlı veride yeniden sınanır. Veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren.
+6. Hyblock: `hb_liquidation` (eski ad `hb_liq_1m`) gerçekleşmiş olaydır; seviye ve harita setleri (`hb_liq_levels_*`, `hb_liquidation_levels`, `hb_liquidation_heatmap`; eski `hb_levels_1m`, `hb_map_1h`) geçmişe dönük model tahminidir, onlara dayanan kayıt bunu mekanizmada söyler ve canlı veride yeniden sınanır. Veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren.
 
 H-0006..H-0018 arasındaki on üç düşük olasılıklı testin on ikisi ilk sınavda kaldı; geçen H-0013 ikinci sınavda kaldı.
 
 ## Açık şüpheler
 
-**H-0017 (kapandı):** kaybedenin BTC/ETH dağılımı kartta yok; tek yönlü bir ETH/BTC rejimi «kaybedeni al» kuralını kendi başına zarara sokmuş olabilir. Yoğun tasfiye sonrası devam (-55 bps, 68 dönem) kenar kanıtı sayılmaz; H-0016 aynı çiftte ters yönü bulmuştu (L-0043).
+**H-0019 (ölçüm bekliyor):** fiyatın geçtiği seviyeler görüntüden düşüyorsa S son fiyat hareketinin tersini taşır; yalnız fiyata dayalı kontrol kolu yok, geçen sonuç yön bilgisinin haritadan geldiğini tek başına göstermez. S'nin işareti kalıcıysa `guclu` ile `onceki_yon` aynı işlemi yapar ve aday yazılı ölçütten kalır. Tek bacak, korunmasız: BTC yön rejimi sonucu taşıyabilir.
+
+**H-0017 (kapandı):** yoğun tasfiye sonrası devam (-55 bps, 68 dönem) kenar kanıtı sayılmaz; H-0016 aynı çiftte ters yönü bulmuştu (L-0043).
 
 **H-0018 (kapandı):** 86 dönemlik ölçümün standart hatası ~39 bps nominal; ~80 bps altındaki bir kenarı ayıramaz. Aday ile eski harita kolu ayrıştı (dönem başına ~25 bps), yani harita ölçüldü; ama sınanan yalnız %1–2 uzun bandının payı ve 48 saatlik ufuktu. Olay takvim saatindeki üst üçte birlik tasfiyeydi, büyük dalga değil.
 
-**Hyblock haritası:** `hb_map_1h` geçmişe dönük model tahmini; ona dayanan sonuç ileriye bakma içerebilir ve canlı veride yeniden sınanır.
+**Hyblock model tahminleri:** seviye ve harita setlerine dayanan sonuç (H-0019 dahil) ileriye bakma içerebilir ve canlı veride yeniden sınanır.
 
 **Genel:** ilk sınavı geçen iki aday da (21 ve 29 doğrulama dönemi, deflated Sharpe ~0,3) ikinci sınavda kaldı. Az bağımsız dönemle geçen sonuçta terfi kararına dönem sayısı ve t değeri açık yazılır (L-0017).
 
@@ -101,7 +103,7 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 Kayıtsız adaylar:
 
-1. **Hyblock tasfiye haritasının başka kullanımı:** çift içi bacak seçimi kapandı (H-0018, L-0046). Kayıtsız kalan: tek sembolde uzun/kısa küme dengesizliği ya da en büyük kümenin uzaklığı (`hb_*_peak_dist`) fiyat dışı yön bilgisi olarak (H-0012'nin açık bıraktığı soru); `hb_levels_1m` sıçramaları; haritayı yön yerine oynaklık bilgisi olarak okumak. H-0017'nin toparlanma öncülüne dayanmamalı; ileriye bakma riski mekanizmada yazılır.
+1. **Hyblock tasfiye haritasının başka kullanımı:** çift içi bacak seçimi kapandı (H-0018, L-0046). Tek sembolde uzun/kısa seviye tutarı dengesizliği H-0019'da sınanıyor; sonucu gelmeden aynı ölçüyle ikinci kayıt açılmaz. Kayıtsız kalan: en büyük kümenin uzaklığı; `hb_levels_1m` sıçramaları; haritayı yön yerine oynaklık bilgisi olarak okumak. H-0017'nin toparlanma öncülüne dayanmamalı; ileriye bakma riski mekanizmada yazılır.
 2. **Gerçekleşmiş tasfiyenin başka kullanımı:** H-0017'de seçim gücü göstermedi (L-0045), H-0018'de ortak tasfiye saati doz-tepki vermedi (L-0046). `hb_liq_1m` yalnız BTC–ETH göreli getirisi dışında bir hedefle yeniden kullanılır.
 3. **Seyrek, sembole özgü takvimli arz olayı + ölçülen akış, devam yönünde, günlük tutma:** kilit açılımı, dönemsel ödül, yakım ya da hazine dağıtımı. Arzın boyu günlük hacme göre anlamlı ve okunabilir kaynaktan bilinmeli; günlük rutin olmamalı (L-0043); giriş yalnız sıralamayla seçilir (L-0044). H-0013'ün reddi bu sınıfın önceliğini düşürdü.
 4. **Binance'in kendi takvimli olayları:** fonlama aralığı değişimi, fonlama sınırı, kaldıraç/teminat kademesi değişikliği; bu 20 sembolde nadir, sıklık önce duyurulardan sayılmalı. Rutin fonlama ödemesi bu sınıfa girmez (H-0015).

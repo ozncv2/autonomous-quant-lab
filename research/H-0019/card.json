@@ -1,0 +1,43 @@
+{
+  "id": "H-0019",
+  "title": "BTC’de yakın tasfiye seviyelerindeki zorunlu alım ve satım farkının 12 saatlik fiyat etkisi",
+  "created": "2026-11-23T10:28:31Z",
+  "updated": "2026-11-23T10:28:42Z",
+  "status": "spec_ready",
+  "family": "positioning",
+  "mechanism": "Teminatı yetersiz kalan kısa pozisyon sahibi yükselişte almak, uzun pozisyon sahibi düşüşte satmak zorunda kalabilir. Bu yatırımcı çıkış zamanını seçemediği için emrinin fiyat etkisini taşır. İki yönde seviyeye ulaşma olasılığı eşit olsa bile, bir tarafta piyasa hacmine göre daha büyük bir zorunlu emir birikmişse o yöndeki hareket daha büyük olabilir. Önceden pozisyon alan taraf, seviyenin hiç görülmemesi veya etkinin çıkıştan önce sönmesi riskini üstlenir. Maliyet sonrası kazanç için tek BTC bacağında bu etkinin yeterli kısmının 12 saat sonraki doluma kalması gerekir. Hyblock seviyeleri geçmiş tarihler için sonradan üretilmiş model tahminleridir. İleriye bakma riski nedeniyle geçen sonuç, canlı kaydedilmiş görüntülerle yeniden sınanır.",
+  "data_inputs": [
+    "hb_liquidation_levels",
+    "klines_1m",
+    "mark_1m"
+  ],
+  "timeframes": [
+    "1h"
+  ],
+  "universe": "Binance USDT-M BTCUSDT sürekli vadeli sözleşmesi.",
+  "direction": "both",
+  "signal_components": [
+    "aynı_btc_görüntüsünde_mark_fiyatına_uzaklıkla_ağırlıklandırılmış_tahmini_zorunlu_alım_ve_satım_tutarları",
+    "i̇ki_tutarın_farkının_son_12_saatlik_btc_işlem_hacmine_oranı",
+    "mutlak_farkın_önceki_günlük_ölçümler_içindeki_sırası"
+  ],
+  "entry_logic": [
+    "günlük_fark_üst_üçte_birlik_dilimdeyse,_tahmini_zorunlu_alım_ağır_bastığında_btc_al,_satış_ağır_bastığında_btc_sat._ölçümden_sonra_bir_tam_saat_bekle."
+  ],
+  "exit_logic": [
+    "açık_pozisyonda_işlem_kapanışı_geçersizleşirse_hedefi_sıfırla_ve_o_gün_yeniden_girme.",
+    "pozisyonu_12_saat_taşı_ve_planlı_kapanışta_sıfır_hedef_ver."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "f7f9bfedac063694",
+  "similar_to": [],
+  "novelty_note": "H-0017 ve H-0018 gerçekleşmiş uzun tasfiyelerinden sonra BTC ile ETH arasında bacak seçti. Burada takvim önceden sabittir. Tek BTC görüntüsündeki iki tarafın tahmini emir tutarı, BTC’nin kendi işlem yönünü belirler. Aynı seviyeleri eşit büyüklükte sayan kontrol, tutar bilgisinin katkısını ayırır.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "btc",
+    "hyblock",
+    "tasfiye_seviyeleri"
+  ]
+}
