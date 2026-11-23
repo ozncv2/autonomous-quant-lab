@@ -1,0 +1,41 @@
+{
+  "id": "H-0022",
+  "title": "BTC’de kırılma yönündeki tasfiye bandı önceden güçlendiğinde dört saatlik fiyat devamı",
+  "created": "2026-11-23T14:59:40Z",
+  "updated": "2026-11-23T14:59:53Z",
+  "status": "spec_ready",
+  "family": "breakout",
+  "mechanism": "Yukarı kırılmada teminatı yetersiz kalan kısa pozisyonların kapanışı alım, aşağı kırılmada uzun pozisyonların kapanışı satış gerektirir. Fiyatın önündeki dar bir bantta bu emirler art arda tetiklenirse çıkış zamanını seçemeyen kaldıraçlı yatırımcı fiyat tavizi verir. Hipotez, ilk 15 dakika geçtikten sonra da bu tavizin bir bölümünün kazanılabileceğidir. Yönü Binance mark fiyatı belirler. Hyblock’un geçmişe dönük modelinden yalnız ileri banttaki göreli yoğunluğun saatlik değişimi alınır. Model kapatılan pozisyonları eksiksiz izleyemediği için arşivde geçen sonuç canlı kayıtta yeniden sınanır. Tek bacakta tasarım hedefi, 14 baz puanlık gidiş-dönüş maliyetinin en az iki katı brüt harekettir.",
+  "data_inputs": [
+    "hb_liquidation_heatmap",
+    "mark_1m"
+  ],
+  "timeframes": [
+    "15m"
+  ],
+  "universe": "Binance USDT-M BTCUSDT sürekli vadeli sözleşmesi.",
+  "direction": "both",
+  "signal_components": [
+    "bant_genişliği_için_olaydan_önce_ölçülen_ortalama_dört_saatlik_mutlak_mark_getirisi",
+    "kırılma_yönündeki_sabit_fiyat_bandının_iki_saatlik_harita_görüntüsü_arasındaki_pay_değişimi",
+    "mark_kapanışının_önceki_dört_kapanışın_üstüne_veya_altına_çıkması"
+  ],
+  "entry_logic": [
+    "altı_saatte_bir_kırılmayı_değerlendir._i̇leri_banttaki_güçlenme_geçmiş_kırılmaların_üst_çeyreğindeyse_bir_tam_bar_bekle_ve_kırılma_yönünde_gir."
+  ],
+  "exit_logic": [
+    "pozisyonu_16_adet_15_dakikalık_bar_taşı_ve_sonraki_açılışta_kapanacak_biçimde_hedefi_sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "1fdb05015b6ab8e9",
+  "similar_to": [],
+  "novelty_note": "H-0018 haritayla BTC–ETH çiftinde satılacak bacağı seçti. H-0019 iki tarafın seviye tutarı farkından yön çıkardı. Burada tek sözleşmenin yönünü gözlenen kırılma verir. Aynı fiziksel fiyat bandındaki değişim, kırılmanın devamına ilişkin koşuldur. H-0012'den farkı: beş günlük trend ve VWAP ile konumlanan açık pozisyon yerine bir saatlik kırılma, dört saatlik tutma ve ham haritadaki ileri bant değişimi kullanılır. Salt fiyat devamı geçemez: aday, eşleşmiş kırılma plasebosunu giriş başına 14 baz puan aşmak zorundadır. H-0021'den farkı: koşul gerçekleşmiş tasfiye değil, henüz tetiklenmemiş tahmini seviyelerdir.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "hyblock",
+    "kirilma",
+    "tasfiye_haritasi"
+  ]
+}

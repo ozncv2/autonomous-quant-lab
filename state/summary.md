@@ -1,12 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-23 (analist, H-0021 öldürüldü D-000043)
+Son güncelleme: 2026-11-23 (analist, H-0022 kaydedildi D-000044)
 
 ## Şu anki yön
 
-**Açık hipotez yok.** H-0021 öldürüldü (D-000043, L-0050): Bybit BTCUSD'de büyük tasfiye sırasında açık pozisyon korununca Binance BTCUSDT'de zorunlu işlem yönünü 4 saat izlemek araştırmada kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi (korunan > orta > cozulen > dusuk_akis) ama ileri adayın ücret öncesi kazancı ~9 bps nominal: maliyetin (14 bps) altında, standart hatanın (~12 bps) içinde ve tek aydan. İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
+**Açık hipotez: H-0022 v1 (spec_ready, D-000044; taslak gpt-6.2-astra).** BTCUSDT, 15m: altı saatte bir, mark kapanışı önceki dört kapanışı aşarsa kırılma yönündeki ileri fiyat bandının (1,5 x ortalama dört saatlik hareket) ham `hb_liquidation_heatmap` payındaki saatlik artış son 64 kırılmanın üst çeyreğindeyse bir bar bekleyip dört saat o yönde taşı. Kollar: `guclu` (tek ileri aday), `orta`, `eslesmis_plasebo` (yakın tarihte güçlü kırılma görmüş, şimdi güçlü olmayan aynı yönlü kırılma). Geçme ölçütü: araştırmada giriş başına net ≥15 bps, `orta`'dan yüksek, plasebodan ≥14 bps fazla. Merkez Sharpe 0, geçme olasılığı ~%5. İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
 
-Hyblock ile beş fikir kapandı (H-0017..H-0021; L-0045..L-0048, L-0050): ilk dördünde ileri aday maliyet öncesinde kazanmadı, beşincide kazanç maliyetin altında kaldı. Hiç kullanılmayan setler: `hb_open_interest` ve `hb_open_interest_delta`'nın Bybit ve Binance COIN-M dışındaki borsaları, `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation_heatmap`, `hb_liquidation`'ın OKX, Deribit ve Hyperliquid kayıtları ile büyüklük dilimleri.
+Hyblock ile beş fikir kapandı (H-0017..H-0021; L-0045..L-0048, L-0050): ilk dördünde ileri aday maliyet öncesinde kazanmadı, beşincide (Bybit tasfiyesi + açık pozisyon korunması, 4 saat) kollar öngörülen sırada dizildi ama kazanç ~9 bps ile maliyetin altında kaldı. Hiç kullanılmayan setler: `hb_open_interest` ve `hb_open_interest_delta`'nın Bybit ve Binance COIN-M dışındaki borsaları, `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation`'ın OKX, Deribit ve Hyperliquid kayıtları ile büyüklük dilimleri.
 
 **H-0003 ve H-0013 ikinci sınavda reddedildi (RC-0016, RC-0046):** revizyona ve yeni öneriye kapalı. İlk sınav bulguları (L-0016, L-0037, L-0038) yalnız tasarım dersi, kenar kanıtı değil.
 
@@ -26,6 +26,8 @@ Yeni fikrin ön koşulları:
 H-0006..H-0021 arasındaki on altı düşük olasılıklı testin on beşi ilk sınavda kaldı; geçen H-0013 ikinci sınavda kaldı.
 
 ## Açık şüpheler
+
+**H-0022 (açık):** yön fiyattan gelir; kapalı trend ailesinden (L-0035, L-0036) ayrımı yalnız plasebo farkı ölçütüne dayanır. Harita değişimi kırılmadan 1–2 saat önce ölçülür. İleri bandın payı yakına yeni seviye eklenince de uzak seviyeler 12 saatlik pencereden çıkınca da artar; yatırımcı fiyat banda ulaşmadan kapatabilir. Harita geçmişe dönük model tahminidir: arşivde geçen sonuç canlı görüntülerde yeniden sınanır. Ham haritanın fiyat alanlarının mutlak fiyat olduğu varsayıldı; üç kolda sıfır giriş ölçüm hatasıdır, fikir sonucu değil.
 
 **H-0021 (kapandı):** sıra tuttu ama kanıt değil: korunan ile dusuk_akis farkı (~18 bps) ~1 standart hata, korunan'ın en iyi ay hariç araştırma neti -%6,0. Sonuç 14 bps'lik bir kenarı ne gösterir ne dışlar; 30 bps'lik tasarım hedefi gerçekleşmedi. Hyblock'un Bybit ters sözleşme açık pozisyonunu USD mi BTC mi verdiği doğrulanmadı; BTC ise fiyat hareketi ölçüye mekanik karışır ve sıra kısmen fiyat yönünü yansıtabilir. Doğrulama hesaplanmadı.
 
@@ -95,6 +97,6 @@ Kayıtsız adaylar (hepsi Hyblock verisi kullanır; BTCUSDT ve/veya ETHUSDT):
 
 1. **Borsalar arası açık pozisyon (`hb_open_interest`, `hb_open_interest_delta`):** kaydedilmiş veridir, ileriye bakma riski yok. Teminat türü kayması kapandı (L-0048). Kalan: açık pozisyonun Binance dışı bir borsada ötekilere göre ani boşalması ya da birikmesi, sıklık sıralamayla; ölçüm gücü ön koşul 8'e göre kurulur. H-0009 ve H-0012'nin ölçüsü yeniden kullanılmaz; mekanizma kimin zorunlu işlem yaptığını söylemeli.
 2. **Gerçekleşmiş tasfiyenin başka kullanımı (`hb_liquidation`):** Bybit tasfiyesi + aynı sözleşmenin açık pozisyonu kapandı (L-0050): tek bacakta 4 saatlik devam ~9 bps, maliyeti karşılamıyor. Büyüklük dilimleri (tek tasfiye 1M USD üstü) ile OKX ve Deribit kullanılmadı. Hedef BTC–ETH göreli toparlanması olamaz (L-0045, L-0046); yeni kayıt devamı aynı ölçüyle yinelemez, kenarın neden maliyetin iki katını aşacağını mekanizmadan gösterir; seyrek büyük olay, gecikmeli giriş, baştan yazılı kontrol.
-3. **Seviye ve harita setlerinin düzey dışı kullanımı:** `hb_liq_levels_count`/`hb_liq_levels_size` dakikalık serisindeki sıçrama (bir tarafın seviyelerinin toplu silinmesi) olay olarak; haritayı (`hb_liquidation_heatmap`) yön yerine oynaklık bilgisi olarak okumak (harness yalnız yön işler, bu yüzden ancak başka bir sinyalin koşulu olabilir). Düzey farkı kapandı (L-0047); ileriye bakma riski mekanizmada yazılır.
+3. **Seviye ve harita setlerinin düzey dışı kullanımı:** `hb_liq_levels_count`/`hb_liq_levels_size` dakikalık serisindeki sıçrama (bir tarafın seviyelerinin toplu silinmesi) olay olarak; haritayı (`hb_liquidation_heatmap`) yön yerine oynaklık bilgisi olarak okumak (harness yalnız yön işler, bu yüzden ancak başka bir sinyalin koşulu olabilir). Düzey farkı kapandı (L-0047); ileriye bakma riski mekanizmada yazılır. Haritanın kırılma koşulu olarak kullanımı H-0022'de sınanıyor; dakikalık seviye serisindeki sıçrama hâlâ açık.
 4. **Hyblock dışı adaylar (yönerge kalkana dek kayıt dışı):** seyrek, sembole özgü takvimli arz olayı + ölçülen akış (H-0013'ün reddi önceliği düşürdü; L-0043, L-0049); Binance'in kendi takvimli olayları (fonlama aralığı ya da kaldıraç kademesi değişimi; rutin fonlama ödemesi değil, H-0015).
 5. **Evren ya da veri genişlerse:** likidite riski primi, gösterge çıkışı etkisi, sektör momentumu; opsiyon açık pozisyonu gelirse vade etkisi; emir defteri gelirse doğrudan gözlenen emilim.

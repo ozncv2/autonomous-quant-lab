@@ -1,0 +1,85 @@
+{
+  "hypothesis_id": "H-0022",
+  "version": 1,
+  "author_model": "gpt-6.2-astra",
+  "summary": "BTC mark fiyatındaki 15 dakikalık kırılmayı, önündeki tasfiye bandının önceden ne kadar güçlendiğine göre işle. Bir bar bekle, dört saat taşı. Tek ileri aday guclu koludur.",
+  "universe": "Sinyal ve işlem Binance USDT-M BTCUSDT üzerindedir. Harita kaynağı binance_perp_stable'dır.",
+  "symbols": [
+    "BTCUSDT"
+  ],
+  "timeframe": "15m",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_liquidation_heatmap",
+    "mark_1m"
+  ],
+  "signal": "M = ctx.mark_close. f, UTC sağ sınırı 00:00, 06:00, 12:00 veya 18:00 olan bar, b=f+1 onu izleyen 15m barıdır. M[b], M[f-3..f] maksimumundan kesin büyükse s=+1, minimumundan kesin küçükse s=-1. Diğer durumda olay yoktur. Bant genişliği w, j=0..41 için abs(ln(M[f-16j]/M[f-16(j+1)])) değerlerinin aritmetik ortalamasıdır. Bu, f'de biten yedi gündeki çakışmayan 42 dört saatlik getiriyi kullanır. a=ctx.bar_close_ts[f] olsun. X1, available_ts değeri (a-1 saat,a] içinde olan en yeni görüntü, X0 ise (a-2 saat,a-1 saat] içindeki en yeni görüntüdür. Her görüntü için m=sqrt(starting_price*ending_price) bant orta fiyatıdır. F(X), 0 < s*ln(m/M[b]) <= 1.5*w koşulundaki satırların size toplamının görüntünün tüm size toplamına oranıdır. Her iki görüntü aynı M[b], s ve w ile değerlendirilir. g=max(0,F(X1)-F(X0)).",
+  "pseudocode": "Her f için yalnız b kapanınca olayı değerlendir. Her iki yönü birleştiren geçmişte son 64 geçerli kırılmanın g değerini tut. Mevcut g eklenmeden q=(g'den küçük geçmiş değer sayısı + 0.5*g'ye eşit geçmiş değer sayısı)/64 hesaplanır. İlk 64 kırılma geçmişi oluşturur. İşlem seçilmese de her geçerli g geçmişe bir kez girer. Plasebo için her yönün q hesaplanmış en son kırılmasının zamanını ve q değerini sakla. Önce mevcut olayı sınıflandır, sonra bu kaydı güncelle. Seçilen olayın hedefini ilk kez e=b+1 kapanışında yaz.",
+  "entry_rules": [
+    "guclu için q>=0.75, orta için 0.50<q<0.75 gerekir. g=0 olduğunda orta sıra yöntemiyle q en çok 0.50 olur. Sıfır değişim iki kola da giriş üretmez.",
+    "eslesmis_plasebo için mevcut q<0.75 olmalı ve aynı yöndeki hemen önceki puanlanmış kırılma en fazla 72 saat önce q>=0.75 almış olmalıdır. Mevcut kırılmanın yönünde gir. Böylece ileri aday ve plasebo daima farklı olayları işler.",
+    "Yalnız BTCUSDT, exchange=binance_perp_stable ve variant=12h_all_relative satırlarını kullan. Bir görüntü aynı ts ve available_ts'li tüm satırlardır. side ayrımı yapmadan her satırı bir kez say. Bir görüntü eksikse, herhangi bir satırda fiyatlar sonlu ve 0<starting_price<ending_price değilse, size negatif veya sonlu değilse ya da toplam size sıfırsa olay geçersizdir. Geçerli görüntüde ileri banda satır düşmezse F=0'dır.",
+    "Fiyat formüllerindeki kapanışlar tam UTC zamanlarında bulunmalı, sonlu ve pozitif olmalıdır. w=0 veya b eksikse olayı atla. Eksikleri doldurma. e kapanışı eksik veya M[e] geçersizse yalnız o girişi iptal et. Puan geçmişi b'de kesinleşir ve bölgeler arasında kesintisiz sürer."
+  ],
+  "exit_rules": [
+    "e..e+15 kapanışlarında aynı hedefi ver. e+16 kapanışında hedef sıfırdır. Normal dolum e+1 açılışından e+17 açılışına kadar 16 bardır. Zamanı UTC ile say. Çıkış barı eksikse ilk mevcut kapanışta hedef sıfırdır.",
+    "Bekleme barında yönü yeniden hesaplama. Açık pozisyonun zaman çıkışı sonraki harita veya mark gözlemlerine bağlı değildir. Diğer bütün barlarda hedef sıfırdır."
+  ],
+  "position_sizing": "Seçilen olayda BTCUSDT ağırlığı 0.50*s, diğer zamanlarda sıfırdır. Altı saatlik karar aralığında en fazla bir giriş vardır.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kol",
+      "values": [
+        "guclu",
+        "orta",
+        "eslesmis_plasebo"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -4.3,
+      "high": 3.5
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.34,
+      "high": 0.32
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.01,
+      "high": 0.4
+    },
+    {
+      "metric": "validation_trades",
+      "low": 40,
+      "high": 220
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -4.0,
+      "high": 4.0
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.5,
+      "high": 0.55
+    }
+  ],
+  "kill_criteria": [
+    "Tek bacak ve çakışmayan tutma süreleri sayesinde trades ayrı pozisyon dönemlerini sayar. Araştırmada guclu için 160, her kontrol için 80 girişten azsa tasarımı örneklem yetersizliğiyle kapat. Sonuç kartını engelleyen teknik hata ölçüm hatasıdır. Üç kolda da araştırma girişi sıfırsa bu da ölçüm hatasıdır (harita alanları spec'in varsaydığı biçimde değildir), fikrin sonucu sayılmaz.",
+    "Her bölge ve kol için R karttaki net getiri, N trades olmak üzere Z=10000*ln(1+R)/(0.50*N) hesapla. Z, fonlama ve işlem maliyetleri sonrası giriş başına yaklaşık nominal baz puandır. Tam sermaye kaybı doğrudan başarısızlıktır. Araştırmada Z(guclu)>=15, Z(guclu)>Z(orta) ve Z(guclu)-Z(eslesmis_plasebo)>=14 koşullarının tamamı gerekir. Aksi durumda kapat.",
+    "Yalnız guclu terfi edebilir. Doğrulamada en az 80 giriş, Z>=15, default kapısının tamamı ve kapıyı geçen kollar arasında en yüksek doğrulama Sharpe'ı gerekir. Bir kontrolün daha yüksek Sharpe ile geçmesi dahil, bu koşullardan biri sağlanmazsa kapat. Araştırmada elenen kol için doğrulama sonucu aranmaz. Terfide dönem sayısını ve yaklaşık t=validation_sharpe*sqrt(303/365) değerini kaydet."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='15m', SYMBOLS=['BTCUSDT'], DATASETS=['hb_liquidation_heatmap@binance_perp_stable']. Ham görüntüleri ctx.hyblock('hb_liquidation_heatmap') ile al. Takvim için sağ sınır ctx.index+900000, veri görünürlüğü için ctx.bar_close_ts kullan. Hedefi ctx.index üzerinde döndür. Harness sonraki açılışa uygular. Brifingde verilen uygulama referansları lab/harness/bars.py:83 ve lab/harness/simulate.py:82'dir.",
+    "Sıklık hesabı veri ölçümü değildir. Doğrulamada 303×4=1212 fırsat vardır. Geçerli veri payı %90–100, bunlarda kırılma %40–60 ve kırılmalarda güçlü sıra %20–30 varsayımı 87–218 aday girişi verir. Orta kol için kırılmaların %10–30'u, plasebo için güçlü giriş sayısının %50–90'ı varsayılmıştır. Puanlanan tahmin, doğrulama Sharpe'ı en yüksek kol içindir.",
+    "starting_price ve ending_price mutlak USDT fiyatı, size negatif olmayan büyüklük varsayılmıştır. side sütununa hiçbir kolda bakılmaz: bandın fiyata göre konumu hangi tarafın tasfiye olacağını zaten belirler. Görüntü satırlarını saatlik görüntü başına bir kez indirgeyip yalnız karar barlarında kullanmak yeterlidir."
+  ]
+}

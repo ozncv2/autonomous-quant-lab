@@ -1,0 +1,75 @@
+{
+  "hypothesis_id": "H-0022",
+  "kind": "new_hypothesis",
+  "summary": "BTC kırılmasının önündeki tahmini tasfiye yoğunluğunun saatlik artışını sına. Tek ileri aday guclu. Daha küçük artış ve yakın tarihteki aynı yönlü kırılma kontrol kollarıdır.",
+  "rationale": "Kapsama tablosunda breakout kartı ve hb_liquidation_heatmap birincil girdisi yok. H-0019 ile H-0021’in ardından sınanacak ayrım, kırılma görüldüğü anda hareketin önünde hâlâ fiyat duyarsız emir potansiyeli bulunmasıdır. Hyblock bantları tahmin eder. Osler’in döviz sonucu mekanizmayı destekler. BTC’de gecikme sonrası kazanç çıkarımdır. Büyüklük için yerel dayanak H-0021’in yaklaşık 87 giriş ve 12 bp standart hatasından türetilen 12×√87≈112 bp dört saatlik oynaklık ölçeğidir. Normal yaklaşımda ortalama mutlak hareket yaklaşık 90 bp eder. Strateji w’yi her olay öncesinde ayrıca ölçer. Tasarım senaryosunda gecikmeli girişlerin %55’i ortalama +1,25w, %45’i −0,75w getirirse brüt beklenti 0,35w, yani w=90 bp için 31,5 bp olur. Bunlar varsayımdır. Tek bacakta 14 bp işlem maliyeti ve varsayılan 1 bp olumsuz fonlama sonrası 16,5 bp, işlem maliyeti 1,5 katken 9,5 bp kalır. Yaklaşık 330 araştırma ve 160 doğrulama girişinde ortalamanın standart hatası sırasıyla 6 ve 9 bp'dir. Kümelenme etkin gözlem sayısını yarılarsa bunlar 9 ve 13 bp olur. Başarı senaryosunun yıllık Sharpe'ı yaklaşık 2,0, kümelenme varsayımıyla 1,4'tür. Brüt etkinin −14 bp olduğu ters senaryo net −29 bp ve yaklaşık −3,6 Sharpe verir. Arşiv haritasının canlı eşdeğerliği doğrulanmadığı için ileri adayın koşulsuz araştırma Sharpe merkezi 0,0, ilk default kapısını geçme olasılığına ilişkin öznel tahmin %5'tir. Yön fiyattan geldiği için kapalı trend ailesiyle (L-0035, L-0036) ilişkisi incelendi: ufuk dört saat, koşul ham haritadaki ileri bant değişimi ve aday eşleşmiş kırılma plasebosunu giriş başına 14 bp aşmadan geçemez; salt fiyat devamı bu ölçütle elenir. Harita değişimi kırılmadan 1–2 saat önce ölçülür (bir saatlik kullanım gecikmesi); bu bayatlık açık kuşkudur. Taslağı gpt-6.2-astra yazdı; analist olarak kartın yenilik notuna H-0012 ve H-0021 farkını, spec'e üç kolda sıfır girişin ölçüm hatası sayılacağı ölçütünü ve harita alanı varsayımlarını anlatan geliştirici notunu ekledim, kurallar ve tahminler değişmedi.",
+  "alternatives": [
+    {
+      "option": "Haritanın üst ve alt bant tutarı farkından doğrudan yön çıkarmak",
+      "why_not": "H-0019'da kalıcı işaret, aday ile kontrolleri neredeyse aynı işlemlere götürdü. Burada karşılaştırılan iki görüntüde fiyat bandı sabittir ve yön gözlenen kırılmadan gelir."
+    },
+    {
+      "option": "Gerçekleşmiş büyük tasfiyeyi açık pozisyonla doğrulayıp izlemek",
+      "why_not": "H-0021'de doğru doz sırasına rağmen yaklaşık 9 bp brüt kazanç 14 bp maliyetin altında kaldı. Borsayı değiştirmek yeni bir ödeme mekanizması sağlamıyor."
+    },
+    {
+      "option": "Her fiyat kırılmasını aynı yönde işlemek",
+      "why_not": "L-0012 fiyat kırılmasında yön sapmasını belgeledi. Aynı yöndeki yakın tarihli kırılma, haritanın giriş başına ne kattığını ölçen plasebo olarak daha açıklayıcıdır."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -4.3,
+      "high": 3.5
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.34,
+      "high": 0.32
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.01,
+      "high": 0.4
+    },
+    {
+      "metric": "validation_trades",
+      "low": 40,
+      "high": 220
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -4.0,
+      "high": 4.0
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.5,
+      "high": 0.55
+    }
+  ],
+  "evidence_refs": [
+    "H-0018",
+    "H-0019",
+    "H-0021",
+    "L-0012",
+    "L-0017",
+    "L-0032",
+    "L-0047",
+    "L-0049",
+    "L-0050",
+    "D-000043",
+    "RC-0073",
+    "RC-0074",
+    "RC-0075",
+    "RC-0076",
+    "L-0035",
+    "L-0036",
+    "https://www.binance.com/en/blog/futures/5704082076024731087",
+    "https://academy.hyblockcapital.com/tools/liquidation-levels-1",
+    "https://www.newyorkfed.org/research/staff_reports/sr150.html"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}
