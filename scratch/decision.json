@@ -1,36 +1,37 @@
 {
-  "hypothesis_id": "H-0021",
+  "hypothesis_id": "H-0022",
   "kind": "kill",
-  "summary": "H-0021 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi ama ileri aday korunan ücret öncesi ~9 bps kazandı; maliyet 14 bps, kazanç tek aydan.",
-  "rationale": "Spec'in üçüncü ölçütü: tek ileri aday korunan default kapısının tamamını geçmeli, aksi durumda kapat. korunan araştırma net getirisinde kaldı (RC-0073: net -%2,0, Sharpe -0,20, 87 giriş; alt sınır 80 sağlandı, kontroller 73/89/90 ile 50'nin üstünde), yani sonuç örneklem yetersizliği değil. Doğrulama hesaplanmadı ve incelenmedi. Sonuç kartlarındaki ücret ve fonlama kalemlerinden giriş başına ücret öncesi kazanç (nominal, 0,5 ağırlık): korunan yaklaşık +9 bps, orta +2, cozulen -4, dusuk_akis -9; fonlama ihmal edilebilir. İkinci ölçütün araştırma sırası (korunan > orta > cozulen ve korunan > dusuk_akis) tuttu; bu, sınanan beş Hyblock ölçüsü içinde öngörülen sırayı veren ilk sonuç. Ancak kanıt zayıf: dört saatlik BTC oynaklığı ~117 bps ile 87 girişte standart hata ~12 bps, korunan'ın kazancı sıfırdan ~0,75 standart hata uzakta, korunan ile dusuk_akis farkı (~18 bps) ~1 standart hata. korunan'ın en iyi ay hariç araştırma neti -%6,0: ücret öncesi toplam kazancın (~%4,1) neredeyse tamamı tek aydan geliyor. Tasarım hedefi 30 bps brüt idi; ölçülen 9 bps maliyetin (14 bps) altında ve hedefin üçte biri. Sonuç tek bir düzeltilebilir kural hatasına işaret etmiyor: eksik olan kenarın büyüklüğü, onu üç katına çıkaracak bir kural değişikliği sonuçlardan çıkmıyor.",
+  "summary": "H-0022 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0077..0079). İleri aday guclu ücret öncesinde de kaybetti, orta kolundan ayrışmadı ve eşleşmiş plasebonun gerisinde kaldı.",
+  "rationale": "Spec v1'in ikinci öldürme ölçütü Z=10000*ln(1+R)/(0.50*N) ile araştırmada Z(guclu)>=15, Z(guclu)>Z(orta) ve Z(guclu)-Z(eslesmis_plasebo)>=14 istiyordu. Örneklem yeterli (333/309/246 giriş; alt sınırlar 160/80/80), yani ölçüm geçerli. Gerçekleşen: Z(guclu) yaklaşık -20,5 bps, Z(orta) yaklaşık -20,6 bps, Z(eslesmis_plasebo) yaklaşık -12,0 bps. RC-0077'de ücret giriş başına nominalin 14 bps'i, fonlama ~0; dolayısıyla ücret öncesi kazanç guclu ve orta için yaklaşık -6,5 bps, plasebo için yaklaşık +2 bps. Üç koşulun yalnız biri (guclu>orta) 0,1 bps farkla kâğıt üstünde sağlandı; bu fark ölçüm gürültüsünün çok altında. Dört saatlik BTC oynaklığı ~100 bps varsayımıyla giriş başına standart hata ~5,5 bps (333 giriş): 28 bps'lik tasarım hedefi yaklaşık altı standart hata uzakta, sonuç hedefi açıkça dışlar. Mekanizma okuması: ileri banttaki tahmini tasfiye payının saatlik artışı doz-tepki vermedi (üst çeyrek = ikinci çeyrek) ve aday, yakın tarihte güçlü kırılma görmüş ama şimdi güçlü olmayan aynı yönlü kırılmadan ~8,5 bps kötü çıktı; fark ~1,2 standart hata olduğundan ters işaret de kanıt değil. Altı saatlik takvimde dört kapanışlık BTC kırılması bir bar gecikmeyle dört saatte ücret öncesinde de devam etmedi; bu L-0035 ile aynı yönde. Revizyon yok: sonuç tek bir düzeltilebilir kurala işaret etmiyor, kenar maliyet öncesinde negatif ve sıra ters; eşik, bant genişliği, pencere ya da tutma süresi oynamak ayar olurdu. Doğrulama hesaplanmadı ve incelenmedi. Tahmin: araştırma Sharpe ve net getiri aralıkları isabet etti (merkez 0, geçme olasılığı ~%5 yazılmıştı). Harita geçmişe dönük model tahmini olduğu hâlde olumlu sonuç vermedi; ileriye bakma şüphesi bu sonucu açıklamaz.",
   "alternatives": [
     {
-      "option": "Revizyon: q eşiğini sıkılaştırmak (örneğin üst altıda bir) ya da p eşiğini üst onda bire çekmek",
-      "why_not": "Giriş sayısı yarıya ya da altına iner (araştırmada ~35-45), spec'in 80 girişlik alt sınırının altında kalır ve standart hata ~18 bps'e çıkar; 9 bps'lik tek aya bağlı bir kazancı araştırma sonucuna bakarak eşikle büyütmeye çalışmak sayı ayarıdır (Kurallar: eşik ve pencere ayarı yok)."
+      "option": "Revizyon: q eşiğini sıkılaştırmak (üst ondalık) ya da bandı daraltmak",
+      "why_not": "guclu ile orta aynı sonucu verdi; doz-tepki yokken eşiği sıkılaştırmak L-0019'a aykırı bir ayar olur ve örneklemi küçültür."
     },
     {
-      "option": "Revizyon: tutma süresini 4 saatten 12-24 saate uzatmak",
-      "why_not": "Mekanizma aracının envanterini saatler içinde boşaltmasıdır, etkinin günlük ufukta büyüdüğünü söylemez; uzun tutma oynaklığı artırır ve standart hatayı ~29 bps'e çıkarır (L-0048). Sonuçtan sonra tutma süresi ayarlamak yasak."
+      "option": "İşareti çevirip kırılmayı güçlü bantta tersine almak",
+      "why_not": "Ücret öncesi ters yön ~6,5 bps, 14 bps maliyetin altında; ayrıca sonuçtan sonra işaret çevirmek kurallarla yasak."
     },
     {
-      "option": "Revizyon: ETH eklemek ya da OKX ve Deribit tasfiyelerini katarak örneklemi büyütmek",
-      "why_not": "Örneklem büyümesi standart hatayı düşürür ama ölçülen merkez (9 bps) maliyetin altında kaldığı sürece kapıyı geçirmez; sonuç maliyeti aşan bir kenara işaret etmiyor, bu yüzden yalnız aynı fikrin yinelenmesi olur."
+      "option": "eslesmis_plasebo kolunu aday yapmak",
+      "why_not": "Ücret öncesi ~+2 bps, net -12 bps; kontrol kolunu aday yapmak yasak ve kenar maliyetin çok altında."
     },
     {
-      "option": "Kontrol kollarından birini ya da ters işareti aday yapmak",
-      "why_not": "En büyük ters yön dusuk_akis'in tersi: ücret öncesi ~9 bps, yine maliyetin altında; ayrıca kontrol kolunu aday yapmak yasak."
+      "option": "ETH eklemek ya da Bybit haritasıyla yeniden kurmak",
+      "why_not": "Aynı ölçünün başka veriyle yinelenmesi; BTC'de maliyet öncesi negatif sonucun ETH'de neden döneceğine dair mekanizma yok."
     }
   ],
+  "prediction": [],
   "evidence_refs": [
-    "RC-0073",
-    "RC-0074",
-    "RC-0075",
-    "RC-0076",
-    "R-000132",
-    "R-000133",
-    "R-000134",
-    "R-000135",
-    "D-000042"
+    "RC-0077",
+    "RC-0078",
+    "RC-0079",
+    "R-000136",
+    "R-000137",
+    "R-000138",
+    "D-000044",
+    "L-0035",
+    "L-0019"
   ],
   "model": "claude-fable-5-2",
   "prompt_version": "analyst-v2"

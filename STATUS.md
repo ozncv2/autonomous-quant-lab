@@ -1,8 +1,8 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 15:04 UTC (18:04 İstanbul)
+Son güncelleme: 2026-11-23 15:05 UTC (18:05 İstanbul)
 Durum: ÇALIŞIYOR
-Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 9 tur sonra
+Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 8 tur sonra
 
 ## Sayaçlar
 
@@ -13,20 +13,19 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 9 tur sonra
 | Kapıyı geçen sonuç | 2 |
 | Kilitli veri bakışı | 2 |
 | İkinci sınavda elenen aday | 2 |
-| Mezarlıktaki fikir | 21 |
-| Aktif ders | 48 |
+| Mezarlıktaki fikir | 22 |
+| Aktif ders | 49 |
 
 ## Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| gate_failed | 1 | H-0022 |
 | rejected | 2 | H-0003, H-0013 |
-| killed | 19 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
+| killed | 20 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-analyst → H-0022
+analyst → yeni hipotez
 
 ## Demoya hazır adaylar
 
@@ -41,6 +40,7 @@ Henüz yok.
 
 ## Son kararlar
 
+- D-000045 · 2026-11-23 15:05 · H-0022 · kill · H-0022 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0077..0079). İleri aday guclu ücret öncesinde de kaybetti, orta kolundan ayrışmadı ve eşleşmiş plasebonun gerisinde kaldı.
 - D-000044 · 2026-11-23 14:59 · H-0022 · new_hypothesis · BTC kırılmasının önündeki tahmini tasfiye yoğunluğunun saatlik artışını sına. Tek ileri aday guclu. Daha küçük artış ve yakın tarihteki aynı yönlü kırılma kontrol kollarıdır.
 - D-000043 · 2026-11-23 13:09 · H-0021 · kill · H-0021 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0073..0076). Kollar öngörülen sırada dizildi ama ileri aday korunan ücret öncesi ~9 bps kazandı; maliyet 14 bps, kazanç tek aydan.
 - D-000042 · 2026-11-23 13:02 · H-0021 · new_hypothesis · Bybit BTCUSD’de büyük tasfiye sırasında açık pozisyonun korunmasının Binance BTCUSDT’de dört saatlik aynı yönlü etki verip vermediğini sına. Tek ileri aday korunan.
@@ -50,10 +50,16 @@ Henüz yok.
 - D-000038 · 2026-11-23 10:34 · H-0019 · kill · H-0019 öldürüldü: dört kol araştırma net getirisinde kaldı (RC-0064..0067). İleri aday guclu maliyet öncesinde de kazanmadı ve onceki_yon ile esit_boy kontrollerinden ayrışmadı.
 - D-000037 · 2026-11-23 10:28 · H-0019 · new_hypothesis · BTC’de tahmini zorunlu alım ve satış tutarı farkını 12 saatlik ufukta sına. Tek ileri aday guclu. Zayıf fark, önceki yön ve eşit seviye büyüklüğü kontrol kollarıdır.
 - D-000036 · 2026-11-23 06:45 · H-0018 · kill · H-0018 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0061..0063). İleri aday guclu_guncel maliyet öncesinde de kaybetti ve iki kontrolün altında; harita payı bacağı ayırmadı.
-- D-000035 · 2026-11-23 06:40 · H-0018 · new_hypothesis · Ortak zorunlu satıştan sonra olay öncesi alt tasfiye bandı yoğun olan bacağı sat. İleri aday guclu_guncel. Zayıf satış ve aynı saatlerde bir hafta eski harita kontrol.
 
 ## Son olaylar
 
+- 2026-11-23 15:05 · analyst · agent_end · H-0022 · H-0022 v1 öldürüldü (`killed`): üç kol da araştırma net getirisinde kaldı (RC-0077..0079) ve ileri aday `guclu` ücret öncesinde de kaybetti. Karar D-000045 ve ders L-0051 kaydedildi, `state/summary.md` güncellendi; sıradaki iş Hyblock verisi kullanan yeni bir hipotez kaydı.
+- 2026-11-23 15:05 · orchestrator · cycle_end · H-0022 · analyst_review: ok; H-0022 v1 öldürüldü (`killed`): üç kol da araştırma net getirisinde kaldı (RC-0077..0079) ve ileri aday `guclu` ücret öncesinde de kaybetti. Karar D-000045 ve ders L-0051 kaydedildi, `state/summary.md` güncellendi; sıradaki iş Hyblock verisi kullanan yeni bir hipotez kaydı.
+- 2026-11-23 15:05 · analyst · info · - · Lesson L-0051 (active): BTC 15m kırılmasında ileri banttaki hb_liquidation_heatmap payının saatlik artışı 4 saatlik devamı ayırmadı: giriş başına net guclu -20,5, orta -20,6, eşleşmiş plasebo -12,0 bps (333/309/246 giriş); ücret öncesi -6,5/-6,6/+2. Doz-tepki yok, aday plasebodan kötü.
+- 2026-11-23 15:05 · analyst · info · H-0022 · Decision D-000045: H-0022 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0077..0079). İleri aday guclu ücret öncesinde de kaybetti, orta kolundan ayrışmadı ve eşleşmiş plasebonun gerisinde kaldı.
+- 2026-11-23 15:05 · analyst · status_change · H-0022 · gate_failed -> killed: Spec'te önceden yazılı ölçüt gerçekleşti: yeterli örneklemle (araştırmada 333/309/246 giriş) üç kol da araştırma net getirisinde kaldı (RC-0077..0079); ileri aday guclu giriş başına net yaklaşık -20,5 bps (ücret öncesi yaklaşık -6,5 bps) ile orta kolundan ayrışmadı (-20,6 bps) ve eslesmis_plasebo kolunun (-12,0 bps) gerisinde kaldı, yani ileri tasfiye bandındaki pay artışı kırılmanın dört saatlik devamını ayırmadı.
+- 2026-11-23 15:04 · orchestrator · cycle_start · H-0022 · analyst_review
+- 2026-11-23 15:04 · analyst · agent_start · H-0022 · analyst_review
 - 2026-11-23 15:04 · harness · status_change · H-0022 · implemented -> gate_failed: Best variant p03: failed research_net_return
 - 2026-11-23 15:04 · harness · harness_run · H-0022 · Completed 3 variants, 0 errors, 3 screened out
 - 2026-11-23 15:04 · harness · gate_run · H-0022 · Best variant p03: failed research_net_return
@@ -62,13 +68,6 @@ Henüz yok.
 - 2026-11-23 15:04 · orchestrator · gate_run · H-0022 · RC-0079: passed=False; failed checks=research_net_return
 - 2026-11-23 15:04 · orchestrator · cycle_end · H-0022 · harness: ok; Harness completed
 - 2026-11-23 15:03 · orchestrator · cycle_start · H-0022 · harness
-- 2026-11-23 15:03 · harness · harness_run · H-0022 · Starting backtest
-- 2026-11-23 15:03 · developer · agent_end · H-0022 · H-0022 için strateji `research/H-0022/strategy_v1.py` dosyasında, uygulama notu `research/H-0022/impl_v1.json` dosyasında; sızıntı kontrolü ihlal bulmadı ("leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; tek dikkat edilecek varsayım, eksik mark kapanışını harness'in aynı b
-- 2026-11-23 15:03 · orchestrator · cycle_end · H-0022 · developer_implement: ok; H-0022 için strateji `research/H-0022/strategy_v1.py` dosyasında, uygulama notu `research/H-0022/impl_v1.json` dosyasında; sızıntı kontrolü ihlal bulmadı ("leak checks passed"), hipotez `implemented` durumuna geçti. Soru sormadım; tek dikkat edilecek varsayım, eksik mark kapanışını harness'in aynı b
-- 2026-11-23 15:03 · developer · status_change · H-0022 · spec_ready -> implemented: strategy_v1 ready
-- 2026-11-23 15:00 · orchestrator · cycle_start · H-0022 · developer_implement
-- 2026-11-23 15:00 · developer · agent_start · H-0022 · developer_implement
-- 2026-11-23 15:00 · analyst · agent_end · - · H-0022 v1 (BTC'de kırılma yönündeki tasfiye haritası bandı güçlenince dört saatlik devam; taslak gpt-6.2-astra) kaydedildi ve `spec_ready` durumunda; karar D-000044, yeni ders yok, `state/summary.md` güncellendi. Taslakta kurallar ve tahminler değişmedi: yenilik notuna H-0012 ve H-0021 farkını, spec
 
 ## Açık sorular
 
