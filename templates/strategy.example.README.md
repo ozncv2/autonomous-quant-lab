@@ -26,17 +26,17 @@ Harness statik kontrol ve kesilmiş veriyle sonuç eşitliği kontrolü uygular.
 Holdout bu aşamada okunmaz.
 
 Hyblock veri setini `DATASETS` içinde bildirin ve ham satırlarını `ctx.hyblock(dataset)` ile alın.
-`dataset@exchange` biçimi tek borsayı yükler. Çağrıda veri setinin temel adını kullanın.
+`DATASETS = ["hb_liquidation"]` bütün borsaları ve varyantları yükler; `dataset@exchange` yalnızca adı verilen borsayı yükler. Çağrıda veri setinin temel adını kullanın.
 Ham satırlar `symbol`, `ts`, `available_ts`, `exchange`, `variant` ve uç noktanın değer sütunlarını içerir.
 Dakika verileri bir dakika, saatlik görüntüler bir saat sonra kullanılabilir. Hyblock satırları BTCUSDT ve ETHUSDT için bulunur.
 
 `on_bars` her satırı `available_ts` anında veya sonrasında kapanan ilk bara atar. Kullanacağınız satırları önce filtreleyebilirsiniz.
-Bu örnek Binance USDT perpetual için tüm büyüklük dilimlerindeki uzun tasfiyeleri bar başına toplar.
+Bu örnek bütün borsalardaki ve bütün büyüklük dilimlerindeki uzun tasfiyeleri bar başına toplar. Hangi satırların kullanılacağını spec belirler.
 
 ```python
 from lab.harness.api import on_bars
 
-DATASETS = ["hb_liquidation@binance_perp_stable"]
+DATASETS = ["hb_liquidation"]
 
 def long_liquidations(ctx):
     rows = ctx.hyblock("hb_liquidation")

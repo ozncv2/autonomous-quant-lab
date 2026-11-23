@@ -65,12 +65,12 @@ Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `c
 `implemented` durumundaki hipotezin geçerli spec, implementation note ve
 `strategy_v<N>.py` dosyalarıyla çalışır. Örnek sözleşme `templates/strategy.example.README.md` içindedir.
 
-Hyblock satırları yalnızca BTCUSDT ve ETHUSDT için bulunur. Veri setini `DATASETS` içinde bildirin ve `ctx.hyblock(dataset)` ile ham satırlarını alın. `@exchange` eki tek borsayı yükler. Örnekte `on_bars` Binance USDT perpetual uzun tasfiyelerini, tüm büyüklük dilimleri dahil, bilindikleri ilk bar kapanışına göre toplar.
+Hyblock satırları yalnızca BTCUSDT ve ETHUSDT için bulunur. Veri setini `DATASETS` içinde bildirin ve `ctx.hyblock(dataset)` ile ham satırlarını alın. Ek olmadan bütün borsalar ve varyantlar yüklenir; `@exchange` eki yalnızca adı verilen borsayı yükler. Örnekte `on_bars` bütün borsaların ve bütün büyüklük dilimlerinin uzun tasfiyelerini, bilindikleri ilk bar kapanışına göre toplar.
 
 ```python
 from lab.harness.api import on_bars
 
-DATASETS = ["hb_liquidation@binance_perp_stable"]
+DATASETS = ["hb_liquidation"]
 
 def long_liquidations(ctx):
     return on_bars(ctx, ctx.hyblock("hb_liquidation"), "long_liquidation")
