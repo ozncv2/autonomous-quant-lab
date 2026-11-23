@@ -1,10 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-23 (analist, D-000034)
+Son güncelleme: 2026-11-23 (analist, D-000035)
 
 ## Şu anki yön
 
-**H-0017 öldürüldü (D-000034, L-0045).** İlk Hyblock kaydı (`hb_liq_1m`): BTC–ETH'de 6 saatlik göreli kaybedeni, uzun tasfiye/hacim farkı benzer düşüşlere göre yüksekse 1 bar sonra al, 24 saat taşı. Üç kol araştırma net getirisinde kaldı, doğrulama hesaplanmadı (RC-0058..0060). Gerçekleşmiş tasfiye yoğunluğu toparlanmayı ayırmadı; yoğun tasfiyeden sonra göreli düşüş sürdü. Hyblock yönergesi için sıradaki aday tasfiye haritasıdır (`hb_map_1h`, kayıtsız aday 1).
+**H-0018 kayıtlı, spec v1 hazır (D-000035; taslak gpt-6.2-astra).** İlk harita kaydı (`hb_map_1h` + `hb_liq_1m`): 60 saatte bir, BTC ve ETH'nin o saatteki ortak uzun tasfiyesi son 30 günün aynı saatine göre üst üçte birdeyse, olaydan önceki haritada fiyatın %1–2 altındaki tasfiye payı yüksek olan bacağı sat, eşini al; 1 saat bekle, 48 saat taşı. Aday `guclu_guncel`; kontroller zayıf ortak satış ve aynı saatlerde bir hafta eski harita. Araştırma Sharpe merkezi 0, geçme olasılığı %5–10.
+
+**H-0017 öldürüldü (D-000034, L-0045).** İlk Hyblock kaydı (`hb_liq_1m`): BTC–ETH'de 6 saatlik göreli kaybedeni, uzun tasfiye/hacim farkı yüksekse 1 bar sonra al, 24 saat taşı. Üç kol araştırma net getirisinde kaldı (RC-0058..0060); gerçekleşmiş tasfiye yoğunluğu toparlanmayı ayırmadı.
 
 **H-0003 ve H-0013 ikinci sınavda reddedildi (2026-11-22, kapı; RC-0016 ve RC-0046).** İkisi de `rejected`: revizyona ve yeni öneriye kapalı. İlk sınavı geçen iki sonuç da kilitli veride tutmadı; ilk sınav bulguları (L-0016, L-0037, L-0038) yalnız tasarım dersi olarak kalır, kenar kanıtı sayılmaz. H-0013 kalıbı (takvimli olay + ölçülen akış + doz-tepki ve plasebo + gecikmeli giriş + günlük tutma) deney biçimi olarak geçerli, ama biçim kenar vermiyor (H-0014, H-0015, H-0016 da kaldı).
 
@@ -28,6 +30,8 @@ H-0006..H-0017 arasındaki on iki düşük olasılıklı testin on biri ilk sın
 ## Açık şüpheler
 
 **H-0017 (kapandı, kalan belirsizlik):** araştırma girişleri ısınma sonrası ~17 aya sıkışıyor ve kaybedenin BTC/ETH dağılımı kartta yok; tek yönlü bir ETH/BTC rejimi «kaybedeni al» kuralını kendi başına zarara sokmuş olabilir. Yoğun tasfiye sonrası devam (-55 bps, 68 dönem) bu yüzden kenar kanıtı sayılmaz; H-0016 aynı çiftte ters yönü bulmuştu (L-0043).
+
+**H-0018:** iki sözleşmenin alt bant payı farkının işareti kalıcıysa aday ile eski harita kolu aynı işlemleri yapar ve yazılı üstünlük ölçütü hipotezi kapatır; yanlış olumlu çıkmaz ama haritanın bilgisi ölçülmemiş olur. Olay, takvim saatindeki üst üçte birlik tasfiyedir, büyük bir dalga olmayabilir. 48 saatlik tutma mekanizmanın saatlik ölçeğinden uzun; maliyet/oynaklık kuralı (L-0042) için seçildi.
 
 **Hyblock haritası:** `hb_map_1h` geçmişe dönük model tahmini; ona dayanan sonuç ileriye bakma içerebilir ve canlı veride yeniden sınanır.
 
@@ -58,7 +62,7 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 - **H-0004**: düşüş + hesap payı ve OI düşüşü. Brüt en çok maliyete eşit (L-0019, L-0020).
 - **H-0002**: geniş tabanlı düşüş sonrası sepet long. Boğa örneklemi ürünü (L-0008).
 - **H-0001**: hesap L/S kalabalık-karşıtı sepet. Doğrulamada işaret döndü (L-0003, L-0004).
-- Öncül düzeyinde elenenler (L-0001..L-0015): işlem-mark sapmasının ayna tarafı; aşırı fonlamayı korumalı toplamak; hafta sonu geri dönüşü; 20 günlük kırılma; kesitsel taker akışı; dalga sonrası kesitsel geri dönüş; düşük oynaklık; kesitsel fonlama taşıması; sembole özgü 1h şok geri dönüşü; yalnızca-fiyat günlük sepetler.
+- Öncül düzeyinde elenenler (L-0001..L-0015): işlem-mark sapmasının ayna tarafı; aşırı fonlamayı korumalı toplamak; hafta sonu geri dönüşü; 20 günlük kırılma; kesitsel taker akışı; dalga sonrası kesitsel geri dönüş; düşük oynaklık; kesitsel fonlama taşıması (L-0005); sembole özgü 1h şok geri dönüşü; yalnızca-fiyat günlük sepetler.
 - Maliyet aritmetiğinden elenenler (D-000007, D-000023): çeyrek saat etkisi; top trader - tüm hesap ayrışması; OI boşalması sonrası toparlanma; fonlama ödeyen short'ları izlemek; açık pozisyon konumunun günlük kesitsel sepeti.
 
 ## Kurallar (önceki sonuçlardan)
@@ -95,7 +99,7 @@ Ayrıntı mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 Kayıtsız adaylar:
 
-1. **Hyblock tasfiye haritası (`hb_map_1h`) ile sıkışan taraf:** fiyata yakın tahmini tasfiye kümesinin yönü ve uzaklığı, fiyat dışı yön bilgisi olarak (H-0012'nin açık bıraktığı soru). Model tahmini olduğu için ileriye bakma riski mekanizmada yazılır. Sıradaki kayıt adayı; H-0017'nin toparlanma öncülüne (tasfiye sonrası geri dönüş) dayanmamalı.
+1. **Hyblock tasfiye haritasının başka kullanımı:** H-0018 haritayı çift içi bacak seçiminde kullanıyor (sonucu beklenir). Kayıtsız kalan: tek sembolde uzun/kısa küme dengesizliği ya da en büyük kümenin uzaklığı (`hb_*_peak_dist`) fiyat dışı yön bilgisi olarak (H-0012'nin açık bıraktığı soru); `hb_levels_1m` sıçramaları. H-0017'nin toparlanma öncülüne dayanmamalı; ileriye bakma riski mekanizmada yazılır.
 2. **Gerçekleşmiş tasfiyenin başka kullanımı:** H-0017 seçim gücü göstermedi (L-0045). `hb_liq_1m` yalnız farklı bir mekanizmayla (göreli toparlanma ya da onun ters işareti değil) ve harita gibi ikinci bir bilgiyle birlikte yeniden kullanılır.
 3. **Seyrek, sembole özgü takvimli arz olayı + ölçülen akış, devam yönünde, günlük tutma:** kilit açılımı, dönemsel ödül, yakım ya da hazine dağıtımı. Arzın boyu günlük hacme göre anlamlı ve okunabilir kaynaktan bilinmeli; günlük rutin olmamalı (L-0043); giriş yalnız sıralamayla seçilir (L-0044). H-0013'ün reddi bu sınıfın önceliğini düşürdü.
 4. **Binance'in kendi takvimli olayları:** fonlama aralığı değişimi, fonlama sınırı, kaldıraç/teminat kademesi değişikliği; bu 20 sembolde nadir, sıklık önce duyurulardan sayılmalı. Rutin fonlama ödemesi bu sınıfa girmez (H-0015).

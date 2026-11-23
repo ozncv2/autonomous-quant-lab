@@ -1,0 +1,41 @@
+{
+  "id": "H-0018",
+  "title": "BTC ve ETH’de ortak zorunlu satıştan sonra alt tasfiye bandının payı yüksek olan sözleşmeyi sat",
+  "created": "2026-11-23T06:40:21Z",
+  "updated": "2026-11-23T06:40:31Z",
+  "status": "spec_ready",
+  "family": "pairs",
+  "mechanism": "Teminatı yetersiz kalan uzun pozisyon sahibi, borsa pozisyonunu küçülttüğünde zararını gerçekleştirir ve satış zamanını seçemez. Hipotez, BTC ve ETH’de aynı saatte zorunlu satış başladığında, olay öncesi haritada fiyatın %1–2 altında daha fazla tasfiye riski birikmiş olan sözleşmenin ikinci bir satış dalgasına daha açık olmasıdır. Bu bacağı satıp diğerini aynı nominalle almak, iki sözleşmenin ortak düşüşü içindeki göreli kaybı hedefler. İlk dalgadan sonra tetiklenen satışlar, bir saat bekleyen girişe ve çiftin 28 baz puanlık gidiş-dönüş maliyetine rağmen kazanç bırakabilir. Hyblock haritası geçmiş tarihler için sonradan hesaplanmış model tahminidir. İleriye bakma riski nedeniyle olumlu sonuç, yayımlandığı anda kaydedilmiş canlı haritalarla yeniden sınanır.",
+  "data_inputs": [
+    "hb_liq_1m",
+    "hb_map_1h",
+    "klines_1m"
+  ],
+  "timeframes": [
+    "1h"
+  ],
+  "universe": "Binance USDT-M sürekli vadeli BTCUSDT ve ETHUSDT sözleşmeleri.",
+  "direction": "both",
+  "signal_components": [
+    "btc_ve_eth’de_aynı_saat_içinde_gerçekleşen_uzun_tasfiye_tutarlarının_geometrik_ortalamasının_geçmişe_göre_sırası",
+    "olaydan_önce_her_sözleşmenin_toplam_harita_tutarında_fiyatın_%1–2_altına_düşen_uzun_tasfiye_payı"
+  ],
+  "entry_logic": [
+    "her_60_saatte_bir_ortak_zorunlu_satışın_gücünü_ölç._üst_üçte_birlik_dilimde,_olay_öncesi_alt_bant_payı_yüksek_sözleşmeyi_sat_ve_eşini_al._girişten_önce_bir_tam_saat_bekle."
+  ],
+  "exit_logic": [
+    "çifti_48_saat_sonra_birlikte_kapat._açıkken_bir_bacağın_işlem_kapanışı_geçersizleşirse_iki_hedefi_de_o_kapanışta_sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "2b812268e28eee19",
+  "similar_to": [],
+  "novelty_note": "H-0017 yönü geçmiş altı saatin göreli kaybedeninden seçiyordu. Burada satılacak bacak zorunlu satış saati başlamadan önceki haritadan belirlenir. Gerçekleşen tasfiyeler yalnız iki sözleşme için ortak giriş saatini seçer.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "dolar_nötr",
+    "hyblock",
+    "tasfiye_haritası"
+  ]
+}

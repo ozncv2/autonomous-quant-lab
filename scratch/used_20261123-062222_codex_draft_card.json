@@ -1,0 +1,23 @@
+{
+  "title": "BTC ve ETH’de ortak zorunlu satıştan sonra alt tasfiye bandının payı yüksek olan sözleşmeyi sat",
+  "family": "pairs",
+  "mechanism": "Teminatı yetersiz kalan uzun pozisyon sahibi, borsa pozisyonunu küçülttüğünde zararını gerçekleştirir ve satış zamanını seçemez. Hipotez, BTC ve ETH’de aynı saatte zorunlu satış başladığında, olay öncesi haritada fiyatın %1–2 altında daha fazla tasfiye riski birikmiş olan sözleşmenin ikinci bir satış dalgasına daha açık olmasıdır. Bu bacağı satıp diğerini aynı nominalle almak, iki sözleşmenin ortak düşüşü içindeki göreli kaybı hedefler. İlk dalgadan sonra tetiklenen satışlar, bir saat bekleyen girişe ve çiftin 28 baz puanlık gidiş-dönüş maliyetine rağmen kazanç bırakabilir. Hyblock haritası geçmiş tarihler için sonradan hesaplanmış model tahminidir. İleriye bakma riski nedeniyle olumlu sonuç, yayımlandığı anda kaydedilmiş canlı haritalarla yeniden sınanır.",
+  "data_inputs": ["hb_map_1h", "hb_liq_1m", "klines_1m"],
+  "timeframes": ["1h"],
+  "universe": "Binance USDT-M sürekli vadeli BTCUSDT ve ETHUSDT sözleşmeleri.",
+  "direction": "both",
+  "signal_components": [
+    "Olaydan önce her sözleşmenin toplam harita tutarında fiyatın %1–2 altına düşen uzun tasfiye payı",
+    "BTC ve ETH’de aynı saat içinde gerçekleşen uzun tasfiye tutarlarının geometrik ortalamasının geçmişe göre sırası"
+  ],
+  "entry_logic": [
+    "Her 60 saatte bir ortak zorunlu satışın gücünü ölç. Üst üçte birlik dilimde, olay öncesi alt bant payı yüksek sözleşmeyi sat ve eşini al. Girişten önce bir tam saat bekle."
+  ],
+  "exit_logic": [
+    "Çifti 48 saat sonra birlikte kapat. Açıkken bir bacağın işlem kapanışı geçersizleşirse iki hedefi de o kapanışta sıfırla."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "novelty_note": "H-0017 yönü geçmiş altı saatin göreli kaybedeninden seçiyordu. Burada satılacak bacak zorunlu satış saati başlamadan önceki haritadan belirlenir. Gerçekleşen tasfiyeler yalnız iki sözleşme için ortak giriş saatini seçer.",
+  "tags": ["hyblock", "tasfiye_haritası", "dolar_nötr"]
+}

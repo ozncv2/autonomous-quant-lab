@@ -1,0 +1,70 @@
+{
+  "hypothesis_id": "H-0018",
+  "kind": "new_hypothesis",
+  "summary": "Ortak zorunlu satıştan sonra olay öncesi alt tasfiye bandı yoğun olan bacağı sat. İleri aday guclu_guncel. Zayıf satış ve aynı saatlerde bir hafta eski harita kontrol.",
+  "rationale": "H-0017’de tasfiye sonrası göreli toparlanma araştırmada elendi. Yeni deneyde hangi bacağın satılacağı ilk zorunlu satış saati başlamadan bellidir. Zayıf satış kolu başlangıçtaki zorunlu akışın önemini, aynı tarihli plasebo güncel haritanın ek bilgisini sınar. Osler’in döviz piyasası bulgusu, kümelenmiş emirlerin saatler sürebilen etkisini destekler. BTC–ETH çiftinde 48 saat sonraki farkın büyüklüğü açıktır. Bir bacağın nominaline göre dört işlem yönünün olağan maliyeti 4 × 7 = 28 bp, stres maliyeti 42 bp'dir. Örnek senaryoda güçlü olayların %40’ında seçilen bacak eşinden 160 bp fazla kaybeder ve kalan olaylarda ortalama fark sıfır olursa brüt fark 64 bp olur. Fonlama farkı sıfır varsayımıyla net 36 bp, stres altında 22 bp kalır. 48 saatlik çift oynaklığı 240 bp ve yılda 44 dönem varsayılırsa maliyet/oynaklık 0,117, yaklaşık net Sharpe (36/240) × √44 = 1,0 olur. Brüt fark ters yönde 28 bp olursa olağan net -56 bp'ye iner. Bu büyüklükler kuruluş senaryosudur. Yerel araştırma bu harita için fiyat etkisini ölçmediğinden araştırma Sharpe merkezim 0,0, en iyi kolun doğrulama merkezi +0,2 ve tek ileri adayın ilk kapıyı geçme olasılığına dair öznel tahminim %5–10'dur. Taslağı gpt-6.2-astra yazdı; inceleme kuralları değiştirmedi, yalnız spec'te iki harita tarihinin uygunluk koşulunu ve X(u) geçerlilik cümlesini netleştirdi, uzaklıkların bar açılış zamanıyla bulunacağını geliştirici notuna ekledi. Açık kalan zayıflık: Q_ETH-Q_BTC farkının işareti kalıcıysa aday ile guclu_eski aynı işlemleri yapar ve yazılı üstünlük ölçütü hipotezi kapatır; bu yanlış olumlu üretmez ama haritanın bilgisini ölçmeden biter.",
+  "alternatives": [
+    {
+      "option": "H-0017’nin işaretini çevirip gerçekleşmiş tasfiyesi yoğun göreli kaybedeni satmak",
+      "why_not": "İşaret sonuç görüldükten sonra seçilmiş olur. L-0045’teki 55 bp ters yönlü araştırma farkı, 28 bp çift maliyetinin iki katının altında kaldı."
+    },
+    {
+      "option": "Yalnız haritaya bakarak en yoğun banda doğru pozisyon almak",
+      "why_not": "Kaldıraçlı hesaplar bant tetiklenmeden pozisyonlarını kapatabilir. Gerçekleşen ortak satış, zorunlu akışın başladığı saatleri ayrıca tanımlar."
+    },
+    {
+      "option": "Alt bandı hb_levels_1m toplamıyla ölçmek",
+      "why_not": "Katalog bu seride yön başına toplam sayı ve büyüklük sağlıyor. Yüzde 1–2 fiyat aralığındaki tutarı ayırmak için gereken iç içe bantlar hb_map_1h girdisinde bulunuyor."
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.6,
+      "high": 3.0
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.14,
+      "high": 0.18
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.18
+    },
+    {
+      "metric": "validation_trades",
+      "low": 38,
+      "high": 110
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.6,
+      "high": 2.6
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.22,
+      "high": 0.26
+    }
+  ],
+  "evidence_refs": [
+    "D-000034",
+    "RC-0058",
+    "RC-0059",
+    "RC-0060",
+    "L-0045",
+    "L-0044",
+    "L-0042",
+    "L-0028",
+    "L-0017",
+    "Brifing 2026-11-23, Veri kataloğu, Hyblock liquidation data, Zones ve How trades are simulated",
+    "lab/harness/simulate.py:82",
+    "https://academy.hyblockcapital.com/tools/liquidation-levels-1",
+    "https://www.binance.com/en/support/faq/detail/360033525271",
+    "https://www.newyorkfed.org/research/staff_reports/sr150.html"
+  ],
+  "model": "claude-fable-5-2",
+  "prompt_version": "analyst-v2"
+}

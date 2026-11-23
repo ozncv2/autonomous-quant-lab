@@ -1,0 +1,95 @@
+{
+  "hypothesis_id": "H-0018",
+  "version": 1,
+  "created": "2026-11-23T06:40:31Z",
+  "author_model": "gpt-6.2-astra",
+  "summary": "BTC ve ETH’de ortak uzun tasfiyeleri güçlü olduğunda, olaydan önce fiyatın %1–2 altındaki tahmini tasfiye payı yüksek sözleşmeyi eşine karşı sat. Bir saat bekle, 48 saat taşı.",
+  "universe": "Binance USDT-M BTCUSDT ve ETHUSDT sürekli vadeli sözleşmeleri.",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ],
+  "timeframe": "1h",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_liq_1m",
+    "hb_map_1h",
+    "klines_1m"
+  ],
+  "signal": "Saat u kapanışında bir sembol için L1, L2, L5 ve S5 sırasıyla ctx.hyblock üzerinden görülen hb_long_1pct, hb_long_2pct, hb_long_5pct ve hb_short_5pct değerleridir. Alt bant payı Q=(L2-L1)/(L5+S5). Çift farkı D(u)=Q_ETH(u)-Q_BTC(u). Aynı saatte H_B ve H_E, BTC ve ETH için hb_long_liq değerleridir. Ortak satış büyüklüğü X(u)=sqrt(H_B × H_E). T karar saatinde geçmiş örnek X(T-24j), j=1..30 değerlerinden oluşur. Geçerli örnek sayısı n ise p=(X(T)'den küçük örnek sayısı + 0,5 × X(T)'ye eşit örnek sayısı)/n. Bütün uzaklıklar UTC saatlik bar sayar. Geçmiş örnek, önceki 30 günün aynı UTC saatini kullanır.",
+  "pseudocode": "Başlangıçta hedefler sıfırdır. T, barın UTC açılış milisaniyesinin 3600000'e tam bölümüdür. Yalnız T mod 60 = 0 barının kapanışında karar ver. Güncel yönü D(T-1), plasebo yönünü D(T-169) ile sabitle. D pozitifse ETH kısa ve BTC uzun, negatifse BTC kısa ve ETH uzundur. Kolun giriş koşulu sağlanırsa T kapanışında nakitte kal. T+1 kapanışında hedefi ilk kez ver ve normal koşullarda T+48 kapanışı dahil koru. Diğer satırlarda sıfır ver. Takvimi ve geçmiş pencereleri bölge sınırında yeniden başlatma.",
+  "entry_rules": [
+    "İki harita tarihinin (u=T-1 ve u=T-169) her birinde iki sembol de uygun olmalıdır; biri bile uygun değilse üç kol da dönemi atlar. Uygunluk: u, u-1 ve u-2 kapanışlarının her birinde dört alan sonlu olmalı, 0 ≤ L1 ≤ L2 ≤ L5, S5 ≥ 0 ve L5+S5 > 0 olmalıdır. Dört alanın tamamı üç kapanış boyunca aynıysa o sembolün haritasını bayat kabul et. Bu kural aynı değerle yenilenen gerçek görüntüyü de atlayabilir. D(T-1) veya D(T-169) sıfırsa ya da hesaplanamıyorsa üç kol da o dönemi atlar.",
+    "X(u) yalnız o saatlik barda BTC ve ETH hb_long_liq değerlerinin ikisi de sonlu ve ≥ 0 ise geçerlidir; değilse X(u) yoktur. Arşivde gözlenen sıfır geçerlidir. Eksik barı sıfıra çevirme. X(T) geçerli ve geçmişte n ≥ 24 olmalıdır. Eksik geçmiş saatin yerine başka saat koyma.",
+    "guclu_guncel için p ≥ 2/3 olduğunda D(T-1) yönünü kullan. zayif_guncel için p ≤ 1/3 olduğunda aynı güncel yönü kullan. guclu_eski için p ≥ 2/3 olduğunda D(T-169) yönünü kullan. Böylece güncel güçlü kol ile eski harita kolu aynı saatlerde işlem açar.",
+    "T ve T+1 kapanışlarında iki ctx.close değeri de sonlu ve pozitif olmalıdır. T+1 barı eksikse dönemi atla. T+1 kapanışının hedefi T+2 açılışında uygulanır."
+  ],
+  "exit_rules": [
+    "T+49 kapanışında iki hedefi sıfırla. Normal çıkış T+50 açılışındadır. T+2 ve T+50 açılışları arasında 48 saat, bir sonraki olası girişe kadar 12 saat vardır.",
+    "Tutma sırasında bir bacağın işlem kapanışı sonlu ve pozitif olma koşulunu kaybederse iki hedefi birlikte sıfırla ve sonraki takvim kararını bekle. Planlanan çıkış satırı yoksa ilk mevcut kapanışta sıfır ver. Girişten sonra yeni Hyblock ölçümü gerekmez."
+  ],
+  "position_sizing": "Uzun bacağın hedefi özkaynağın +0,25'i, kısa bacağın hedefi -0,25'idir. Çiftin net dolar hedefi sıfır, toplam mutlak ağırlığı 0,50'dir.",
+  "leverage": 0.5,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "kol",
+      "values": [
+        "guclu_guncel",
+        "zayif_guncel",
+        "guclu_eski"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "validation_sharpe",
+      "low": -2.6,
+      "high": 3.0,
+      "note": ""
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.14,
+      "high": 0.18,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.0,
+      "high": 0.18,
+      "note": ""
+    },
+    {
+      "metric": "validation_trades",
+      "low": 38.0,
+      "high": 110.0,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -2.6,
+      "high": 2.6,
+      "note": ""
+    },
+    {
+      "metric": "research_net_return",
+      "low": -0.22,
+      "high": 0.26,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Tek ileri aday guclu_guncel'dir. Adayın geçerli kartında araştırma net getirisi ≤ 0 ise doğrulama beklemeden kapat. Adayın default kapısından kalması veya ölçülmüş araştırma ya da doğrulama bölgesinde 20'den az çift dönemi bulunması da kapatma nedenidir. Çift dönemi sayısı N=floor(trades/2) olarak alınır.",
+    "Doz ve zamanlama karşılaştırmasında r bölge net getirisi olmak üzere dönem başına net özkaynak getirisi g=10000 × ln(1+r)/N baz puandır. Araştırmada üç kolun da N ≥ 20 olması ve adayın g değerinin iki kontrolü de kesin aşması gerekir. Doğrulaması hesaplanan her kontrol için aynı örneklem ve üstünlük koşulunu ara. Araştırma elemesi yüzünden üretilmeyen kontrol doğrulamasını eksik olarak kaydet.",
+    "Örneklem veya üstünlük koşulu sağlanmazsa hipotezi kapat. İleriye yalnız aday, geçer kollar arasında en yüksek doğrulama Sharpe'ına da sahipse geçebilir. Sonuç kartının hiç üretilememesi ölçüm hatasıdır."
+  ],
+  "gate_profile": "default",
+  "notes_for_developer": [
+    "TIMEFRAME='1h', SYMBOLS=['BTCUSDT','ETHUSDT'], DATASETS=['hb_map_1h','hb_liq_1m']. Kline otomatik yüklenir. Haritanın görüntü zamanına eklenen bir saatlik yayımlanma gecikmesini ctx uygular. T-1 seçimi, haritayı zorunlu satış saati başlamadan sabitler. hb_long_liq zaten saat içi dakika toplamıdır.",
+    "Sıklık tahmini takvimden gelir. Doğrulamanın 303 gününde yaklaşık 121 karar fırsatı vardır. %90 veri uygunluğu ve üçte bir seçim varsayımı kol başına yaklaşık 36 çift dönemi, 72 işlem verir. Araştırmada ısınmadan sonra aynı hesap yaklaşık 75 çift dönemidir. Uygunluk %80–100 ve seçilme payı %20–45 olursa doğrulamada yaklaşık 19–55 dönem beklenir. Bu oranlar ölçülmemiştir.",
+    "T-1, T-169 ve T-24j uzaklıkları dizi konumuyla değil bar açılış zamanıyla bulunur (açılış ms / 3600000). O açılış zamanlı bar ctx.index içinde yoksa değer yok sayılır. Hedefleri ctx.index üzerinde üret; tutma boyunca her barda aynı ±0,25 hedefi ver.",
+    "Tahmin, raporlanan doğrulama Sharpe'ı en yüksek kola aittir. İki sembol girişi tek bir ekonomik olayı temsil eder. Ayrı tutma dönemleri aynı piyasa rejiminden etkilenebilir."
+  ]
+}
