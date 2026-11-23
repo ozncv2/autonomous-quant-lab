@@ -1,6 +1,6 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 13:02 UTC (16:02 İstanbul)
+Son güncelleme: 2026-11-23 13:06 UTC (16:06 İstanbul)
 Durum: ÇALIŞIYOR
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 10 tur sonra
 
@@ -20,13 +20,13 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 10 tur sonra
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
-| spec_ready | 1 | H-0021 |
+| implemented | 1 | H-0021 |
 | rejected | 2 | H-0003, H-0013 |
 | killed | 18 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
 ## Sıradaki iş
 
-developer → H-0021
+harness → H-0021
 
 ## Demoya hazır adaylar
 
@@ -54,6 +54,11 @@ Henüz yok.
 
 ## Son olaylar
 
+- 2026-11-23 13:06 · developer · agent_end · H-0021 · `research/H-0021/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü (leakcheck) dört kolun hepsinde ihlal bulmadı ve H-0021 `implemented` durumuna geçti. Analiste soru sormadım. Sonucu değiştirebilecek tek varsayım şu: 2025-02-21 00:00 UTC karar noktasını dakikaları sıfırlama
+- 2026-11-23 13:06 · orchestrator · cycle_end · H-0021 · developer_implement: ok; `research/H-0021/strategy_v1.py` modülünü ve `impl_v1.json` notunu yazdım. Sızıntı kontrolü (leakcheck) dört kolun hepsinde ihlal bulmadı ve H-0021 `implemented` durumuna geçti. Analiste soru sormadım. Sonucu değiştirebilecek tek varsayım şu: 2025-02-21 00:00 UTC karar noktasını dakikaları sıfırlama
+- 2026-11-23 13:06 · developer · status_change · H-0021 · spec_ready -> implemented: strategy_v1 ready
+- 2026-11-23 13:02 · orchestrator · cycle_start · H-0021 · developer_implement
+- 2026-11-23 13:02 · developer · agent_start · H-0021 · developer_implement
 - 2026-11-23 13:02 · analyst · agent_end · - · H-0021 v1 kaydedildi ve `spec_ready` durumunda; karar D-000042, yeni ders ya da sonuç kartı yok. Taslağı gpt-6.2-astra yazdı; örneklem alt sınırlarını (80/40, kontroller 50/25) ve sıralama geçmişi alt sınırını (48) düşürdüm, açık pozisyon uç değerlerinin `available_ts` aralıklarını açık yazdım, kart
 - 2026-11-23 13:02 · orchestrator · cycle_end · - · analyst_new: ok; H-0021 v1 kaydedildi ve `spec_ready` durumunda; karar D-000042, yeni ders ya da sonuç kartı yok. Taslağı gpt-6.2-astra yazdı; örneklem alt sınırlarını (80/40, kontroller 50/25) ve sıralama geçmişi alt sınırını (48) düşürdüm, açık pozisyon uç değerlerinin `available_ts` aralıklarını açık yazdım, kart
 - 2026-11-23 13:02 · analyst · info · H-0021 · Decision D-000042: Bybit BTCUSD’de büyük tasfiye sırasında açık pozisyonun korunmasının Binance BTCUSDT’de dört saatlik aynı yönlü etki verip vermediğini sına. Tek ileri aday korunan.
@@ -64,11 +69,6 @@ Henüz yok.
 - 2026-11-23 12:41 · orchestrator · cycle_start · - · analyst_new
 - 2026-11-23 12:41 · analyst · agent_end · - · Aktif ders sayısı 48'den 47'ye indi: L-0021 ve L-0044, L-0049'da birleşti, emekli edilen ders olmadı, 45 derse başlık verildi ve derleme kararı D-000041 olarak kaydedildi. Özet 1772 sözcükten yaklaşık 1555 sözcüğe indi; bu sayı elle sayıldı, çünkü bu görevde yalnız `lab` komutları çalıştırılabiliyor
 - 2026-11-23 12:41 · orchestrator · cycle_end · - · analyst_curate: ok; Aktif ders sayısı 48'den 47'ye indi: L-0021 ve L-0044, L-0049'da birleşti, emekli edilen ders olmadı, 45 derse başlık verildi ve derleme kararı D-000041 olarak kaydedildi. Özet 1772 sözcükten yaklaşık 1555 sözcüğe indi; bu sayı elle sayıldı, çünkü bu görevde yalnız `lab` komutları çalıştırılabiliyor
-- 2026-11-23 12:40 · analyst · info · - · Decision D-000041: Ders derlemesi: 2 ders birleştirildi (L-0049 <- L-0021, L-0044), emekli edilen yok, 45 derse başlık verildi. Aktif ders 48'den 47'ye, özet 1772'den yaklaşık 1555 sözcüğe indi.
-- 2026-11-23 12:36 · analyst · info · - · Lesson L-0001 (active): Keşif (araştırma bölgesi, harness dışı): 20 sembolde günlük kesitsel yalnızca-fiyat sepetleri maliyeti karşılamıyor; 5'e 5 sepette 7 günlük momentum net Sharpe 0,44 (gecikmeyle -0,72), 1 günlük geri dönüş -2,29. Fiyat dışı bilgi kaynağı olmadan başlama.
-- 2026-11-23 12:36 · analyst · info · - · Lesson L-0002 (active): Keşif (araştırma bölgesi, harness dışı): sıralama sepetlerinde tampon bandı (sembolü ilk n+3 içinde kaldıkça tut) günlük devri 0,73'ten 0,42'ye indirdi, net sonucu iki yarıda da pozitif tuttu. Maliyeti önceden hesapla: brüt maruziyet x günlük devir x 7 bps.
-- 2026-11-23 12:36 · analyst · info · - · Lesson L-0003 (active): Günlük kesitsel kalabalık-karşıtı sepet (global_account_ls_ratio z-skoru): 6 varyantta araştırma Sharpe 1,0–1,8, doğrulama -1,0/-1,9; kayıp maliyet öncesinde de var. 1 bar gecikme doğrulamayı 5 varyantta iyileştirdi: zararın çoğu ilk günde. Parametre varyantıyla yeniden deneme.
-- 2026-11-23 12:36 · analyst · info · - · Lesson L-0004 (active): Araştırma bölgesi sağlamlık kontrolleri (iki yarı pozitif, 29/30 komşu pozitif, gecikmeyle Sharpe 1,33) doğrulamadaki işaret dönüşünü öngörmedi; hepsi aynı 22 ayı paylaşır. 10 aylık Sharpe'ın standart hatası ~1,1: tahmin aralığı negatifi içermeli. IC ~0,015 uyarı işaretiydi.
 
 ## Açık sorular
 

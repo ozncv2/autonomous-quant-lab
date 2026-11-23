@@ -1,0 +1,25 @@
+{
+  "hypothesis_id": "H-0021",
+  "spec_version": 1,
+  "created": "2026-11-23T13:30:00Z",
+  "files": ["research/H-0021/strategy_v1.py", "research/H-0021/impl_v1.json"],
+  "deviations": [],
+  "assumptions": [
+    "SYMBOLS = None (spec sembol listesi BTCUSDT miras alınır); notes_for_developer içindeki SYMBOLS=['BTCUSDT'] ile aynı sembol kümesidir. DATASETS = ['hb_open_interest@bybit_perp_coin', 'hb_liquidation@bybit_perp_coin']; klines_1m harness tarafından her zaman yüklenir.",
+    "Karar noktaları T = ctx.index[t] + 900000 değerinin UTC 00:00/06:00/12:00/18:00 olduğu barlardır; K = ctx.bar_close_ts[t] (harness'te T ile aynı değer).",
+    "Tasfiye dakika yuvası available_ts'den hesaplanır: yuva = (available_ts − (K − 60 dk) − 1) // 60000, 0..59. Geçerlilik için her (yuva, varyant 1..7) çiftinde tam bir satır, toplam 420 satır gerekir; 1..7 dışındaki varyant satırları hesaba katılmaz.",
+    "Dönem üyeliği kaynak dakikalarına göre belirlenir: ölçümün dakikaları [K − 61 dk, K) aralığıdır (O0 satırının ts değeri K − 61 dk, son tasfiye/O1 dakikası K − 1 dk). Dönem 1: K − 61 dk ≥ 2023-11-23 00:00 ve K ≤ 2025-02-21 00:00; dönem 2: K − 61 dk ≥ 2025-02-21 00:00. Böylece K = 2025-02-21 00:00 ölçümü dönem 1'e aittir, dönem 2'nin ilk ölçümü K = 2025-02-21 06:00'dır.",
+    "56 gün dolma koşulu T ≥ dönem başlangıcı + 56 gün olarak uygulanır; H, T − 6 saat × k (k = 1..224) noktalarındaki, aynı dönemdeki, geçerli ve D işareti aynı gözlemlerdir. Geçerlilik dönem üyeliğini, 420 satırlık tam tasfiye kümesini, sonsuz tutar olmamasını, D ≠ 0'ı, tek/sonlu/pozitif O0 ve O1'i ve t barında sonlu ve pozitif BTCUSDT kapanışını içerir.",
+    "r(x, V) eşik karşılaştırmaları tam sayı aritmetiğiyle yapılır (2 × küçük sayısı + eşit sayısı ile), böylece 0,75, 0,25, 0,50, 1/3 ve 2/3 sınırlarında kayan nokta hatası oluşmaz.",
+    "UTC günü T tarihidir (T // 86400000). Kol koşulu sağlanan ilk karar noktasında gün kullanılmış sayılır; t+1 kapanışı eksik veya pozitif değilse sinyal iptal edilir ve o gün yeni giriş olmaz.",
+    "Taşıma sırasında t+1..t+16 barlarından birinin kapanışı eksik, sonsuz veya ≤ 0 ise o bardan itibaren hedef sıfırdır ve aynı olayla tekrar girilmez. Harness bar indeksi düzenli olduğundan bar dizisi kesintisi NaN kapanış olarak görünür; ayrıca indeks ardışıklığı da kontrol edilir."
+  ],
+  "data_anomalies": [
+    "state/hyblock_verify.md: bybit_perp_coin BTC openInterest satırlarında 46.908 boş hücre var; boş kapanış O0/O1 için geçersiz sayılır. Spec'teki veri sayımları (olay sayısı vb.) çalıştırılmadı."
+  ],
+  "tests": [
+    "`.venv/Scripts/python -m lab leakcheck H-0021` (4 kol: korunan, orta, cozulen, dusuk_akis): 'H-0021: leak checks passed', ihlal yok.",
+    "Kod incelemesi: her karar yalnız available_ts ≤ K olan satırları ve t barına kadar olan kapanışları kullanır; geçmiş H yalnız T'den önceki 224 karar noktasıdır; negatif kaydırma, merkezli pencere, geriye doldurma veya tüm seri istatistiği yoktur. Ağırlık mutlak değeri en çok 0,50 (spec leverage 0,5).",
+    "`.venv/Scripts/python -m lab validate research/H-0021/impl_v1.json --type implementation_note`: OK."
+  ]
+}
