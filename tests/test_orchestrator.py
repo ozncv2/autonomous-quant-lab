@@ -641,7 +641,8 @@ def test_failed_curation_records_attempt_and_yields_next_new_slot(tmp_root, draf
         elif problem == "missing":
             paths.summary.unlink()
         elif problem == "retired":
-            lesson(tmp_root, lesson_id="L-0001", retire=True)
+            newer = lesson(tmp_root, "Revised rule", ["general"], ["RC-0002"], "forward", title="Stronger evidence")
+            lesson(tmp_root, lesson_id="L-0001", retire=True, by=newer.lesson_id)
         elif problem == "unknown":
             paths.summary.write_text("_L-9999_", encoding="utf-8")
         elif problem == "growth":

@@ -10,13 +10,46 @@ from lab.store import atomic_write_json, read_json, read_jsonl
 from lab.timeutil import to_iso
 
 
-def load_lessons(paths: Paths) -> list[Lesson]:
+def _latest_lessons(rows: list[dict]) -> list[Lesson]:
     """One row per id, newest first. Append order breaks timestamp ties."""
     latest = {}
-    for row in reversed(read_jsonl(paths.lessons)):
+    for row in reversed(rows):
         if row["lesson_id"] not in latest:
             latest[row["lesson_id"]] = Lesson.model_validate(row)
     return sorted(latest.values(), key=lambda lesson: lesson.ts, reverse=True)
+
+
+def load_lessons(paths: Paths) -> list[Lesson]:
+    return _latest_lessons(read_jsonl(paths.lessons))
+
+
+@dataclass(frozen=True)
+class LessonHistory:
+    """Current rows and the original text saved for each replacement link."""
+
+    latest: dict[str, Lesson]
+    predecessors: dict[str, dict[str, str | None]]
+
+    @classmethod
+    def read(cls, paths: Paths) -> "LessonHistory":
+        rows = read_jsonl(paths.lessons)
+        latest = {item.lesson_id: item for item in _latest_lessons(rows)}
+        active_text: dict[str, str] = {}
+        predecessors: dict[str, dict[str, str | None]] = {}
+        for row in rows:
+            lesson_id = row["lesson_id"]
+            if row.get("status", "active") == "active":
+                active_text[lesson_id] = row["text"]
+            if merged_ids := row.get("supersedes"):
+                # Legacy merges only recorded the link on the new lesson.
+                originals = predecessors.setdefault(lesson_id, {})
+                for old_id in merged_ids:
+                    originals.setdefault(old_id, active_text.get(old_id))
+            if successor := row.get("retired_by"):
+                originals = predecessors.setdefault(successor, {})
+                if row.get("status") == "retired" or lesson_id not in originals:
+                    originals[lesson_id] = active_text.get(lesson_id, row["text"])
+        return cls(latest, predecessors)
 
 
 def load_curation(paths: Paths) -> dict:

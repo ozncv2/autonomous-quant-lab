@@ -2,6 +2,7 @@
 
 from datetime import UTC, datetime
 from pathlib import Path
+import re
 from typing import Any, Literal
 
 from pydantic import Field
@@ -120,16 +121,50 @@ def _superseded_lessons(new_id: str, ids: list[str], latest: dict[str, Lesson]) 
     return replaced
 
 
+def _lesson_numbers(text: str) -> list[str]:
+    text = re.sub(r"\b(?:L|H|D|Q|R|RC)-\d+\b", " ", text)
+    numbers = []
+    for token in re.findall(r"-?\d+(?:[.,]\d+)?", text):
+        number = token.replace(",", ".")
+        if "." in number:
+            number = number.rstrip("0").rstrip(".")
+        numbers.append(number)
+    return list(dict.fromkeys(numbers))
+
+
+def _check_merge(merged: Lesson, sources: list[Lesson]) -> None:
+    numbers = set(_lesson_numbers(merged.text))
+    dropped = []
+    for item in sources:
+        missing = [number for number in _lesson_numbers(item.text) if number not in numbers]
+        if missing:
+            dropped.append(f"{item.lesson_id}: {', '.join(missing)}")
+    errors = []
+    if dropped:
+        errors.append("Merge drops numbers: " + "; ".join(dropped)
+                      + ". Keep them in the text, or do not merge if they do not fit in 300 characters.")
+    missing_tags = {tag for item in sources for tag in item.scope}.difference(merged.scope)
+    if missing_tags:
+        errors.append("Merge drops scope tags: " + ", ".join(sorted(missing_tags)))
+    if errors:
+        raise RecordRejected(" ".join(errors))
+
+
 def lesson(
     root: Path, text: str | None = None, scope: list[str] | None = None,
     evidence: list[str] | None = None, strength: str | None = None,
     lesson_id: str | None = None, retire: bool = False, *,
-    title: str | None = None, supersedes: list[str] | None = None,
+    title: str | None = None, supersedes: list[str] | None = None, by: str | None = None,
 ) -> Lesson:
-    if retire and lesson_id is None:
-        raise ValueError("--retire requires --id")
     if supersedes is not None and lesson_id is not None:
         raise RecordRejected("--supersedes is only allowed for a new lesson")
+    if retire and by is None:
+        raise RecordRejected("Retire only by merging with --supersedes or using "
+                             "--retire --by <newer lesson that contradicts or replaces it>")
+    if retire and lesson_id is None:
+        raise RecordRejected("--retire requires --id")
+    if by is not None and not retire:
+        raise RecordRejected("--by requires --retire")
     if lesson_id is None and title is None:
         raise RecordRejected("--title is required for a new lesson")
     if retire and title is not None:
@@ -147,9 +182,17 @@ def lesson(
                 raise RecordRejected(f"Lesson does not exist: {lesson_id}")
             values = latest[lesson_id].model_dump(exclude_unset=True)
         if retire:
-            values["status"] = "retired"
+            if by == lesson_id:
+                raise RecordRejected("A lesson cannot replace itself")
+            replacement = latest.get(by)
+            if replacement is None or replacement.status != "active":
+                raise RecordRejected(f"Replacement lesson must exist and be active: {by}")
+            if replacement.ts <= latest[lesson_id].ts:
+                raise RecordRejected(f"Replacement {by} must be newer than the latest row of {lesson_id}")
+            values.update(status="retired", retired_by=by)
         elif not title_only:
             values.update(fields, status="active")
+            values.pop("retired_by", None)
         if title is not None:
             values["title"] = title
 
@@ -162,11 +205,12 @@ def lesson(
         ts = datetime.now(UTC)
         result = Lesson.model_validate({**values, "lesson_id": new_id, "ts": ts})
         if replaced:
+            _check_merge(result, replaced)
             result.evidence_refs = list(dict.fromkeys(result.evidence_refs))
-        retired = [item.model_copy(update={"ts": ts, "status": "retired"}) for item in replaced]
+        retired = [item.model_copy(update={"ts": ts, "status": "retired", "retired_by": new_id}) for item in replaced]
         events = [Event(
             ts=ts, type="info", actor="analyst", ref=result.lesson_id,
-            message=f"Lesson {result.lesson_id} ({result.status}): {result.text}",
+            message=f"Lesson {result.lesson_id} ({result.status}): " + (f"replaced by {by}" if retire else result.text),
         )]
         events.extend(Event(ts=ts, type="info", actor="analyst", ref=item.lesson_id,
                             message=f"Lesson {item.lesson_id} (retired): superseded by {new_id}")

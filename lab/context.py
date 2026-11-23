@@ -10,7 +10,7 @@ import tomllib
 
 from lab.briefing_parts import load_results, record_fields, result_details
 from lab.gate import best_result
-from lab.memory import load_curation, load_lessons
+from lab.memory import LessonHistory, load_curation
 from lab.paths import Paths, paths_for
 from lab.registry import load_card, load_cards, load_graveyard
 from lab.schemas import Decision, GraveyardEntry, HypothesisCard, Lesson, ResultCard
@@ -136,19 +136,23 @@ def _lesson_title(item: Lesson) -> str:
     return item.title or (item.text[:90] + ("…" if len(item.text) > 90 else ""))
 
 
-def _lesson_line(item: Lesson, *, index: bool = False) -> str:
-    return (f"- {item.lesson_id} · {item.evidence_strength} · "
+def _lesson_id(item: Lesson, history: LessonHistory) -> str:
+    sources = history.predecessors.get(item.lesson_id)
+    return f"{item.lesson_id} (← {', '.join(sources)})" if sources else item.lesson_id
+
+
+def _lesson_line(item: Lesson, history: LessonHistory, *, index: bool = False) -> str:
+    return (f"- {_lesson_id(item, history)} · {item.evidence_strength} · "
             f"{', '.join(map(_inline, item.scope))} · {_inline(_lesson_title(item) if index else item.text)}")
 
 
-def _related_lessons(paths: Paths, hid: str, card: HypothesisCard, lessons: list[Lesson]) -> str:
+def _related_lessons(paths: Paths, hid: str, card: HypothesisCard, lessons: list[Lesson]) -> list[Lesson]:
     scope = {f"family:{card.family}", *(f"data:{tag}" for tag in card.data_inputs)}
     evidence = {hid, *(path.stem for path in paths.results_dir(hid).glob("RC-*.json"))}
     # Evidence may be an id or a repository path to the record.
-    matches = [item for item in lessons if not scope.isdisjoint(item.scope) or any(
+    return [item for item in lessons if not scope.isdisjoint(item.scope) or any(
         not evidence.isdisjoint(re.findall(r"\b(?:H|RC)-\d{4}\b", ref)) for ref in item.evidence_refs
     )]
-    return _limited_lines([_lesson_line(item) for item in matches], 15, "ilgili ders") or "Yok."
 
 
 def _limited_lines(lines: list[str], limit: int, label: str) -> str:
@@ -241,19 +245,22 @@ def build_analyst_briefing(root: Path, hid: str | None = None) -> AnalystBriefin
         keep = 20_000 - len(notice.format(len(summary)))
         summary = summary[:keep] + notice.format(len(summary) - keep)
         cuts.append("Araştırma hafızası")
-    lessons = [item for item in load_lessons(paths) if item.status == "active"]
-    index = "Tam metin: `.venv/Scripts/python -m lab lesson-show L-NNNN ...` ya da `--scope family:<aile>`."
+    history = LessonHistory.read(paths)
+    lessons = [item for item in history.latest.values() if item.status == "active"]
+    index = ("Tam metin: `.venv/Scripts/python -m lab lesson-show L-NNNN ...` ya da `--scope family:<aile>`. "
+             "← işaretli derslerin birleştirdiği veya yerini aldığı eski derslerin özgün metnini `lab lesson-show` gösterir.")
     if lessons:
-        index += "\n" + _limited_lines([_lesson_line(item, index=True) for item in lessons], 150, "ders")
+        index += "\n" + _limited_lines([_lesson_line(item, history, index=True) for item in lessons], 150, "ders")
     if len(lessons) > 150:
         cuts.append("Ders dizini")
     if hid:
         card = load_card(root, hid)
         focus = _focus(paths, hid, card)
-        related = _related_lessons(paths, hid, card, lessons)
+        matches = _related_lessons(paths, hid, card, lessons)
+        related = _limited_lines([_lesson_line(item, history) for item in matches], 15, "ilgili ders") or "Yok."
     else:
         focus = ""
-        general = [_lesson_line(item) for item in lessons if "general" in item.scope]
+        general = [_lesson_line(item, history) for item in lessons if "general" in item.scope]
         related = _limited_lines(general, 10, "genel ders")
     counters = _counters(paths, cards)
     graves = _visible_graves(root, cards)
@@ -302,13 +309,15 @@ def build_curation_briefing(root: Path) -> str:
     cards = load_cards(root)
     state = load_curation(paths)
     summary = _optional(paths.summary)
-    lessons = load_lessons(paths)
+    history = LessonHistory.read(paths)
+    lessons = history.latest.values()
     active = [
-        f"{_lesson_line(item)} · title: {_inline(item.title or '—')} · "
+        f"{_lesson_line(item, history)} · title: {_inline(item.title or '—')} · "
         f"supersedes: {', '.join(item.supersedes) or '—'} · evidence_refs: {', '.join(map(_inline, item.evidence_refs))}"
         for item in lessons if item.status == "active"
     ]
-    retired = [f"- {item.lesson_id} · {_inline(_lesson_title(item))}" for item in lessons if item.status == "retired"]
+    retired = [f"- {_lesson_id(item, history)} · {_inline(_lesson_title(item))}"
+               for item in lessons if item.status == "retired"]
     graves = _visible_graves(root, cards)
     decisions = _decisions(paths)
     if state.get("last_ts"):

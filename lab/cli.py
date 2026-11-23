@@ -1,11 +1,14 @@
 """Command-line access to the research contracts and registry."""
 
 import argparse
+from collections.abc import Iterator
+from dataclasses import asdict
 import json
 import os
 from pathlib import Path
 import re
 import sys
+from textwrap import indent
 from typing import Any, get_args
 
 from pydantic import ValidationError
@@ -13,7 +16,7 @@ from pydantic import ValidationError
 from lab.config import load_system_config
 from lab.fingerprint import find_similar
 from lab.ids import next_hypothesis_id, next_id
-from lab.memory import load_lessons
+from lab.memory import LessonHistory
 from lab.paths import paths_for, repo_root
 from lab.records import RecordRejected
 from lab.registry import (
@@ -21,7 +24,7 @@ from lab.registry import (
     register_hypothesis, transition,
 )
 from lab.timeutil import to_iso, utcnow
-from lab.schemas import Actor, HypothesisCard, HypothesisStatus, MODEL_REGISTRY, Spec, normalize_tokens
+from lab.schemas import Actor, HypothesisCard, HypothesisStatus, Lesson, MODEL_REGISTRY, Spec, normalize_tokens
 from lab.state import IllegalTransition, pick_next
 from lab.status import write_status
 from lab.store import atomic_write_json, read_json
@@ -81,6 +84,7 @@ def _parser() -> argparse.ArgumentParser:
     lesson.add_argument("--strength", choices=("single_run", "multiple_runs", "forward"))
     lesson.add_argument("--id")
     lesson.add_argument("--retire", action="store_true")
+    lesson.add_argument("--by", metavar="L-YYYY")
     lesson.add_argument("--supersedes", nargs="+")
     show = commands.add_parser("lesson-show", exit_on_error=False)
     show.add_argument("ids", nargs="*")
@@ -95,6 +99,7 @@ def _parser() -> argparse.ArgumentParser:
     context.add_argument("--hid")
     cycle = commands.add_parser("cycle", exit_on_error=False)
     cycle.add_argument("--dry-run", action="store_true")
+    cycle.add_argument("--json", action="store_true", help="Döngü sonucunu tek satır JSON olarak yaz")
     run = commands.add_parser("run", exit_on_error=False, help="Araştırma turlarını çalıştır")
     run.add_argument("--tours", type=int, required=True, help="Bitirilecek tur sayısı (en az 1)")
     run.add_argument("--max-cycles", type=int, help="Döngü sınırı (varsayılan: 12 × tur + tur // 10 + 1)")
@@ -103,7 +108,7 @@ def _parser() -> argparse.ArgumentParser:
     return parser
 
 
-def _crash_log(root: Path) -> None:
+def _crash_log(root: Path, *, announce: bool) -> None:
     """Leave a trace when a cycle process dies.
 
     The start line (with the process id) goes to the cycle log, and faulthandler writes the stack
@@ -126,7 +131,8 @@ def _crash_log(root: Path) -> None:
         faulthandler.enable(handle, all_threads=True)
     except OSError:
         pass  # Diagnostics must never stop a cycle.
-    print(f"{to_iso(utcnow())} cycle start pid={os.getpid()}", flush=True)
+    if announce:
+        print(f"{to_iso(utcnow())} cycle start pid={os.getpid()}", flush=True)
 
 
 def _infer_type(path: Path) -> str:
@@ -181,8 +187,32 @@ def _validate_file(root: Path, path: Path, name: str | None) -> None:
         _validate_record(read_json(path), name)
 
 
+def _lesson_trail(history: LessonHistory, root: Lesson) -> Iterator[str]:
+    ancestors = {root.lesson_id}
+    stack = [(root, iter(history.predecessors.get(root.lesson_id, {}).items()))]
+    while stack:
+        parent, sources = stack[-1]
+        source = next(sources, None)
+        if source is None:
+            ancestors.remove(parent.lesson_id)
+            stack.pop()
+            continue
+        old_id, original = source
+        if old_id in ancestors:
+            continue
+        old = history.latest.get(old_id)
+        label = "birleştirilen" if old_id in parent.supersedes else "yerine geçtiği"
+        if original is None:
+            original = old.text if old else "Bilinmeyen ders."
+        yield indent(f"{label} {old_id}: {original}", "  " * len(stack))
+        if old is not None and old_id in history.predecessors:
+            ancestors.add(old_id)
+            stack.append((old, iter(history.predecessors[old_id].items())))
+
+
 def _show_lessons(root: Path, args: argparse.Namespace) -> int:
-    lessons = {item.lesson_id: item for item in load_lessons(paths_for(root))}
+    history = LessonHistory.read(paths_for(root))
+    lessons = history.latest
     scopes = set(normalize_tokens(args.scope))
     matches = [item.lesson_id for item in lessons.values()
                if item.status == "active" and (args.all or not scopes.isdisjoint(item.scope))]
@@ -199,6 +229,9 @@ def _show_lessons(root: Path, args: argparse.Namespace) -> int:
                  f"title: {item.title or '—'}", f"text: {item.text}"]
         if item.supersedes:
             lines.append("supersedes: " + ", ".join(item.supersedes))
+        if item.retired_by:
+            lines.append(f"retired_by: {item.retired_by}")
+        lines.extend(_lesson_trail(history, item))
         blocks.append("\n".join(lines))
     print("\n\n".join(blocks) or "No matching lessons.")
     return 0 if found else 1
@@ -323,7 +356,8 @@ def main(argv: list[str] | None = None) -> int:
                 print(records.answer(root, args.qid, args.text, args.new_spec_version).question_id)
             elif args.command == "lesson":
                 print(records.lesson(root, args.text, args.scope, args.evidence, args.strength,
-                                     args.id, args.retire, title=args.title, supersedes=args.supersedes).lesson_id)
+                                     args.id, args.retire, title=args.title, supersedes=args.supersedes,
+                                     by=args.by).lesson_id)
             else:
                 print(records.audit(root, args.hid, args.verdict, read_json(root / args.findings_file)))
         elif args.command == "context":
@@ -334,11 +368,14 @@ def main(argv: list[str] | None = None) -> int:
             from lab.orchestrator import run_cycle
 
             if not args.dry_run:
-                _crash_log(root)
+                _crash_log(root, announce=not args.json)
             result = run_cycle(root, dry_run=args.dry_run)
-            print(f"{result.action} {result.hid or 'new'}")
-            if result.message:
-                print(result.message)
+            if args.json:
+                print(json.dumps(asdict(result)))
+            else:
+                print(f"{result.action} {result.hid or 'new'}")
+                if result.message:
+                    print(result.message)
             return 0 if result.ok else 1
         elif args.command == "run":
             from lab.run import report_console_close, run_tours

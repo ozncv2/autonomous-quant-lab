@@ -29,9 +29,11 @@ def test_extra_fields_are_rejected(card_data: dict[str, Any]) -> None:
 def test_legacy_lesson_and_merge_fields() -> None:
     data = read_json(TEMPLATES / "lesson.example.json")
     legacy = Lesson.model_validate(data)
-    assert legacy.title is None and legacy.supersedes == []
+    assert legacy.title is None and legacy.supersedes == [] and legacy.retired_by is None
     assert Lesson.model_validate({**data, "title": "x" * 90, "supersedes": ["L-0002"]}).supersedes == ["L-0002"]
-    for invalid in ({"title": "no"}, {"title": "x" * 91}, {"supersedes": ["L-02"]}):
+    assert Lesson.model_validate({**data, "retired_by": "L-0002"}).retired_by == "L-0002"
+    assert read_json(TEMPLATES.parent / "schemas" / "lesson.schema.json") == Lesson.model_json_schema()
+    for invalid in ({"title": "no"}, {"title": "x" * 91}, {"supersedes": ["L-02"]}, {"retired_by": "L-02"}):
         with pytest.raises(ValidationError):
             Lesson.model_validate({**data, **invalid})
 

@@ -115,18 +115,46 @@ def test_lesson_full_update_and_retirement_preserve_history(tmp_root, monkeypatc
     original = path.read_bytes()
     revised = records.lesson(tmp_root, "Respect measured delays.", ["family:trend"], ["RC-0002"],
                              "multiple_runs", first.lesson_id)
+    replacement = records.lesson(tmp_root, "Use the revised delay model.", ["family:trend"], ["RC-0003"],
+                                 "forward", title="Revised delays")
     monkeypatch.chdir(tmp_root)
-    assert main(["lesson", "--id", first.lesson_id, "--retire"]) == 0
+    before = snapshot(tmp_root)
+    assert main(["lesson", "--id", first.lesson_id, "--retire"]) == 2
+    reason = capsys.readouterr().err
+    assert "--supersedes" in reason and "--retire --by <newer lesson that contradicts or replaces it>" in reason
+    assert snapshot(tmp_root) == before
+    assert main(["lesson", "--id", first.lesson_id, "--retire", "--by", replacement.lesson_id]) == 0
     assert capsys.readouterr().out.strip() == first.lesson_id
     retired = Lesson.model_validate(read_jsonl(path)[-1])
     assert first.lesson_id == revised.lesson_id == retired.lesson_id == "L-0001"
     assert retired.title == first.title
     assert retired.status == "retired" and path.read_bytes().startswith(original)
-    assert retired.model_dump(exclude={"ts", "status"}) == revised.model_dump(exclude={"ts", "status"})
-    assert len(read_jsonl(path)) == 3
+    assert retired.retired_by == replacement.lesson_id
+    changed = {"ts", "status", "retired_by"}
+    assert retired.model_dump(exclude=changed) == revised.model_dump(exclude=changed)
+    assert read_jsonl(paths_for(tmp_root).events)[-1]["message"] == "Lesson L-0001 (retired): replaced by L-0002"
+    assert len(read_jsonl(path)) == 4
     with pytest.raises(records.RecordRejected, match="does not exist"):
         records.lesson(tmp_root, "Missing lesson", ["all"], ["RC-0001"], "single_run", "L-9999")
-    assert records.lesson(tmp_root, "Next lesson", ["all"], ["RC-0002"], "forward", title="Next rule").lesson_id == "L-0002"
+    assert records.lesson(tmp_root, "Next lesson", ["all"], ["RC-0002"], "forward", title="Next rule").lesson_id == "L-0003"
+
+
+@pytest.mark.parametrize("by,reason", [
+    ("L-9999", "exist and be active"), ("L-0003", "exist and be active"), ("L-0001", "itself"),
+    ("L-0002", "newer"), ("L-0004", "newer"),
+])
+def test_retirement_rejects_unknown_retired_self_older_and_tied_replacements(tmp_root, by, reason):
+    fields = dict(text="Initial rule", scope=["general"], evidence=["RC-0001"], strength="single_run", title="A rule")
+    for _ in range(3):
+        records.lesson(tmp_root, **fields)
+    revised = records.lesson(tmp_root, lesson_id="L-0001", title="Revised rule")
+    append_jsonl(paths_for(tmp_root).lessons, revised.model_copy(update={"lesson_id": "L-0004"}))
+    newest = records.lesson(tmp_root, **fields)
+    records.lesson(tmp_root, lesson_id="L-0003", retire=True, by=newest.lesson_id)
+    before = snapshot(tmp_root)
+    with pytest.raises(records.RecordRejected, match=reason):
+        records.lesson(tmp_root, lesson_id="L-0001", retire=True, by=by)
+    assert snapshot(tmp_root) == before
 
 
 def test_new_lesson_requires_title_and_title_only_requires_existing_id(tmp_root, monkeypatch, capsys):
@@ -144,7 +172,8 @@ def test_new_lesson_requires_title_and_title_only_requires_existing_id(tmp_root,
 def test_retitle_preserves_latest_lesson_including_status(tmp_root, retired, monkeypatch):
     previous = records.lesson(tmp_root, "Full rule", ["general"], ["H-0001"], "single_run", title="First title")
     if retired:
-        previous = records.lesson(tmp_root, lesson_id=previous.lesson_id, retire=True)
+        newer = records.lesson(tmp_root, "Replacement", ["general"], ["H-0002"], "forward", title="Newer claim")
+        previous = records.lesson(tmp_root, lesson_id=previous.lesson_id, retire=True, by=newer.lesson_id)
     path = paths_for(tmp_root).lessons
     original = path.read_bytes()
     monkeypatch.chdir(tmp_root)
@@ -171,14 +200,43 @@ def test_merge_unions_latest_evidence_and_appends_retirements_and_events(tmp_roo
     assert merged.status == "active" and merged.supersedes == ["L-0001", "L-0002"]
     assert merged.evidence_refs == ["RC-0002", "RC-0004", "RC-0001", "RC-0003"]
     for old, new, event in zip((first, second), retired, read_jsonl(paths.events)[-2:], strict=True):
-        assert new.ts > old.ts and new.status == "retired"
-        assert new.model_dump(exclude={"ts", "status"}) == old.model_dump(exclude={"ts", "status"})
+        assert new.ts > old.ts and new.status == "retired" and new.retired_by == merged.lesson_id
+        changed = {"ts", "status", "retired_by"}
+        assert new.model_dump(exclude=changed) == old.model_dump(exclude=changed)
         assert event["type"] == "info" and event["ref"] == old.lesson_id
         assert event["message"] == f"Lesson {old.lesson_id} (retired): superseded by {merged.lesson_id}"
     assert all(p.read_bytes().startswith(data) for p, data in original.items())
     updated = records.lesson(tmp_root, "Combined text", ["general"], merged.evidence_refs,
                              "multiple_runs", merged.lesson_id, title="Updated combined claim")
     assert updated.title == "Updated combined claim" and updated.supersedes == merged.supersedes
+
+
+@pytest.mark.parametrize("text,tags,error", [
+    ("At 0.4 and +0.72 per RC-14.", ["general", "family:trend", "data:funding"],
+     "Merge drops numbers: L-0001: 0.44, -0.72; L-0002: 14"),
+    ("Over 14 bars at 0.4400, -0,72 and 0.4.", ["general"],
+     "Merge drops scope tags: data:funding, family:trend"),
+    ("Over 14 bars at 0.4400, -0,72 and 0.4.", ["general", " FAMILY:Trend ", "data:funding"], None),
+])
+def test_merge_preserves_normalized_numbers_and_scope(tmp_root, text, tags, error):
+    first = records.lesson(tmp_root, "L-9012 and H-3031 measured 0,440 and -0.720; repeat 0.44.",
+                           ["general", "family:trend"], ["RC-0001"], "single_run", title="Signed thresholds")
+    second = records.lesson(tmp_root, "D-987654, Q-0777, R-654321 and RC-8888 give +14.00 bars at 0,40.",
+                            ["data:funding"], ["RC-0002"], "single_run", title="Window length")
+    fields = dict(text=text, scope=tags, evidence=["RC-0003"], strength="multiple_runs",
+                  title="Combined thresholds", supersedes=[first.lesson_id, second.lesson_id])
+    if error:
+        before = snapshot(tmp_root)
+        with pytest.raises(records.RecordRejected) as rejected:
+            records.lesson(tmp_root, **fields)
+        assert error in str(rejected.value)
+        if "numbers" in error:
+            assert "300 characters" in str(rejected.value) and "do not merge" in str(rejected.value)
+        assert snapshot(tmp_root) == before
+    else:
+        merged = records.lesson(tmp_root, **fields)
+        assert merged.scope == ["data:funding", "family:trend", "general"]
+        assert merged.supersedes == [first.lesson_id, second.lesson_id]
 
 
 def test_retitle_legacy_row_preserves_all_other_fields(tmp_root):
@@ -196,7 +254,7 @@ def test_retitle_legacy_row_preserves_all_other_fields(tmp_root):
     (["L-0001", "L-9999"], {}, "exist and be active"),
     (["L-0001", "L-0002"], {}, "exist and be active"),
     (["L-0001", "L-0001"], {}, "duplicate"),
-    (["L-0003"], {}, "itself"),
+    (["L-0004"], {}, "itself"),
     (["L-0001"], {"lesson_id": "L-0002"}, "only allowed for a new lesson"),
     (["L-0001"], {"lesson_id": "L-0002", "retire": True}, "only allowed for a new lesson"),
     (["L-0001"], {"title": "x"}, "at least 3 characters"),
@@ -205,7 +263,8 @@ def test_invalid_merge_appends_nothing(tmp_root, ids, extra, reason):
     fields = dict(text="A rule", scope=["general"], evidence=["RC-0001"], strength="single_run", title="First title")
     records.lesson(tmp_root, **fields)
     second = records.lesson(tmp_root, **fields)
-    records.lesson(tmp_root, lesson_id=second.lesson_id, retire=True)
+    newer = records.lesson(tmp_root, **fields)
+    records.lesson(tmp_root, lesson_id=second.lesson_id, retire=True, by=newer.lesson_id)
     before = snapshot(tmp_root)
     with pytest.raises(ValueError, match=reason):
         records.lesson(tmp_root, **{**fields, **extra}, supersedes=ids)

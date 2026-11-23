@@ -3,11 +3,14 @@
 from collections.abc import Callable
 from datetime import datetime, timedelta
 import ctypes
+import json
 import os
 from pathlib import Path
+import subprocess
+import sys
 import time
 
-from lab.orchestrator import CycleResult, run_cycle
+from lab.orchestrator import CycleResult
 from lab.paths import paths_for
 from lab.registry import load_cards
 from lab.schemas import HypothesisStatus
@@ -58,10 +61,37 @@ def _resume_after(path: Path) -> datetime | None:
     return as_utc(datetime.fromisoformat(data["until"])) + timedelta(seconds=WAIT_SECONDS)
 
 
+def _cycle_process(root: Path) -> CycleResult:
+    try:
+        child = subprocess.run([sys.executable, "-m", "lab", "cycle", "--json"], cwd=root,
+                               capture_output=True, text=True, encoding="utf-8", errors="replace")
+    except OSError as error:
+        return CycleResult("error", ok=False, message=f"lab cycle başlatılamadı: {error}")
+
+    lines = child.stdout.splitlines()
+    for index in range(len(lines) - 1, -1, -1):
+        try:
+            data = json.loads(lines[index])
+        except (ValueError, RecursionError):
+            continue
+        match data:
+            case {"action": str() as action, "hid": (str() | None) as hid,
+                  "ok": bool() as ok, "message": str() as message}:
+                # The child's other output (such as the harness variant table) still goes to run.log.
+                for line in lines[:index] + lines[index + 1:]:
+                    print(line, flush=True)
+                return CycleResult(action, hid, ok, message)
+
+    message = f"lab cycle geçerli bir JSON sonucu vermedi (çıkış kodu {child.returncode})"
+    if child.stderr.strip():
+        message += ": " + child.stderr.strip().splitlines()[-1]
+    return CycleResult("error", ok=False, message=message)
+
+
 def run_tours(
     root: Path, tours: int, *, max_cycles: int | None = None,
     sleep: Callable[[float], None] = time.sleep, now: Callable[[], datetime] = utcnow,
-    cycle: Callable[..., CycleResult] = run_cycle,
+    cycle: Callable[..., CycleResult] | None = None,
 ) -> int:
     if tours < 1:
         raise ValueError("--tours en az 1 olmalı")
@@ -87,7 +117,7 @@ def run_tours(
 
         before = _statuses(root)
         started = now()
-        result = cycle(root, now=now)
+        result = _cycle_process(root) if cycle is None else cycle(root, now=now)
         duration = (now() - started).total_seconds()
         hid = result.hid
         outcome = {"busy": "kilit dolu", "paused": "duraklatıldı", "stopped": "STOP"}.get(result.action)

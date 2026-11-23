@@ -1,4 +1,7 @@
 from datetime import UTC, datetime, timedelta
+import json
+import subprocess
+import sys
 
 import pytest
 
@@ -21,6 +24,39 @@ class Clock:
     def sleep(self, seconds):
         self.sleeps.append(seconds)
         self.at += timedelta(seconds=seconds)
+
+
+def test_default_runner_starts_a_fresh_cycle_and_reads_its_result(tmp_root, monkeypatch, capsys):
+    calls = []
+
+    def run(command, *, cwd, **kwargs):
+        calls.append((command, cwd))
+        result = {"action": "analyst_review", "hid": "H-0001", "ok": False, "message": "İlk satır\nikinci satır"}
+        return subprocess.CompletedProcess(command, 1, "child output\n" + json.dumps(result) + "\n", "")
+
+    monkeypatch.setattr(subprocess, "run", run)
+    assert run_tours(tmp_root, 1, max_cycles=2) == 1
+    assert calls == [([sys.executable, "-m", "lab", "cycle", "--json"], tmp_root)] * 2
+    lines = capsys.readouterr().out.splitlines()
+    # The child's own output is passed through to run.log before each cycle line.
+    assert lines[0::2][:2] == ["child output"] * 2
+    assert all("analyst_review · H-0001 · başarısız (İlk satır ikinci satır)" in line for line in lines[1:4:2])
+    assert len(lines) == 5 and lines[-1] == "RUN STOPPED: döngü sınırı (2), 0/1 tur"
+
+
+@pytest.mark.parametrize("stdout", ["", "incomplete {", '{"action":"busy"}',
+                                    '{"action":"busy","hid":null,"ok":"yes","message":""}'])
+def test_default_runner_counts_unreadable_child_result_and_continues(tmp_root, monkeypatch, capsys, stdout):
+    responses = iter([
+        subprocess.CompletedProcess([], 9, stdout, "child crashed\n"),
+        subprocess.CompletedProcess([], 0, '{"action":"stopped","hid":null,"ok":true,"message":""}', ""),
+    ])
+    monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: next(responses))
+    assert run_tours(tmp_root, 1, max_cycles=2) == 0
+    lines = capsys.readouterr().out.splitlines()
+    assert "error · — · başarısız" in lines[0] and "JSON" in lines[0]
+    assert "çıkış kodu 9" in lines[0] and "child crashed" in lines[0]
+    assert "stopped · — · STOP" in lines[1]
 
 
 def test_run_counts_only_newly_resting_hypotheses(tmp_root, draft, capsys):

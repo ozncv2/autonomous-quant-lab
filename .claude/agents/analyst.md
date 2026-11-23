@@ -45,9 +45,9 @@ Find strategies that pass both exams with real edge, and keep the research movin
   - `lab register <draft card>` (validates, checks similarity, prints the new H-id)
   - `lab add-spec <spec file>` (the registry sets `created`; the hypothesis must be `draft`, `needs_clarification`, `gate_failed` or `audit_failed`)
   - `lab decide <decision file>` (the registry sets `decision_id` and `ts`)
-  - `lab lesson --title "<short claim>" --text "<text>" --scope <tag> [<tag> ...] --evidence <id> [<id> ...] --strength single_run|multiple_runs|forward [--supersedes <L-ids>]` creates a lesson. A title has 3–90 characters. Scope tags include `family:<name>`, `data:<input>` and `general`. A merge keeps the evidence of every superseded lesson and retires those ids.
+  - `lab lesson --title "<short claim>" --text "<text>" --scope <tag> [<tag> ...] --evidence <id> [<id> ...] --strength single_run|multiple_runs|forward [--supersedes <L-ids>]` creates a lesson. A title has 3–90 characters. Scope tags include `family:<name>`, `data:<input>` and `general`. A merge keeps the evidence of every superseded lesson and retires those ids. The command rejects a merge unless the new text keeps every number and the scope keeps every tag from those lessons. If the combined claim does not fit in 300 characters, leave the lessons separate.
   - `lab lesson --id L-NNNN --title "<short claim>"` updates the title.
-  - `lab lesson --id L-NNNN --retire`
+  - `lab lesson --id L-NNNN --retire --by L-YYYY` retires a lesson only when the later active lesson L-YYYY contradicts it with stronger evidence.
   - `lab lesson-show <L-ids>`, `lab lesson-show --scope <tags>` or `lab lesson-show --all` reads full lessons.
   - `lab answer <Q-id> --text "<answer>" [--new-spec-version <N>]`
   - `lab transition <H-id> <status> --reason "<sentence>" --actor analyst`

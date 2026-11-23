@@ -42,10 +42,9 @@ def test_analyst_briefing_includes_memory_focus_results_and_catalog(
     paths.notes.write_text("# Notlar\n## Yönergeler\n\n- (boş)\n- Respect funding timing.\n"
                            "  - Preserve this indentation.\n## Onaylar\n- HIDDEN APPROVAL\n", encoding="utf-8")
     paths.summary.write_text("RESEARCH MEMORY", encoding="utf-8")
-    lesson(tmp_root, "ACTIVE LESSON", ["family:liquidation"], ["RC-0001"], "multiple_runs", title="Active title")
     retired = lesson(tmp_root, "RETIRED LESSON", ["all"], ["RC-0001"], "single_run", title="Retired title")
-    lesson(tmp_root, retired.text, retired.scope, retired.evidence_refs, retired.evidence_strength,
-           retired.lesson_id, True)
+    active = lesson(tmp_root, "ACTIVE LESSON", ["family:liquidation"], ["RC-0001"], "multiple_runs", title="Active title")
+    lesson(tmp_root, lesson_id=retired.lesson_id, retire=True, by=active.lesson_id)
     append_jsonl(paths.graveyard, GraveyardEntry(
         hypothesis_id="H-0007", ts=utcnow(), fingerprint="f", tokens=[], title="GRAVEYARD TITLE",
         cause_of_death="GRAVEYARD CAUSE", reopen_condition="New independent evidence",
@@ -61,7 +60,7 @@ def test_analyst_briefing_includes_memory_focus_results_and_catalog(
     text = build_context(tmp_root, "analyst", hid)
     assert text.startswith("# Brifing\n\nOluşturulma: ")
     for expected in ("- Respect funding timing.", "  - Preserve this indentation.", "RESEARCH MEMORY",
-                     "L-0001 · multiple_runs · family:liquidation · ACTIVE LESSON",
+                     "L-0002 (← L-0001) · multiple_runs · family:liquidation · ACTIVE LESSON",
                      "H-0007 · GRAVEYARD TITLE · GRAVEYARD CAUSE", "yeniden açma: New independent evidence",
                      "D-000001", "LATEST DECISION", "RC-0001", "Arş. Sharpe", "Doğ. net", "Maliyet stresi net", "Deflated Sharpe", "## Kayıt alanları",
                      "summary: string (min length 1, max length 200)",
@@ -70,7 +69,7 @@ def test_analyst_briefing_includes_memory_focus_results_and_catalog(
         assert expected in text
     assert "RETIRED LESSON" not in text and "HIDDEN APPROVAL" not in text and "- (boş)" not in text
     assert (tmp_root / "config" / "data_catalog.md").read_text(encoding="utf-8") in text
-    assert "- L-0001 · multiple_runs · family:liquidation · Active title" in section(text, "Ders dizini")
+    assert "- L-0002 (← L-0001) · multiple_runs · family:liquidation · Active title" in section(text, "Ders dizini")
     headings = ["İnsan yönergeleri", "Araştırma hafızası", "Sayaçlar", "Kapı eşikleri", "Ders dizini",
                 "İlgili dersler (tam metin)", "Mezarlık", "Mezarlık dışındaki hipotezler", "Son kararlar",
                 "Odak hipotez", "Veri kataloğu"]
@@ -250,6 +249,7 @@ def test_analyst_lesson_index_and_general_limit_use_latest_records(tmp_root):
     assert len(summary) <= 20_000 and summary.splitlines()[-1].startswith(f"- {context.MARKER}")
     index = section(briefing.text, "Ders dizini").splitlines()
     assert "lesson-show L-NNNN ..." in index[0] and "--scope family:<aile>" in index[0]
+    assert "←" in index[0] and "özgün metnini" in index[0]
     title = long_text[:90].replace("\n", " ").replace("|", "\\|") + "…"
     assert index[1] == f"- L-0003 · single_run · general · {title}"
     assert index[2].startswith("- L-0154") and len(index[1:-1]) == 150
@@ -290,6 +290,23 @@ def test_related_lessons_use_hypothesis_any_result_version_family_and_each_input
     del card["id"]
     atomic_write_json(paths.card_path(hid), card)
     assert section(build_context(tmp_root, "analyst", hid), "İlgili dersler (tam metin)") == related
+
+
+def test_briefings_mark_merged_and_replaced_lessons_once(tmp_root, draft):
+    hid = register_hypothesis(tmp_root, draft).id
+    fields = dict(scope=["general"], evidence=[hid], strength="multiple_runs")
+    first = lesson(tmp_root, "First text", **fields, title="First claim")
+    second = lesson(tmp_root, "Second text", **fields, title="Second claim")
+    old = lesson(tmp_root, "Contradicted text", **fields, title="Older claim")
+    merged = lesson(tmp_root, "Combined text", **fields, title="Combined claim",
+                    supersedes=[second.lesson_id, first.lesson_id])
+    lesson(tmp_root, lesson_id=old.lesson_id, retire=True, by=merged.lesson_id)
+    prefix = "- L-0004 (← L-0002, L-0001, L-0003) · multiple_runs · general · "
+    for focus in (None, hid):
+        briefing = build_context(tmp_root, "analyst", focus)
+        assert prefix + "Combined claim" in section(briefing, "Ders dizini")
+        assert section(briefing, "İlgili dersler (tam metin)") == prefix + "Combined text"
+    assert prefix + "Combined text" in section(build_curation_briefing(tmp_root), "Aktif dersler (tam metin)")
 
 
 def test_curation_briefing_keeps_full_memory_catalogue_and_decisions_since_last_attempt(tmp_root, draft):

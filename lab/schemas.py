@@ -320,6 +320,7 @@ class Lesson(Contract):
     status: Literal["active", "retired"] = "active"
     title: str | None = Field(default=None, min_length=3, max_length=90)
     supersedes: list[LessonId] = Field(default_factory=list)
+    retired_by: LessonId | None = None
 
     @field_validator("scope", mode="before")
     @classmethod

@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -10,7 +11,7 @@ from lab.cli import main
 from lab.paths import paths_for
 from lab.records import lesson
 from lab.schemas import HypothesisCard, Question
-from lab.store import append_jsonl, atomic_write_json, read_json
+from lab.store import append_jsonl, append_jsonl_many, atomic_write_json, read_json
 from lab.timeutil import utcnow
 
 
@@ -103,15 +104,79 @@ def test_lesson_show_selects_latest_rows_without_writes(tmp_root, monkeypatch, c
     assert main(["lesson-show", "L-0004", "--scope", "family:trend", "data:funding"]) == 0
     out = capsys.readouterr().out
     assert out.count("Merged full text") == 1 and "Second full text" in out
-    assert "Old full text" not in out and "Third full text" not in out
+    assert "  birleştirilen L-0001: Old full text" in out and "Third full text" not in out
+    assert "status: retired" not in out
     assert main(["lesson-show", "--all"]) == 0
     out = capsys.readouterr().out
     assert all(text in out for text in ("Merged full text", "Second full text", "Third full text"))
-    assert "Old full text" not in out
+    assert out.count("  birleştirilen L-0001: Old full text") == 1 and "status: retired" not in out
     assert main(["lesson-show", "L-9999"]) == 1
     assert "Unknown lesson id: L-9999" in capsys.readouterr().out
     assert main(["lesson-show", "--scope", "family:unknown"]) == 1
     assert {p: p.read_bytes() for p in state.iterdir()} == original
+
+
+def test_lesson_show_follows_both_kinds_of_link_to_the_last_active_text(tmp_root, monkeypatch, capsys):
+    fields = dict(scope=["general"], evidence=["RC-0001"], strength="single_run")
+    first = lesson(tmp_root, "First draft", **fields, title="Old claim")
+    lesson(tmp_root, "Last active wording\nwith its condition", **fields, lesson_id=first.lesson_id)
+    merged = lesson(tmp_root, "Merged wording", **fields, title="Merged claim", supersedes=[first.lesson_id])
+    newer = lesson(tmp_root, "Later finding", **fields, title="Stronger evidence")
+    lesson(tmp_root, lesson_id=merged.lesson_id, retire=True, by=newer.lesson_id)
+    final = lesson(tmp_root, "Final wording", **fields, title="Final claim", supersedes=[newer.lesson_id])
+    # Reactivating the first lesson must not change the text archived by the merge.
+    lesson(tmp_root, "New wording after retirement", **fields, lesson_id=first.lesson_id)
+    monkeypatch.chdir(tmp_root)
+    assert main(["lesson-show", final.lesson_id]) == 0
+    out = capsys.readouterr().out
+    assert out.endswith("  birleştirilen L-0003: Later finding\n"
+                        "    yerine geçtiği L-0002: Merged wording\n"
+                        "      birleştirilen L-0001: Last active wording\n"
+                        "      with its condition\n")
+    assert "First draft" not in out and "New wording after retirement" not in out
+
+
+def test_lesson_show_supports_legacy_merges_active_reverse_links_and_cycles(tmp_root, monkeypatch, capsys):
+    path = paths_for(tmp_root).lessons
+    base = lesson(tmp_root, "Original wording", ["general"], ["RC-0001"], "single_run", title="Old claim")
+    row = base.model_dump(mode="json", exclude_unset=True)
+    append_jsonl(path, {**row, "lesson_id": "L-0002", "text": "Combined", "supersedes": ["L-0001"]})
+    append_jsonl(path, {**row, "status": "retired", "text": "Different retirement row", "supersedes": ["L-0002"]})
+    append_jsonl(path, {**row, "lesson_id": "L-0003", "text": "Active pointer", "retired_by": "L-0002"})
+    monkeypatch.chdir(tmp_root)
+    assert main(["lesson-show", "L-0002"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("birleştirilen") == 1 and "  birleştirilen L-0001: Original wording\n" in out
+    assert "  yerine geçtiği L-0003: Active pointer\n" in out
+    assert "Different retirement row" not in out
+
+
+def test_lesson_show_follows_a_merge_chain_beyond_python_recursion_depth(tmp_root, monkeypatch, capsys):
+    base = read_json(PROJECT_ROOT / "templates" / "lesson.example.json")
+    rows = []
+    previous = None
+    for number in range(1, 1101):
+        item = {**base, "lesson_id": f"L-{number:04d}", "text": f"Revision {number}",
+                "supersedes": [previous["lesson_id"]] if previous else []}
+        rows.append(item)
+        if previous:
+            rows.append({**previous, "status": "retired", "retired_by": item["lesson_id"]})
+        previous = item
+    append_jsonl_many(paths_for(tmp_root).lessons, rows)
+    monkeypatch.chdir(tmp_root)
+    assert main(["lesson-show", "L-1100"]) == 0
+    out = capsys.readouterr().out
+    assert out.count("birleştirilen") == 1099 and out.endswith("  " * 1099 + "birleştirilen L-0001: Revision 1\n")
+
+
+def test_cycle_json_outputs_one_result_line_and_preserves_human_output(cli_root, monkeypatch):
+    monkeypatch.setenv("LAB_DATA_DIR", str(cli_root / "market"))
+    paths_for(cli_root).stop.touch()
+    machine = _run(cli_root, "cycle", "--json")
+    assert machine.returncode == 0 and len(machine.stdout.splitlines()) == 1
+    assert json.loads(machine.stdout) == {"action": "stopped", "hid": None, "ok": True, "message": ""}
+    human = _run(cli_root, "cycle")
+    assert human.returncode == 0 and "cycle start pid=" in human.stdout and human.stdout.endswith("stopped new\n")
 
 
 def test_cli_add_spec_similar_transition_and_new_id(cli_root: Path) -> None:
