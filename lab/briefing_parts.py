@@ -24,6 +24,9 @@ def load_results(paths: Paths, hid: str, version: int | None) -> list[ResultCard
 
 def result_details(paths: Paths, hid: str, version: int | None) -> str:
     """Everything a review needs from the result cards, the ledger and the scored prediction."""
+    def count(value: int | None) -> str:
+        return "—" if value is None else str(value)
+
     results = load_results(paths, hid, version)
     rows = [row for data in read_jsonl(paths.ledger)
             if data["zone"] != "holdout"
@@ -33,19 +36,29 @@ def result_details(paths: Paths, hid: str, version: int | None) -> str:
     if results:
         lines = [
             "| Sonuç | Koşular | Varyant | Parametreler | Kapı | Arş. net | Arş. Sharpe | Arş. düşüş | Arş. işlem | "
+            "Arş. giriş barı | Arş. dönem | "
             "Doğ. net | Doğ. Sharpe | Doğ. düşüş | Doğ. işlem | Doğ. ücret | Doğ. fonlama | Doğ. maruziyet | "
+            "Doğ. fiyat kazancı | Doğ. giriş barı | Doğ. dönem | Doğ. en iyi ay payı | Doğ. en iyi sembol | "
             "Maliyet stresi net | Gecikme net | En iyi ay hariç (doğ.) | Deflated Sharpe |",
-            "|" + "---|" * 20,
+            "|" + "---|" * 27,
         ]
         for result in results:
             research, validation, stress = result.research, result.validation, result.stress
             chosen = next((params[rid] for rid in result.run_ids if rid in params), {})
-            validation_columns = (
-                f"{_number(validation.net_return)} | {_number(validation.sharpe)} | "
-                f"{_number(validation.max_drawdown)} | {validation.trades} | {_number(validation.fees_paid)} | "
-                f"{_number(validation.funding_paid)} | {_number(validation.exposure)}"
-                if validation is not None else " | ".join(["—"] * 7)
-            )
+            if validation is None:
+                validation_columns = " | ".join(["—"] * 12)
+            else:
+                best_symbol = (
+                    f"{validation.best_symbol} {_number(validation.best_symbol_share)}"
+                    if validation.best_symbol is not None else "—"
+                )
+                validation_columns = (
+                    f"{_number(validation.net_return)} | {_number(validation.sharpe)} | "
+                    f"{_number(validation.max_drawdown)} | {validation.trades} | {_number(validation.fees_paid)} | "
+                    f"{_number(validation.funding_paid)} | {_number(validation.exposure)} | "
+                    f"{_number(validation.price_pnl)} | {count(validation.entry_bars)} | {count(validation.episodes)} | "
+                    f"{_number(validation.best_month_share)} | {best_symbol}"
+                )
             stress_columns = (
                 f"{_number(stress.cost_stress_net_return)} | {_number(stress.delay_net_return)}"
                 if stress is not None else "— | —"
@@ -55,10 +68,17 @@ def result_details(paths: Paths, hid: str, version: int | None) -> str:
                 f"| {result.result_id} | {', '.join(result.run_ids)} | {_inline(result.variant_id)} | "
                 f"{_inline(json.dumps(chosen, ensure_ascii=False))} | {'geçti' if result.gate.passed else 'kaldı'} | "
                 f"{_number(research.net_return)} | {_number(research.sharpe)} | {_number(research.max_drawdown)} | "
-                f"{research.trades} | {validation_columns} | {stress_columns} | "
+                f"{research.trades} | {count(research.entry_bars)} | {count(research.episodes)} | "
+                f"{validation_columns} | {stress_columns} | "
                 f"{_number(ex_best)} | {_number(result.deflated_sharpe)} |"
             )
         blocks.append("\n".join(lines))
+        blocks.append(
+            "Giriş barı: en az bir işlemin açıldığı farklı bar sayısı (aynı barda açılan sepet bir sayılır). "
+            "Dönem: portföyün kesintisiz pozisyonda kaldığı ayrı dönem sayısı. "
+            "Fiyat kazancı: ücret ve fonlama öncesi toplamsal fiyat getirisi. "
+            "En iyi ay ve sembol payı toplamsal kazançtan hesaplanır; toplam pozitif değilse —."
+        )
         if any(result.validation is None for result in results):
             blocks.append("Araştırma net getiri eşiğini aşamayan varyantlar için doğrulama hesaplanmadı.")
         failed = [

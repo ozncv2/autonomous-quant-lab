@@ -106,13 +106,14 @@ def simulate(
     symbol_fund = np.zeros_like(x)
     times = ctx.index.to_numpy()
     final_close = int(ctx.bar_close_ts.iloc[-1])
+    # A settlement at time T is paid by the position held at T, i.e. before any trade executed at a bar open equal to T.
     for s, symbol in enumerate(ctx.symbols):
         events = bars.funding.loc[(bars.funding.symbol == symbol)
-                                  & (bars.funding.ts >= times[0])
+                                  & (bars.funding.ts > times[0])
                                   & (bars.funding.ts < final_close)]
         if events.empty:
             continue
-        intervals = np.searchsorted(times, events.ts.to_numpy(), side="right") - 1
+        intervals = np.searchsorted(times, events.ts.to_numpy(), side="left") - 1
         np.add.at(symbol_fund[:, s], intervals, x[intervals, s] * events.funding_rate.to_numpy())
     fund = symbol_fund.sum(axis=1)
     r = (x * R).sum(axis=1) - cost - fund

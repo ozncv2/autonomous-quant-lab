@@ -38,6 +38,56 @@ def test_zero_daily_variance_missing_calendar_days_and_single_month(bars_factory
     assert metrics.sharpe == metrics.cagr == metrics.max_drawdown == 0
     assert metrics.sortino is metrics.ex_best_month_net_return is None
     assert metrics.exposure == metrics.turnover == 0
+    assert metrics.best_month_share is None and metrics.best_symbol is None and metrics.episodes == 0
+
+
+def test_entry_bars_and_episodes(bars_factory, brackets, trading):
+    bars = bars_factory([[100, 100]] * 6, timeframe="1d")
+    W = pd.DataFrame({"BTCUSDT": [1, 1, 0, 0, 0, 0], "ETHUSDT": [-1, -1, 0, 0, 1, 0]},
+                     index=bars.ctx.index, dtype=float)
+    sim = simulate(bars, W, brackets, trading, 2)
+    end = int(bars.ctx.bar_close_ts.iloc[-1]) - 1
+    m = zone_metrics(sim, 0, end)
+    # X BTC = [0,1,1,0,0,0], ETH = [0,-1,-1,0,0,1]: basket at bar 1 counts once, ETH alone at bar 5.
+    assert m.trades == 3 and m.entry_bars == 2 and m.episodes == 2
+
+    bars5 = bars_factory([[100, 100]] * 5, timeframe="1d")
+    W = pd.DataFrame({"BTCUSDT": [1, 1, 1, 0, 0], "ETHUSDT": [0, 1, 1, 0, 0]},
+                     index=bars5.ctx.index, dtype=float)
+    sim = simulate(bars5, W, brackets, trading, 2)
+    m = zone_metrics(sim, 0, int(bars5.ctx.bar_close_ts.iloc[-1]) - 1)
+    # ETH opens while BTC is still held: two entry bars, one episode.
+    assert m.entry_bars == 2 and m.episodes == 1
+
+    bars4 = bars_factory([100] * 4, timeframe="1d")
+    flip = pd.DataFrame({"BTCUSDT": [1, -1, 0, 0]}, index=bars4.ctx.index, dtype=float)
+    m = zone_metrics(simulate(bars4, flip, brackets, trading, 1), 0, int(bars4.ctx.bar_close_ts.iloc[-1]) - 1)
+    # X = [0, 1, -1, 0]: the flip is a new trade and entry bar but not a new episode.
+    assert m.trades == 2 and m.entry_bars == 2 and m.episodes == 1
+
+
+def test_price_pnl_and_best_symbol_share(bars_factory, brackets, trading):
+    free = replace(trading, taker_fee=0, slippage_bps=0)
+    bars = bars_factory([[100, 100], [100, 100], [110, 95], [110, 95]], timeframe="1d")
+    W = pd.DataFrame({"BTCUSDT": [0.5] * 4, "ETHUSDT": [-0.5] * 4}, index=bars.ctx.index, dtype=float)
+    sim = simulate(bars, W, brackets, free, 1)
+    m = zone_metrics(sim, 0, int(bars.ctx.bar_close_ts.iloc[-1]) - 1)
+    # BTC: 0.5 * 10% = 0.05; ETH: -0.5 * -5% = 0.025.
+    assert m.price_pnl == pytest.approx(0.075)
+    assert m.best_symbol == "BTCUSDT" and m.best_symbol_share == pytest.approx(0.05 / 0.075)
+
+
+def test_best_month_share(bars_factory, brackets, trading):
+    start = int(pd.Timestamp("2026-01-30", tz="UTC").timestamp() * 1000)
+    bars = bars_factory([100] * 4, start=start, timeframe="1d")
+    sim = simulate(bars, pd.DataFrame(0.0, index=bars.ctx.index, columns=bars.ctx.symbols), brackets, trading, 1)
+    end = int(bars.ctx.bar_close_ts.iloc[-1]) - 1
+    sim = replace(sim, r=pd.Series([0.1, 0.02, 0.05, -0.01], index=sim.index))
+    # January 0.12, February 0.04, total 0.16.
+    assert zone_metrics(sim, start, end).best_month_share == pytest.approx(0.75)
+    # These returns sum to exactly zero after the daily compounding calculation.
+    sim = replace(sim, r=pd.Series([0.125, -0.25, 0.0625, 0.0625], index=sim.index))
+    assert zone_metrics(sim, start, end).best_month_share is None
 
 
 def test_trade_entries_full_pnl_and_zone_boundary(bars_factory, brackets, trading):

@@ -213,6 +213,12 @@ class Metrics(Contract):
     funding_paid: float = 0.0
     liquidations: int = 0
     ex_best_month_net_return: float | None = None
+    price_pnl: float | None = None
+    entry_bars: int | None = Field(default=None, ge=0)
+    episodes: int | None = Field(default=None, ge=0)
+    best_month_share: float | None = None
+    best_symbol: str | None = None
+    best_symbol_share: float | None = None
 
 
 class StressMetrics(Contract):

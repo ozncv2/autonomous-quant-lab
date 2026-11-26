@@ -35,8 +35,28 @@ def test_funding_settlement_intervals_and_sign(bars_factory, brackets, trading):
     free = replace(trading, taker_fee=0, slippage_bps=0)
     long = simulate(bars, weights(bars, [1] * 4), brackets, free, 1)
     short = simulate(bars, weights(bars, [-1] * 4), brackets, free, 1)
-    assert long.fund.tolist() == pytest.approx([0, 0.03, 0, 0])
-    assert long.r.sum() == pytest.approx(-0.03) and short.r.sum() == pytest.approx(0.03)
+    # X = [0, 1, 1, 1]: the settlement at `period` coincides with the entry at bar 1 and is paid by
+    # the flat position before it; the one inside bar 1 is paid by the new position.
+    assert long.fund.tolist() == pytest.approx([0, 0.02, 0, 0])
+    assert long.r.sum() == pytest.approx(-0.02) and short.r.sum() == pytest.approx(0.02)
+
+
+def test_funding_at_bar_open_is_paid_by_position_held_before_the_trade(bars_factory, brackets, trading):
+    period = 3_600_000
+    free = replace(trading, taker_fee=0, slippage_bps=0)
+    events = [(0, "BTCUSDT", 0.5), (2 * period, "BTCUSDT", 0.01)]
+    bars = bars_factory([100] * 4, funding=events)
+    # Exit at 2*period: X = [0, 1, 0, 0]; the position held until 2*period pays that settlement.
+    exit_at = simulate(bars, weights(bars, [1, 0, 0, 0]), brackets, free, 1)
+    assert exit_at.X.BTCUSDT.tolist() == [0, 1, 0, 0]
+    assert exit_at.fund.tolist() == pytest.approx([0, 0.01, 0, 0])
+    # Entry at 2*period: X = [0, 0, 1, 1]; the new position does not pay it.
+    enter_at = simulate(bars, weights(bars, [0, 1, 1, 1]), brackets, free, 1)
+    assert enter_at.X.BTCUSDT.tolist() == [0, 0, 1, 1]
+    assert enter_at.fund.tolist() == pytest.approx([0, 0, 0, 0])
+    # A settlement at the first bar open (ts 0) is paid by nobody and must not wrap to the last bar.
+    always = simulate(bars, weights(bars, [1] * 4), brackets, free, 1)
+    assert always.fund.tolist() == pytest.approx([0, 0.01, 0, 0])
 
 
 def test_turnover_cost_stress_and_extra_delay(bars_factory, brackets, trading):

@@ -16,7 +16,7 @@ def daily_returns(sim: SimResult, start_ms: int, end_ms: int) -> pd.Series:
     return grouped.reindex(days, fill_value=0.0).rename("ret").rename_axis("date")
 
 
-def _trade_pnls(sim: SimResult, start_ms: int, end_ms: int) -> np.ndarray:
+def _trade_pnls_and_entry_bars(sim: SimResult, mask: np.ndarray) -> tuple[np.ndarray, int]:
     x = sim.X.to_numpy()
     previous = np.vstack((np.zeros((1, x.shape[1])), x[:-1]))
     entries = (x != 0) & ((previous == 0) | (np.sign(x) != np.sign(previous)))
@@ -35,9 +35,10 @@ def _trade_pnls(sim: SimResult, start_ms: int, end_ms: int) -> np.ndarray:
         totals = np.bincount(ids, weights=values, minlength=int(ids[-1]) + 1)
         np.add.at(totals, ids[flips] - 1, -closing_cost[flips])
         starts = np.flatnonzero(entries[:, s])
-        in_zone = (sim.index[starts] >= start_ms) & (sim.index[starts] <= end_ms)
+        in_zone = mask[starts]
         results.extend(totals[ids[starts[in_zone]]])
-    return np.asarray(results, dtype=float)
+    entry_bars = int((entries.any(axis=1) & mask).sum())
+    return np.asarray(results, dtype=float), entry_bars
 
 
 def zone_metrics(sim: SimResult, start_ms: int, end_ms: int) -> Metrics:
@@ -54,10 +55,27 @@ def zone_metrics(sim: SimResult, start_ms: int, end_ms: int) -> Metrics:
     downside = float(np.sqrt(np.square(np.minimum(d.to_numpy(), 0)).mean()))
     sharpe = mean / std * np.sqrt(365) if std > 0 else 0.0
     cagr = float(np.expm1(np.log1p(net) * 365 / days)) if net > -1 else -1.0
-    pnls = _trade_pnls(sim, start_ms, end_ms)
+    pnls, entry_bars = _trade_pnls_and_entry_bars(sim, mask)
     losers = pnls[pnls < 0].sum()
-    months = (1 + d).groupby(d.index.strftime("%Y-%m")).prod()
+    month = d.index.strftime("%Y-%m")
+    months = (1 + d).groupby(month).prod()
     ex_best = float(months.drop(months.idxmax()).prod() - 1) if len(months) >= 2 else None
+    monthly = d.groupby(month).sum()
+    monthly_total = monthly.sum()
+    best_month_share = float(monthly.max() / monthly_total) if len(monthly) >= 2 and monthly_total > 0 else None
+
+    x = sim.X.to_numpy()
+    gross = np.abs(x).sum(axis=1) > 0
+    episode_starts = gross & ~np.r_[False, gross[:-1]]
+    price_pnls = x[mask] * sim.symbol_returns.to_numpy()[mask]
+    symbol_pnls = (price_pnls - sim.symbol_cost.to_numpy()[mask] - sim.symbol_fund.to_numpy()[mask]).sum(axis=0)
+    symbol_total = symbol_pnls.sum()
+    best_symbol = None
+    best_symbol_share = None
+    if symbol_total > 0:
+        best = int(np.argmax(symbol_pnls))
+        best_symbol = str(sim.X.columns[best])
+        best_symbol_share = float(symbol_pnls[best] / symbol_total)
     return Metrics(
         net_return=net, cagr=cagr, sharpe=float(sharpe),
         sortino=float(mean / downside * np.sqrt(365)) if downside > 0 else None,
@@ -69,4 +87,6 @@ def zone_metrics(sim: SimResult, start_ms: int, end_ms: int) -> Metrics:
         fees_paid=float(sim.cost.loc[mask].sum()), funding_paid=float(sim.fund.loc[mask].sum()),
         liquidations=int(sim.liquidated_at is not None and start_ms <= sim.liquidated_at <= end_ms),
         ex_best_month_net_return=ex_best,
+        price_pnl=float(price_pnls.sum()), entry_bars=entry_bars, episodes=int((episode_starts & mask).sum()),
+        best_month_share=best_month_share, best_symbol=best_symbol, best_symbol_share=best_symbol_share,
     )

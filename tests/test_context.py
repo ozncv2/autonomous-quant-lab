@@ -83,7 +83,7 @@ def test_screened_result_briefing_shows_missing_validation_and_stress(tmp_root, 
     row = next(line for line in text.splitlines() if line.startswith("| RC-0001 |"))
     cells = [cell.strip() for cell in row.split("|")[1:-1]]
     assert cells[5:9] == ["-0.02", "-0.4", "0.12", "80"]
-    assert cells[9:] == ["—"] * 11
+    assert cells[9:] == ["—"] * 18
     assert text.count("Araştırma net getiri eşiğini aşamayan varyantlar için doğrulama hesaplanmadı.") == 1
     assert "research_net_return = -0.02" in text and "validation_net_return = " not in text
     assert '"passed": null' in build_context(tmp_root, "auditor", hid)
