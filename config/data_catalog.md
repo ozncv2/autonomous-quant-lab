@@ -1,6 +1,6 @@
 # Data catalogue (build-and-test phase: Binance and Hyblock data)
 
-This file is written by the human and shown to every agent. It describes what data exists, when each value becomes known, and how trades are simulated. The full Hyblock liquidation and open-interest archive for BTC and ETH is available below, raw and complete; more vendor data will follow, and ideas built on approximations will be re-tested then.
+This file is written by the human and shown to every agent. It describes what data exists, when each value becomes known, and how trades are simulated. The full Hyblock archive for BTC and ETH (liquidations, open interest, volume/delta/CVD, order-book depth, funding and positioning) is available below, raw and complete; more vendor data may follow, and ideas built on approximations will be re-tested then.
 
 ## Universe
 
@@ -33,7 +33,7 @@ Derived quantities you can build from these: returns, volatility, volume and tak
 
 ### Hyblock data (BTCUSDT and ETHUSDT only, every exchange, raw)
 
-The full Hyblock archive the owner bought is imported **unchanged**: every table, exchange, variant, column and row, nulls kept, nothing summarized. Row counts match the archive's own catalogue exactly (448,739,409 rows; `state/hyblock_verify.md`). **Only BTCUSDT and ETHUSDT have rows**, so a spec that uses Hyblock data sets `symbols` to BTCUSDT and/or ETHUSDT. Coverage starts 2023-11-22 or 2023-11-23 (later for some exchanges, see below) and runs past the window end; rows after 2026-11-15 sit in the locked zone like all holdout data.
+The full Hyblock archive the owner bought is imported **unchanged**: every table, exchange, variant, column and row, nulls kept, nothing summarized. Row counts match the archive's own catalogue exactly (1,876,974,057 rows, 692,060,141 of them null values; `state/hyblock_verify.md`). **Only BTCUSDT and ETHUSDT have rows**, so a spec that uses Hyblock data sets `symbols` to BTCUSDT and/or ETHUSDT. Coverage starts 2023-11-22 for liquidations, 2023-11-23 for open interest and volume, 2023-11-25 for order-book depth and 2023-11-27 for funding and positioning (later for some exchanges, see below) and runs past the window end; rows after 2026-11-15 sit in the locked zone like all holdout data.
 
 Every Hyblock dataset has the columns `ts` (source time, ms), `available_ts` (ms, when the row may be used), `exchange`, `variant` and the value columns below. One file holds all exchanges and variants of a symbol and month. Values are exactly as Hyblock delivered them; sizes are in Hyblock's unit (USD notional), counts are numbers of orders or levels.
 
@@ -46,6 +46,19 @@ Every Hyblock dataset has the columns `ts` (source time, ms), `available_ts` (ms
 | `hb_liquidation_heatmap` | liquidationHeatmap | hourly snapshot of the liquidation heatmap, about 1,100 price bands per snapshot | starting_price, ending_price (startingPrice, endingPrice), side, size | `12h_all_relative` | snapshot time + 1 h |
 | `hb_open_interest` | openInterest | open interest candle per minute | open, high, low, close | `none` | ts + 1 min |
 | `hb_open_interest_delta` | openInterestDelta | open-interest change per minute | open_interest_delta (openInterestDelta) | `none` change in the minute; `anchor_1h`, `anchor_4h`, `anchor_1d` change accumulated since the last UTC 1 h / 4 h / 1 d boundary | ts + 1 min |
+| `hb_buy_volume` | buyVolume | aggressive (taker) buy volume per minute | buy_volume (buyVolume) | trade-size bucket, same edges as `hb_liquidation`: `bucket_1` 0–100, `bucket_2` 100–1k, `bucket_3` 1k–10k, `bucket_4` 10k–100k, `bucket_5` 100k–1M, `bucket_6` 1M–10M, `bucket_7` above 10M; the seven buckets sum to the total | ts + 1 min |
+| `hb_sell_volume` | sellVolume | aggressive (taker) sell volume per minute | sell_volume (sellVolume) | `bucket_1` … `bucket_7` as above | ts + 1 min |
+| `hb_volume_delta` | volumeDelta | buy minus sell volume | volume_delta (volumeDelta) | `bucket_1` … `bucket_7`: the minute's delta of that bucket; `bucket_all_anchor_1h`, `bucket_all_anchor_4h`, `bucket_all_anchor_1d`: Hyblock's cumulative volume delta over all buckets, reset at each UTC 1 h / 4 h / 1 d boundary (a running total, not a per-minute value) | ts + 1 min |
+| `hb_bid_ask` | bidAsk | resting limit-order liquidity per minute (order-book summary) | bid, ask | depth band: `depth_quote` best level only, `depth_1`, `depth_2`, `depth_5`, `depth_10`, `depth_20` within 0–1 / 2 / 5 / 10 / 20 % of price, `depth_full` the whole book; bands are nested (0–2 % contains 0–1 %) | ts + 1 min |
+| `hb_bid_ask_delta` | bidAskDelta | bid minus ask liquidity | bid_ask_delta (bidAskDelta) | `depth_*` as above | ts + 1 min |
+| `hb_bid_ask_ratio` | bidAskRatio | (bid − ask) / (bid + ask) | bid_ask_ratio (bidAskRatio) | `depth_*` as above | ts + 1 min |
+| `hb_best_bid_ask` | bestBidAsk | size at the best bid and best ask level | best_bid, best_ask (bestBid, bestAsk) | `quote` | ts + 1 min |
+| `hb_bid_ask_spread` | bidsAskSpread | bid-ask spread in the minute | avg_spread (avgSpread), max_spread (max) | `quote` | ts + 1 min |
+| `hb_funding_rate` | fundingRate | funding rate on a 1-minute grid, in percent (0.01 = 0.01 %, Binance's 0.0001) | funding_rate (fundingRate): the last settled rate, changes at the settlement minute; indicative_funding_rate (indicativeFundingRate): the predicted rate for the running period | `native` | ts + 1 min |
+| `hb_global_accounts` | globalAccounts | long/short split of all accounts | long_pct, short_pct (percent, sum 100), ls_ratio (longPct, shortPct, lsRatio) | `native` | ts + 1 min |
+| `hb_top_trader_accounts` | topTraderAccounts | long/short split of the largest accounts, counted by accounts | long_pct, short_pct, ls_ratio | `native` | ts + 1 min |
+| `hb_top_trader_positions` | topTraderPositions | long/short split of the largest accounts, weighted by position size | long_pct, short_pct, ls_ratio | `native` | ts + 1 min |
+| `hb_whale_retail_delta` | whaleRetailDelta | top-trader-positions long % minus global-accounts long % | whale_retail_delta (whaleRetailDelta) | `native` | ts + 1 min |
 
 Exchanges and first day (BTC and ETH alike; all run to the archive end):
 
@@ -55,8 +68,14 @@ Exchanges and first day (BTC and ETH alike; all run to the archive end):
 | `hb_liq_levels_count`, `hb_liq_levels_size` | binance_perp_stable 2023-11-22, binance_perp_coin 2024-01-05, bybit_perp_coin 2023-11-22 |
 | `hb_liquidation_levels`, `hb_liquidation_heatmap` | binance_perp_stable 2023-11-22, bybit_perp_coin 2023-11-22 |
 | `hb_open_interest`, `hb_open_interest_delta` | binance_perp_stable 2023-11-23, binance_perp_coin 2023-12-13, bybit_perp_coin 2023-11-23, bybit_perp_stable 2025-10-09, okx_perp_coin 2023-11-23, okx_perp_stable 2025-09-22, okx_qtrly 2023-11-23, deribit_perp_stable 2023-11-23, hyperliquid_perp_stable 2026-03-02 |
+| `hb_buy_volume`, `hb_sell_volume`, `hb_volume_delta` | binance_perp_stable 2023-11-23, binance_perp_coin 2023-12-22, binance_spot 2023-12-19, bybit_perp_coin 2023-11-23, bybit_perp_stable 2025-10-09, bybit_spot 2025-10-09, okx_perp_coin 2023-11-23, okx_perp_stable 2025-09-19, okx_spot 2025-09-19, okx_qtrly 2023-11-23, deribit_perp_stable 2023-11-23, hyperliquid_perp_stable 2025-05-25, hyperliquid_spot 2025-05-25 |
+| `hb_bid_ask`, `hb_bid_ask_delta`, `hb_bid_ask_ratio`, `hb_best_bid_ask`, `hb_bid_ask_spread` | binance_perp_stable 2023-11-25, binance_perp_coin 2023-12-21, binance_spot 2023-11-25, bybit_perp_coin 2023-11-25, bybit_perp_stable 2025-10-14, bybit_spot 2025-10-16, okx_perp_coin 2023-11-25, okx_perp_stable 2025-09-24, okx_spot 2025-09-24, okx_qtrly 2023-11-25, deribit_perp_stable 2023-11-25, hyperliquid_perp_stable 2026-04-01, hyperliquid_spot 2026-04-01 |
+| `hb_funding_rate` | binance_perp_stable 2023-11-27, binance_perp_coin 2023-12-14, bybit_perp_coin 2023-11-27, bybit_perp_stable 2025-10-14, okx_perp_coin 2023-11-27, okx_perp_stable 2025-09-23, deribit_perp_stable 2023-11-27, hyperliquid_perp_stable 2026-03-02 |
+| `hb_global_accounts` | binance_perp_stable 2023-11-27, binance_perp_coin 2023-12-22, bybit_perp_coin 2023-11-27, bybit_perp_stable 2025-10-10, okx_perp_coin 2023-11-27, okx_perp_stable 2025-09-25 |
+| `hb_top_trader_accounts`, `hb_whale_retail_delta` | binance_perp_stable 2023-11-27, binance_perp_coin 2023-12-22, okx_perp_coin 2023-11-27, okx_perp_stable 2025-09-25 (whale/retail 2025-09-26) |
+| `hb_top_trader_positions` | binance_perp_stable 2023-11-27, binance_perp_coin 2023-12-22, okx_perp_stable 2025-09-25 |
 
-`_stable` is the USDT/USDC-margined contract, `_coin` the coin-margined one, `okx_qtrly` OKX's quarterly future. Trades are executed on the Binance USDT-M contracts of the universe; the data of every exchange in the tables may be used in signals.
+`_stable` is the USDT/USDC-margined contract, `_coin` the coin-margined one, `okx_qtrly` OKX's quarterly future, `_spot` the spot market of that exchange. Trades are executed on the Binance USDT-M contracts of the universe; the data of every exchange in the tables may be used in signals.
 
 How to use it:
 - In a strategy, list the dataset in `DATASETS` (for example `DATASETS = ["hb_liquidation"]`), which loads every exchange and variant. `"<dataset>@<exchange>"` loads only the named exchange. `ctx.hyblock(dataset)` returns the raw rows (`symbol, ts, available_ts, exchange, variant, ...`) that are known by the last bar's close. `on_bars(ctx, rows, column, how)` from `lab.harness.api` puts each row on the first bar that closes at or after its `available_ts` and reduces it with `sum`, `last`, `first`, `max`, `min`, `mean` or `count`; filter the rows (exchange, variant, side, price band, …) first. See `templates/strategy.example.README.md`.
@@ -64,9 +83,16 @@ How to use it:
 
 Meaning: a long liquidation is a forced sell (longs wiped out on a drop); a short liquidation is a forced buy. In the minute series a blank value means Hyblock recorded nothing in that minute; `on_bars(..., "sum")` counts it as zero where the bar has rows and gives NaN where it has none.
 
+Notes on the volume, depth, funding and positioning sets:
+- Units are Hyblock's own per exchange (USD, coin or contracts); nothing is converted or normalized across exchanges.
+- Volume and delta per bucket are flows: minutes add up over a bar. The `bucket_all_anchor_*` CVD series, the depth sets, the spread and the funding and positioning values are levels: adding minutes changes their meaning.
+- Depth values are one-minute order-book summaries, not a full L2 order stream.
+- Funding and positioning have a row every minute. Positioning values are filled about every 5 minutes, with blanks in between; the 5-minute value at Hyblock minute T matches Binance's `metrics_5m` row at ts = T − 5 min. Funding rows do not mark payments; the settled rate changes at the settlement minute. Blanks are kept as blanks.
+- Hyblock fetched these sets after the fact; the vendor may have corrected values later.
+
 Caution on `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation_levels` and `hb_liquidation_heatmap`: these are Hyblock model estimates that Hyblock computed for past dates, not values recorded live at the time, so they may contain information that was not available then; the snapshots are therefore used only one hour after their time. Realized liquidations and open interest are recorded events and carry no such risk. A strategy that depends on the estimates must say so in its mechanism and will be re-checked on live data.
 
-Not available in this phase: Hyblock data for the other 18 symbols, and the Hyblock groups the owner has not downloaded yet (order-book depth, funding and positioning, volume delta/CVD, position maps), on-chain or sentiment data. A liquidation idea on other symbols must use a proxy (for example a sharp price move with falling open interest and a taker-volume spike) and say so in its mechanism.
+Not available in this phase: Hyblock data for the other 18 symbols, the Hyblock groups the owner has not downloaded yet (position maps), the order-book endpoints the archive does not contain (combinedBook, bidsIncreaseDecrease, asksIncreaseDecrease, bidAskRatioDiff), on-chain or sentiment data. A liquidation idea on other symbols must use a proxy (for example a sharp price move with falling open interest and a taker-volume spike) and say so in its mechanism.
 
 Known data gaps are listed in `state/data_quality.md`.
 
