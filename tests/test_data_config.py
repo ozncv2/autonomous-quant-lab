@@ -32,9 +32,16 @@ def test_hyblock_config_and_universe_validation(data_root: Path, hyblock_source:
     path = data_root / "config" / "data.toml"
     text = path.read_text(encoding="utf-8")
     config = load_data_config(data_root)
-    assert config.datasets[4:] == ("hb_liquidation", "hb_liq_levels_count", "hb_liq_levels_size",
-                                  "hb_liquidation_levels", "hb_liquidation_heatmap",
-                                  "hb_open_interest", "hb_open_interest_delta")
+    assert config.datasets[4:] == (
+        "hb_liquidation", "hb_liq_levels_count", "hb_liq_levels_size",
+        "hb_liquidation_levels", "hb_liquidation_heatmap",
+        "hb_open_interest", "hb_open_interest_delta",
+        "hb_buy_volume", "hb_sell_volume", "hb_volume_delta",
+        "hb_best_bid_ask", "hb_bid_ask", "hb_bid_ask_delta",
+        "hb_bid_ask_ratio", "hb_bid_ask_spread",
+        "hb_funding_rate", "hb_global_accounts", "hb_top_trader_accounts",
+        "hb_top_trader_positions", "hb_whale_retail_delta",
+    )
     assert config.hyblock_dir == hyblock_source.name and config.hyblock_drive_folder_id == "test-folder"
     assert config.hyblock_coins == {"BTC": "BTCUSDT", "ETH": "ETHUSDT"}
     path.write_text(text.replace('ETH = "ETHUSDT"', 'ETH = "SOLUSDT"'), encoding="utf-8")

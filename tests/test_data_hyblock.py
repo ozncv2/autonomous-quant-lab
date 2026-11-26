@@ -20,6 +20,7 @@ from lab.paths import paths_for
 
 SYMBOL = "BTCUSDT"
 BINANCE = "binance_perp_stable"
+BINANCE_SPOT = "binance_spot"
 BYBIT = "bybit_perp_coin"
 MAY = midnight_ms(date(2026, 5, 28)) // 1000
 JUNE = midnight_ms(date(2026, 6, 1)) // 1000
@@ -33,15 +34,51 @@ HEADERS = {
     "liquidation": ("openDate", "longLiquidation", "shortLiquidation", "longCount", "shortCount"),
     "liquidationLevels": ("timestamp", "creationDate", "price", "size", "side", "leverage", "openDuration"),
     "openInterestDelta": ("openDate", "openInterestDelta"),
+    "buyVolume": ("openDate", "buyVolume"),
+    "sellVolume": ("openDate", "sellVolume"),
+    "volumeDelta": ("openDate", "volumeDelta"),
+    "bestBidAsk": ("openDate", "bestBid", "bestAsk"),
+    "bidAsk": ("openDate", "bid", "ask"),
+    "bidAskDelta": ("openDate", "bidAskDelta"),
+    "bidAskRatio": ("openDate", "bidAskRatio"),
+    "bidsAskSpread": ("openDate", "avgSpread", "max"),
+    "fundingRate": ("openDate", "fundingRate", "indicativeFundingRate"),
+    "globalAccounts": ("openDate", "longPct", "shortPct", "lsRatio"),
+    "topTraderAccounts": ("openDate", "longPct", "shortPct", "lsRatio"),
+    "topTraderPositions": ("openDate", "longPct", "shortPct", "lsRatio"),
+    "whaleRetailDelta": ("openDate", "whaleRetailDelta"),
+}
+
+GROUPS = {
+    "liquidation": "likidasyon",
+    "liqLevelsCount": "likidasyon",
+    "liqLevelsSize": "likidasyon",
+    "liquidationLevels": "likidasyon",
+    "liquidationHeatmap": "likidasyon",
+    "openInterest": "oi_ve_oi_degisimi",
+    "openInterestDelta": "oi_ve_oi_degisimi",
+    "buyVolume": "hacim_delta_cvd",
+    "sellVolume": "hacim_delta_cvd",
+    "volumeDelta": "hacim_delta_cvd",
+    "bestBidAsk": "bid_ask_derinligi",
+    "bidAsk": "bid_ask_derinligi",
+    "bidAskDelta": "bid_ask_derinligi",
+    "bidAskRatio": "bid_ask_derinligi",
+    "bidsAskSpread": "bid_ask_derinligi",
+    "fundingRate": "funding_ve_pozisyonlanma",
+    "globalAccounts": "funding_ve_pozisyonlanma",
+    "topTraderAccounts": "funding_ve_pozisyonlanma",
+    "topTraderPositions": "funding_ve_pozisyonlanma",
+    "whaleRetailDelta": "funding_ve_pozisyonlanma",
 }
 
 
 def chunk(archive, endpoint, month, start, rows, *, coin="BTC", exchange=BINANCE, variant="1",
-          suffix="a", ham_exchanges=None, header=None):
+          suffix="a", ham_exchanges=None, header=None, group=None):
     columns = header or HEADERS.get(endpoint, HEADERS["liquidation"])
-    group = "oi_ve_oi_degisimi" if endpoint.startswith("openInterest") else "likidasyon"
+    folder = group or GROUPS.get(endpoint, "likidasyon")
     path = f"{endpoint}/{coin}/{exchange}/{variant}/{month}/{start}_{suffix}"
-    prefix = f"hyblock_veri_arsivi/{group}"
+    prefix = f"hyblock_veri_arsivi/{folder}"
     buffer = StringIO()
     writer = csv.writer(buffer)
     writer.writerow(columns)
@@ -284,3 +321,152 @@ def test_concat_keeps_categories_when_one_frame_has_an_empty_column():
     result = _concat([full, empty])
     assert isinstance(result["side"].dtype, pd.CategoricalDtype)
     assert result["side"].tolist()[:2] == ["long", "short"] and result["side"].isna().iat[2]
+
+
+def test_import_new_families_preserves_columns_variants_exchanges_and_nulls(data_root, hyblock_source):
+    from types import SimpleNamespace
+    from lab.data.hyblock_schema import HYBLOCK_ENDPOINTS
+    from lab.harness import runner
+    from lab.harness.leak import static_check
+
+    t = JUNE * 1000
+    t2 = (JUNE + 60) * 1000
+    with ZipFile(hyblock_source / "hacim_delta_cvd_2026-06.zip", "w") as archive:
+        chunk(archive, "buyVolume", "2026-06", JUNE, [(JUNE, 12.5), (JUNE + 60, None)],
+              exchange=BINANCE_SPOT, variant="bucket_1")
+        chunk(archive, "sellVolume", "2026-06", JUNE, [(JUNE, 9.25)],
+              exchange=BINANCE, variant="bucket_7")
+        chunk(archive, "volumeDelta", "2026-06", JUNE, [(JUNE, 3.25)],
+              exchange=BINANCE_SPOT, variant="bucket_1")
+        chunk(archive, "volumeDelta", "2026-06", JUNE, [(JUNE, None), (JUNE + 60, -4.5)],
+              exchange=BINANCE_SPOT, variant="bucket_all_anchor_4h")
+    with ZipFile(hyblock_source / "bid_ask_derinligi_2026-06.zip", "w") as archive:
+        chunk(archive, "bestBidAsk", "2026-06", JUNE, [(JUNE, 60000.5, 60001.0)],
+              exchange=BINANCE_SPOT, variant="quote")
+        chunk(archive, "bidAsk", "2026-06", JUNE, [(JUNE, 100.0, 120.5)],
+              exchange=BINANCE_SPOT, variant="depth_quote")
+        chunk(archive, "bidAsk", "2026-06", JUNE, [(JUNE, None, 250.25)],
+              exchange=BINANCE_SPOT, variant="depth_5")
+        chunk(archive, "bidAsk", "2026-06", JUNE, [(JUNE, 80.0, 90.0)],
+              exchange=BYBIT, variant="depth_5")
+        chunk(archive, "bidAskDelta", "2026-06", JUNE, [(JUNE, -15.75)],
+              exchange=BYBIT, variant="depth_10")
+        chunk(archive, "bidAskRatio", "2026-06", JUNE, [(JUNE, 0.42)],
+              exchange=BINANCE_SPOT, variant="depth_full")
+        chunk(archive, "bidsAskSpread", "2026-06", JUNE, [(JUNE, 0.25, 1.5), (JUNE + 60, 0.5, None)],
+              exchange=BINANCE_SPOT, variant="quote")
+    with ZipFile(hyblock_source / "funding_ve_pozisyonlanma_2026-06.zip", "w") as archive:
+        chunk(archive, "fundingRate", "2026-06", JUNE, [(JUNE, 0.0001, None)],
+              exchange=BINANCE, variant="native")
+        chunk(archive, "globalAccounts", "2026-06", JUNE, [(JUNE, 55.5, 44.5, 1.247191)],
+              exchange=BINANCE, variant="native")
+        chunk(archive, "topTraderAccounts", "2026-06", JUNE, [(JUNE, 60.0, 40.0, 1.5)],
+              exchange=BYBIT, variant="native")
+        chunk(archive, "topTraderPositions", "2026-06", JUNE, [(JUNE, 62.0, 38.0, None)],
+              exchange=BINANCE, variant="native")
+        chunk(archive, "whaleRetailDelta", "2026-06", JUNE, [(JUNE, 4.75)],
+              exchange=BINANCE, variant="native")
+
+    result = import_hyblock(data_root, workers=2)
+    assert sum(result.values()) == 13 and result["error"] == result["skipped"] == 0
+    manifest = entries(data_root)
+    cases = {
+        "hb_buy_volume": [
+            (t, t + 60_000, BINANCE_SPOT, "bucket_1", 12.5),
+            (t2, t2 + 60_000, BINANCE_SPOT, "bucket_1", np.nan),
+        ],
+        "hb_sell_volume": [(t, t + 60_000, BINANCE, "bucket_7", 9.25)],
+        "hb_volume_delta": [
+            (t, t + 60_000, BINANCE_SPOT, "bucket_1", 3.25),
+            (t, t + 60_000, BINANCE_SPOT, "bucket_all_anchor_4h", np.nan),
+            (t2, t2 + 60_000, BINANCE_SPOT, "bucket_all_anchor_4h", -4.5),
+        ],
+        "hb_best_bid_ask": [(t, t + 60_000, BINANCE_SPOT, "quote", 60000.5, 60001.0)],
+        "hb_bid_ask": [
+            (t, t + 60_000, BINANCE_SPOT, "depth_5", np.nan, 250.25),
+            (t, t + 60_000, BINANCE_SPOT, "depth_quote", 100.0, 120.5),
+            (t, t + 60_000, BYBIT, "depth_5", 80.0, 90.0),
+        ],
+        "hb_bid_ask_delta": [(t, t + 60_000, BYBIT, "depth_10", -15.75)],
+        "hb_bid_ask_ratio": [(t, t + 60_000, BINANCE_SPOT, "depth_full", 0.42)],
+        "hb_bid_ask_spread": [
+            (t, t + 60_000, BINANCE_SPOT, "quote", 0.25, 1.5),
+            (t2, t2 + 60_000, BINANCE_SPOT, "quote", 0.5, np.nan),
+        ],
+        "hb_funding_rate": [(t, t + 60_000, BINANCE, "native", 0.0001, np.nan)],
+        "hb_global_accounts": [(t, t + 60_000, BINANCE, "native", 55.5, 44.5, 1.247191)],
+        "hb_top_trader_accounts": [(t, t + 60_000, BYBIT, "native", 60.0, 40.0, 1.5)],
+        "hb_top_trader_positions": [(t, t + 60_000, BINANCE, "native", 62.0, 38.0, np.nan)],
+        "hb_whale_retail_delta": [(t, t + 60_000, BINANCE, "native", 4.75)],
+    }
+    for dataset, rows in cases.items():
+        pd.testing.assert_frame_equal(
+            pd.read_parquet(manifest[dataset, SYMBOL, "2026-06"].path),
+            expected(dataset, rows),
+            check_exact=True,
+        )
+
+    spot = load(data_root, f"hb_bid_ask@{BINANCE_SPOT}", [SYMBOL], t, t)
+    assert spot["exchange"].tolist() == [BINANCE_SPOT, BINANCE_SPOT]
+    assert spot["variant"].tolist() == ["depth_5", "depth_quote"]
+    assert spot["bid"].isna().iat[0] and spot["ask"].tolist() == [250.25, 120.5]
+
+    all_new = [spec.dataset for spec in list(HYBLOCK_ENDPOINTS.values())[7:]]
+    source = (
+        'TIMEFRAME = "1h"\n'
+        f"DATASETS = {[*all_new, f'hb_bid_ask@{BINANCE_SPOT}']!r}\n"
+        "def target_weights(ctx, params):\n    return ctx.close * 0\n"
+    )
+    assert static_check(source) == []
+    strategy = SimpleNamespace(TIMEFRAME="1h", DATASETS=[f"hb_bid_ask@{BINANCE_SPOT}", "hb_bid_ask_spread"],
+                               SYMBOLS=None)
+    bars, _ = runner._context(data_root, SimpleNamespace(symbols=None), strategy)
+    bid_ask = bars.ctx.hyblock("hb_bid_ask")
+    assert list(bid_ask) == ["symbol", *SCHEMAS["hb_bid_ask"]]
+    assert bid_ask["exchange"].tolist() == [BINANCE_SPOT, BINANCE_SPOT]
+    spread = bars.ctx.hyblock("hb_bid_ask_spread")
+    assert list(spread) == ["symbol", *SCHEMAS["hb_bid_ask_spread"]]
+    assert spread["avg_spread"].tolist() == [0.25, 0.5] and spread["max_spread"].isna().iat[1]
+
+
+def test_import_rejects_wrong_header_order_for_new_family(data_root, hyblock_source, capsys):
+    with ZipFile(hyblock_source / "bad_spread.zip", "w") as archive:
+        chunk(archive, "bidsAskSpread", "2026-06", JUNE, [(JUNE, 1.5, 0.25)],
+              exchange=BINANCE_SPOT, variant="quote", header=("openDate", "max", "avgSpread"))
+    assert import_hyblock(data_root)["error"] == 1
+    output = capsys.readouterr().out
+    assert f"error hb_bid_ask_spread {SYMBOL} 2026-06 rows=0" in output
+    assert "Expected CSV columns" in output
+    assert entries(data_root) == {}
+
+
+def test_verify_new_families_catalogue_counts_and_ham_samples(data_root, hyblock_source, capsys):
+    with ZipFile(hyblock_source / "hacim.zip", "w") as archive:
+        chunk(archive, "volumeDelta", "2026-06", JUNE, [(JUNE, 3.25), (JUNE + 60, None)],
+              exchange=BINANCE_SPOT, variant="bucket_all_anchor_4h")
+    with ZipFile(hyblock_source / "derinlik.zip", "w") as archive:
+        chunk(archive, "bidsAskSpread", "2026-06", JUNE, [(JUNE, 0.25, 1.5)],
+              exchange=BINANCE_SPOT, variant="quote")
+    with ZipFile(hyblock_source / "funding.zip", "w") as archive:
+        chunk(archive, "fundingRate", "2026-06", JUNE, [(JUNE, 0.0001, None)],
+              exchange=BINANCE, variant="native")
+    catalogue(hyblock_source, "02_hacim_katalog_ve_araclar.zip", "hyblock_veri_arsivi/_yonetim/hacim.sqlite", [
+        ("volumeDelta", "BTC", BINANCE_SPOT, "bucket_all_anchor_4h", "done", 2, 1),
+    ])
+    catalogue(hyblock_source, "03_derinlik_katalog_ve_araclar.zip", "hyblock_veri_arsivi/_yonetim/derinlik.sqlite", [
+        ("bidsAskSpread", "BTC", BINANCE_SPOT, "quote", "done", 1, 0),
+    ])
+    catalogue(hyblock_source, "04_funding_katalog_ve_araclar.zip", "hyblock_veri_arsivi/_yonetim/funding.sqlite", [
+        ("fundingRate", "BTC", BINANCE, "native", "done", 1, 1),
+    ])
+    assert import_hyblock(data_root)["error"] == 0
+    capsys.readouterr()
+    assert verify_hyblock(data_root) == 0
+    output = capsys.readouterr().out
+    assert f"match volumeDelta BTC {BINANCE_SPOT} bucket_all_anchor_4h rows=2/2 nulls=1/1" in output
+    assert f"match bidsAskSpread BTC {BINANCE_SPOT} quote rows=1/1 nulls=0/0" in output
+    assert f"match fundingRate BTC {BINANCE} native rows=1/1 nulls=1/1" in output
+    assert "match ham volumeDelta" in output
+    assert "match ham bidsAskSpread" in output
+    assert "match ham fundingRate" in output
+    assert list((paths_for(data_root).data_dir / "cache").iterdir()) == []

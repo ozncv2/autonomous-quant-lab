@@ -71,4 +71,53 @@ HYBLOCK_ENDPOINTS = {
     "openInterestDelta": HyblockSpec("hb_open_interest_delta", {
         "openInterestDelta": ("open_interest_delta", "float64"),
     }),
+    "buyVolume": HyblockSpec("hb_buy_volume", {
+        "buyVolume": ("buy_volume", "float64"),
+    }),
+    "sellVolume": HyblockSpec("hb_sell_volume", {
+        "sellVolume": ("sell_volume", "float64"),
+    }),
+    "volumeDelta": HyblockSpec("hb_volume_delta", {
+        "volumeDelta": ("volume_delta", "float64"),
+    }),
+    "bestBidAsk": HyblockSpec("hb_best_bid_ask", {
+        "bestBid": ("best_bid", "float64"),
+        "bestAsk": ("best_ask", "float64"),
+    }),
+    "bidAsk": HyblockSpec("hb_bid_ask", {
+        "bid": ("bid", "float64"),
+        "ask": ("ask", "float64"),
+    }),
+    "bidAskDelta": HyblockSpec("hb_bid_ask_delta", {
+        "bidAskDelta": ("bid_ask_delta", "float64"),
+    }),
+    "bidAskRatio": HyblockSpec("hb_bid_ask_ratio", {
+        "bidAskRatio": ("bid_ask_ratio", "float64"),
+    }),
+    "bidsAskSpread": HyblockSpec("hb_bid_ask_spread", {
+        "avgSpread": ("avg_spread", "float64"),
+        "max": ("max_spread", "float64"),
+    }),
+    "fundingRate": HyblockSpec("hb_funding_rate", {
+        "fundingRate": ("funding_rate", "float64"),
+        "indicativeFundingRate": ("indicative_funding_rate", "float64"),
+    }),
+    "globalAccounts": HyblockSpec("hb_global_accounts", {
+        "longPct": ("long_pct", "float64"),
+        "shortPct": ("short_pct", "float64"),
+        "lsRatio": ("ls_ratio", "float64"),
+    }),
+    "topTraderAccounts": HyblockSpec("hb_top_trader_accounts", {
+        "longPct": ("long_pct", "float64"),
+        "shortPct": ("short_pct", "float64"),
+        "lsRatio": ("ls_ratio", "float64"),
+    }),
+    "topTraderPositions": HyblockSpec("hb_top_trader_positions", {
+        "longPct": ("long_pct", "float64"),
+        "shortPct": ("short_pct", "float64"),
+        "lsRatio": ("ls_ratio", "float64"),
+    }),
+    "whaleRetailDelta": HyblockSpec("hb_whale_retail_delta", {
+        "whaleRetailDelta": ("whale_retail_delta", "float64"),
+    }),
 }
