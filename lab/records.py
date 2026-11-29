@@ -235,8 +235,13 @@ def audit(root: Path, hid: str, verdict: str, data: dict[str, Any]) -> str:
         if card.current_spec_version is None:
             raise RecordRejected(f"{hid} has no current spec version")
         name = f"audit_v{card.current_spec_version}"
+        binding = {}
+        if verdict == "pass":
+            from lab.harness.holdout import candidate_for_audit
+
+            binding["approved"] = candidate_for_audit(root, hid, card.current_spec_version)
         atomic_write_json(paths_for(root).hypothesis_dir(hid) / f"{name}.json", {
-            "verdict": verdict, "created": to_iso(utcnow()), **report.model_dump(mode="json"),
+            "verdict": verdict, "created": to_iso(utcnow()), **binding, **report.model_dump(mode="json"),
         })
         _transition_locked(root, hid, "audit_passed" if verdict == "pass" else "audit_failed",
                            report.summary, "auditor")

@@ -6,9 +6,9 @@ from lab.config import load_gate_profile, load_system_config
 from lab.fingerprint import find_similar, fingerprint, similarity_tokens
 from lab.ids import next_hypothesis_id
 from lab.paths import paths_for
-from lab.schemas import Actor, Event, GraveyardEntry, HypothesisCard, HypothesisStatus, Spec
+from lab.schemas import Actor, Contract, Event, GraveyardEntry, HypothesisCard, HypothesisStatus, Spec
 from lab.state import assert_transition
-from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
+from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl, repair_jsonl_tail
 from lab.timeutil import utcnow
 
 
@@ -63,6 +63,106 @@ def register_hypothesis(root: Path, draft: HypothesisCard) -> HypothesisCard:
         return card
 
 
+SPEC_EDIT_STATES = {"draft", "needs_clarification", "gate_failed", "audit_failed"}
+
+
+class SpecWrite(Contract):
+    spec: Spec
+    prior_status: HypothesisStatus
+    prior_version: int | None
+
+
+def _pending_spec(paths, hid: str) -> Path:
+    return paths.hypothesis_dir(hid) / ".spec-pending.json"
+
+
+def _stored_spec(target: Path) -> Spec:
+    try:
+        return Spec.model_validate(read_json(target))
+    except ValueError as error:
+        raise SpecRejected(f"Spec is immutable and already exists: {target.name}") from error
+
+
+def _same_spec(submitted: Spec, stored: Spec) -> bool:
+    # The registry owns the timestamp, so a retry need not know what it was.
+    return submitted.model_copy(update={"created": stored.created}) == stored
+
+
+def _check_spec(root: Path, spec: Spec, card: HypothesisCard, config) -> None:
+    if card.status not in SPEC_EDIT_STATES:
+        raise SpecRejected(f"Cannot add a spec in status {card.status}")
+    expected = (card.current_spec_version or 0) + 1
+    if spec.version != expected:
+        raise SpecRejected(f"Expected spec version {expected}, got {spec.version}")
+    if spec.version - 1 > config.loop.max_revisions_per_hypothesis:
+        raise SpecRejected(f"revision limit reached for {spec.hypothesis_id}")
+    if spec.leverage > config.trading.max_leverage:
+        raise SpecRejected("Leverage exceeds limit")
+    if spec.param_combinations() > config.loop.max_param_combos_per_spec:
+        raise SpecRejected("Parameter combinations exceed limit")
+    try:
+        load_gate_profile(root, spec.gate_profile)
+    except KeyError as error:
+        raise SpecRejected(str(error)) from error
+
+
+def _finish_spec(paths, pending: Path, operation: SpecWrite, card: HypothesisCard) -> HypothesisCard:
+    spec = operation.spec
+    if spec.hypothesis_id != card.id or pending != _pending_spec(paths, spec.hypothesis_id):
+        raise SpecRejected("Spec işlem kaydı hipotezle eşleşmiyor.")
+    before = (operation.prior_status, operation.prior_version)
+    after = ("spec_ready", spec.version)
+    current = (card.status, card.current_spec_version)
+    if current not in (before, after):
+        raise SpecRejected(f"{spec.spec_id} işlem kaydı kartın mevcut durumuyla çelişiyor.")
+    target = paths.spec_path(spec.hypothesis_id, spec.version)
+    if not target.exists():
+        atomic_write_json(target, spec)
+    elif _stored_spec(target) != spec:
+        raise SpecRejected(f"Spec is immutable and already exists: {target.name}")
+    if current == before:
+        card = card.model_copy(update={
+            "current_spec_version": spec.version, "revision_count": spec.version - 1,
+            "status": "spec_ready", "updated": spec.created,
+        })
+        atomic_write_json(paths.card_path(spec.hypothesis_id), card)
+    repair_jsonl_tail(paths.events)
+    if not any(row.get("type") == "spec_added" and row.get("ref") == spec.spec_id
+               for row in read_jsonl(paths.events)):
+        append_jsonl(paths.events, Event(
+            ts=spec.created, type="spec_added", actor="cli", hypothesis_id=card.id,
+            ref=spec.spec_id, message=f"Added spec: {spec.spec_id}",
+        ))
+    pending.unlink()
+    return card
+
+
+def _start_spec(paths, spec: Spec, card: HypothesisCard) -> HypothesisCard:
+    pending = _pending_spec(paths, spec.hypothesis_id)
+    operation = SpecWrite(spec=spec, prior_status=card.status, prior_version=card.current_spec_version)
+    atomic_write_json(pending, operation)
+    return _finish_spec(paths, pending, operation, card)
+
+
+def recover_spec_writes(root: Path) -> None:
+    """Resume durable spec operations before choosing the next job. The caller holds the state lock."""
+    paths = paths_for(root)
+    config = load_system_config(root)
+    for card in load_cards(root):
+        pending = _pending_spec(paths, card.id)
+        if pending.is_file():
+            _finish_spec(paths, pending, SpecWrite.model_validate(read_json(pending)), card)
+        elif card.status in SPEC_EDIT_STATES:
+            # Recognize a legacy write that reached the immutable document before its card.
+            target = paths.spec_path(card.id, (card.current_spec_version or 0) + 1)
+            if target.is_file():
+                spec = _stored_spec(target)
+                if spec.hypothesis_id != card.id:
+                    raise SpecRejected(f"{target.name} hipotezle eşleşmiyor.")
+                _check_spec(root, spec, card, config)
+                _start_spec(paths, spec, card)
+
+
 def add_spec(root: Path, spec: Spec) -> HypothesisCard:
     config = load_system_config(root)
     paths = paths_for(root)
@@ -71,39 +171,26 @@ def add_spec(root: Path, spec: Spec) -> HypothesisCard:
             card = load_card(root, spec.hypothesis_id)
         except FileNotFoundError as error:
             raise SpecRejected(f"Hypothesis does not exist: {spec.hypothesis_id}") from error
-        if card.status not in {"draft", "needs_clarification", "gate_failed", "audit_failed"}:
-            raise SpecRejected(f"Cannot add a spec in status {card.status}")
-        expected = (card.current_spec_version or 0) + 1
-        if spec.version != expected:
-            raise SpecRejected(f"Expected spec version {expected}, got {spec.version}")
-        if spec.version - 1 > config.loop.max_revisions_per_hypothesis:
-            raise SpecRejected(f"revision limit reached for {spec.hypothesis_id}")
-        if spec.leverage > config.trading.max_leverage:
-            raise SpecRejected(f"Leverage exceeds limit {config.trading.max_leverage}")
-        if spec.param_combinations() > config.loop.max_param_combos_per_spec:
-            raise SpecRejected(f"Parameter combinations exceed limit {config.loop.max_param_combos_per_spec}")
-        try:
-            load_gate_profile(root, spec.gate_profile)
-        except KeyError as error:
-            raise SpecRejected(str(error)) from error
+        pending = _pending_spec(paths, spec.hypothesis_id)
+        if pending.is_file():
+            operation = SpecWrite.model_validate(read_json(pending))
+            if not _same_spec(spec, operation.spec):
+                raise SpecRejected(f"{operation.spec.spec_id} farklı içerikle yazılmaya başlanmış.")
+            return _finish_spec(paths, pending, operation, card)
         target = paths.spec_path(spec.hypothesis_id, spec.version)
-        if target.exists():
+        if card.status == "spec_ready" and card.current_spec_version == spec.version and target.is_file():
+            if _same_spec(spec, _stored_spec(target)):
+                return card
             raise SpecRejected(f"Spec is immutable and already exists: {target.name}")
-        now = utcnow()
-        # The registry, not the author, stamps the time: an agent's clock guess is not a record.
-        spec = spec.model_copy(update={"created": now})
-        card = card.model_copy(update={
-            "current_spec_version": spec.version, "revision_count": spec.version - 1,
-            "status": "spec_ready", "updated": now,
-        })
-        event = Event(
-            ts=now, type="spec_added", actor="cli", hypothesis_id=card.id,
-            ref=spec.spec_id, message=f"Added spec: {spec.spec_id}",
-        )
-        atomic_write_json(target, spec)
-        atomic_write_json(paths.card_path(spec.hypothesis_id), card)
-        append_jsonl(paths.events, event)
-        return card
+        _check_spec(root, spec, card, config)
+        if target.is_file():
+            stored = _stored_spec(target)
+            if not _same_spec(spec, stored):
+                raise SpecRejected(f"Spec is immutable and already exists: {target.name}")
+            spec = stored
+        else:
+            spec = spec.model_copy(update={"created": utcnow()})
+        return _start_spec(paths, spec, card)
 
 
 def transition(

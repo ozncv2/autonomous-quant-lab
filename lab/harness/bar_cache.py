@@ -57,16 +57,6 @@ _IMPORTED_FUNCTIONS = _bytecode_id(load, empty_frame, month_starts, next_month,
                                   builder.build_bars, builder._resample, builder._asof, period_ms)
 
 
-def _row_major(frame):
-    """Whether a strategy's private copy of the frame is stored in memory row by row.
-
-    numpy adds the numbers of a row in a different order for row-wise and column-wise storage,
-    which changes the last bits of row sums. A restored frame therefore has to use the storage
-    its freshly built original has, not only the same values.
-    """
-    return bool(frame.iloc[:8].copy(deep=True).to_numpy().flags.c_contiguous)
-
-
 def _store(path, bars) -> bool:
     ctx = bars.ctx
     funding = bars.funding.to_parquet(engine="pyarrow", index=None)
@@ -80,9 +70,7 @@ def _store(path, bars) -> bool:
     frames.update(mark_low=bars.mark_low, mark_high=bars.mark_high)
     arrays = {name: frame.to_numpy() for name, frame in frames.items()}
     arrays.update(key=np.array([path.parent.name, path.stem]), index=ctx.index.to_numpy(),
-                  funding=np.frombuffer(funding, dtype=np.uint8),
-                  row_major=np.array([name for name, frame in frames.items() if _row_major(frame)],
-                                     dtype=str))
+                  funding=np.frombuffer(funding, dtype=np.uint8))
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix("." + uuid4().hex + ".tmp")
     try:
@@ -100,17 +88,12 @@ def _restore(path, symbols, timeframe, datasets, signal):
             raise ValueError("Cache key does not match the archive")
         index = pd.Index(archive["index"], name="ts")
         period = period_ms(timeframe)
-        row_major = set(archive["row_major"].tolist())
         values = {}
         for name in archive.files:
             if name not in ("key", "index", "funding", "row_major"):
-                # Without a copy the frame keeps the saved row-by-row storage; a copy made by
-                # pandas is stored column by column. See _row_major. Frames that build_bars
-                # fills one column at a time (as-of features) come back as a single block:
-                # ctx.copy() hands strategies the same storage either way, and the simulator
-                # does not read them.
-                values[name] = pd.DataFrame(archive[name], index=index, columns=symbols,
-                                            copy=name not in row_major)
+                # The npy member preserves the original array order. Let pandas wrap it
+                # directly so row reductions match an uncached simulation.
+                values[name] = pd.DataFrame(archive[name], index=index, columns=symbols, copy=False)
         funding = pd.read_parquet(BytesIO(archive["funding"].tobytes()), engine="pyarrow")
         low, high = values.pop("mark_low"), values.pop("mark_high")
         if "metrics_5m" in datasets:
@@ -148,7 +131,7 @@ def _prune(directory, keep):
 
 def cached_bars(root, directory, datasets, symbols, timeframe, start, end, signal, build):
     # Validate before touching the market directory, including on a cache hit.
-    if (end >= zone_range(root, "holdout")[0] or start > end
+    if (end > zone_range(root, "all_open")[1] or start > end
             or not {split_dataset(entry)[0] for entry in datasets} <= DATASETS.keys()
             or not set(symbols) <= set(load_universe(root).symbols)):
         return build()  # The normal loader raises its original validation error.

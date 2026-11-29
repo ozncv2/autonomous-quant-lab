@@ -118,6 +118,17 @@ class Parameter(Contract):
         return values
 
 
+class EvidenceProtocol(Contract):
+    eligible_variants: list[Annotated[str, Field(pattern=r"^p[0-9]{2,}$")]] = Field(min_length=1)
+    observation: Literal["episode", "entry_block", "exposure_block"]
+    block_days: int = Field(ge=1)
+    research_min: int = Field(ge=1)
+    validation_min: int = Field(ge=1)
+    holdout_min: int = Field(ge=1)
+    family_alpha: float = Field(gt=0, lt=0.5)
+    rationale: str = Field(min_length=20)
+
+
 class Spec(Contract):
     hypothesis_id: HypothesisId
     version: int = Field(ge=1)
@@ -141,6 +152,7 @@ class Spec(Contract):
     prediction: list[Prediction] = Field(min_length=1)
     kill_criteria: list[str] = Field(default_factory=list)
     gate_profile: str = "default"
+    evidence_protocol: EvidenceProtocol | None = None
     notes_for_developer: list[str] = Field(default_factory=list)
 
     @field_validator("data_inputs", mode="before")
@@ -159,6 +171,18 @@ class Spec(Contract):
         if len({parameter.name for parameter in values}) != len(values):
             raise ValueError("Parameter names must be unique")
         return values
+
+    @model_validator(mode="after")
+    def registered_variants_exist(self) -> Self:
+        if self.evidence_protocol is not None:
+            variants = self.evidence_protocol.eligible_variants
+            combinations = self.param_combinations()
+            if len(set(variants)) != len(variants) or any(
+                not 1 <= (number := int(variant[1:])) <= combinations or variant != f"p{number:02d}"
+                for variant in variants
+            ):
+                raise ValueError("Terfi sırası benzersiz ve mevcut varyant kimliklerinden oluşmalı.")
+        return self
 
     @property
     def spec_id(self) -> str:
@@ -198,6 +222,14 @@ class Answer(Contract):
     new_spec_version: int | None = None
 
 
+class SampleEvidence(Contract):
+    observations: int = Field(ge=0)
+    active_blocks: int = Field(ge=0)
+    positive_blocks: int = Field(ge=0)
+    p_value: float | None = Field(default=None, ge=0, le=1)
+    selection_trials: int = Field(ge=1)
+
+
 class Metrics(Contract):
     net_return: float
     cagr: float | None = None
@@ -205,6 +237,8 @@ class Metrics(Contract):
     sortino: float | None = None
     max_drawdown: float = Field(ge=0, le=1)
     trades: int = Field(ge=0)
+    closed_trades: int | None = Field(default=None, ge=0)
+    sample_evidence: SampleEvidence | None = None
     win_rate: float | None = None
     profit_factor: float | None = None
     exposure: float | None = Field(default=None, ge=0, le=1)
@@ -239,6 +273,10 @@ class RunRecord(Contract):
     period_start: datetime
     period_end: datetime
     code_commit: str | None = None
+    candidate_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    locked_manifest_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    market_release_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    datasets: list[str] = Field(default_factory=list)
     harness_hash: str
     data_snapshot: str
     status: Literal["ok", "crash", "invalid"]
@@ -276,6 +314,7 @@ class ResultCard(Contract):
     hypothesis_id: str
     spec_version: int
     variant_id: str
+    candidate_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     run_ids: list[str] = Field(min_length=1)
     research: Metrics
     validation: Metrics | None = None

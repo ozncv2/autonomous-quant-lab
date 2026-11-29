@@ -19,10 +19,13 @@ from lab.data.catalog import HYBLOCK_DATASETS, KNOWN_DATASETS, split_dataset
 from lab.data.convert import SCHEMAS, month_starts, write_parquet
 from lab.data.load import load, zone_range
 from lab.data.manifest import read_latest
-from lab.gate import best_result, evaluate
+from lab.evidence import selection_trials
+from lab.gate import best_result, eligible_result, evaluate
+from lab.harness import candidate
 from lab.harness.bar_cache import cached_bars
 from lab.harness.bars import build_bars
 from lab.harness.dsr import deflated_sharpe
+from lab.harness.evidence import measure_sample
 from lab.harness.leak import static_check, truncation_check
 from lab.harness.metrics import daily_returns, zone_metrics
 from lab.harness.simulate import InvalidWeights, align_weights, load_brackets, simulate
@@ -65,21 +68,19 @@ def _inputs(root, hid, allowed=("implemented",)):
     return spec, strategy_path, strategy_path.read_text(encoding="utf-8")
 
 
-def _import_strategy(path):
+def _import_strategy(path, source=None):
     name = f"lab_strategy_{uuid4().hex}"
     definition = importlib.util.spec_from_file_location(name, path)
     module = importlib.util.module_from_spec(definition)
     sys.modules[name] = module
-    previous_bytecode = sys.dont_write_bytecode
     try:
-        # In particular, leakcheck must not create __pycache__ in research/.
-        sys.dont_write_bytecode = True
-        definition.loader.exec_module(module)
+        # Compile the same snapshot that passed the static check, even if a .pyc exists.
+        if source is None:
+            source = path.read_text(encoding="utf-8")
+        exec(compile(source, str(path), "exec", dont_inherit=True), module.__dict__)
     except BaseException:
         sys.modules.pop(name, None)
         raise
-    finally:
-        sys.dont_write_bytecode = previous_bytecode
     return module
 
 
@@ -181,16 +182,23 @@ def _runtime_check(strategy, ctx, params, leverage) -> list[str]:
     return []
 
 
-def _checks(root, hid, allowed=("implemented",)):
+def _checks(root, hid, allowed=("implemented",), *, freeze_candidate=False):
     spec, path, source = _inputs(root, hid, allowed)
     config = load_system_config(root)
     violations = {"static": static_check(source, config.harness.timeframes),
                   "runtime": [], "truncation": []}
     if violations["static"]:
-        return spec, None, None, [], violations
-    strategy = _import_strategy(path)
+        return spec, None, None, [], violations, None
+    strategy = _import_strategy(path, source)
     try:
+        package = None
+        if freeze_candidate:
+            symbols, declared, _ = _market_inputs(root, spec, strategy)
+            package = candidate.freeze(root, spec, source, symbols, declared, strategy.TIMEFRAME)
+            stamps = package.verify_files(locked=False)
         bars, datasets = _context(root, spec, strategy)
+        if freeze_candidate:
+            candidate.confirm_reads(stamps)
         variants = _variants(spec)
         for variant_id, params in variants:
             violations["runtime"].extend(
@@ -198,14 +206,14 @@ def _checks(root, hid, allowed=("implemented",)):
                 for message in _runtime_check(strategy, bars.ctx, params, spec.leverage)
             )
         if violations["runtime"]:
-            return spec, strategy, bars, datasets, violations
+            return spec, strategy, bars, datasets, violations, package
         for variant_id, params in variants:
             violations["truncation"].extend(
                 f"{variant_id}: {message}" for message in truncation_check(
                     strategy, bars.ctx, params, config.harness.leak_cut_fractions,
                 )
             )
-        return spec, strategy, bars, datasets, violations
+        return spec, strategy, bars, datasets, violations, package
     except BaseException:
         sys.modules.pop(strategy.__name__, None)
         raise
@@ -213,7 +221,7 @@ def _checks(root, hid, allowed=("implemented",)):
 
 def leakcheck(root: Path, hid: str) -> BacktestOutcome:
     # The developer runs this before marking the work done, so spec_ready is allowed too.
-    _, strategy, _, _, violations = _checks(root, hid, allowed=("spec_ready", "implemented"))
+    _, strategy, _, _, violations, _ = _checks(root, hid, allowed=("spec_ready", "implemented"))
     if strategy is not None:
         sys.modules.pop(strategy.__name__, None)
     for messages in violations.values():
@@ -310,10 +318,11 @@ def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, str
         if status != "ok":
             # ResultCard requires actual metrics; invalid/crashed trials stay in the ledger.
             return None
-        verdict = evaluate(metrics["research"], validation, stress, profile, spec.gate_profile)
+        verdict = evaluate(metrics["research"], validation, stress, profile, spec.gate_profile, spec.evidence_protocol)
         result = ResultCard(
             result_id=next_id(root, "RC"), created=utcnow(), hypothesis_id=spec.hypothesis_id,
             spec_version=spec.version, variant_id=variant_id, run_ids=run_ids,
+            candidate_id=metadata["candidate_id"],
             research=metrics["research"], validation=validation, stress=stress,
             gate=verdict, deflated_sharpe=deflated_sharpe(daily.get("validation"), ledger),
             trials_at_time=len({row.trial_number for row in ledger}),
@@ -340,7 +349,7 @@ def _print_table(rows):
 
 
 def run_backtest(root: Path, hid: str) -> BacktestOutcome:
-    spec, strategy, bars, datasets, violations = _checks(root, hid)
+    spec, strategy, bars, datasets, violations, package = _checks(root, hid, freeze_candidate=True)
     try:
         if any(violations.values()):
             paths = paths_for(root)
@@ -356,20 +365,51 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
         config = load_system_config(root)
         profile = load_gate_profile(root, spec.gate_profile)
         brackets = load_brackets(paths_for(root).data_dir / config.trading.brackets_file, bars.ctx.symbols)
+        current_spec, _, current_source = _inputs(root, hid)
+        if package.identity != candidate.freeze(
+                root, current_spec, current_source, bars.ctx.symbols, datasets, bars.ctx.timeframe,
+                frozen_locked=package.locked_partitions).identity:
+            raise ValueError("Aday girdileri veri yüklenirken değişti. Yeniden doğrulama gerekli.")
         metadata = {"code_commit": _code_commit(root), "harness_hash": harness_hash(),
-                    "data_snapshot": data_snapshot(root, datasets, bars.ctx.symbols)}
+                    "data_snapshot": data_snapshot(root, datasets, bars.ctx.symbols), "datasets": datasets,
+                    "market_release_id": package.release_id,
+                    "locked_manifest_id": candidate.save_locked_commitment(root, hid, package.locked_partitions)}
+        research_bounds = zone_range(root, "research")
+        research_stop = bars.ctx.index.searchsorted(research_bounds[1], side="right")
+        # The extra row is for valuation and settlement at the first validation open.
+        # The strategy receives only the research bars.
+        valuation_stop = research_stop + 1
+        research_bars = replace(
+            bars, ctx=bars.ctx.copy(valuation_stop), mark_low=bars.mark_low.iloc[:valuation_stop],
+            mark_high=bars.mark_high.iloc[:valuation_stop],
+        )
+        protocol = spec.evidence_protocol
+        paths = paths_for(root)
+        trials = selection_trials(root, spec, (
+            RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)
+        )) if protocol is not None else 1
         results, errors, rows = [], {}, []
         for variant_id, params in _variants(spec):
             metrics, daily, stress, status, error = {}, {}, None, "ok", None
             try:
-                weights = strategy.target_weights(bars.ctx.copy(), deepcopy(params))
-                # Keep the continuous base simulation and evaluate its research zone first.
-                base = simulate(bars, weights, brackets, config.trading, spec.leverage)
-                bounds = zone_range(root, "research")
-                metrics["research"] = zone_metrics(base, *bounds)
-                daily["research"] = daily_returns(base, *bounds)
+                research_ctx = bars.ctx.copy(research_stop)
+                research_weights, _ = align_weights(
+                    strategy.target_weights(research_ctx, deepcopy(params)), research_ctx.index, research_ctx.symbols,
+                )
+                research_sim = simulate(research_bars, research_weights, brackets, config.trading, spec.leverage)
+                metrics["research"] = zone_metrics(research_sim, *research_bounds)
+                daily["research"] = daily_returns(research_sim, *research_bounds)
+                if protocol is not None:
+                    metrics["research"].sample_evidence = measure_sample(
+                        research_sim, daily["research"], research_bounds, protocol, trials,
+                    )
                 screened_out = metrics["research"].net_return <= profile.research_net_return_min
                 if not screened_out:
+                    weights, _ = align_weights(
+                        strategy.target_weights(bars.ctx.copy(), deepcopy(params)), bars.ctx.index, bars.ctx.symbols,
+                    )
+                    weights.iloc[:research_stop] = research_weights
+                    base = simulate(bars, weights, brackets, config.trading, spec.leverage)
                     cost = simulate(bars, weights, brackets, config.trading, spec.leverage,
                                     cost_multiplier=profile.cost_stress_multiplier)
                     delay = simulate(bars, weights, brackets, config.trading, spec.leverage,
@@ -377,6 +417,10 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
                     bounds = zone_range(root, "validation")
                     metrics["validation"] = zone_metrics(base, *bounds)
                     daily["validation"] = daily_returns(base, *bounds)
+                    if protocol is not None:
+                        metrics["validation"].sample_evidence = measure_sample(
+                            base, daily["validation"], bounds, protocol, trials,
+                        )
                     stress = StressMetrics(cost_stress_net_return=zone_metrics(cost, *bounds).net_return,
                                            delay_net_return=zone_metrics(delay, *bounds).net_return)
             except Exception as exception:
@@ -384,20 +428,27 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
                 error = f"{type(exception).__name__}: {exception}"
                 errors[variant_id] = error
                 metrics, daily, stress = {}, {}, None
-            result = _record_variant(root, spec, variant_id, params, bars, metadata,
+            variant_metadata = {**metadata, "candidate_id": package.variant(variant_id, params)}
+            result = _record_variant(root, spec, variant_id, params, bars, variant_metadata,
                                      metrics, stress, daily, status, error, profile)
             if result is not None:
                 results.append(result)
             rows.append((variant_id, params, result, error))
         passing = [result.result_id for result in results if result.gate.passed]
-        if passing:
+        selected = eligible_result(results, protocol)
+        can_advance = selected is not None if protocol is not None else bool(passing)
+        if selected is not None:
+            reason = f"Pre-registered candidate: {selected.result_id} ({selected.variant_id})"
+        elif passing and protocol is not None:
+            reason = "Only control variants passed: " + ", ".join(passing)
+        elif passing:
             reason = "Passing results: " + ", ".join(passing)
         elif results:
             best = best_result(results)
             reason = f"Best variant {best.variant_id}: failed {', '.join(best.gate.failed)}"
         else:
             reason = "No valid variants: " + "; ".join(f"{key}: {value}" for key, value in errors.items())
-        transition(root, hid, "gate_passed" if passing else "gate_failed", reason, "harness")
+        transition(root, hid, "gate_passed" if can_advance else "gate_failed", reason, "harness")
         screened_count = sum(result.validation is None for result in results)
         message = f"Completed {len(rows)} variants, {len(errors)} errors, {screened_count} screened out"
         _event(root, hid, "harness_run", message)

@@ -288,17 +288,30 @@ def test_audit_rule_rejections_are_exit_two_and_write_nothing(
 
 @pytest.mark.parametrize("verdict,severity", [("pass", None), ("pass", "minor"), ("fail", "major"),
                                               ("fail", "critical")])
-def test_audit_persists_report_and_transitions(tmp_root, draft, spec, verdict, severity):
+def test_audit_persists_report_and_transitions(tmp_root, draft, spec, verdict, severity, monkeypatch):
+    from lab.harness import holdout
+
     hid = gated(tmp_root, draft, spec)
     data = report(severity)
+    approval = {"candidate_id": "a" * 64, "result_id": "RC-0001"}
+    monkeypatch.setattr(holdout, "candidate_for_audit", lambda *_: approval)
     assert records.audit(tmp_root, hid, verdict, data) == f"{hid}-audit_v1"
     saved = read_json(paths_for(tmp_root).hypothesis_dir(hid) / "audit_v1.json")
     assert saved["summary"] == data["summary"] and saved["verdict"] == verdict
-    assert set(saved) == {"verdict", "created", "summary", "findings"}
+    assert set(saved) == {"verdict", "created", "summary", "findings"} | ({"approved"} if verdict == "pass" else set())
+    if verdict == "pass":
+        assert saved["approved"] == approval
     assert load_card(tmp_root, hid).status == ("audit_passed" if verdict == "pass" else "audit_failed")
     assert read_jsonl(paths_for(tmp_root).events)[-1]["actor"] == "auditor"
     with pytest.raises(records.RecordRejected, match="gate_passed"):
         records.audit(tmp_root, hid, verdict, data)
+
+
+def test_audit_requires_a_measured_candidate(tmp_root, draft, spec):
+    hid = gated(tmp_root, draft, spec)
+    with pytest.raises(ValueError, match="önceden kayıtlı aday"):
+        records.audit(tmp_root, hid, "pass", report())
+    assert load_card(tmp_root, hid).status == "gate_passed"
 
 
 def test_audit_schema_forbids_extra_fields_and_short_summary(tmp_root):

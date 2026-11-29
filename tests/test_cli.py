@@ -186,7 +186,7 @@ def test_cli_add_spec_similar_transition_and_new_id(cli_root: Path) -> None:
     assert similar.returncode == 0 and similar.stdout.strip() == "H-0001 registry 1.000"
     added = _run(cli_root, "add-spec", "templates/spec.example.json")
     assert added.returncode == 0 and added.stdout.strip() == "H-0001-v1 spec_ready"
-    assert _run(cli_root, "add-spec", "templates/spec.example.json").returncode == 2
+    assert _run(cli_root, "add-spec", "templates/spec.example.json").returncode == 0
     changed = _run(cli_root, "transition", "H-0001", "implemented", "--reason", "Implementation ready")
     assert changed.returncode == 0 and changed.stdout.strip() == "H-0001 implemented"
     assert _run(cli_root, "next").stdout.strip() == "harness H-0001"

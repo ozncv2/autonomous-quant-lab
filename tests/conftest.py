@@ -52,7 +52,8 @@ def draft(card_data: dict[str, Any]) -> HypothesisCard:
 
 @pytest.fixture
 def spec() -> Spec:
-    return Spec.model_validate(read_json(PROJECT_ROOT / "templates" / "spec.example.json"))
+    example = Spec.model_validate(read_json(PROJECT_ROOT / "templates" / "spec.example.json"))
+    return example.model_copy(update={"evidence_protocol": None})
 
 
 @pytest.fixture

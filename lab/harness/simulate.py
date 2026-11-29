@@ -32,6 +32,8 @@ class SimResult:
     symbol_cost: pd.DataFrame
     symbol_fund: pd.DataFrame
     turnover: pd.Series
+    # Net contribution per symbol on the forced exit bar, in units of pre-bar equity.
+    liquidation_pnl: np.ndarray | None = None
 
 
 def align_weights(weights: pd.DataFrame, index: pd.Index, symbols) -> tuple[pd.DataFrame, int]:
@@ -134,11 +136,17 @@ def simulate(
         maintenance += np.maximum(notional * mmr - cum, 0.0) / capital
     hits = np.flatnonzero(worst <= maintenance)
     liquidated_at = None
+    liquidation_pnl = None
     if len(hits):
         k = int(hits[0])
         liquidated_at = int(times[k])
         remaining = max(worst[k] - trading.liquidation_fee * np.abs(x[k]).sum() * before[k], 0.0)
         r[k] = remaining / before[k] - 1 if before[k] > 0 else -1.0
+        liquidation_pnl = x[k] * adv[k] - symbol_cost[k] - trading.liquidation_fee * np.abs(x[k])
+        # Apply the account's zero-equity floor across losing legs in proportion to loss.
+        if remaining == 0 and liquidation_pnl.sum() < -1.0:
+            losses = np.maximum(-liquidation_pnl, 0.0)
+            liquidation_pnl += (-1.0 - liquidation_pnl.sum()) * losses / losses.sum()
         x[k + 1:] = 0.0
         r[k + 1:] = 0.0
         cost[k + 1:] = fund[k + 1:] = 0.0
@@ -154,5 +162,5 @@ def simulate(
         equity=pd.Series(np.r_[1.0, np.cumprod(1 + r)], index=equity_index, name="equity"),
         liquidated_at=liquidated_at, nan_weights=nan_count, clipped_cells=clipped,
         symbol_returns=frame(R), symbol_cost=frame(symbol_cost), symbol_fund=frame(symbol_fund),
-        turnover=series(abs_delta.sum(axis=1), "turnover"),
+        turnover=series(abs_delta.sum(axis=1), "turnover"), liquidation_pnl=liquidation_pnl,
     )

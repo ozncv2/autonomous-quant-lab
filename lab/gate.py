@@ -4,7 +4,7 @@ import operator
 from typing import Literal
 
 from lab.config import GateProfile
-from lab.schemas import GateCheck, GateVerdict, Metrics, ResultCard, StressMetrics
+from lab.schemas import EvidenceProtocol, GateCheck, GateVerdict, Metrics, ResultCard, StressMetrics
 
 
 def evaluate(
@@ -13,15 +13,29 @@ def evaluate(
     stress: StressMetrics | None,
     profile: GateProfile,
     profile_name: str,
+    protocol: EvidenceProtocol | None = None,
 ) -> GateVerdict:
+    validation_sample = validation.sample_evidence if validation is not None else None
+    sample_checks: list[tuple[str, Literal[">=", "<="], float]]
+    if protocol is None:
+        sample_checks = [
+            ("trades_total", ">=", profile.trades_total_min),
+            ("trades_validation", ">=", profile.trades_validation_min),
+        ]
+    else:
+        trials = validation_sample.selection_trials if validation_sample is not None else 1
+        sample_checks = [
+            ("research_observations", ">=", protocol.research_min),
+            ("validation_observations", ">=", protocol.validation_min),
+            ("validation_block_p_value", "<=", protocol.family_alpha / trials),
+        ]
     definitions: list[tuple[str, Literal[">", ">=", "<="], float]] = [
         ("research_net_return", ">", profile.research_net_return_min),
         ("validation_net_return", ">", profile.validation_net_return_min),
         ("validation_sharpe", ">=", profile.validation_sharpe_min),
         ("sharpe_ratio_val_to_research", ">=", profile.validation_to_research_sharpe_ratio_min),
         ("max_drawdown", "<=", profile.max_drawdown_max),
-        ("trades_total", ">=", profile.trades_total_min),
-        ("trades_validation", ">=", profile.trades_validation_min),
+        *sample_checks,
         ("cost_stress_net_return", ">", profile.cost_stress_net_return_min),
         ("delay_profit_retained", ">=", profile.delay_profit_retained_min),
         ("ex_best_month_net_return", ">", profile.ex_best_month_net_return_min),
@@ -41,6 +55,10 @@ def evaluate(
             delay_profit_retained=retained,
             ex_best_month_net_return=validation.ex_best_month_net_return,
         )
+        if protocol is not None:
+            values["research_observations"] = research.sample_evidence.observations if research.sample_evidence else None
+            values["validation_observations"] = validation_sample.observations if validation_sample else None
+            values["validation_block_p_value"] = validation_sample.p_value if validation_sample else None
     elif validation is not None or stress is not None or research.net_return > profile.research_net_return_min:
         raise ValueError("Validation and stress metrics are required after the research screen")
 
@@ -60,3 +78,11 @@ def best_result(results: list[ResultCard]) -> ResultCard:
     return max(results, key=lambda result: (
         result.validation is not None, (result.validation or result.research).sharpe,
     ))
+
+
+def eligible_result(results: list[ResultCard], protocol: EvidenceProtocol | None) -> ResultCard | None:
+    if protocol is None:
+        return None
+    passing = {result.variant_id: result for result in results
+               if result.gate.passed and result.validation is not None}
+    return next((passing[variant] for variant in protocol.eligible_variants if variant in passing), None)

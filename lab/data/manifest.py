@@ -1,13 +1,14 @@
 """Validated monthly records; the latest record for a dataset/symbol/month wins."""
 
 from datetime import datetime
+import hashlib
 from pathlib import Path
 import threading
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-from lab.store import atomic_write_text, read_jsonl
+from lab.store import FileLock, append_jsonl_many, read_jsonl
 from lab.timeutil import as_utc
 
 
@@ -27,6 +28,7 @@ class ManifestEntry(BaseModel):
     checksum_ok: bool
     written_at: datetime
     source_fingerprint: str | None = None
+    parquet_sha256: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     empty_snapshots: dict[str, int] = Field(default_factory=dict)
 
     @field_validator("written_at")
@@ -46,13 +48,42 @@ def read_latest(path: Path) -> dict[tuple[str, str, str], ManifestEntry]:
     return entries
 
 
+def file_digest(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
 def append_entry(path: Path, entry: ManifestEntry) -> None:
-    # Preserve the complete log prefix while atomically publishing the new line.
-    with _APPEND_LOCK:
-        previous = path.read_text(encoding="utf-8") if path.exists() else ""
-        atomic_write_text(path, previous + entry.model_dump_json(
-            exclude_unset=True,
-        ) + "\n")
+    if entry.parquet_sha256 is None and Path(entry.path).is_file():
+        entry = entry.model_copy(update={"parquet_sha256": file_digest(Path(entry.path))})
+    with _APPEND_LOCK, FileLock(path.with_suffix(".lock"), stale_seconds=3600):
+        append_jsonl_many(path, [entry.model_dump(mode="json", exclude_unset=True)])
+
+
+def seal_manifest(root: Path) -> int:
+    """Commit byte digests for imported months that predate content-addressed runs."""
+    from lab.paths import paths_for
+
+    paths = paths_for(root)
+    manifest = paths.data_dir / "manifest.jsonl"
+    if not manifest.is_file():
+        raise ValueError(f"Veri manifesti bulunamadı: {manifest}")
+    entries = read_latest(manifest)
+    changes = {}
+    for key, entry in entries.items():
+        if entry.parquet_sha256 is None:
+            base = paths.locked_dir if entry.zone_dir == "locked" else paths.data_dir
+            path = base / "parquet" / entry.dataset / entry.symbol / f"{entry.month}.parquet"
+            changes[key] = entry.model_copy(update={"parquet_sha256": file_digest(path)})
+    if changes:
+        with _APPEND_LOCK, FileLock(manifest.with_suffix(".lock"), stale_seconds=3600):
+            current = read_latest(manifest)
+            if any(current.get(key) != entries[key] for key in changes):
+                raise ValueError("Mühürleme sırasında veri manifesti değişti, yeniden deneyin.")
+            append_jsonl_many(manifest, [
+                entry.model_dump(mode="json", exclude_unset=True) for entry in changes.values()
+            ])
+    return len(changes)
 
 
 def print_summary(root: Path) -> None:

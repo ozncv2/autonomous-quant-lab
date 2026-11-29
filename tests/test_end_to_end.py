@@ -1,6 +1,7 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from shutil import copytree
+from unittest.mock import patch
 
 import numpy as np
 import pandas as pd
@@ -17,7 +18,7 @@ from lab.orchestrator import run_cycle
 from lab.paths import paths_for
 from lab.records import audit, decide
 from lab.registry import add_spec, load_card, load_graveyard, register_hypothesis, transition
-from lab.schemas import ImplementationNote, Parameter
+from lab.schemas import EvidenceProtocol, ImplementationNote, Parameter
 from lab.store import atomic_write_json, read_json, read_jsonl
 from lab.timeutil import utcnow
 from test_orchestrator import agent_result
@@ -95,11 +96,20 @@ def promoted(data_root, draft, spec, brackets):
         paths = paths_for(root)
         market(root, brackets, direction)
         copytree(ROOT / "prompts", root / "prompts")
+        (root / "config" / "universe.toml").write_text(
+            'selected_on = "2026-04-01"\nsymbols = ["BTCUSDT"]\n',
+        )
+        frozen_at = datetime(2026, 7, 31, 20, tzinfo=UTC)
         synthetic_spec = spec.model_copy(update={
             "symbols": [SYMBOL], "data_inputs": ["klines_1m"], "leverage": 1.0,
             "entry_rules": ["Her altı saatin başında üç bar boyunca hedef ağırlığı uygula."],
             "exit_rules": ["Üç bar tamamlanınca ağırlığı sıfırla."],
             "parameters": [Parameter(name="weight", values=[0.27, -0.27])],
+            "evidence_protocol": EvidenceProtocol(
+                eligible_variants=["p01"], observation="episode", block_days=2, research_min=8,
+                validation_min=8, holdout_min=8, family_alpha=0.05,
+                rationale="Independent two-day blocks for the synthetic market fixture.",
+            ),
         })
 
         def propose():
@@ -116,10 +126,12 @@ def promoted(data_root, draft, spec, brackets):
             transition(root, HID, "implemented", "Sentetik strateji uygulandı.", "developer")
 
         def review_code():
-            audit(root, HID, "pass", {"summary": "Strateji yalnızca kapanan barları kullanıyor.", "findings": []})
+            with patch("lab.records.utcnow", return_value=frozen_at):
+                audit(root, HID, "pass", {"summary": "Strateji yalnızca kapanan barları kullanıyor.", "findings": []})
 
         def promote():
-            transition(root, HID, "holdout_test", "Kapı ve denetim tamamlandı.", "analyst")
+            with patch("lab.registry.utcnow", return_value=frozen_at):
+                transition(root, HID, "holdout_test", "Kapı ve denetim tamamlandı.", "analyst")
             decide(root, {
                 "hypothesis_id": HID, "kind": "promote_forward", "summary": "İkinci sınava gönder.",
                 "rationale": "İlk sınav ve denetim adımları başarıyla tamamlandı.",
@@ -270,3 +282,17 @@ def test_briefings_after_acceptance_do_not_contain_holdout_numbers(promoted):
             assert f"{metrics[name]:.4g}" not in briefing
         assert saved["run_id"] not in briefing and "demoya_hazir.md" not in briefing
     assert f"{HID} · accepted" in build_context(root, "analyst")
+
+
+def test_forward_exam_waits_until_the_last_utc_day_has_ended(promoted, monkeypatch):
+    root = promoted()
+    paths = paths_for(root)
+
+    def no_market_load(*_args, **_kwargs):
+        pytest.fail("Window still open")
+
+    monkeypatch.setattr(runner, "load", no_market_load)
+    result = run_cycle(root, now=lambda: datetime(2026, 9, 3, 12, tzinfo=UTC), git=lambda *_: None)
+    assert result.action == "paused"
+    assert read_json(paths.state / "pause.json")["until"] == "2026-09-04T00:00:00Z"
+    assert load_card(root, HID).status == "holdout_test" and not holdout_rows(root)

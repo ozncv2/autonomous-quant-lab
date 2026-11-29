@@ -1,5 +1,71 @@
 {
   "$defs": {
+    "EvidenceProtocol": {
+      "additionalProperties": false,
+      "properties": {
+        "eligible_variants": {
+          "items": {
+            "pattern": "^p[0-9]{2,}$",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Eligible Variants",
+          "type": "array"
+        },
+        "observation": {
+          "enum": [
+            "episode",
+            "entry_block",
+            "exposure_block"
+          ],
+          "title": "Observation",
+          "type": "string"
+        },
+        "block_days": {
+          "minimum": 1,
+          "title": "Block Days",
+          "type": "integer"
+        },
+        "research_min": {
+          "minimum": 1,
+          "title": "Research Min",
+          "type": "integer"
+        },
+        "validation_min": {
+          "minimum": 1,
+          "title": "Validation Min",
+          "type": "integer"
+        },
+        "holdout_min": {
+          "minimum": 1,
+          "title": "Holdout Min",
+          "type": "integer"
+        },
+        "family_alpha": {
+          "exclusiveMaximum": 0.5,
+          "exclusiveMinimum": 0,
+          "title": "Family Alpha",
+          "type": "number"
+        },
+        "rationale": {
+          "minLength": 20,
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "eligible_variants",
+        "observation",
+        "block_days",
+        "research_min",
+        "validation_min",
+        "holdout_min",
+        "family_alpha",
+        "rationale"
+      ],
+      "title": "EvidenceProtocol",
+      "type": "object"
+    },
     "Parameter": {
       "additionalProperties": false,
       "properties": {
@@ -220,6 +286,17 @@
       "default": "default",
       "title": "Gate Profile",
       "type": "string"
+    },
+    "evidence_protocol": {
+      "anyOf": [
+        {
+          "$ref": "#/$defs/EvidenceProtocol"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null
     },
     "notes_for_developer": {
       "items": {

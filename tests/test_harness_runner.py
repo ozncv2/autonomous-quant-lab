@@ -1,12 +1,13 @@
 from dataclasses import replace
 from pathlib import Path
+import shutil
 
 import pandas as pd
 import pytest
 
 from lab.cli import main
 from lab.data.load import zone_range
-from lab.data.manifest import append_entry, read_latest
+from lab.data.manifest import ManifestEntry, append_entry, read_latest
 from lab.harness import runner
 from lab.harness.leak import static_check
 from lab.paths import paths_for
@@ -101,11 +102,11 @@ def test_grid_end_to_end_persists_records_returns_and_stress_without_holdout(
     bounds = zone_range(root, "validation")
     from lab.harness.metrics import zone_metrics
 
-    # Twelve simulations: the three specified scenarios for each variant.
-    assert len(simulations) == 12
+    # One research simulation and three full-window scenarios per variant.
+    assert len(simulations) == 16
     for i, card in enumerate(cards):
-        assert card.stress.cost_stress_net_return == pytest.approx(zone_metrics(simulations[i * 3 + 1][1], *bounds).net_return)
-        assert card.stress.delay_net_return == pytest.approx(zone_metrics(simulations[i * 3 + 2][1], *bounds).net_return)
+        assert card.stress.cost_stress_net_return == pytest.approx(zone_metrics(simulations[i * 4 + 2][1], *bounds).net_return)
+        assert card.stress.delay_net_return == pytest.approx(zone_metrics(simulations[i * 4 + 3][1], *bounds).net_return)
         assert rows[i * 2].returns_path == rows[i * 2 + 1].returns_path
         returns = pd.read_parquet(rows[i * 2].returns_path)
         assert list(returns.columns) == ["date", "zone", "ret"] and len(returns) == 69
@@ -127,14 +128,18 @@ def test_research_screen_skips_validation_and_stress(
     data_root, draft, spec, gate_profile, bars_factory, brackets, monkeypatch, capsys, weights, floor,
 ):
     root = data_root
+    spec = spec.model_copy(update={"symbols": ["BTCUSDT"]})
     hid = implemented(root, draft, spec, CONSTANT, [Parameter(name="weight", values=weights)])
+    path = paths_for(root).data_dir / runner.load_system_config(root).trading.brackets_file
+    atomic_write_json(path, {"symbols": [{"symbol": "BTCUSDT", "riskBrackets": brackets["BTCUSDT"]}]})
     research = zone_range(root, "research")
     validation = zone_range(root, "validation")
     bars = bars_factory(list(range(100, 172)), start=research[0])
     profile = replace(gate_profile, research_net_return_min=floor)
     monkeypatch.setattr(runner, "load_gate_profile", lambda root, name: profile)
-    monkeypatch.setattr(runner, "_context", lambda root, spec, strategy: (bars, []))
-    monkeypatch.setattr(runner, "load_brackets", lambda path, symbols: brackets)
+    monkeypatch.setattr(runner, "_context", lambda root, spec, strategy: (
+        bars, ["klines_1m", "mark_1m", "funding"],
+    ))
     simulator, zone_metrics = runner.simulate, runner.zone_metrics
     simulation_calls, metric_calls = [], []
 
@@ -179,7 +184,7 @@ def test_research_screen_skips_validation_and_stress(
         assert [row.zone for row in rows] == ["research", "research", "validation"]
         assert [row.trial_number for row in rows] == [1, 2, 2]
         assert simulation_calls == [
-            {}, {}, {"cost_multiplier": profile.cost_stress_multiplier}, {"extra_delay": profile.delay_bars},
+            {}, {}, {}, {"cost_multiplier": profile.cost_stress_multiplier}, {"extra_delay": profile.delay_bars},
         ]
         assert metric_calls == [research, research, validation, validation, validation]
     events = read_jsonl(paths.events)
@@ -187,6 +192,59 @@ def test_research_screen_skips_validation_and_stress(
     assert f"Best variant p{len(weights):02d}" in events[-1]["message"]
     output = capsys.readouterr().out
     assert "| - | - | - | - | FAIL (research screen)" in output and "1 screened out" in output
+
+
+def test_validation_price_change_preserves_every_persisted_research_metric(
+    data_root, draft, spec, brackets, monkeypatch,
+):
+    boundary, _ = zone_range(data_root, "validation")
+    hour = 3_600_000
+    source = (
+        'TIMEFRAME="1h"\nSYMBOLS=["BTCUSDT"]\n'
+        'def target_weights(ctx, params):\n'
+        '    weights = ctx.close * 0.0\n'
+        f'    weights.loc[(ctx.index >= {boundary - 2 * hour}) & (ctx.index <= {boundary})] = 0.5\n'
+        '    return weights\n'
+    )
+    research, validation = [], []
+    for name, future_price in (("up", 120.0), ("down", 80.0)):
+        root = data_root / name
+        shutil.copytree(data_root / "config", root / "config")
+        local_market = root / "market"
+        monkeypatch.setenv("LAB_DATA_DIR", str(local_market))
+        atomic_write_json(local_market / "meta/brackets_2026-11-16.json", {
+            "symbols": [{"symbol": "BTCUSDT", "riskBrackets": brackets["BTCUSDT"]}],
+        })
+        # Last research interval is long from 100 to 101. Only subsequent validation opens differ.
+        for month, offset, opens in (("2026-05", -2, [100.0, 100.0]),
+                                     ("2026-06", 0, [101.0, future_price, future_price])):
+            times = [boundary + (offset + i) * hour for i in range(len(opens))]
+            frame = pd.DataFrame({"ts": times, **{field: opens for field in ("open", "low", "high", "close")},
+                                  **{field: 1.0 for field in ("volume", "quote_volume", "taker_buy_volume",
+                                                              "taker_buy_quote_volume")}, "trades": 1})
+            path = local_market / "parquet/klines_1m/BTCUSDT" / f"{month}.parquet"
+            path.parent.mkdir(parents=True, exist_ok=True)
+            frame.to_parquet(path, index=False)
+            append_entry(local_market / "manifest.jsonl", ManifestEntry(
+                dataset="klines_1m", symbol="BTCUSDT", month=month, zone_dir="data", path=str(path),
+                rows=len(frame), first_ts=times[0], last_ts=times[-1], checksum_ok=True,
+                missing_days=[], sources=["synthetic"], written_at=utcnow(),
+            ))
+        hid = implemented(root, draft, spec, source)
+        outcome = runner.run_backtest(root, hid)
+        assert outcome.exit_code == 0 and not outcome.errors
+        paths = paths_for(root)
+        card = read_json(paths.results_dir(hid) / "RC-0001.json")
+        rows = read_jsonl(paths.ledger)
+        assert rows[0]["metrics"] == card["research"] and rows[1]["metrics"] == card["validation"]
+        research.append(card["research"])
+        validation.append(card["validation"])
+
+    assert research[0] == research[1]
+    assert research[0]["trades"] == 1 and research[0]["closed_trades"] == 0
+    assert research[0]["win_rate"] is research[0]["profit_factor"] is None
+    assert [metrics["closed_trades"] for metrics in validation] == [1, 1]
+    assert [metrics["win_rate"] for metrics in validation] == [1.0, 0.0]
 
 
 def test_funding_is_settled_even_when_the_strategy_does_not_declare_it(harness_root, draft, spec, monkeypatch):

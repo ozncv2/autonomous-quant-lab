@@ -2,7 +2,7 @@
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, time, timedelta
 from pathlib import Path
 import re
 import threading
@@ -10,19 +10,19 @@ import threading
 from lab import codex_draft
 from lab.agents import AgentCall, run_claude
 from lab.briefing_parts import load_results
-from lab.config import load_system_config
+from lab.config import load_data_config, load_system_config
 from lab.context import build_context, build_curation_briefing
-from lab.gate import best_result
+from lab.gate import best_result, eligible_result
 from lab.gitops import git_commit_push
 from lab.harness.holdout import run_holdout
 from lab.harness.runner import run_backtest
 from lab.memory import MemorySnapshot, load_curation, record_curation, tours_until_curation
 from lab.paths import paths_for
-from lab.registry import _transition_locked, load_card, load_cards
+from lab.registry import _transition_locked, load_card, load_cards, recover_spec_writes
 from lab.schemas import Decision, Event, Outcome, Spec
 from lab.state import TRANSITIONS, pick_next, resting_count
 from lab.status import INTERRUPTED, open_cycle, write_status
-from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
+from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl, repair_jsonl_tail
 from lab.timeutil import as_utc, to_iso, utcnow
 
 
@@ -173,7 +173,16 @@ def _outcomes(root: Path, hid: str, version: int, started: datetime, previous_id
         return
     decision = max(enumerate(decisions), key=lambda pair: (pair[1].ts, pair[0]))[1]
     spec = Spec.model_validate(read_json(paths.spec_path(hid, version)))
-    best = best_result(results)
+    protocol = spec.evidence_protocol
+    if protocol is not None:
+        eligible = {item.variant_id: item for item in results}
+        best = eligible_result(results, protocol) or next(
+            (eligible[key] for key in protocol.eligible_variants if key in eligible), None,
+        )
+        if best is None:
+            return
+    else:
+        best = best_result(results)
     validation = best.validation
     metrics = {
         "validation_sharpe": validation.sharpe if validation is not None else None,
@@ -254,6 +263,10 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
     config = load_system_config(root)
     start = as_utc(now())
     if not dry_run:
+        with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
+            for log in (*paths.state.glob("*.jsonl"), *paths.research.glob("H-*/questions.jsonl")):
+                repair_jsonl_tail(log)
+            recover_spec_writes(root)
         _recover_interrupted(root, start)
     pause = paths.state / "pause.json"
     if pause.is_file():
@@ -272,6 +285,15 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
         resting = resting_count(before)
         if tours_until_curation(load_curation(paths), resting, config.memory.curate_every_tours) == 0:
             situation = "analyst_curate"
+    if actor == "holdout":
+        last_day = load_data_config(root).window_end
+        if start.date() <= last_day:
+            until = datetime.combine(last_day + timedelta(days=1), time.min, tzinfo=UTC)
+            reason = f"{hid} ileri sınav döneminin kapanması bekleniyor."
+            if not dry_run:
+                with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
+                    atomic_write_json(pause, {"until": to_iso(until), "reason": reason})
+            return CycleResult("paused", hid, message=f"{reason} {to_iso(until)}")
     if dry_run:
         try:
             if actor == "harness":

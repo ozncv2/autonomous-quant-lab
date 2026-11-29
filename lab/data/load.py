@@ -28,7 +28,7 @@ def zone_range(
     ranges = {
         "research": (config.window_start, config.research_end),
         "validation": (config.research_end + timedelta(days=1), config.validation_end),
-        "holdout": (config.holdout_start, config.window_end),
+        "holdout": (config.evaluation_start or config.holdout_start, config.window_end),
         "all_open": (config.window_start, config.validation_end),
     }
     if zone not in ranges:
@@ -58,10 +58,10 @@ def load(
         raise ValueError(f"Unknown symbols: {', '.join(sorted(unknown))}")
     if start_ms > end_ms:
         raise ValueError("start_ms must be <= end_ms")
-    holdout_start_ms = zone_range(root, "holdout")[0]
+    config = load_data_config(root)
+    holdout_start_ms = midnight_ms(config.holdout_start)
     if end_ms >= holdout_start_ms and not allow_holdout:
         raise HoldoutAccessError("Holdout data requires allow_holdout=True")
-    config = load_data_config(root)
     paths = paths_for(root)
     start = datetime.fromtimestamp(start_ms / 1000, UTC).date()
     end = datetime.fromtimestamp(end_ms / 1000, UTC).date()

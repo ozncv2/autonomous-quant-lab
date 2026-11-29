@@ -40,15 +40,15 @@ Bir fikrin maliyet öncesi kazancı bu eşiklerin rahatça üstünde olmalıdır
 ## Ölçüm sırası (`lab/harness/runner.py`)
 
 1. **Sızıntı denetimi:** Kod AST ile taranır, veri farklı noktalardan kesilerek geçmişe dönük sonuç değişimi aranır.
-2. **Araştırma ön elemesi:** Kol araştırma döneminde maliyet sonrası kâr etmiyorsa doğrulama dönemi hiç
-   hesaplanmaz ("screened out"). Böylece doğrulama dönemi gereksiz yere tüketilmez.
+2. **Araştırma ön elemesinde** stratejiye araştırma barları verilir. İlk doğrulama açılışı yalnız sınırdaki değerleme ve
+   fonlama için kullanılır. Araştırma net getirisi eşiği karşılamazsa doğrulama ve stres metrikleri üretilmez.
 3. **Doğrulama ve stres:** Ön elemeyi geçen kol doğrulama döneminde koşulur, ayrıca maliyet ×1,5 ve 1 bar ek
    gecikmeyle yeniden koşulur.
 4. **Kapı:** Her kol kapıdan geçirilir; sonuç kartı `research/<H-id>/results/RC-*.json` dosyasına yazılır.
 
-Sonuç kartında getiri, Sharpe, düşüş ve işlem sayısının yanında şunlar da bulunur (2026-11-26'dan itibaren):
-fiyat kazancı (maliyet ve fonlama öncesi), giriş barı sayısı, bağımsız dönem sayısı, kârın en iyi aydan ve en iyi
-sembolden gelen payı. Kapı bu ek alanları kullanmaz; analistin kararı içindir.
+Sonuç kartında `trades` sembol bazında girişleri, `closed_trades` ise ilgili dönemde kapanan işlemleri sayar.
+Kazanma oranı ve profit factor kapanış dönemine yazılır. Açık pozisyonların dönem sonu piyasa değeri portföy
+getirisine yansır. Giriş barları, portföyün sıfır maruziyetten çıkışları ve kâr yoğunlaşması teşhis alanlarıdır.
 
 ## Kapı ölçütleri (`config/gate.toml`, insana ait)
 
@@ -61,30 +61,41 @@ Bütün ölçütler ücret, kayma ve fonlama düşüldükten sonraki net sonuçl
 | Doğrulama Sharpe | ≥ 1,0 |
 | Doğrulama Sharpe / araştırma Sharpe | ≥ 0,5 |
 | En büyük düşüş (iki dönemin büyüğü) | ≤ %25 |
-| Toplam işlem | ≥ 100 |
-| Doğrulama işlemi | ≥ 30 |
+| Ekonomik gözlem yeterliliği | Spec’te dönem bazında önceden belirlenir |
+| Doğrulama belirsizliği | Zaman bloklarına ve seçim sayısına göre değerlendirilir |
 | Maliyet ×1,5 ile doğrulama net getirisi | > 0 |
 | 1 bar gecikmeyle korunan kâr oranı | ≥ 0,5 |
 | En iyi ay çıkarılınca doğrulama net getirisi | > 0 |
 
-Bir hipotezin herhangi bir kolu bütün ölçütleri geçerse hipotez `gate_passed` olur. Karnede ve sonraki adımlarda
-doğrulama Sharpe'ı en yüksek kol esas alınır (`lab/gate.py` `best_result`). Deflated Sharpe hesaplanır ama yalnızca
-bilgi içindir (`lab/harness/dsr.py`).
+Yeni spec, aday olabilecek varyantları ve bunların sırasını, ekonomik gözlem birimini, zaman bloğu uzunluğunu,
+dönemsel örneklem alt sınırlarını ve aile düzeyindeki hata bütçesini doğrulamadan önce kaydeder. Terfi sırasındaki
+ilk geçen aday denetimden geçer. Kontrol kolları ölçülür ve karşılaştırmaya girer. Terfi yetkisi spec’teki listeye
+bağlıdır. Tarihsel kartlar önceki kapı semantiğiyle okunabilir.
 
-**İşlem sayısı uyarısı:** Kapı, sepetin her sembol bacağını ayrı işlem sayar. Örneğin H-0003'ün 427 doğrulama işlemi
-aslında yaklaşık 21 bağımsız olay dönemiydi (L-0017). Bu yüzden sonuç kartına bağımsız dönem sayısı eklendi.
+Bağımlılık süresi kadar gruplanan UTC getiri bloklarının işaretiyle tek taraflı sınama yapılır. Aynı ekonomik
+olayın bacaklara ayrılması örneklemi büyütmez. Blok uzunluğunun gerekçesi spec’e yazılır, bloklar arası işaret
+bağımsızlığı varsayımdır. Karar, aynı geliştirme penceresinde kayıtlı denemeleri içeren bir çoklu sınama
+düzeltmesi kullanır. Deflated Sharpe tanı alanı olarak saklanır.
+
+Aday seçimini etkileyen depo dışı bir tarama için operatör `python -m lab record-exploration <dosya.json>` komutuyla
+`scan_id`, `start`, `end`, `trials` ve `description` alanlarını kaydeder. Tarihler UTC günleridir. Her bağımsız tarama
+aynı kimlikle bir kez kaydedilir. Seçim cezası kayıtlı denemelere dayanır.
 
 ## İkinci sınav (`lab/harness/holdout.py`)
 
-Kapıyı geçen ve denetimden çıkan aday, analistin terfi kararıyla kilitli dönemde **bir kez** sınanır:
+Doğrulama ve denetim strateji kaynağı, spec, parametreler, motor, ölçüm ayarları ve SHA-256 ile mühürlenmiş
+piyasa verisine bağlı bir aday kimliği kullanır. Önceki veri paketleri yerel `python -m lab data seal` komutuyla
+mühürlenir. Onaydan sonra değişen aday sınava giremez. Daha sonra gelen kilitli dosyalar, önceden kaydedilmiş
+dosyaların kimliğini koruyarak paketi tamamlar.
 
-| Ölçüt | Eşik (`config/gate.toml` `[holdout]`) |
-|---|---|
-| Kilitli dönem net getirisi | > 0 |
-| Kilitli dönem en büyük düşüşü | ≤ %25 |
+Bağımsız sınav yeni bir UTC döneminde yapılır. `config/data.toml` içinde `zones.evaluation_start` ve `window.end`
+aday doğrulamasından önce sabitlenir. Evren seçimi, denetim ve terfi sınavın başlangıcından önce tamamlanır.
+Önceki sınavlarla ve kayıtlı keşifle çakışan pencereler reddedilir. Eski aylara uygulanan kilit sınırı korunur.
+Sistem dönem tamamlanana kadar bekler. Operatör gerekli yerel Parquet dosyalarını içe aktardığında sınav
+maliyet sonrası getiri, düşüş, örneklem ve belirsizlik ölçütlerini uygular.
 
-Geçerse hipotez `accepted` olur ve `research/<H-id>/demoya_hazir.md` teslim dosyası yazılır. Geçemezse `rejected`
-olur; bu karar kesindir ve hipotez yeniden açılmaz. Sonuç `holdout_v<N>.json` dosyasına yazılır, ajanlar okuyamaz.
+Geçerse hipotez `accepted` olur ve `research/<H-id>/demoya_hazir.md` yazılır. Geçemezse `rejected` olur.
+`holdout_v<N>.json` dosyası tamamlanmış sınavı kaydeder ve sürecin tekrar fiyat ölçmeden devam etmesini sağlar.
 
 ## Bilinen sadeleştirmeler
 

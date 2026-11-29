@@ -134,6 +134,30 @@
           "title": "Trades",
           "type": "integer"
         },
+        "closed_trades": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Closed Trades"
+        },
+        "sample_evidence": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/SampleEvidence"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null
+        },
         "win_rate": {
           "anyOf": [
             {
@@ -295,6 +319,53 @@
       "title": "Metrics",
       "type": "object"
     },
+    "SampleEvidence": {
+      "additionalProperties": false,
+      "properties": {
+        "observations": {
+          "minimum": 0,
+          "title": "Observations",
+          "type": "integer"
+        },
+        "active_blocks": {
+          "minimum": 0,
+          "title": "Active Blocks",
+          "type": "integer"
+        },
+        "positive_blocks": {
+          "minimum": 0,
+          "title": "Positive Blocks",
+          "type": "integer"
+        },
+        "p_value": {
+          "anyOf": [
+            {
+              "maximum": 1,
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "P Value"
+        },
+        "selection_trials": {
+          "minimum": 1,
+          "title": "Selection Trials",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "observations",
+        "active_blocks",
+        "positive_blocks",
+        "selection_trials"
+      ],
+      "title": "SampleEvidence",
+      "type": "object"
+    },
     "StressMetrics": {
       "additionalProperties": false,
       "properties": {
@@ -338,6 +409,19 @@
     "variant_id": {
       "title": "Variant Id",
       "type": "string"
+    },
+    "candidate_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Candidate Id"
     },
     "run_ids": {
       "items": {

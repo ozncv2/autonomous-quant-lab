@@ -37,8 +37,9 @@ auditor_tools = ["Read", "Glob", "Grep", "Write(scratch/*.json)", "Edit(scratch/
 disallowed_tools = [
     "Edit(config/**)", "Write(config/**)", "Edit(lab/**)", "Write(lab/**)", "Edit(tests/**)", "Write(tests/**)",
     "Bash(git *)", "WebFetch", "WebSearch",
-    # The shared ledger also contains holdout metrics.
-    "Read(state/ledger.jsonl)", "Read(state/ledger.jsonl.tmp)", "Read(STATUS.md)", "Read(STATUS.md.tmp)",
+    # These records contain holdout metrics.
+    "Read(reports/2026-11-29-bagimsiz-denetim.md)",
+    "Read(state/ledger.jsonl.interrupted-*.tail)", "Read(state/ledger.jsonl)", "Read(state/ledger.jsonl.tmp)", "Read(STATUS.md)", "Read(STATUS.md.tmp)",
     "Read(research/*/holdout_v*.json)", "Read(research/*/holdout_v*.json.tmp)",
     "Read(research/*/demoya_hazir.md)", "Read(research/*/demoya_hazir.md.tmp)",
 ]

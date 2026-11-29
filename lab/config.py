@@ -198,6 +198,7 @@ class DataConfig:
     workers: int
     timeout_seconds: int
     retries: int
+    evaluation_start: date | None = None
     hyblock_dir: str | None = None
     hyblock_drive_folder_id: str | None = None
     hyblock_coins: dict[str, str] = field(default_factory=dict)
@@ -240,6 +241,8 @@ def load_data_config(root: Path) -> DataConfig:
         validation_end=_date(_required(zones, "validation_end"), "zones.validation_end"),
         holdout_start=_date(_required(zones, "holdout_start"), "zones.holdout_start"),
         datasets=tuple(_required(_required(data, "datasets"), "enabled")),
+        evaluation_start=_date(zones["evaluation_start"], "zones.evaluation_start")
+        if "evaluation_start" in zones else None,
         hyblock_dir=hyblock.get("source_dir"),
         hyblock_drive_folder_id=hyblock.get("drive_folder_id"),
         hyblock_coins=coins,
@@ -253,6 +256,8 @@ def load_data_config(root: Path) -> DataConfig:
         raise ValueError("holdout_start must be the day after validation_end")
     if config.holdout_start.day != 1:
         raise ValueError("holdout_start must be the first day of a month")
+    if config.evaluation_start is not None and not config.holdout_start <= config.evaluation_start <= config.window_end:
+        raise ValueError("evaluation_start must be within the locked window")
     if config.workers < 1:
         raise ValueError("download.workers must be >= 1")
     if config.timeout_seconds <= 0 or config.retries < 0:

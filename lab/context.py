@@ -9,11 +9,11 @@ import re
 import tomllib
 
 from lab.briefing_parts import load_results, record_fields, result_details
-from lab.gate import best_result
+from lab.gate import best_result, eligible_result
 from lab.memory import LessonHistory, load_curation
 from lab.paths import Paths, paths_for
 from lab.registry import load_card, load_cards, load_graveyard
-from lab.schemas import Decision, GraveyardEntry, HypothesisCard, Lesson, ResultCard
+from lab.schemas import Decision, GraveyardEntry, HypothesisCard, Lesson, ResultCard, Spec
 from lab.state import resting_count
 from lab.store import read_json, read_jsonl
 from lab.timeutil import to_iso, utcnow
@@ -360,7 +360,8 @@ def build_context(root: Path, actor: str, hid: str | None = None) -> str:
     parts = []
     if actor == "developer":
         parts.append(("Hipotez kartı", _json(card.model_dump(mode="json"))))
-    parts.append(("Spec", _json(read_json(paths.spec_path(hid, version)))))
+    spec_data = read_json(paths.spec_path(hid, version))
+    parts.append(("Spec", _json(spec_data)))
     if actor == "developer":
         parts.append(("Sorular ve yanıtlar", _questions(paths, hid)))
         leak = paths.hypothesis_dir(hid) / f"leak_v{version}.json"
@@ -375,9 +376,12 @@ def build_context(root: Path, actor: str, hid: str | None = None) -> str:
             parts.append(("Uygulama notu", _json(read_json(note))))
         results = load_results(paths, hid, version)
         if results:
-            best = best_result(results)
-            parts.append(("Kapı kararı", _json({"passed": best.gate.passed,
-                         "checks": [check.model_dump(mode="json") for check in best.gate.checks]})))
+            protocol = Spec.model_validate(spec_data).evidence_protocol
+            selected = eligible_result(results, protocol) if protocol is not None else best_result(results)
+            if selected is not None:
+                parts.append(("Kapı kararı", _json({"result_id": selected.result_id, "variant": selected.variant_id,
+                             "passed": selected.gate.passed,
+                             "checks": [check.model_dump(mode="json") for check in selected.gate.checks]})))
     parts.extend([
         ("Veri kataloğu", _catalog(root)),
         ("Strateji sözleşmesi", _optional(root / "templates" / "strategy.example.README.md")),

@@ -24,10 +24,10 @@ from lab.registry import (
     register_hypothesis, transition,
 )
 from lab.timeutil import to_iso, utcnow
-from lab.schemas import Actor, HypothesisCard, HypothesisStatus, Lesson, MODEL_REGISTRY, Spec, normalize_tokens
+from lab.schemas import Actor, HypothesisCard, HypothesisStatus, Lesson, MODEL_REGISTRY, RunRecord, Spec, normalize_tokens
 from lab.state import IllegalTransition, pick_next
 from lab.status import write_status
-from lab.store import atomic_write_json, read_json
+from lab.store import atomic_write_json, read_json, read_jsonl
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -61,11 +61,13 @@ def _parser() -> argparse.ArgumentParser:
         transfer.add_argument("--symbols", nargs="+")
         transfer.add_argument("--force", action="store_true")
     hyblock.add_argument("--workers", type=int, default=4)
-    for name in ("check", "snapshot", "summary", "hyblock-fetch", "hyblock-verify"):
+    for name in ("check", "snapshot", "summary", "seal", "hyblock-fetch", "hyblock-verify"):
         data_commands.add_parser(name, exit_on_error=False)
     for name in ("backtest", "leakcheck"):
         harness = commands.add_parser(name, exit_on_error=False)
         harness.add_argument("hid")
+    exploration = commands.add_parser("record-exploration", exit_on_error=False)
+    exploration.add_argument("file", type=Path)
     decide = commands.add_parser("decide", exit_on_error=False)
     decide.add_argument("file", type=Path)
     ask = commands.add_parser("ask", exit_on_error=False)
@@ -242,6 +244,10 @@ def _data_command(root: Path, args: argparse.Namespace) -> int:
         from lab.data.manifest import print_summary
 
         print_summary(root)
+    elif args.data_command == "seal":
+        from lab.data.manifest import seal_manifest
+
+        print(f"SHA-256 ile mühürlenen Parquet sayısı: {seal_manifest(root)}")
     elif args.data_command == "check":
         from lab.data.quality import run_checks
 
@@ -295,6 +301,7 @@ def main(argv: list[str] | None = None) -> int:
             if path.suffix.lower() == ".tmp":
                 path = path.with_suffix("")
             if (path in {paths.ledger, paths.status} or path.is_relative_to(paths.locked_dir)
+                    or path == root / "reports/2026-11-29-bagimsiz-denetim.md"
                     or (path.parent.parent == paths.research and re.fullmatch(
                         r"holdout_v\d+\.json|demoya_hazir\.md", path.name, re.IGNORECASE))):
                 raise PermissionError("Bu dosya ajanlara kapalı.")
@@ -319,9 +326,16 @@ def main(argv: list[str] | None = None) -> int:
             data = read_json(root / args.file)
             data.setdefault("created", to_iso(utcnow()))
             spec = Spec.model_validate(data)
+            if spec.evidence_protocol is None:
+                raise SpecRejected("Yeni spec için evidence_protocol gerekli.")
             add_spec(root, spec)
             print(f"{spec.spec_id} spec_ready")
         elif args.command == "transition":
+            if args.status == "holdout_test":
+                from lab.evidence import check_holdout_window
+
+                ledger = (RunRecord.model_validate(row) for row in read_jsonl(paths_for(root).ledger))
+                check_holdout_window(root, utcnow(), ledger, require_complete=False)
             card = transition(root, args.hid, args.status, args.reason, args.actor)
             print(f"{card.id} {card.status}")
         elif args.command == "similar":
@@ -345,6 +359,14 @@ def main(argv: list[str] | None = None) -> int:
 
             run = run_backtest if args.command == "backtest" else leakcheck
             return run(root, args.hid).exit_code
+        elif args.command == "record-exploration":
+            from lab.evidence import Exploration, record_exploration
+
+            if os.environ.get("LAB_AGENT_TASK") == "1":
+                raise PermissionError("Keşif denemelerini yalnız veri operatörü kaydeder.")
+            scan = Exploration.model_validate(read_json(root / args.file))
+            record_exploration(root, scan)
+            print(scan.scan_id)
         elif args.command in {"decide", "ask", "answer", "lesson", "audit"}:
             from lab import records
 

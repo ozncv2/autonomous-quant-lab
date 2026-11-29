@@ -55,3 +55,5 @@ Find strategies that pass both exams with real edge, and keep the research movin
 - Name prediction metrics with these keys so they can be scored automatically: `validation_sharpe`, `validation_net_return`, `validation_max_drawdown`, `validation_trades`, `research_sharpe`, `research_net_return` (returns and drawdowns as fractions, for example 0.12).
 
 End every task with a final message of one or two sentences: the hypothesis and version, the new status, the ids you recorded (D-, L-, RC-) and what comes next. The records hold the reasoning; do not repeat it. If something stayed blocked, name the command and quote its error.
+
+When writing a spec, register `evidence_protocol` before execution. List only promotion-eligible variants in priority order. The pNN IDs are numbered from p01 in parameter-product order (the last parameter varies fastest). Keep controls outside the list. Choose a defensible economic observation unit, an independence horizon in days, period-specific minimum observations and a family-wide error budget. Justify them in terms of the mechanism and the expected data, before seeing validation outcomes.

@@ -104,11 +104,17 @@ def test_trade_entries_full_pnl_and_zone_boundary(bars_factory, brackets, tradin
     assert metrics.profit_factor == pytest.approx((0.08 + 0.05) / 0.01)
     assert metrics.exposure == pytest.approx(5 / 8)
     assert metrics.turnover == pytest.approx(8 / (8 / 365))
-    # The first entry's complete P&L includes its next-day resized position.
+    # The open trade contributes to mark-to-market return, with no realized outcome yet.
     first_zone = zone_metrics(sim, sim.index[1], sim.index[1])
-    assert first_zone.trades == 1 and first_zone.win_rate == 1
-    # A position carried into the zone is not a new trade.
+    assert first_zone.trades == 1 and first_zone.closed_trades == 0
+    assert first_zone.net_return == pytest.approx(0.1)
+    assert first_zone.win_rate is first_zone.profit_factor is None
     assert zone_metrics(sim, sim.index[2], sim.index[2]).trades == 0
+    # A flip closes the carried-in long and starts a short. A flat exit only closes.
+    flip = zone_metrics(sim, sim.index[3], sim.index[3])
+    assert flip.trades == flip.closed_trades == 1 and flip.win_rate == 1
+    exit_zone = zone_metrics(sim, sim.index[5], sim.index[5])
+    assert exit_zone.trades == 0 and exit_zone.closed_trades == 1 and exit_zone.win_rate == 0
 
 
 def test_exit_and_flip_costs_are_attributed_to_their_trades(bars_factory, brackets, trading):
@@ -122,6 +128,24 @@ def test_exit_and_flip_costs_are_attributed_to_their_trades(bars_factory, bracke
     metrics = zone_metrics(sim, 0, sim.equity.index[-1] - 1)
     assert metrics.trades == 2 and metrics.win_rate == 0 and metrics.profit_factor == 0
     assert metrics.fees_paid == pytest.approx(0.04)
+    flipped = zone_metrics(sim, sim.index[2], sim.index[2])
+    assert flipped.closed_trades == 1 and flipped.win_rate == flipped.profit_factor == 0
+
+
+def test_liquidation_closes_trades_at_the_adverse_mark_and_charges_the_fee(bars_factory, brackets, trading):
+    # Both legs enter on bar 1. Only BTC crosses the maintenance threshold on bar 2;
+    # the liquidation fee turns ETH's small price gain into a losing trade too.
+    bars = bars_factory([[100, 100], [100, 100], [100, 100.2], [110, 110]],
+                        mark_low=[[100, 100], [100, 100], [95, 100.2], [110, 110]])
+    weights = pd.DataFrame([[20, 0.5]] * 4, index=bars.ctx.index, columns=bars.ctx.symbols)
+    sim = simulate(bars, weights, brackets, trading, 21)
+    assert sim.liquidated_at == sim.index[2]
+    earlier = zone_metrics(sim, sim.index[0], sim.index[1])
+    assert earlier.closed_trades == 0 and earlier.win_rate is None
+    hit = zone_metrics(sim, sim.index[2], sim.index[2])
+    assert hit.trades == 0 and hit.closed_trades == 2 and hit.win_rate == hit.profit_factor == 0
+    assert sim.liquidation_pnl.sum() == pytest.approx(sim.r.iloc[2])
+    assert zone_metrics(sim, sim.index[0], sim.index[-1]).closed_trades == 2
 
 
 def test_zone_after_liquidation_and_zero_cagr(bars_factory, brackets, trading):

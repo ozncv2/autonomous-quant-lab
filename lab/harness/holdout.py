@@ -16,17 +16,21 @@ from lab.data.catalog import split_dataset
 from lab.data.convert import month_starts
 from lab.data.load import zone_range
 from lab.data.manifest import read_latest
+from lab.evidence import check_holdout_window, selection_trials
 from lab.fingerprint import fingerprint, similarity_tokens
-from lab.gate import best_result
-from lab.harness import runner
+from lab.gate import eligible_result
+from lab.harness import candidate, runner
 from lab.harness.leak import static_check, truncation_check
-from lab.harness.metrics import zone_metrics
+from lab.harness.evidence import measure_sample
+from lab.harness.metrics import daily_returns, zone_metrics
 from lab.harness.simulate import load_brackets, simulate
 from lab.ids import next_id
 from lab.paths import paths_for
 from lab.registry import _transition_locked, load_card
-from lab.schemas import Contract, Event, GraveyardEntry, HypothesisCard, Metrics, ResultCard, RunRecord, Spec
-from lab.store import FileLock, atomic_write_json, atomic_write_text, read_json, read_jsonl
+from lab.schemas import (
+    Contract, Event, EvidenceProtocol, GraveyardEntry, HypothesisCard, Metrics, ResultCard, RunRecord, Spec,
+)
+from lab.store import FileLock, append_jsonl, atomic_write_json, atomic_write_text, read_json, read_jsonl
 from lab.timeutil import to_istanbul, utcnow
 
 
@@ -47,16 +51,31 @@ class HoldoutResult(RunRecord):
     variants_passed: int
 
 
-def _passes(metrics: Metrics, thresholds: HoldoutThresholds) -> bool:
-    return (metrics.net_return > thresholds.net_return_min
-            and metrics.max_drawdown <= thresholds.max_drawdown_max)
+def _passes(metrics: Metrics, thresholds: HoldoutThresholds, protocol: EvidenceProtocol | None = None) -> bool:
+    if not (metrics.net_return > thresholds.net_return_min and metrics.max_drawdown <= thresholds.max_drawdown_max):
+        return False
+    if protocol is None:
+        return True
+    sample = metrics.sample_evidence
+    return (sample is not None and sample.observations >= protocol.holdout_min
+            and sample.p_value is not None and sample.p_value <= protocol.family_alpha)
 
 
-def _select_variant(results: list[ResultCard]) -> ResultCard:
-    passing = [result for result in results if result.gate.passed and result.validation is not None]
-    if not passing:
-        raise ValueError("İkinci sınav için kapıyı geçen sonuç yok.")
-    return best_result(passing)
+def _select_variant(results: list[ResultCard], spec: Spec) -> ResultCard:
+    if spec.evidence_protocol is None:
+        raise ValueError("İkinci sınav için önceden kayıtlı aday ve kanıt protokolü gerekli.")
+    selected = eligible_result(results, spec.evidence_protocol)
+    if selected is None:
+        raise ValueError("İkinci sınav için önceden kaydedilmiş ve kapıyı geçen aday yok.")
+    return selected
+
+
+def _check_selection(root: Path, spec: Spec, result: ResultCard, ledger: list[RunRecord]) -> None:
+    protocol = spec.evidence_protocol
+    sample = result.validation.sample_evidence
+    if (sample is None or sample.p_value is None
+            or sample.p_value > protocol.family_alpha / max(sample.selection_trials, selection_trials(root, spec, ledger))):
+        raise ValueError("Adayın doğrulama kanıtı güncel deneme sayısına göre yetersiz.")
 
 
 def _spec_datasets(spec: Spec) -> list[str]:
@@ -93,16 +112,36 @@ def _check_open(root: Path, config: SystemConfig, spec: Spec, strategy, params: 
         raise ValueError(f"İkinci sınav sızıntı kontrolü: {errors[0]}")
 
 
+def candidate_for_audit(root: Path, hid: str, version: int) -> dict[str, str]:
+    paths = paths_for(root)
+    spec = Spec.model_validate(read_json(paths.spec_path(hid, version)))
+    result = _select_variant(load_results(paths, hid, version), spec)
+    spec, _, source = runner._inputs(root, hid, allowed=("gate_passed",))
+    ledger = [RunRecord.model_validate(item) for item in read_jsonl(paths.ledger)]
+    _check_selection(root, spec, result, ledger)
+    row = candidate.validation_run(result, ledger)
+    package = candidate.freeze(root, spec, source, row.symbols, row.datasets, row.timeframe,
+                               frozen_locked=candidate.locked_commitment(root, row))
+    candidate.require_variant(package, row)
+    package.verify_files(locked=False)
+    return candidate.approval(result, row)
+
+
 def _measure(root: Path, hid: str, config: SystemConfig, validation: RunRecord) -> tuple[RunRecord, list[str]]:
     spec, path, source = runner._inputs(root, hid, allowed=("holdout_test",))
     errors = static_check(source, config.harness.timeframes)
     if errors:
         raise ValueError(f"İkinci sınav statik kontrolü: {errors[0]}")
-    strategy = runner._import_strategy(path)
+    strategy = runner._import_strategy(path, source)
     try:
         symbols, datasets, _ = runner._market_inputs(root, spec, strategy)
         _check_coverage(root, set(datasets) | set(_spec_datasets(spec)), set(symbols) | set(spec.symbols or []))
+        sealed = candidate.locked_commitment(root, validation)
+        package = candidate.freeze(root, spec, source, symbols, datasets, strategy.TIMEFRAME,
+                                   frozen_locked=sealed)
+        candidate.require_variant(package, validation)
         params = validation.params
+        stamps = package.verify_files(locked=True)
         _check_open(root, config, spec, strategy, params)
         brackets = load_brackets(paths_for(root).data_dir / config.trading.brackets_file, symbols)
         snapshot = runner.data_snapshot(root, datasets, symbols, allow_holdout=True)
@@ -112,15 +151,27 @@ def _measure(root: Path, hid: str, config: SystemConfig, validation: RunRecord) 
             weights = strategy.target_weights(bars.ctx.copy(), deepcopy(params))
             base = simulate(bars, weights, brackets, config.trading, spec.leverage)
             metrics = zone_metrics(base, start, end)
+            metrics.sample_evidence = measure_sample(
+                base, daily_returns(base, start, end), (start, end), spec.evidence_protocol, 1,
+            )
         except Exception as error:
             # Errors enter shared logs. A strategy exception can include values from its context.
             raise RuntimeError(f"Kilitli veri hesabı tamamlanamadı ({type(error).__name__}).") from None
+        candidate.confirm_reads(stamps)
+        current_spec, _, current_source = runner._inputs(root, hid, allowed=("holdout_test",))
+        current = candidate.freeze(root, current_spec, current_source, symbols, datasets, strategy.TIMEFRAME,
+                                   frozen_locked=sealed)
+        candidate.require_variant(current, validation)
+        if package.release_id != current.release_id:
+            raise ValueError("İkinci sınav sırasında veri sürümü değişti.")
         return RunRecord(
             run_id=next_id(root, "R"), ts=utcnow(), hypothesis_id=hid, spec_version=spec.version,
             variant_id=validation.variant_id, params=params, zone="holdout", symbols=list(symbols),
             timeframe=bars.ctx.timeframe, period_start=datetime.fromtimestamp(start / 1000, UTC),
             period_end=datetime.fromtimestamp(end / 1000, UTC),
             code_commit=runner._code_commit(root), harness_hash=runner.harness_hash(), data_snapshot=snapshot,
+            candidate_id=validation.candidate_id, locked_manifest_id=validation.locked_manifest_id,
+            market_release_id=package.release_id, datasets=datasets,
             status="ok", metrics=metrics, trial_number=validation.trial_number,
         ), datasets
     finally:
@@ -128,14 +179,14 @@ def _measure(root: Path, hid: str, config: SystemConfig, validation: RunRecord) 
 
 
 def _freeze(root: Path, config: SystemConfig, thresholds: HoldoutThresholds, row: RunRecord,
-            result: ResultCard, datasets: list[str], tested: int, passed: int) -> HoldoutResult:
+            result: ResultCard, datasets: list[str], tested: int, passed: int, spec: Spec) -> HoldoutResult:
     if row.zone != "holdout" or row.metrics is None or row.status != "ok":
         raise ValueError(f"Geçersiz ikinci sınav kaydı {row.run_id}.")
     bounds = {zone: zone_range(root, zone) for zone in ("research", "validation", "holdout")}
     days = {zone: (end - start + 1) // 86_400_000 for zone, (start, end) in bounds.items()}
     return HoldoutResult(
-        **row.model_dump(), result_id=result.result_id,
-        verdict="pass" if _passes(row.metrics, thresholds) else "fail",
+        **row.model_dump(exclude={"datasets"}), result_id=result.result_id,
+        verdict="pass" if _passes(row.metrics, thresholds, spec.evidence_protocol) else "fail",
         datasets=datasets, trading=config.trading, zone_days=days,
         variants_tested=tested, variants_passed=passed,
     )
@@ -148,7 +199,7 @@ def _demo_ready(card: HypothesisCard, spec: Spec, result: ResultCard, exam: Hold
     selection = "Tek sürüm geçti."
     if exam.variants_tested > 1:
         selection = (f"{exam.variants_tested} sürümden {exam.variants_passed} tanesi geçti. "
-                     "Sınava doğrulama Sharpe'ı en yüksek olan girdi.")
+                     "Sınava önceden kaydedilen sıradaki ilk geçen aday girdi.")
     lines = [
         f"# Demoya hazır · {card.title}", "",
         f"- Hipotez `{card.id}` · {to_istanbul(exam.ts):%Y-%m-%d}",
@@ -180,9 +231,7 @@ def _demo_ready(card: HypothesisCard, spec: Spec, result: ResultCard, exam: Hold
 
 
 def _append_record(path: Path, record: Contract) -> None:
-    # Publish a complete line without changing the existing log prefix.
-    previous = path.read_bytes().decode("utf-8") if path.is_file() else ""
-    atomic_write_text(path, previous + json.dumps(record.model_dump(mode="json"), ensure_ascii=False) + "\n")
+    append_jsonl(path, record)
 
 
 def run_holdout(root: Path, hid: str) -> str:
@@ -202,6 +251,12 @@ def run_holdout(root: Path, hid: str) -> str:
         spec = Spec.model_validate(read_json(paths.spec_path(hid, version)))
         target = paths.hypothesis_dir(hid) / f"holdout_v{version}.json"
         saved = target.is_file()
+        selected = _select_variant(results, spec)
+        validation = candidate.validation_run(selected, ledger)
+        audit_path = paths.hypothesis_dir(hid) / f"audit_v{version}.json"
+        audit = read_json(audit_path) if audit_path.is_file() else {}
+        if audit.get("verdict") != "pass" or audit.get("approved") != candidate.approval(selected, validation):
+            raise ValueError("Seçilen aday için eşleşen denetim onayı bulunamadı. Yeniden denetim gerekli.")
         if saved:
             exam = HoldoutResult.model_validate(read_json(target))
             result = next((item for item in results if item.result_id == exam.result_id), None)
@@ -209,26 +264,31 @@ def run_holdout(root: Path, hid: str) -> str:
                     or not result.gate.passed or result.validation is None or result.variant_id != exam.variant_id):
                 raise ValueError(f"{hid} için tutarsız ikinci sınav sonucu.")
         else:
-            result = _select_variant(results if stored is None else [
-                item for item in results if item.variant_id == stored.variant_id
-            ])
+            result = selected
             thresholds = load_holdout_thresholds(root)
             if stored is None:
-                validation = next((row for row in ledger if row.run_id in result.run_ids
-                                   and row.zone == "validation" and row.status == "ok"
-                                   and (row.hypothesis_id, row.spec_version, row.variant_id)
-                                   == (hid, version, result.variant_id)), None)
-                if validation is None:
-                    raise ValueError(f"{result.result_id} için doğrulama koşusu bulunamadı.")
+                _check_selection(root, spec, result, ledger)
+                approved_at = datetime.fromisoformat(audit["created"])
+                check_holdout_window(root, max(approved_at, card.updated), ledger)
                 row, datasets = _measure(root, hid, config, validation)
             else:
-                row, datasets = stored, list(dict.fromkeys(["klines_1m", "mark_1m", "funding", *_spec_datasets(spec)]))
+                row, datasets = stored, stored.datasets
             tested = {item.variant_id for item in results}
             tested.update(item.variant_id for item in ledger if item.hypothesis_id == hid
                           and item.spec_version == version and item.zone == "research")
             passed = {item.variant_id for item in results if item.gate.passed}
-            exam = _freeze(root, config, thresholds, row, result, datasets, len(tested), len(passed))
+            exam = _freeze(root, config, thresholds, row, result, datasets, len(tested), len(passed), spec)
 
+        if (exam.result_id != selected.result_id or exam.candidate_id != selected.candidate_id
+                or exam.locked_manifest_id != validation.locked_manifest_id or not exam.market_release_id):
+            raise ValueError("İkinci sınav kaydı onaylanan adayla uyuşmuyor.")
+        if saved or stored is not None:
+            spec, _, source = runner._inputs(root, hid, allowed=("holdout_test",))
+            package = candidate.freeze(root, spec, source, validation.symbols, validation.datasets,
+                                       validation.timeframe, frozen_locked=candidate.locked_commitment(root, validation))
+            candidate.require_variant(package, validation)
+            if package.release_id != exam.market_release_id:
+                raise ValueError("İkinci sınav kaydındaki veri sürümü değişti.")
         if stored is None and any(row.run_id == exam.run_id for row in ledger):
             exam = exam.model_copy(update={"run_id": next_id(root, "R")})
             saved = False

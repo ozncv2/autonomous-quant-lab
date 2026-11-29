@@ -80,8 +80,8 @@ def test_add_spec_updates_card_and_persists_roundtrip(tmp_root: Path, draft: Hyp
     assert stored.model_copy(update={"created": spec.created}) == spec
     assert stored.created == card.updated and stored.created != spec.created
     assert read_jsonl(paths.events)[-1]["type"] == "spec_added"
-    with pytest.raises(SpecRejected, match="status spec_ready"):
-        add_spec(tmp_root, spec)
+    assert add_spec(tmp_root, spec) == card
+    assert sum(event["type"] == "spec_added" for event in read_jsonl(paths.events)) == 1
 
 
 def test_add_spec_enforces_version_order(tmp_root: Path, draft: HypothesisCard, spec: Spec) -> None:

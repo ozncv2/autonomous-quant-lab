@@ -39,6 +39,9 @@ Yeniden başlatmadan önce dosya silinir. Yarıda kesilen bir adım bir sonraki 
 - **Ardışık hata:** Aynı adım art arda 3 kez başarısız olursa (`state/failures.json`): yeni hipotez adımıysa sistem
   60 dakika duraklar; belirli bir hipotezin adımıysa o hipotez kenara alınır (`parked`) ya da spec'e geri döner,
   döngü diğer işlerle sürer.
+- Döngü yeniden başlarken **yarım yazımları** durum kilidi altında kontrol eder.
+  Eksik satırın özgün baytları aynı dizindeki `*.interrupted-*.tail` dosyasına alınır. Yarım kalan spec kaydı
+  spec, kart ve tek `spec_added` olayını tamamlayarak devam eder.
 - **Kilit:** Başka bir çalıştırma kilidi tutuyorsa yeni çalıştırma bekler. Kilidi tutan süreç ölmüşse kilit hemen
   bayat sayılır.
 

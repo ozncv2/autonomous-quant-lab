@@ -30,7 +30,7 @@ No report and no source list around them; at most three sentences on the idea be
    `similar_to`, `revision_count`, `current_spec_version`. Add `novelty_note` (40+ characters) if the idea is close
    to an existing one.
 2. ```json spec``` : spec version 1 with `"hypothesis_id": "H-NEW"` (the reviewer sets the real id), no `created`,
-   `"author_model": "{{author_model}}"`, `"gate_profile": "default"`.
+   `"author_model": "{{author_model}}"`, `"gate_profile": "default"`. Register the primary variant or the eligible priority order under `evidence_protocol.eligible_variants` and omit all controls. Number the parameter grid from p01 with the last parameter varying fastest. Specify `observation` (episode, entry_block or exposure_block), `block_days`, `research_min`, `validation_min`, `holdout_min`, `family_alpha` and `rationale` before seeing exchange data.
 3. ```json decision``` : kind `new_hypothesis`, `"hypothesis_id": "H-NEW"`, `"model": "{{author_model}}"`,
    `"prompt_version": "analyst-v2"`, the prediction copied from the spec, the rejected alternatives with reasons,
    any source URL in `evidence_refs`. `summary` at most 200 characters.

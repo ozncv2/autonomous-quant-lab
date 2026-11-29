@@ -2,6 +2,7 @@
 
 from collections.abc import Iterable
 from datetime import datetime
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,15 @@ from pydantic import BaseModel
 from lab.timeutil import as_utc, to_iso, utcnow
 
 
+def _sync_parent(path: Path) -> None:
+    if os.name != "nt":
+        descriptor = os.open(path.parent, os.O_RDONLY)
+        try:
+            os.fsync(descriptor)
+        finally:
+            os.close(descriptor)
+
+
 def atomic_write_text(path: Path, text: str) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
@@ -25,6 +35,7 @@ def atomic_write_text(path: Path, text: str) -> None:
     for attempt in range(11):
         try:
             os.replace(temporary, path)
+            _sync_parent(path)
             return
         except PermissionError:
             if attempt == 10:
@@ -55,9 +66,75 @@ def append_jsonl(path: Path, record: BaseModel | dict[str, Any]) -> None:
 def append_jsonl_many(path: Path, records: Iterable[BaseModel | dict[str, Any]]) -> None:
     lines = "".join(json.dumps(_record(row), ensure_ascii=False, separators=(",", ":")) + "\n"
                     for row in records)
+    if not lines:
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
+    repair_jsonl_tail(path)
     with path.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write(lines)
+        handle.flush()
+        os.fsync(handle.fileno())
+
+
+def _jsonl_record(line: bytes) -> dict[str, Any]:
+    record = json.loads(line.decode("utf-8"))
+    if not isinstance(record, dict):
+        raise ValueError("expected a JSON object")
+    return record
+
+
+def _last_line_start(handle, stop: int) -> int:
+    while stop:
+        start = max(0, stop - 8192)
+        handle.seek(start)
+        offset = handle.read(stop - start).rfind(b"\n")
+        if offset != -1:
+            return start + offset + 1
+        stop = start
+    return 0
+
+
+def repair_jsonl_tail(path: Path) -> None:
+    """Preserve an interrupted final record and restore an appendable log under its writer lock."""
+    if not path.is_file():
+        return
+    with path.open("r+b") as handle:
+        end = handle.seek(0, os.SEEK_END)
+        if not end:
+            return
+        handle.seek(end - 1)
+        terminated = handle.read(1) == b"\n"
+        stop = end - int(terminated)
+        while stop:
+            start = _last_line_start(handle, stop)
+            handle.seek(start)
+            line = handle.read(stop - start)
+            if line.strip():
+                break
+            stop = max(0, start - 1)
+        else:
+            line = b""
+        try:
+            if line:
+                _jsonl_record(line)
+        except ValueError:
+            handle.seek(start)
+            tail = handle.read()
+            saved = path.with_name(f"{path.name}.interrupted-{hashlib.sha256(tail).hexdigest()}.tail")
+            if not saved.is_file():
+                temporary = saved.with_suffix(".tmp")
+                with temporary.open("wb") as backup:
+                    backup.write(tail)
+                    backup.flush()
+                    os.fsync(backup.fileno())
+                os.replace(temporary, saved)
+                _sync_parent(saved)
+            handle.truncate(start)
+        else:
+            if terminated:
+                return
+            handle.seek(end)
+            handle.write(b"\n")
         handle.flush()
         os.fsync(handle.fileno())
 
@@ -65,22 +142,20 @@ def append_jsonl_many(path: Path, records: Iterable[BaseModel | dict[str, Any]])
 def read_jsonl(path: Path) -> list[dict[str, Any]]:
     if not path.exists():
         return []
-    lines = path.read_text(encoding="utf-8").splitlines()
     records = []
-    for number, line in enumerate(lines, start=1):
+    lines = path.read_bytes().split(b"\n")
+    last = next((i for i in range(len(lines) - 1, -1, -1) if lines[i].strip()), -1)
+    for index, line in enumerate(lines):
         if not line.strip():
             continue
         try:
-            record = json.loads(line)
-            if not isinstance(record, dict):
-                raise ValueError("expected a JSON object")
+            records.append(_jsonl_record(line))
         except ValueError as error:
-            message = f"{path}: invalid JSONL at line {number}: {error}"
-            if number == len(lines):
+            message = f"{path}: invalid JSONL at line {index + 1}: {error}"
+            if index == last:
                 warnings.warn(message, UserWarning, stacklevel=2)
                 continue
             raise ValueError(message) from error
-        records.append(record)
     return records
 
 
