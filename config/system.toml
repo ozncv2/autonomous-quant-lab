@@ -76,8 +76,9 @@ liquidity_lookback_days = 30
 curate_every_tours = 10
 
 [codex]
-# Codex (or Gemini 4 Neon if Codex is at capacity) drafts each new hypothesis for analyst review
-# and submission, saving Claude usage. The analyst drafts alone if routing fails.
+# Codex drafts each new hypothesis for analyst review and submission, saving Claude usage.
+# The analyst drafts alone if every Codex account is at capacity or routing fails.
+# Google/Gemini models are not used (Google's terms forbid calling them as another model's agent).
 draft_new_hypothesis = true
 route_script = "~/.claude/skills/delegate/scripts/route.ps1"
 model = "astra"

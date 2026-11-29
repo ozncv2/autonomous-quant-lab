@@ -69,7 +69,7 @@ Yeniden başlatmadan önce dosya silinir. Yarıda kesilen bir adım bir sonraki 
 Sahibi yalnızca 5 saatlik ve haftalık kota yüzdeleriyle ilgilenir; fiyat ve token sayısı raporlanmaz.
 
 - **Claude:** Masaüstü uygulamasının kullanım bilgisi (5 saatlik, haftalık, model başına haftalık).
-- **Codex ve Gemini:**
+- **Codex:**
 
 ```powershell
 & "$HOME\.claude\skills\delegate\scripts\route.ps1" status

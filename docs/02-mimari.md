@@ -54,14 +54,15 @@ adımı çalışır: analist ders hafızasını derler, birleştirir ve özetini
 | Rol | Model (`config/system.toml`) | Görev | Yapamadıkları |
 |---|---|---|---|
 | Analist | Claude Fable 5.2, effort high | Fikir, spec, tahmin, karar, ders ve özet yazar | Kod yazamaz, betik çalıştıramaz, veri analizi ve backtest yapamaz (`NOTLAR.md`) |
-| Taslakçı | Codex gpt-6.2-astra, effort max (dolunca Gemini Neon) | Yeni hipotezin kartını, spec'ini ve kararını taslak olarak yazar | Kayıt yapamaz; taslağı analist inceler |
+| Taslakçı | Codex gpt-6.2-astra, effort max | Yeni hipotezin kartını, spec'ini ve kararını taslak olarak yazar | Kayıt yapamaz; taslağı analist inceler |
 | Geliştirici | Claude Opus 5.5, effort high | Spec'i tam olarak strateji koduna çevirir; yorum katmaz | Veri doğrulama ya da kendi kontrol betiğini yazamaz |
 | Harness | Kod (`lab/harness/`) | Backtest, maliyet, fonlama, tasfiye, stres testleri, kapı | — |
 | Denetçi | Claude Opus 5.5, effort high | Kapıyı geçen kodu geleceğe bakış ve spec'e uygunluk açısından denetler | Fikri yargılamaz |
 | İkinci sınav | Kod (`lab/harness/holdout.py`) | Adayı kilitli veride bir kez sınar, kararı yayımlar | — |
 
 Taslakçı, Claude kotasını korumak için vardır: yeni hipotezin en pahalı kısmını (taslak) Codex kendi hesaplarında
-yazar. Codex ve Gemini doluysa analist taslağı kendisi yazar (`lab/codex_draft.py`).
+yazar. Codex hesaplarının hepsi doluysa analist taslağı kendisi yazar (`lab/codex_draft.py`). Google'ın kullanım
+koşulları Gemini modellerinin başka bir modelin ajanı olarak çağrılmasını yasakladığı için Gemini kullanılmaz (2026-11-29).
 
 ## Hipotez yaşam döngüsü
 
