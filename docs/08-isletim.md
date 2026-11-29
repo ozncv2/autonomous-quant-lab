@@ -44,8 +44,19 @@ Yeniden başlatmadan önce dosya silinir. Yarıda kesilen bir adım bir sonraki 
 
 ## Durumu okumak
 
-- `STATUS.md`: sayaçlar, sıradaki iş, kapıyı geçen ve demoya hazır adaylar, son kararlar, uyarılar. Her adımda ve
-  `python -m lab status` ile yenilenir. Başındaki "Son güncelleme" bir saatten eskiyse sistem durmuş olabilir.
+- `STATUS.md`: durum satırı, sayaçlar, sıradaki iş, kapıyı geçen ve demoya hazır adaylar, son kararlar, uyarılar.
+  Her adımda, çalışma bitince ve `python -m lab status` ile yenilenir. Durum satırı şunlardan biridir:
+
+  | Durum | Anlamı |
+  |---|---|
+  | `ÇALIŞIYOR (N tur, başlangıç …)` | `lab run` süreci yaşıyor |
+  | `DURAKLADI (çalışma sürüyor, devam …)` | Süreç yaşıyor ama kota ya da hata beklemesinde |
+  | `BOŞTA (son çalışma … bitti: …)` | Çalışan tur yok; son çalışmanın nasıl bittiği yazar |
+  | `BOŞTA (son çalışma yarıda kesildi, …)` | Süreç bitiş kaydı yazamadan sona erdi (kapanma, çökme) |
+  | `DURDURULDU (STOP dosyası var)` | Kökte `STOP` dosyası var |
+
+  Karar `state/run.json` dosyasına dayanır: `lab run` başlarken buraya süreç kimliğini, bitince sonucu yazar (git'e
+  girmez). `ÇALIŞIYOR` yazarken "Son güncelleme" bir saatten eskiyse süreç takılmış olabilir.
 - `state/events.jsonl`: bütün olaylar; `error` ve `brake` olayları sorun gösterir.
 - `state/decisions.jsonl` ve `state/summary.md`: analistin son kararları ve araştırma yönü.
 - `git log --oneline -20`: her adım bir commit'tir (`cycle <adım> <H-id>: ok`).
@@ -113,7 +124,7 @@ Ayrıntılar kök `README.md` ve [03-veri.md](03-veri.md) içindedir.
 .\.venv\Scripts\python -m pytest
 ```
 
-Tam paket birkaç dakika sürer (2026-11-26'da 544 test). Tur sürerken `lab/` kodunu değiştirmeyin; değişiklik
+Tam paket birkaç dakika sürer (2026-11-29'da 555 test). Tur sürerken `lab/` kodunu değiştirmeyin; değişiklik
 yapılacaksa önce `STOP` ile çalışmayı durdurun.
 
 ## Değişmez kurallar

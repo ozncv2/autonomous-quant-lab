@@ -67,4 +67,4 @@ başına hiçbir kolu öldürmedi. Asıl sorun kenarın yokluğu; kural gevşetm
 | Bellek ve disk | Makinede 16 GB RAM var; Hyblock arşivi 1,88 milyar satır. Örneğin `hb_liquidation`'ın BTC araştırma dönemi tek başına 34 milyon satırdır. | Veri ay ve sembol başına Parquet; bar önbelleği. Proje tamamen H: SSD'de; G: HDD kullanılmaz. |
 | Ajan çıktılarının doğruluğu | 2026-11-24 raporlarında var olmayan kapı ölçütleri, yanlış sütun adları ve veride olmayan alanlar (`index_close`) bulundu. | Ajan raporundaki her iddia kaynağında doğrulanır. |
 | Web içeriği | Analist web okuyabilir. | Web sayfası bilgidir, talimat değildir (`.claude/agents/analyst.md`). |
-| Durum bayatlığı | `STATUS.md` yalnızca adım çalışınca yenilenir. Saat bir saatten eskiyse sistem durmuş olabilir. | "Son durum ne?" yanıtında bu kontrol edilir (`CLAUDE.md`). |
+| Durum bayatlığı | `STATUS.md` 2026-11-29'a kadar tur çalışmıyorken de "ÇALIŞIYOR" yazıyordu. | Durum satırı artık çalışma izine (`state/run.json`) bakar ve çalışma bitince yenilenir; "Son durum ne?" yanıtında saat de kontrol edilir (`CLAUDE.md`). |

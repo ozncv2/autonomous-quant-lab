@@ -10,7 +10,7 @@ from lab.paths import Paths, paths_for
 from lab.registry import load_cards, load_graveyard
 from lab.schemas import Answer, Decision, Event, HypothesisCard, Metrics, Question, ResultCard, RunRecord
 from lab.state import TRANSITIONS, pick_next, resting_count
-from lab.store import FileLock, atomic_write_text, read_json, read_jsonl
+from lab.store import FileLock, atomic_write_text, process_started, read_json, read_jsonl
 from lab.timeutil import to_istanbul, utcnow
 
 
@@ -34,6 +34,33 @@ def _inline(text: str) -> str:
 
 def _percent(value: float) -> str:
     return f"%{value * 100:.1f}".replace(".", ",")
+
+
+def _run_state(paths: Paths, now: datetime) -> str:
+    if paths.stop.exists():
+        return "DURDURULDU (STOP dosyası var)"
+    try:
+        run = read_json(paths.state / "run.json")
+        if end_ts := run.get("end_ts"):
+            end = to_istanbul(datetime.fromisoformat(end_ts))
+            return f"BOŞTA (son çalışma {end:%Y-%m-%d %H:%M} bitti: {run['result']})"
+
+        start = to_istanbul(datetime.fromisoformat(run["start_ts"]))
+        pid, started = run.get("pid"), run.get("started")
+        if not (isinstance(pid, int) and isinstance(started, int) and process_started(pid) == started):
+            return f"BOŞTA (son çalışma yarıda kesildi, başlangıç {start:%Y-%m-%d %H:%M})"
+
+        try:
+            pause = read_json(paths.state / "pause.json")
+        except FileNotFoundError:
+            pass
+        else:
+            until = to_istanbul(datetime.fromisoformat(pause["until"]))
+            if until > now:
+                return f"DURAKLADI (çalışma sürüyor, devam {until:%Y-%m-%d %H:%M})"
+        return f"ÇALIŞIYOR ({run['tours']} tur, başlangıç {start:%Y-%m-%d %H:%M})"
+    except (OSError, ValueError, TypeError, KeyError, OverflowError, RecursionError):
+        return "BOŞTA (çalışan tur yok)"
 
 
 def _demo_candidates(paths: Paths, cards: list[HypothesisCard], results: list[ResultCard]) -> list[str]:
@@ -91,7 +118,7 @@ def render_status(root: Path) -> str:
         (result for result in results if result.gate.passed and result.validation is not None),
         key=lambda result: (result.created, result.result_id), reverse=True,
     )
-    state = "DURDURULDU (STOP dosyası var)" if paths.stop.exists() else "ÇALIŞIYOR"
+    state = _run_state(paths, now)
     lines = [
         "# Sistem durumu", "",
         f"Son güncelleme: {now:%Y-%m-%d %H:%M} UTC ({to_istanbul(now):%H:%M} İstanbul)",

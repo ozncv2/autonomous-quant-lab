@@ -1,7 +1,7 @@
 # Sistem durumu
 
-Son güncelleme: 2026-11-23 18:12 UTC (21:12 İstanbul)
-Durum: ÇALIŞIYOR
+Son güncelleme: 2026-11-29 09:51 UTC (12:51 İstanbul)
+Durum: BOŞTA (çalışan tur yok)
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 4 tur sonra
 
 ## Sayaçlar
@@ -75,8 +75,8 @@ Yok.
 
 ## Bilinen eksikler
 
-0 açık madde · [EKSIKLER.md](EKSIKLER.md)
+8 açık madde · [EKSIKLER.md](EKSIKLER.md)
 
 ## Uyarılar
 
-- Son 24 saatte 1 döngü yarıda kesildi (çökme, kapanma ya da elle durdurma)
+- Son olay 3 saatten eski

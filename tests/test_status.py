@@ -1,4 +1,5 @@
-from datetime import timedelta
+from datetime import UTC, datetime, timedelta
+import os
 from pathlib import Path
 
 import pytest
@@ -7,19 +8,64 @@ from lab import context
 from lab.paths import paths_for
 from lab.schemas import Answer, Decision, Event, HypothesisCard, Lesson, Question, ResultCard, RunRecord
 from lab.status import render_status, write_status
-from lab.store import append_jsonl, atomic_write_json
-from lab.timeutil import utcnow
+from lab.store import append_jsonl, atomic_write_json, process_started
+from lab.timeutil import to_iso, utcnow
 
 
 def test_status_renders_empty_root_without_creating_runtime_files(tmp_root: Path) -> None:
     text = render_status(tmp_root)
-    assert "Son güncelleme" in text and "ÇALIŞIYOR" in text and "Henüz yok." in text
+    assert "Son güncelleme" in text and "BOŞTA (çalışan tur yok)" in text and "Henüz yok." in text
     assert "analyst → yeni hipotez" in text
     assert "Hafıza derlemesi: son henüz yok, sonraki 10 tur sonra" in text
     assert "| Toplam hipotez | 0 |" in text
     assert "## Bilinen eksikler" not in text
     assert list((tmp_root / "research").iterdir()) == []
     assert list((tmp_root / "state").iterdir()) == []
+
+
+def test_status_displays_completed_run_in_istanbul_time(tmp_root):
+    atomic_write_json(paths_for(tmp_root).state / "run.json", {
+        "end_ts": "2026-11-22T23:15:00Z", "result": "bitti: 1/1 tur",
+    })
+    assert "Durum: BOŞTA (son çalışma 2026-11-23 02:15 bitti: bitti: 1/1 tur)" in render_status(tmp_root)
+
+
+def test_status_displays_active_and_paused_run(tmp_root, monkeypatch):
+    state = paths_for(tmp_root).state
+    now = datetime(2026, 11, 22, 10, tzinfo=UTC)
+    monkeypatch.setattr("lab.status.utcnow", lambda: now)
+    pid = os.getpid()
+    atomic_write_json(state / "run.json", {
+        "pid": pid, "started": process_started(pid), "start_ts": to_iso(now), "tours": 2, "end_ts": None,
+    })
+    running = "Durum: ÇALIŞIYOR (2 tur, başlangıç 2026-11-22 13:00)"
+    assert running in render_status(tmp_root)
+
+    until = now + timedelta(hours=1)
+    atomic_write_json(state / "pause.json", {"until": to_iso(until), "reason": "x"})
+    assert "Durum: DURAKLADI (çalışma sürüyor, devam 2026-11-22 14:00)" in render_status(tmp_root)
+
+    monkeypatch.setattr("lab.status.utcnow", lambda: until)
+    assert running in render_status(tmp_root)
+
+    atomic_write_json(state / "pause.json", {"until": "bad timestamp"})
+    assert "Durum: BOŞTA (çalışan tur yok)" in render_status(tmp_root)
+
+
+def test_status_displays_interrupted_run_when_pid_start_differs(tmp_root):
+    pid = os.getpid()
+    started = process_started(pid)
+    assert started is not None
+    atomic_write_json(paths_for(tmp_root).state / "run.json", {
+        "pid": pid, "started": started + 1, "start_ts": "2026-11-22T23:15:00Z", "end_ts": None,
+    })
+    assert "Durum: BOŞTA (son çalışma yarıda kesildi, başlangıç 2026-11-23 02:15)" in render_status(tmp_root)
+
+
+@pytest.mark.parametrize("record", ["{", '{"end_ts":"bad timestamp","result":"x"}', '{"start_ts":null}'])
+def test_status_falls_back_when_run_record_is_invalid(tmp_root, record):
+    (paths_for(tmp_root).state / "run.json").write_text(record, encoding="utf-8")
+    assert "Durum: BOŞTA (çalışan tur yok)" in render_status(tmp_root)
 
 
 def test_status_displays_stop_and_writes_atomically(tmp_root: Path) -> None:

@@ -110,7 +110,11 @@ Ajan her görevde sıfırdan başladığı için orkestratör ona rolüne özel 
 - Hipotezin kartı, spec'i ve sonuç tablosu (kollar, kapı ölçütleri, yeni bağımsız dönem ve yoğunlaşma sütunları).
 - Kapsama tablosu (hangi aile ve veriyle kaç fikir denendi) ve veri kataloğu.
 
-Brifingin bir bütçesi vardır; uzun geçmişte eski dersler sessizce kesilmesin diye özetle birlikte derlenir.
+Brifingin 100.000 karakterlik bir bütçesi vardır (`lab/context.py` `MAX_CONTEXT`). Ders dizini en çok 150 ders
+gösterir, özet 20.000 karakteri aşarsa kısaltılır. Bütçe yine aşılırsa sırayla kapsama tablosu, mezarlık başlıkları ve
+son kararlar kısaltılır. Veri kataloğu ve odak hipotez hiç kesilmez. Her kesme `STATUS.md` uyarılarında görünür.
+Uzun geçmişte eski dersler sessizce kaybolmasın diye ders hafızası her 10 turda derlenir. 200 turluk ölçek testi
+(`tests/test_scale.py`) bütçenin yettiğini denetler.
 
 ## Dosya tabanlı durum
 
@@ -129,11 +133,12 @@ Brifingin bir bütçesi vardır; uzun geçmişte eski dersler sessizce kesilmesi
 | `state/outcomes.jsonl` | Analist tahminlerinin karnesi (tahmin isabeti) |
 | `state/ledger.jsonl` | Her backtest koşusunun satırı; kilitli metrik de içerir, ajanlar okuyamaz |
 | `state/summary.md` | Analistin araştırma özeti ve ön koşulları |
-| `STATUS.md` | Kayıtlardan yeniden üretilen Türkçe durum raporu |
+| `state/run.json` | Son `lab run` çalışmasının izi (süreç kimliği, başlangıç, bitiş, sonuç); git'e girmez |
+| `STATUS.md` | Kayıtlardan yeniden üretilen Türkçe durum raporu; durum satırı çalışma izine dayanır |
 | `NOTLAR.md` | İnsan yönergeleri ve onayları |
 | `EKSIKLER.md` | Bilinen eksiklerin tek listesi |
 | `STOP` | Varsa çalışma bir sonraki adımdan önce durur |
-| `scratch/` | Ajanların geçici JSON taslakları (Codex taslağı, karar dosyası) |
+| `scratch/` | Ajanların geçici JSON taslakları (Codex taslağı, karar dosyası) ve eski keşif betikleri; bkz. `scratch/README.md` |
 
 Kayıtlar eklemelidir (append-only) ve atomik yazılır (`lab/store.py`). Paylaşılan durum tek bir dosya kilidiyle
 korunur; kilidi tutan süreç ölmüşse kilit hemen bayat sayılır ve yarıda kalan adım kapatılır.
@@ -175,4 +180,4 @@ Kilitli veri ve insan kuralları birkaç katmanla korunur. Hepsi dosya düzeyind
 | `lab/harness/leak.py`, `lab/harness/bars.py`, `lab/harness/bar_cache.py`, `lab/harness/api.py` | Sızıntı denetimi, barlar, önbellek, strateji arayüzü |
 | `lab/data/*` | İndirme, dönüştürme, kalite, Hyblock içe aktarma ve doğrulama, korumalı yükleme |
 
-Testler `tests/` altındadır (2026-11-26 itibarıyla 544 test): `.venv/Scripts/python -m pytest`.
+Testler `tests/` altındadır (2026-11-29 itibarıyla 555 test, hepsi geçiyor): `.venv/Scripts/python -m pytest`.

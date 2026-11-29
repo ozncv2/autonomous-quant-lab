@@ -14,6 +14,7 @@
 | 2026-11-24 | İki bağımsız araştırma raporu (Codex astra, Gemini carbon): fikirler neden başarısız, neler denenmeli. Önerilerin Fable ile önem sıralaması. |
 | 2026-11-26 | Fonlama sınırı düzeltmesi ve sonuç kartına bağımsız dönem ve yoğunlaşma ölçüleri. Hyblock yönergesi netleşti. 13 yeni Hyblock veri seti (hacim/CVD, emir defteri, fonlama/konumlanma) içe aktarıldı ve doğrulandı. Gemini ile keşif denemesi. |
 | 2026-11-27 | Yönerge 20 Hyblock veri setinin tamamını listeliyor. |
+| 2026-11-29 | `docs/` belgeleri yazıldı. Bağımsız denetim öncesi bütün dosyalar eşlendi: JSON şemaları yeniden üretildi, `STATUS.md` durum satırı gerçek çalışma durumunu gösterir oldu, kapsama tablosu tüm veri girdilerini sayar oldu, `EKSIKLER.md` açık maddelerle güncellendi. |
 
 ## Sayılarla durum (2026-11-29)
 

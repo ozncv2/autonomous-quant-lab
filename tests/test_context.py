@@ -162,6 +162,18 @@ def section(text, title):
     return text.split(f"## {title}\n\n", 1)[1].split("\n## ", 1)[0].rstrip("\n")
 
 
+def test_analyst_coverage_counts_all_datasets(tmp_root, draft):
+    paths = paths_for(tmp_root)
+    for hid, inputs in (("H-0001", ["klines_1m", "hb_liquidation"]), ("H-0002", ["hb_liquidation"])):
+        atomic_write_json(paths.card_path(hid), draft.model_copy(update={
+            "id": hid, "family": "trend", "data_inputs": inputs,
+        }))
+
+    hypotheses = section(build_context(tmp_root, "analyst"), "Mezarlık dışındaki hipotezler")
+    assert "bir hipotez birden çok veri seti kullanıyorsa her birinde sayılır." in hypotheses
+    assert "| Aile | hb_liquidation | klines_1m |\n|---|---|---|\n| trend | 2 | 1 |" in hypotheses
+
+
 def test_analyst_truncates_in_prescribed_order_and_preserves_required_sections(
     tmp_root, draft, spec, result_card, monkeypatch,
 ):

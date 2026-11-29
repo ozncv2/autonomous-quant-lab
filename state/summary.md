@@ -1,10 +1,12 @@
 # Araştırma özeti
 
-Son güncelleme: 2026-11-23 (analist, H-0026 öldürüldü, D-000053)
+Son güncelleme: 2026-11-23 (analist, H-0026 öldürüldü, D-000053); 2026-11-29 geliştirme notları: yeni veri ve araçlar
 
 ## Şu anki yön
 
-**Sınavda fikir yok; sıradaki iş yeni kayıt.** İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
+**Sınavda fikir yok; sıradaki iş yeni kayıt.** İnsan yönergesi sürüyor: yeni kayıt Hyblock verilerinden en az birini kullanır; yanına başka veri eklenebilir, Hyblock tablolarının hepsi gerekmez (veri yalnız BTCUSDT ve ETHUSDT'de, 2023-11-22'den itibaren).
+
+**2026-11-26'da gelenler (henüz hiçbir kayıtta kullanılmadı):** 13 yeni Hyblock seti: hacim ve CVD (`hb_buy_volume`, `hb_sell_volume`, `hb_volume_delta`, spot borsaları dahil), emir defteri (`hb_bid_ask*`, `hb_best_bid_ask`), borsalar arası fonlama (`hb_funding_rate`), konumlanma (`hb_global_accounts`, `hb_top_trader_*`, `hb_whale_retail_delta`). Sonuç tablosunda artık giriş barı, bağımsız dönem, fiyat kazancı ve en iyi ay/sembol payı var. Bar açılışındaki fonlamayı işlemden önceki pozisyon öder; önceki sonuçlar eski kuralla.
 
 Hyblock ile on fikir kapandı (H-0017..H-0026; L-0045..L-0048, L-0050..L-0052, L-0054, L-0055, L-0057): sekizinde ileri aday kontrollerinden ayrışmadı ya da maliyet öncesinde kazanmadı; H-0021'de kollar öngörülen sırada dizildi ama kazanç ~9 bps ile maliyetin altında kaldı; H-0026 örneklem yetersizliğiyle kapandı (kollar 18/20/29 giriş), ölçülen kadarıyla aday en kötü koldu. Seviye ve harita setleri dört kurulumda yön bilgisi vermedi (H-0018, H-0019, H-0022, H-0025).
 
@@ -88,9 +90,8 @@ Sayılar mezarlıkta ve derslerde; hiçbiri yeniden kaydedilmez.
 
 İnsan için:
 
-- Sonuç kartına bağımsız dönem sayısı ve en büyük sembol payı eklenirse terfi kararları sağlamlaşır.
 - İkinci sınav sonuçlarının hangi ölçütte kaldığı analiste gösterilmiyor; yalnız ret bilgisi var.
-- Hyblock ile on fikir art arda ilk sınavda kapandı; BTC/ETH tek bacakta 14 bps maliyeti aşan bir Hyblock ölçüsü henüz bulunmadı. Yönerge sürdükçe kalan adaylar aşağıdaki ilk üç maddeyle sınırlı.
+- Hyblock ile on fikir art arda ilk sınavda kapandı; BTC/ETH tek bacakta 14 bps maliyeti aşan bir Hyblock ölçüsü henüz bulunmadı. Yönerge sürdükçe kalan adaylar aşağıdaki ilk üç madde ve 2026-11-26'da gelen setlerle sınırlı.
 
 Kayıtsız adaylar (ilk üçü Hyblock verisi kullanır; BTCUSDT ve/veya ETHUSDT):
 
@@ -98,4 +99,4 @@ Kayıtsız adaylar (ilk üçü Hyblock verisi kullanır; BTCUSDT ve/veya ETHUSDT
 2. **Gerçekleşmiş tasfiyenin başka kullanımı (`hb_liquidation`):** Binance'in 100 bin USD üstü dilimleri geri dönüşü ayırmadı (L-0054), OKX tasfiye yönü 8 saatte sürmedi (L-0057); Deribit ve Hyperliquid kayıtları kullanılmadı. Hedef BTC–ETH göreli toparlanması olamaz (L-0045, L-0046); 4 saatlik devam ~9 bps (L-0050), 4 saatlik dönüş ~+1 bps. Yeni kayıt ön koşul 9'daki büyüklüğü mekanizmadan gösterir ve borsalar arası gecikme varsayımına dayanmaz.
 3. **Seviye ve harita setlerinin düzey dışı kullanımı:** dakikalık `hb_liq_levels_count` ve `hb_liq_levels_size` hiç kullanılmadı; serideki sıçrama açık, ama Hyblock belgesi seriyi yalnız "son görüntüye dayalı göreli güç" diye tanımlıyor, mekanizma yazılamadı (D-000046). Düzey farkı (L-0047), kırılma koşulu (L-0051) ve giriş maliyeti geçişi (L-0055) kapandı.
 4. **Hyblock dışı adaylar (yönerge kalkana dek kayıt dışı):** kaldıraçlı BTC/ETH borsa yatırım fonlarının ABD kapanışındaki zorunlu yeniden dengelemesi (akış = fon büyüklüğü × kaldıraç × (kaldıraç−1) × günün getirisi; yönü ve büyüklüğü kapanıştan önce bilinir, hacmin ~%1'ine ulaşabilir; fon büyüklüğü verisi gerekir); seyrek, sembole özgü takvimli arz olayı + ölçülen akış (L-0043, L-0049); Binance'in fonlama aralığı ya da kaldıraç kademesi değişimi (rutin fonlama ödemesi değil, H-0015).
-5. **Evren ya da veri genişlerse:** likidite riski primi, gösterge çıkışı etkisi, sektör momentumu; opsiyon açık pozisyonu gelirse vade etkisi; emir defteri gelirse doğrudan gözlenen emilim.
+5. **Evren ya da veri genişlerse:** likidite riski primi, gösterge çıkışı etkisi, sektör momentumu; opsiyon açık pozisyonu gelirse vade etkisi; emir defteri geldi (2026-11-26, BTC/ETH): doğrudan gözlenen emilim artık sınanabilir.

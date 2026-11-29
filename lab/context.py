@@ -20,7 +20,9 @@ from lab.timeutil import to_iso, utcnow
 
 
 MARKER = "[... kısaltıldı]"
-MAX_CONTEXT = 90_000
+# Analyst briefing budget in characters. The data catalogue is never cut, so the budget follows its size:
+# with the 20 Hyblock datasets (2026-11-26) the 200-tour scale test needs ~95,500 characters after all cuts.
+MAX_CONTEXT = 100_000
 
 
 @dataclass(frozen=True)
@@ -121,10 +123,12 @@ def _thresholds(root: Path) -> str:
 def _coverage(cards) -> str:
     if not cards:
         return ""
-    counts = Counter((card.family, card.data_inputs[0]) for card in cards)
+    counts = Counter((card.family, data) for card in cards for data in dict.fromkeys(card.data_inputs))
     inputs = sorted({data for _, data in counts})
     return "\n".join([
         "### Kapsama", "",
+        "Her hücre, o ailede o veri setini kullanan hipotez sayısıdır; "
+        "bir hipotez birden çok veri seti kullanıyorsa her birinde sayılır.", "",
         "| Aile | " + " | ".join(map(_inline, inputs)) + " |",
         "|---|" + "---|" * len(inputs),
         *(f"| {family} | " + " | ".join(str(counts[family, data]) for data in inputs) + " |"

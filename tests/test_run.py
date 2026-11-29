@@ -1,5 +1,6 @@
 from datetime import UTC, datetime, timedelta
 import json
+import os
 import subprocess
 import sys
 
@@ -9,7 +10,7 @@ from lab.orchestrator import CycleResult
 from lab.paths import paths_for
 from lab.run import run_tours
 from lab.state import NEXT_ACTOR, is_resting
-from lab.store import atomic_write_json
+from lab.store import atomic_write_json, process_started, read_json
 from lab.timeutil import to_iso
 
 
@@ -35,7 +36,7 @@ def test_default_runner_starts_a_fresh_cycle_and_reads_its_result(tmp_root, monk
         return subprocess.CompletedProcess(command, 1, "child output\n" + json.dumps(result) + "\n", "")
 
     monkeypatch.setattr(subprocess, "run", run)
-    assert run_tours(tmp_root, 1, max_cycles=2) == 1
+    assert run_tours(tmp_root, 1, max_cycles=2, commit=lambda root, message: None) == 1
     assert calls == [([sys.executable, "-m", "lab", "cycle", "--json"], tmp_root)] * 2
     lines = capsys.readouterr().out.splitlines()
     # The child's own output is passed through to run.log before each cycle line.
@@ -52,7 +53,7 @@ def test_default_runner_counts_unreadable_child_result_and_continues(tmp_root, m
         subprocess.CompletedProcess([], 0, '{"action":"stopped","hid":null,"ok":true,"message":""}', ""),
     ])
     monkeypatch.setattr(subprocess, "run", lambda *args, **kwargs: next(responses))
-    assert run_tours(tmp_root, 1, max_cycles=2) == 0
+    assert run_tours(tmp_root, 1, max_cycles=2, commit=lambda root, message: None) == 0
     lines = capsys.readouterr().out.splitlines()
     assert "error · — · başarısız" in lines[0] and "JSON" in lines[0]
     assert "çıkış kodu 9" in lines[0] and "child crashed" in lines[0]
@@ -79,7 +80,8 @@ def test_run_counts_only_newly_resting_hypotheses(tmp_root, draft, capsys):
         clock.at += timedelta(seconds=2)
         return CycleResult(action, None if action == "analyst_new" else hid, ok, "a result\nwith two lines")
 
-    assert run_tours(tmp_root, 2, cycle=cycle, now=clock.now, sleep=clock.sleep) == 0
+    assert run_tours(tmp_root, 2, cycle=cycle, now=clock.now, sleep=clock.sleep,
+                     commit=lambda root, message: None) == 0
     lines = capsys.readouterr().out.splitlines()
     assert len(lines) == 6
     assert lines[0] == "2026-11-22 13:00:00 · analyst_new · H-0004 · başarılı (a result with two lines) · 2.0 sn"
@@ -89,14 +91,69 @@ def test_run_counts_only_newly_resting_hypotheses(tmp_root, draft, capsys):
     assert not clock.sleeps
 
 
+def test_run_records_start_and_finish_and_commits_final_status(tmp_root, draft):
+    paths = paths_for(tmp_root)
+    record = paths.state / "run.json"
+    clock = Clock()
+    commits = []
+
+    def cycle(root, *, now):
+        pid = os.getpid()
+        assert read_json(record) == {
+            "pid": pid, "started": process_started(pid), "start_ts": to_iso(now()),
+            "tours": 1, "end_ts": None, "result": None,
+        }
+        atomic_write_json(paths.card_path("H-0001"), draft.model_copy(update={"id": "H-0001", "status": "killed"}))
+        clock.at += timedelta(seconds=2)
+        return CycleResult("analyst_review", "H-0001")
+
+    def commit(root, message):
+        commits.append((root, message, paths.status.read_text(encoding="utf-8")))
+
+    assert run_tours(tmp_root, 1, cycle=cycle, now=clock.now, commit=commit) == 0
+    finished = read_json(record)
+    assert finished["end_ts"] == to_iso(clock.at) and finished["result"] == "bitti: 1/1 tur"
+    text = paths.status.read_text(encoding="utf-8")
+    assert "BOŞTA (son çalışma " in text
+    assert commits == [(tmp_root, "run end: bitti: 1/1 tur", text)]
+
+
 def test_run_stops_before_cycle_when_stop_exists(tmp_root, capsys):
-    paths_for(tmp_root).stop.touch()
+    paths = paths_for(tmp_root)
+    paths.stop.touch()
 
     def cycle(*args, **kwargs):
         pytest.fail("STOP must prevent a cycle")
 
-    assert run_tours(tmp_root, 1, cycle=cycle) == 0
+    assert run_tours(tmp_root, 1, cycle=cycle, commit=lambda root, message: None) == 0
     assert capsys.readouterr().out.startswith("RUN STOPPED: STOP dosyası var")
+    assert read_json(paths.state / "run.json")["result"] == "STOP: 0/1 tur"
+    assert "Durum: DURDURULDU (STOP dosyası var)" in paths.status.read_text(encoding="utf-8")
+
+
+def test_run_keeps_exit_code_when_end_commit_fails(tmp_root, capsys):
+    def commit(root, message):
+        raise RuntimeError("git failed")
+
+    assert run_tours(tmp_root, 1, max_cycles=0, commit=commit) == 1
+    assert "RUN END COMMIT FAILED: git failed" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("status_fails", [False, True])
+def test_run_records_cycle_exception_and_reraises(tmp_root, monkeypatch, status_fails):
+    def cycle(root, *, now):
+        raise RuntimeError("cycle failed")
+
+    def write_status(root):
+        raise OSError("status failed")
+
+    if status_fails:
+        monkeypatch.setattr("lab.run.write_status", write_status)
+
+    with pytest.raises(RuntimeError, match="cycle failed"):
+        run_tours(tmp_root, 1, cycle=cycle, commit=lambda root, message: None)
+    record = read_json(paths_for(tmp_root).state / "run.json")
+    assert record["end_ts"] and record["result"] == "hata: RuntimeError"
 
 
 def test_run_waits_through_pause_and_grace_period(tmp_root, draft, capsys):
@@ -110,7 +167,8 @@ def test_run_waits_through_pause_and_grace_period(tmp_root, draft, capsys):
         atomic_write_json(paths.card_path("H-0001"), draft.model_copy(update={"id": "H-0001", "status": "killed"}))
         return CycleResult("analyst_review", "H-0001")
 
-    assert run_tours(tmp_root, 1, max_cycles=1, cycle=cycle, now=clock.now, sleep=clock.sleep) == 0
+    assert run_tours(tmp_root, 1, max_cycles=1, cycle=cycle, now=clock.now, sleep=clock.sleep,
+                     commit=lambda root, message: None) == 0
     assert clock.sleeps == [30, 30, 15]
     assert capsys.readouterr().out.splitlines()[-1] == "RUN DONE: 1 tur"
 
@@ -128,7 +186,8 @@ def test_run_checks_stop_during_pause(tmp_root, capsys):
     def cycle(*args, **kwargs):
         pytest.fail("No cycle should start during a pause")
 
-    assert run_tours(tmp_root, 1, cycle=cycle, now=clock.now, sleep=sleep) == 0
+    assert run_tours(tmp_root, 1, cycle=cycle, now=clock.now, sleep=sleep,
+                     commit=lambda root, message: None) == 0
     assert clock.sleeps == [30]
     assert capsys.readouterr().out.splitlines()[-1].startswith("RUN STOPPED: STOP dosyası var")
 
@@ -146,7 +205,8 @@ def test_run_retries_busy_cycle_without_using_cap(tmp_root, draft, capsys):
             }))
         return result
 
-    assert run_tours(tmp_root, 1, max_cycles=1, cycle=cycle, now=clock.now, sleep=clock.sleep) == 0
+    assert run_tours(tmp_root, 1, max_cycles=1, cycle=cycle, now=clock.now, sleep=clock.sleep,
+                     commit=lambda root, message: None) == 0
     assert clock.sleeps == [30]
     assert " · busy · — · kilit dolu · " in capsys.readouterr().out
 
@@ -159,9 +219,10 @@ def test_run_stops_at_cycle_cap(tmp_root, capsys, tours, limit, expected):
         calls.append(now())
         return CycleResult("analyst_curate")
 
-    assert run_tours(tmp_root, tours, max_cycles=limit, cycle=cycle) == 1
+    assert run_tours(tmp_root, tours, max_cycles=limit, cycle=cycle, commit=lambda root, message: None) == 1
     assert len(calls) == expected
     assert capsys.readouterr().out.splitlines()[-1] == f"RUN STOPPED: döngü sınırı ({expected}), 0/{tours} tur"
+    assert read_json(paths_for(tmp_root).state / "run.json")["result"] == f"döngü sınırı: 0/{tours} tur"
 
 
 def test_resting_statuses_share_the_cycle_definition():

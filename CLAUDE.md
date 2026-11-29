@@ -1,12 +1,12 @@
 # algoritmic_hyblock
 
-Otonom çalışan, çok ajanlı bir algoritmik trade araştırma sistemi (Binance USDT-M perp). Orkestratör (`python -m lab cycle`) her adımda sıradaki tek işi çalıştırır; analist, geliştirici ve denetçi ajanlarının rolleri `.claude/agents/` altında, görev komutları `prompts/` altındadır.
+Otonom çalışan, çok ajanlı bir algoritmik trade araştırma sistemi (Binance USDT-M perp). Orkestratör (`python -m lab cycle`) her adımda sıradaki tek işi çalıştırır; analist, geliştirici ve denetçi ajanlarının rolleri `.claude/agents/` altında, görev komutları `prompts/` altındadır. Projenin amacı, mimarisi, geçmişi, riskleri ve yol haritası `docs/` altında anlatılır (başlangıç: `docs/README.md`).
 
 ## "Son durum ne?" sorulduğunda
 
 Hiçbir dosyayı değiştirmeden şunları okuyup Türkçe, kısa bir özet çıkar:
 
-1. `STATUS.md` içinden sayaçları, sıradaki işi, kapıyı geçen ve demoya hazır adayları (`accepted`) ve uyarıları oku. Başındaki "Son güncelleme" saati bir saatten eskiyse sistemin durmuş olabileceğini söyle.
+1. `STATUS.md` içinden durum satırını, sayaçları, sıradaki işi, kapıyı geçen ve demoya hazır adayları (`accepted`) ve uyarıları oku. Durum satırı `ÇALIŞIYOR`, `DURAKLADI` (kota ya da hata beklemesi), `BOŞTA` (çalışan tur yok; son çalışmanın nasıl bittiği yazar) ya da `DURDURULDU` (STOP dosyası var) olur. `ÇALIŞIYOR` yazarken başındaki "Son güncelleme" saati bir saatten eskiyse sistemin takılmış olabileceğini söyle.
 2. `state/events.jsonl` dosyasının son 50 satırı: son döngülerde ne oldu, hata ve fren (`error`, `brake`) olayları.
 3. `state/decisions.jsonl` son 10 satırı ve `state/summary.md`: analistin son kararları ve araştırma yönü.
 4. `git log --oneline -20`: her döngü bir commit.
@@ -22,7 +22,7 @@ Kökte `STOP` dosyası oluşturmak çalışmayı bir sonraki döngüden önce bi
 
 ## Kurallar
 
-- `config/gate.toml`, `config/universe.toml`, `config/data.toml` ve `config/data_catalog.md` insana aittir.
+- `config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md` ve `NOTLAR.md` insana aittir.
 - Kilitli test verisi (`H:/algoritmic_hyblock_locked`) yalnızca kapı tarafından okunur; ajanlar ve keşif betikleri asla okumaz.
 - Proje tamamen `H:` SSD'de çalışır; `G:` HDD'ye hiçbir dosya, veri, önbellek ya da geçici çıktı yazılmaz ve oradan okunmaz.
 

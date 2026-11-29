@@ -6,17 +6,26 @@ Projenin amacı, mimarisi, geçmişi, sonuçları, riskleri ve yol haritası iç
 
 | Yol | Amaç |
 |---|---|
-| `config/` | Sistem ayarları ve insanın belirlediği kabul eşikleri |
-| `lab/` | Veri sözleşmeleri, kayıt işlemleri ve komut satırı |
-| `schemas/` | Üretilen JSON Schema dosyaları |
-| `templates/` | Doğrulanabilir örnek kayıtlar |
-| `research/` | Hipotezler, sürümlü spesifikasyonlar ve sonuçlar |
-| `state/` | Eklemeli günlükler, dersler ve kilit |
-| `STATUS.md` | Dosyalardan yeniden üretilen sistem özeti |
+| `docs/` | Projenin amacı, mimarisi, verisi, sonuçları, riskleri, yol haritası, işletimi ve sözlüğü |
+| `config/` | Sistem ayarları, evren, veri ayarları, veri kataloğu ve insanın belirlediği kabul eşikleri |
+| `lab/` | Orkestratör, veri katmanı, backtest harness'i, kapı, kayıt işlemleri ve komut satırı |
+| `.claude/agents/` | Analist, geliştirici ve denetçi rollerinin tanımları |
+| `prompts/` | Her adımın görev metni (yeni hipotez, inceleme, uygulama, denetim, terfi, derleme) |
+| `schemas/` | `lab export-schemas` ile üretilen JSON Schema dosyaları |
+| `templates/` | Doğrulanabilir örnek kayıtlar ve örnek strateji |
+| `research/` | Hipotez kartları, sürümlü spec'ler, strateji kodları, sonuç kartları ve denetimler |
+| `state/` | Eklemeli günlükler (olay, karar, ders, mezarlık, karne, defter), analist özeti, veri raporları |
+| `scripts/` | Windows'ta turları ve durum raporunu başlatan betikler |
+| `reports/`, `research_notes/` | Tasarım aşamasındaki derin araştırma raporları ve notları |
+| `scratch/` | Ajanların geçici taslakları ve eski keşif betikleri (bkz. `scratch/README.md`) |
+| `tests/` | Test paketi |
+| `STATUS.md` | Kayıtlardan yeniden üretilen Türkçe durum raporu |
 | `NOTLAR.md` | İnsanın yönergeleri ve onayları |
-| `STOP` | Varlığı durma isteğini gösterir; bu aşamada yalnızca görüntülenir |
+| `EKSIKLER.md` | Bilinen eksiklerin tek listesi |
+| `STOP` | Varsa çalışma bir sonraki adımdan önce durur; yeniden başlatmadan önce silinir |
 
-`config/gate.toml` insana aittir; ajanlar değiştirmez. Piyasa verileri depo dışında `H:/algoritmic_hyblock_data` dizininde tutulur. Kilitli veri yolu `H:/algoritmic_hyblock_locked` olarak ayarlıdır.
+`config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md` ve `NOTLAR.md` insana aittir;
+ajanlar değiştirmez. Piyasa verileri depo dışında `H:/algoritmic_hyblock_data` dizininde tutulur. Kilitli veri yolu `H:/algoritmic_hyblock_locked` olarak ayarlıdır.
 
 Komutları depo kökünde mevcut sanal ortamın Python'u ile çalıştırın; paket kurulumu gerekmez:
 
@@ -42,6 +51,19 @@ Komutları depo kökünde mevcut sanal ortamın Python'u ile çalıştırın; pa
 # Testleri çalıştırır.
 .\.venv\Scripts\python -m pytest
 ```
+
+## Turlar
+
+```powershell
+# Araştırma turlarını görünmez bir pencerede başlatır; günlük H:\algoritmic_hyblock_data\logs\run.log.
+scripts\run_tours.cmd 5
+# Aynı işi ön planda yapar.
+.\.venv\Scripts\python -m lab run --tours 5
+# Yalnızca sıradaki tek adımı çalıştırır.
+.\.venv\Scripts\python -m lab cycle
+```
+
+Kökte `STOP` dosyası oluşturmak çalışmayı bir sonraki adımdan önce bitirir. Ayrıntılar `docs/08-isletim.md` içindedir.
 
 Zamanlar UTC ve `Z` son ekiyle saklanır. Durum raporu İstanbul saatini de gösterir. Çıkış kodları: `0` başarı, `1` doğrulama/kullanım hatası, `2` kural nedeniyle ret.
 

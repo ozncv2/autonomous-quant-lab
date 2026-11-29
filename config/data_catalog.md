@@ -104,7 +104,7 @@ Allowed timeframes: 1m, 5m, 15m, 30m, 1h, 2h, 4h, 6h, 8h, 12h, 1d. Bars are buil
 
 - The weight a strategy returns for bar k is executed at the open of bar k+1, always. A weight is a signed fraction of equity used as notional (2.0 = long twice the equity).
 - Costs per side: taker fee 0.05% plus 2 bps slippage, on the traded notional. A full round trip costs about 0.14% of notional, so a strategy needs an average edge clearly above that per trade.
-- Funding is charged or paid on every settlement while a position is open (positive rate: longs pay).
+- Funding is charged or paid on every settlement while a position is open (positive rate: longs pay). A settlement at the same moment as a bar open is paid by the position held until then, before that bar's trade: a position opened at the settlement time does not pay it, one closed at that time does.
 - Account: 10,000 USDT, cross margin. The account is liquidated when equity falls below the Binance maintenance requirement of all open positions at the worst mark price inside a bar; liquidation ends the run.
 - Per-symbol leverage limits follow Binance brackets at that notional: up to 150x on BTC and ETH, 100x on SOL and XRP, 75x on the others, lower for larger notionals. Total leverage is capped by the spec's `leverage` (at most 100).
 - Stress runs check the validation result with costs × 1.5 and with execution one bar later.

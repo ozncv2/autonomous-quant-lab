@@ -24,6 +24,11 @@
 | 2026-11-26 | Bar açılışındaki fonlama yeni açılan pozisyona yazılıyordu | Ödemeyi o ana kadar tutulan pozisyon öder (`lab/harness/simulate.py`) |
 | 2026-11-26 | Bağımsız dönem ve kâr yoğunlaşması elle hesaplanıyordu | Sonuç kartına giriş barı, dönem, fiyat kazancı, en iyi ay ve sembol payı eklendi |
 | 2026-11-26 | Hyblock'un hacim, emir defteri, fonlama ve konumlanma aileleri yoktu | 13 yeni veri seti içe aktarıldı ve doğrulandı |
+| 2026-11-29 | `STATUS.md` tur çalışmıyorken de "ÇALIŞIYOR" yazıyordu | `lab run` çalışma izi (`state/run.json`) bırakır; durum satırı ÇALIŞIYOR, DURAKLADI, BOŞTA ya da DURDURULDU yazar; çalışma bitince rapor yenilenip commit'lenir |
+| 2026-11-29 | Kapsama tablosu kartın yalnızca ilk veri girdisini sayıyordu | Her veri girdisi sayılır (`lab/context.py`) |
+| 2026-11-29 | JSON şemaları yeni sonuç kartı alanlarını içermiyordu | `lab export-schemas` ile yeniden üretildi |
+| 2026-11-29 | Büyüyen veri kataloğu analist brifingini 200 tur ölçeğinde bütçenin üstüne çıkarıyordu; iki ölçek testi 2026-11-26'dan beri kalıyordu | Brifing bütçesi 90.000'den 100.000 karaktere çıkarıldı; katalog hiç kesilmez, bütçe onun boyutunu izler |
+| 2026-11-29 | Projeyi anlatan belge yoktu; README, görev metni ve analist özeti eskimişti | `docs/` belgeleri; README, `CLAUDE.md`, `prompts/analyst_review.md`, `state/summary.md`, `EKSIKLER.md` ve `scratch/README.md` güncellendi |
 
 ## Öneriler ve durumları
 
@@ -43,7 +48,7 @@ hazır bir stratejiye ulaşma ihtimaline beklenen katkıdır (5 en yüksek).
 | Eşleşmiş kontrol kolu | 2 | Bekliyor |
 | Geçmişe uygun (point-in-time) evren | 2 | Bekliyor (insan kararı); momentum fikri sınanırsa öne alınmalı |
 | Tutma süresini mekanizmadan belirle | 2 | Zaten `state/summary.md` ön koşullarında |
-| Kapsama tablosu tüm veri girdilerini saysın | 1 | Bekliyor (küçük düzeltme, `lab/context.py`) |
+| Kapsama tablosu tüm veri girdilerini saysın | 1 | Yapıldı (2026-11-29) |
 | Kontrol kollarını aday sayma | — | **Yapılmayacak.** İki kez değerlendirildi; kontrol kolu kapıyı hiç geçmedi, analistin terfi adımı bunu zaten yakalıyor. |
 | H-0021 için revizyon | 1 | Önerilmiyor: kazanç gürültü içinde, revizyon gürültü kovalamak olur |
 | Strateji kodundaki ek 1 bar beklemeyi kaldır | 1 | Önerilmiyor: ek bar kanıta dayalı bir koruma (L-0020, L-0032) |
@@ -77,7 +82,7 @@ farkı (`hb_whale_retail_delta`), borsalar arası fonlama farkı (`hb_funding_ra
 
 1. **Sahibin iki kararı:** Hyblock sinyaliyle 20 sembolde işlem açmak ve Gemini keşif adımını döngüye kurmak.
 2. **Orkestratör ve görev değişiklikleri (onaysız yapılabilir):** analist vetosu, spec'te dört tahmin, eşleşmiş
-   kontrol kolu, kapsama sayımı düzeltmesi. Hepsi tek değişiklikte.
+   kontrol kolu. Hepsi tek değişiklikte. Açık maddelerin tek listesi `EKSIKLER.md` dosyasıdır.
 3. **Turlara devam:** onay beklenirken bile turlar durmaz; yeni veri aileleriyle fikirler sınanır.
 4. **Spot verisi kararı:** gerçek spot–perp taşıması için spot fiyatı ve simülatöre spot bacağı gerekir.
 5. **Büyük taramalar gelirse:** Colab ortamında paralel backtest (ertelendi; backtest şu an turun küçük bir kısmı).
