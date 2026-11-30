@@ -1,0 +1,215 @@
+{
+  "task_id": "task-decd691d85ac9ea5762b16c5e3b6b224",
+  "kind": "idea",
+  "lane": "analysis-carbon",
+  "payload_hash": "ce6f6fa85d984ad8afb7811fb69b3e0113d37858c9081781ac1bdf3910d148d1",
+  "hashes": {
+    "context_sha256": "22b408e01d277de96fc95e69e643730d29de90fd996e1da2532bec0d904f475e",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "cb53230ebf8550a713697ae5b866569aa6a82a87a5c7d3617458d850ff928358",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "5915e7704ff14822f9e2442c1c4be857168437c9d0e52c5f7cee94bb1525d612"
+  },
+  "output": {
+    "outcome": "candidate",
+    "rationale": "Hyblock arsivinde simdiye kadar hic test edilmemis (kapsam 0) ve gecmise donuk model tahmini icermeyen gerceklesen emir akisi veri setleri hb_buy_volume ve hb_sell_volume secildi. Binance klines_1m verisinin saglayamadigi binance_spot ile binance_perp_stable arasindaki boyutsuz agresif hacim dengesizligi farki (D = I_spot - I_perp), kaldiracsiz gercek nakit talebi/arzini kaldiracli perp konumlanmasindan ayiran nedensel ve cift yonlu bir mekanizma sunar. 4 saatlik tamamlanmis bar kararinda 24-48 saatlik akis penceresi, kirpilmamis 30 gunluk nedensel z-skoru, sifir histerezis cikisi ve giriste sabitlenen oynaklik olcekli boyutlandirma (sembol basina en fazla 0.50, toplam brut maruziyet en fazla 1.0x) ile devir ve maksimum dusus riski sinirlanirken hem Hyblock girdisiz (p03) hem de farksiz spot-only (p04) teshis kontrolleri terfi disi birakilarak protokole kaydedildi.",
+    "card": {
+      "id": null,
+      "title": "Binance spot ve perp agresif hacim dengesizligi ayrisimi yonunde BTC ve ETH cok gunlu takip",
+      "created": "2026-11-30T16:59:39Z",
+      "updated": "2026-11-30T16:59:39Z",
+      "status": "draft",
+      "family": "order_flow",
+      "mechanism": "BTC ve ETH fiyat kesfi kaldiracsiz spot piyasa ile kaldiracli surekli vadeli (perp) piyasa arasinda bolunur. Hyblock hb_buy_volume ve hb_sell_volume verisi, Binance klines_1m icinde hic bulunmayan binance_spot agresif alim-satim akisini binance_perp_stable akisindan ayirir ve tum islem boyutlarini (bucket_1..bucket_7) topladigi icin kurumsal TWAP/VWAP parcalanmis emirlerini de yakalar. Gerceklesen islemlere dayandigi icin emir defteri sahte duvarlariyla manipule edilemez ve spot tarafinda zorunlu perp tasfiyesi bulunmaz. Mekanizma: 24-48 saatlik pencerede binance_spot normalize agresif akis dengesizligi binance_perp_stable dengesizligini belirgin bicimde astiginda (D = I_spot - I_perp yuksek), kaldiracsiz nakit talebi kaldiracli perp satisini/kisa pozisyonlarini emmektedir; spot alicisi fonlama odemez ve tasfiye olmazken perp kisalari fiyat aleyhine gittikce kapanmak zorunda kalir ve baz arbitrajcilari perp alip spot satar (sonraki perp getirisi pozitif beklenir). Tersi durumda (I_spot - I_perp belirgin negatif) gercek spot dagitimi surerken kaldiracli perp dip alicilari birikir, pozitif fonlama yukunu tasir ve satis surdukce zorunlu cikisa itilir (sonraki perp getirisi negatif beklenir). Parayi kaybeden: gercek spot akisina ters yonde kaldiracli perp pozisyonu alan ve fonlama/baski altinda kapanan taraf. Kazanan: spot liderligindeki yonlu dengesizligi perp tarafinda dusuk devirle izleyen taraf. Maliyet ve fonlama gerekcesi: 4 saatlik barda 24-48 saatlik pencere ve sifir histerezis cikisi cok gunlu tutma suresi uretir (varsayim: sembol basina yilda yaklasik 30-60 gidis-donus, tek yon 7 bps / gidis-donus 14 bps maliyetle yillik yaklasik %2-4 maliyet suruklenmesi); ayrica spot alirken perp geride kaldiginda uzun tarafta daha dusuk fonlama, perp kalabaliklasip spot satarken kisa tarafta pozitif fonlama tahsilati yapisal bir destek saglayabilir. Bozulma kosullari: binance_spot akisinin kurumsal akistan kopup perakende kovalamasina donusmesi, spot fiyat kesfinin Binance disi (ETF/Coinbase) piyasalara kaymasi, Binance spot ucret kampanyalarinin taker oranini ani bozmasi veya dar bantli testere piyasalarda erken donusler. Kaynakli gercekler ile varsayimlar ayridir: veri varligi ve gecmis 26 hipotezin sonuclari arsivden dogrulanmistir; getiri, devir ve fonlama katkisi henuz olculmemis varsayimlardir.",
+      "data_inputs": [
+        "hb_buy_volume",
+        "hb_sell_volume",
+        "klines_1m"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "universe": "Binance USDT-M BTCUSDT ve ETHUSDT surekli vadeli sozlesmeleri; Hyblock hb_buy_volume ve hb_sell_volume arsivi bu iki sembolde tamdir.",
+      "direction": "both",
+      "signal_components": [
+        "binance_perp_stable_yedi_dilim_toplam_agresif_hacim_dengesizligi_i_perp",
+        "binance_spot_yedi_dilim_toplam_agresif_hacim_dengesizligi_i_spot",
+        "giris_aninda_sabitlenen_20_gunluk_gerceklesen_oynaklik_olcekli_agirlik",
+        "spot_eksi_perp_akis_farki_d_ve_30_gunluk_kirpilmamis_nedensel_z_skoru"
+      ],
+      "entry_logic": [
+        "acik_pozisyonda_ters_yonde_giris_esigi_asilirsa_sonraki_bar_acilisinda_dogrudan_ters_yone_cevir_aksi_halde_giris_agirligini_sabit_tut",
+        "giris_agirligini_son_20_gunluk_nedensel_gerceklesen_oynakliga_gore_belirle_ve_sembol_basina_0.50_ile_sinirlayarak_toplam_brut_maruziyeti_en_fazla_1.0x_tut",
+        "tamamlanmis_4s_bar_kapanisinda_sembol_bazli_spot_eksi_perp_normalize_akis_farki_z_skoru_esigi_asarsa_sonraki_4s_bar_acilisinda_o_yonde_pozisyon_ac"
+      ],
+      "exit_logic": [
+        "bar_ici_emir_ve_fiyat_stopu_kullanma_riski_oynaklik_olcekli_giris_agirligi_ve_1x_brut_sinirla_yonet",
+        "sembolun_kapanis_fiyati_veya_guncel_bar_binance_spot_yada_binance_perp_stable_hacmi_eksik_yada_sifirsa_sonraki_4s_bar_acilisinda_ilgili_sembolu_sifirla",
+        "uzun_pozisyonda_z_skoru_sifir_veya_altina_inince_kisa_pozisyonda_z_skoru_sifir_veya_ustune_cikinca_sonraki_4s_bar_acilisinda_nakde_cik"
+      ],
+      "mode": "explore",
+      "parent_id": null,
+      "fingerprint": null,
+      "similar_to": [],
+      "novelty_note": "Arsiv kapsam tablosunda hb_buy_volume ve hb_sell_volume sifir kapsama sahiptir ve order_flow ailesinde hicbir Hyblock hipotezi denenmemistir. Gecmis H-0005, H-0014, H-0015 ve H-0016 yalniz Binance perp klines_1m taker akisini kullandi; H-0017..H-0026 ise tasfiye ve acik pozisyon serilerine odaklandi. Bu hipotez ilk kez gerceklesen spot-perp agresif akis ayrisimini boyutsuz oran farkiyla ve cift yonlu histerezis kuraliyla sinamaktadir.",
+      "revision_count": 0,
+      "current_spec_version": null,
+      "tags": [
+        "bidirectional",
+        "hyblock",
+        "low_turnover",
+        "order_flow",
+        "spot_perp_divergence",
+        "volume_imbalance"
+      ]
+    },
+    "spec": {
+      "hypothesis_id": "H-0000",
+      "version": 1,
+      "created": "2026-11-30T16:59:39Z",
+      "author_model": "native",
+      "summary": "BTCUSDT ve ETHUSDT uzerinde 4 saatlik tamamlanmis barlarda Hyblock hb_buy_volume ve hb_sell_volume kullanarak binance_spot ile binance_perp_stable normalize agresif hacim dengesizligi ayrisimini (D = I_spot - I_perp) 30 gunluk kirpilmamis nedensel z-skoru, sifir histerezis cikisi ve giriste sabitlenen 20 gunluk oynaklik olcekli boyutlandirma (en fazla 0.50/sembol, 1.0x toplam brut maruziyet) ile cift yonlu izleyen strateji.",
+      "universe": "Strateji Binance USDT-M BTCUSDT ve ETHUSDT surekli vadeli sozlesmelerinde yurutulur.",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "4h",
+      "extra_timeframes": [],
+      "data_inputs": [
+        "hb_buy_volume",
+        "hb_sell_volume",
+        "klines_1m"
+      ],
+      "signal": "Her tamamlanmis 4 saatlik bar kapanisinda (available_ts <= bar_close, on_bars sum) hb_buy_volume ve hb_sell_volume veri setlerinden binance_spot ve binance_perp_stable icin bucket_1..bucket_7 toplami alinir (isinma: binance_spot 2023-12-19 baslangicindan sonra p01 icin en az 186 bar, p02 icin en az 192 bar). W barlik (6 veya 12 bar = 24s veya 48s) pencerede boyutsuz I_spot = sum(BV_spot - SV_spot) / sum(BV_spot + SV_spot) ve I_perp = sum(BV_perp - SV_perp) / sum(BV_perp + SV_perp) hesaplanir. Uretim adaylarinda (p01: hb_w24_z125, p02: hb_w48_z150) sinyal D_t = I_spot_t - I_perp_t (kirpilmaz); teshis kontrolu p03 (ctrl_no_hb_w24_z125) yalniz klines_1m perp taker dengesizligini, p04 (ctrl_spot_only_w24_z125) yalniz I_spot_t degerini kullanir. Son L = 180 adet 4h bar (30 gun, en az 120 gecerli gozlem ve std > 1e-8) uzerinden nedensel z_t = (D_t - mean_L(D)) / std_L(D) uretilir.",
+      "pseudocode": "DATASETS = [\n  \"hb_buy_volume@binance_spot\",\n  \"hb_buy_volume@binance_perp_stable\",\n  \"hb_sell_volume@binance_spot\",\n  \"hb_sell_volume@binance_perp_stable\"\n]\nBUCKETS = {\"bucket_1\", \"bucket_2\", \"bucket_3\", \"bucket_4\", \"bucket_5\", \"bucket_6\", \"bucket_7\"}\nSYMBOLS = [\"BTCUSDT\", \"ETHUSDT\"]\nARM_CONFIG = {\n  \"hb_w24_z125\": (\"spot_minus_perp_hb\", 6, 1.25, 0.0),\n  \"hb_w48_z150\": (\"spot_minus_perp_hb\", 12, 1.50, 0.0),\n  \"ctrl_no_hb_w24_z125\": (\"perp_only_klines\", 6, 1.25, 0.0),\n  \"ctrl_spot_only_w24_z125\": (\"spot_only_hb\", 6, 1.25, 0.0)\n}\nZ_WINDOW = 180\nZ_MIN_VALID = 120\nVOL_WINDOW = 120\nVOL_MIN_VALID = 90\nVOL_FLOOR = 0.20\nVOL_BUDGET = 0.20\nMAX_SYMBOL_WEIGHT = 0.50\n\ndef compute_weights(ctx, arm):\n    signal_mode, flow_window_bars, z_enter, z_exit = ARM_CONFIG[arm]\n    weights = {}\n    for sym in SYMBOLS:\n        k4 = ctx.klines(sym, \"4h\")\n        closes = k4.close\n        log_ret = log(closes / closes.shift(1))\n        valid_ret = log_ret.rolling(VOL_WINDOW).count()\n        ann_vol = maximum(VOL_FLOOR, log_ret.rolling(VOL_WINDOW).std(ddof=1) * sqrt(6 * 365))\n        ann_vol = where(valid_ret >= VOL_MIN_VALID, ann_vol, NaN)\n\n        if signal_mode == \"perp_only_klines\":\n            tv = k4.volume.rolling(flow_window_bars).sum()\n            dv = (2.0 * k4.taker_buy_volume - k4.volume).rolling(flow_window_bars).sum()\n            raw_d = where((tv > 0) & k4.volume.rolling(flow_window_bars).count().eq(flow_window_bars), dv / tv, NaN)\n        else:\n            bv_spot = on_bars(ctx, filter_rows(ctx.hyblock(\"hb_buy_volume\"), sym, \"binance_spot\", BUCKETS), \"buy_volume\", \"sum\")\n            sv_spot = on_bars(ctx, filter_rows(ctx.hyblock(\"hb_sell_volume\"), sym, \"binance_spot\", BUCKETS), \"sell_volume\", \"sum\")\n            tv_spot = (bv_spot + sv_spot).rolling(flow_window_bars).sum()\n            valid_spot = (bv_spot.notna() & sv_spot.notna() & ((bv_spot + sv_spot) > 0)).rolling(flow_window_bars).sum().eq(flow_window_bars)\n            i_spot = where(valid_spot & (tv_spot > 0), (bv_spot - sv_spot).rolling(flow_window_bars).sum() / tv_spot, NaN)\n\n            if signal_mode == \"spot_only_hb\":\n                raw_d = i_spot\n            else:\n                bv_perp = on_bars(ctx, filter_rows(ctx.hyblock(\"hb_buy_volume\"), sym, \"binance_perp_stable\", BUCKETS), \"buy_volume\", \"sum\")\n                sv_perp = on_bars(ctx, filter_rows(ctx.hyblock(\"hb_sell_volume\"), sym, \"binance_perp_stable\", BUCKETS), \"sell_volume\", \"sum\")\n                tv_perp = (bv_perp + sv_perp).rolling(flow_window_bars).sum()\n                valid_perp = (bv_perp.notna() & sv_perp.notna() & ((bv_perp + sv_perp) > 0)).rolling(flow_window_bars).sum().eq(flow_window_bars)\n                i_perp = where(valid_perp & (tv_perp > 0), (bv_perp - sv_perp).rolling(flow_window_bars).sum() / tv_perp, NaN)\n                raw_d = where(isfinite(i_spot) & isfinite(i_perp), i_spot - i_perp, NaN)\n\n        d_count = raw_d.rolling(Z_WINDOW, min_periods=1).count()\n        d_mean = raw_d.rolling(Z_WINDOW, min_periods=Z_MIN_VALID).mean()\n        d_std = raw_d.rolling(Z_WINDOW, min_periods=Z_MIN_VALID).std(ddof=1)\n        z = where((d_count >= Z_MIN_VALID) & (d_std > 1e-8) & isfinite(raw_d), (raw_d - d_mean) / d_std, NaN)\n\n        pos_dir = 0\n        locked_w = 0.0\n        w_series = []\n        for k in range(len(closes)):\n            if (not isfinite(closes[k])) or (not isfinite(z[k])) or (not isfinite(ann_vol[k])):\n                pos_dir = 0\n                locked_w = 0.0\n            else:\n                mag = min(MAX_SYMBOL_WEIGHT, VOL_BUDGET / ann_vol[k])\n                if pos_dir == 0:\n                    if z[k] >= z_enter:\n                        pos_dir = 1\n                        locked_w = mag\n                    elif z[k] <= -z_enter:\n                        pos_dir = -1\n                        locked_w = -mag\n                elif pos_dir == 1:\n                    if z[k] <= -z_enter:\n                        pos_dir = -1\n                        locked_w = -mag\n                    elif z[k] <= z_exit:\n                        pos_dir = 0\n                        locked_w = 0.0\n                elif pos_dir == -1:\n                    if z[k] >= z_enter:\n                        pos_dir = 1\n                        locked_w = mag\n                    elif z[k] >= -z_exit:\n                        pos_dir = 0\n                        locked_w = 0.0\n            w_series.append(locked_w)\n        weights[sym] = w_series\n    return weights",
+      "entry_rules": [
+        "Her tamamlanmis 4h bar kapanisinda (00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC) BTCUSDT ve ETHUSDT ayri degerlendirilir; karar bar k kapanisinda alinir, hedef agirlik bar k+1 acilisinda uygulanir (bar ici emir yok).",
+        "Pozisyon nakitteyse (pos_dir == 0): z_t >= z_enter ise uzun (+1), z_t <= -z_enter ise kisa (-1) hedefi uretilir ve giris agirligi m_t = min(0.50, 0.20 / ann_vol_t) giris aninda sabitlenir.",
+        "Acik uzun pozisyonda z_t <= -z_enter olursa dogrudan kisa (-m_t) hedefine, acik kisa pozisyonda z_t >= z_enter olursa dogrudan uzun (+m_t) hedefine gecilir.",
+        "Uygulama maliyeti: tek yonde 5 bps taker ucreti + 2 bps kayma (gidis-donus 14 bps) ve acik pozisyonlarda uzlasma anlarinda Binance fonlamasi."
+      ],
+      "exit_rules": [
+        "Acik uzun pozisyonda z_t <= 0.0 oldugunda, acik kisa pozisyonda z_t >= 0.0 oldugunda sonraki 4h bar acilisinda hedef agirlik 0.0 yapilir.",
+        "Cikis veya ters yone gecis kosulu olusmadikca giriste sabitlenen agirlik degistirilmeden tutulur (gereksiz devir ve ucret onlenir).",
+        "Eksik veri kurali: sembolun klines_1m kapanisi sonlu degilse veya guncel 4h barda binance_spot ya da binance_perp_stable toplam hacmi NaN/sifirsa ya da W barlik pencerede eksik bar varsa o sembol sonraki 4h bar acilisinda 0.0 agirliga kapatilir ve eksik D degeri z-skoru havuzuna eklenmez."
+      ],
+      "position_sizing": "Her sembol icin giris veya yon degisimi aninda son 120 adet 4h bardaki (20 gun, en az 90 sonlu log-getiri) yilliklastirilmis gerceklesen oynaklik ann_vol_t = max(0.20, std(r, ddof=1) * sqrt(6 * 365)) hesaplanir ve hedef agirlik buyuklugu m_t = min(0.50, 0.20 / ann_vol_t) olarak sabitlenir. |w_BTC| <= 0.50 ve |w_ETH| <= 0.50 oldugundan portfoy brut maruziyeti her barda en fazla 1.00x (leverage = 1.0) kalir.",
+      "leverage": 1.0,
+      "stop_loss": null,
+      "take_profit": null,
+      "parameters": [
+        {
+          "name": "arm",
+          "values": [
+            "hb_w24_z125",
+            "hb_w48_z150",
+            "ctrl_no_hb_w24_z125",
+            "ctrl_spot_only_w24_z125"
+          ]
+        }
+      ],
+      "prediction": [
+        {
+          "metric": "research_sharpe",
+          "low": 0.1,
+          "high": 1.6,
+          "note": ""
+        },
+        {
+          "metric": "validation_sharpe",
+          "low": -0.6,
+          "high": 1.8,
+          "note": ""
+        },
+        {
+          "metric": "validation_max_drawdown",
+          "low": 0.04,
+          "high": 0.25,
+          "note": ""
+        },
+        {
+          "metric": "annual_round_trips_portfolio",
+          "low": 30.0,
+          "high": 120.0,
+          "note": ""
+        }
+      ],
+      "kill_criteria": [
+        "Gercek look-ahead sizintisi, available_ts <= bar_close zamanlama ihlali veya gelecekten bilgi kullanimi tespit edilmesi.",
+        "Ucret (5 bps/yon), kayma (2 bps/yon), fonlama, maruziyet veya net getiri muhasebesinde matematiksel hata bulunmasi.",
+        "Uygulamanin dondurulmus spec kurallarindan sapmasi, bar ici emir kullanmasi veya uretim adayinda Hyblock girdisinin gercek etkisinin bulunmamasi.",
+        "Terfiye uygun adaylarin (p01, p02) research/train, validation veya kilitli tarihsel test donemlerinden herhangi birinde net pozitif getiri saglayamamasi, maksimum dususun %25i asmasi veya brut maruziyetin 1.0x sinirini asmasi."
+      ],
+      "gate_profile": "default",
+      "evidence_protocol": {
+        "eligible_variants": [
+          "p01",
+          "p02"
+        ],
+        "observation": "exposure_block",
+        "block_days": 5,
+        "research_min": 20,
+        "validation_min": 10,
+        "holdout_min": 5,
+        "family_alpha": 0.05,
+        "rationale": "Gozlem birimi tamamlanmis 4h bar karar serisinden olusan 5 gunluk aktif maruziyet bloklaridir (observation=exposure_block, block_days=5). BTCUSDT ile ETHUSDT yuksek korelasyonlu oldugundan ve cok gunlu tutma suresi otokorelasyon yarattigindan blok uzunlugu 5 gun secilmistir. Sinirli parametre ailesi 4 varyant (p01..p04 <= 30) icerir: yalniz Hyblock spot-perp ayrisimini kullanan p01 (arm=hb_w24_z125: W=6, z_enter=1.25) ve p02 (arm=hb_w48_z150: W=12, z_enter=1.50) terfiye uygun adaylardir ve terfi sirasi [p01, p02] seklindedir. Hyblock girdisiz teshis kontrolu p03 (arm=ctrl_no_hb_w24_z125: yalniz klines_1m perp taker dengesizligi) ve perp cikarilmamis spot-only kontrolu p04 (arm=ctrl_spot_only_w24_z125) terfi listesine dahil degildir. Sabit tarihsel bolunmeler kataloga gore korunur (research/train: 2023-11-01..2025-08-31, validation: 2025-09-01..2026-06-30, kilitli tarihsel test: 2026-07-01..2026-11-15). practical_historical_v1 geregi kabul olcutu her uc donemde ayri ayri ucret/fonlama/kayma sonrasi net pozitif getiri, maksimum dusus <= %25, brut maruziyet <= 1.0x ve gecerli uygulama/hesaplamadir; research_min, validation_min, holdout_min, family_alpha, Sharpe, p-degeri, orneklem buyuklugu ve 1.5x maliyet / 1 bar gecikme stresleri yalniz raporlanacak teshis uyarilaridir, ret kapisi degildir. Kod/veri yukleme kaynakli teknik retry ayni spec ile tekrarlanir; mekanizma veya parametre degisikligi yeni bilimsel aday sayilir (en fazla 10 spec revizyonu). Olcum kimlikleri: M_NET_TRAIN, M_NET_VAL, M_NET_TEST, M_MDD, M_GROSS_EXP, M_COSTS_FUNDING, M_DIAG_STATS_STRESS, M_DIAG_ABLATION_P03_P04."
+      },
+      "notes_for_developer": []
+    },
+    "evidence": [
+      {
+        "claim": "hb_buy_volume ve hb_sell_volume veri setleri BTCUSDT ve ETHUSDT icin data ve locked bolgelerinde mevcuttur; bucket_1..bucket_7 dilimleri toplami toplam agresif hacmi verir, available_ts = ts + 1 dk olarak tanimlidir.",
+        "kind": "repository",
+        "reference": "catalog, archive_inventory"
+      },
+      {
+        "claim": "hb_buy_volume ve hb_sell_volume icinde binance_perp_stable 2023-11-23 tarihinde, binance_spot 2023-12-19 tarihinde baslar ve arsiv sonuna kadar devam eder; data bolgesinde 1, locked bolgesinde 4 eksik gun vardir.",
+        "kind": "repository",
+        "reference": "catalog, archive_inventory"
+      },
+      {
+        "claim": "Kapsam tablosunda hb_buy_volume, hb_sell_volume ve hb_volume_delta icin 0 deneme vardir; order_flow ailesinde daha once hicbir Hyblock verili hipotez test edilmemistir (H-0005 ve H-0015 yalniz Binance verisi kullandi).",
+        "kind": "repository",
+        "reference": "coverage, history_index"
+      },
+      {
+        "claim": "Gecmis Hyblock hipotezleri (H-0017..H-0026) tasfiye, tasfiye haritasi/seviyeleri ve acik pozisyon serilerine odaklanmis ve tamami elenmistir; ayrica tahmini tasfiye haritalari gecmise donuk model riski tasir.",
+        "kind": "repository",
+        "reference": "catalog, history_index, lessons L-0045..L-0058"
+      },
+      {
+        "claim": "Sifira kirpilan puanlar sira bantlarini ve sikligi bozar (L-0056, L-0058), yalniz-long kurallar boga orneklemi karisikligina aciktir (L-0007, L-0008, L-0012), cok kisa tutma sureleri maliyet/oynaklik oranini bozar (L-0042).",
+        "kind": "repository",
+        "reference": "lessons L-0007, L-0008, L-0012, L-0042, L-0056, L-0058"
+      },
+      {
+        "claim": "Katalog uyarisi geregi Hyblock hacim birimleri borsalar arasi donusturulmez; her borsa icin ayri hesaplanan (BV - SV) / (BV + SV) orani birimleri tamamen sadelestirerek boyutsuz [-1, 1] olcek uretir.",
+        "kind": "inference",
+        "reference": "catalog"
+      },
+      {
+        "claim": "Buyuk kurumsal emirlerin piyasa etkisini sinirlamak icin saatler-gunler boyu parcalanmasi agresif emir akisinda otokorelasyon yaratir ve kaldiracsiz spot akisi ile kaldiracli perp konumlanmasi arasinda fiyat kesfi farki olusturur.",
+        "kind": "source",
+        "reference": "Kyle (1985), Lillo ve Farmer (2004), kripto spot-perp piyasa mikroyapisi literaturu"
+      },
+      {
+        "claim": "4 saatlik barda 24-48 saatlik akis penceresi ve sifir histerezis cikisinin sembol basina yilda yaklasik 30-60 islem uretip 14 bps gidis-donus maliyetini ve fonlamayi asan net getiri saglayacagi henuz olculmemis bir varsayimdir.",
+        "kind": "assumption",
+        "reference": "pre-measurement hypothesis expectation"
+      },
+      {
+        "claim": "Gorev paketinin sonundaki 42984 baytlik kisim (H-0011 sonrasi recent_hypotheses) platform tarafindan kirpilmistir; tum katalog, envanter, kapsam, history_index ve L-0001..L-0058 dersleri eksiksiz okunmus, sabit tarihsel bolunme tarihleri katalogdan korunmustur.",
+        "kind": "repository",
+        "reference": "frozen evidence packet truncation notice, catalog"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "Kirpilmamis cift yonlu (long ve short) sinyal tasarimi L-0007, L-0008, L-0012 boga karisikligini ve L-0056, L-0058 sira carpikligini onler.",
+      "Borsalar arasi birim farkini gidermek icin ham hacim toplamak yerine her borsa icinde boyutsuz (BV - SV) / (BV + SV) dengesizligi hesaplanmalidir.",
+      "Kisa tutma sureli islemlerde 14 bps gidis-donus maliyeti kenari tukettiginden (L-0042), 24-48 saatlik akis penceresi ve histerezis cikisi ile devir dusuk tutulmalidir.",
+      "Teshis kontrolleri (Hyblock girdisiz p03 ve farksiz p04) terfi listesine ve uygun varyantlara dahil edilmemelidir."
+    ]
+  }
+}
