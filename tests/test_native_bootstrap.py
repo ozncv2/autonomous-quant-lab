@@ -16,7 +16,7 @@ from lab.native import cli as native_cli
 from lab.native.queue import NativeQueue
 from lab.native.settings import expected_lane, file_hash, lane_dir, lane_root, runtime_dir
 from lab.paths import paths_for
-from lab.store import FileLock, atomic_write_json, read_json
+from lab.store import FileLock, atomic_write_json, process_started, read_json
 
 
 native = importlib.import_module("lab.native.bootstrap")
@@ -478,6 +478,9 @@ def test_doctor_distinguishes_setup_from_verified_running_service(bootstrap_root
     atomic_write_json(runtime_dir(root) / "service.json", {"state": "running", "at": datetime.now(UTC).timestamp()})
     assert native.doctor(root, config_home=home)["phase"] == "app_start_required"
     with FileLock(runtime_dir(root) / "broker.lock", stale_seconds=300):
+        assert native.doctor(root, config_home=home)["phase"] == "service_observation_required"
+        atomic_write_json(runtime_dir(root) / "service.json", {"state": "running", "at": datetime.now(UTC).timestamp(),
+                          "root": str(root), "pid": os.getpid(), "started": process_started(os.getpid())})
         report = native.doctor(root, config_home=home)
         assert report["ready"] is True
         assert report["phase"] == "running"

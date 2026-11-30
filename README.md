@@ -24,6 +24,8 @@ python -m lab native stop
 python -m lab native resume
 ```
 
+`.venv`, B veri kopyaları ve offline preflight hazırsa [son adımlar kılavuzundan](docs/13-antigravity-son-adimlar.md) devam edilir. Kendi venv'inde `python -E -s -B -m lab native finalize`, veri kopyasını tekrarlamadan gerekli lane dosyalarını yeniler ve aynı tek App sidecar'ını `supervise` modunda hazırlar. Supervisor gerçek native kabulü beklerken model çağrısı yapmaz; strict preflight tamamlanınca araştırma broker'ına geçer. Kurulum heartbeat'i ile gerçek araştırma heartbeat'i ayrı raporlanır. `native_setup_required` tamamlanmış yerel kurulumu yeniden yapma talimatı değildir.
+
 İlk kurulum, arşivin fiziksel ve hash doğrulamalı B kopyasını oluşturur. B'nin varsayılan veri yolları `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir; başka makinede gerçek kaynak/hedef yolları açıkça verilir. Lane workspace'leri üst repo yönergelerini miras almamak için `<clone_adı>_lanes/<lane>` kardeş dizinlerinde hazırlanır. Paylaşılan Git worktree, hardlink veri veya A'nın yeni kayıtlarını sürekli eşitleme kullanılmaz.
 
 Native veri yolları B'nin config ve kurulum kaydından gelir; süreçten miras alınmış `LAB_DATA_DIR`/`LAB_LOCKED_DIR` değerleri teşhiste uyarı olur ve B'yi yönlendirmez. Bu iki veri değişkeninin kalıcı User/Machine kaydı veya tamamlanamayan registry denetimi `host_policy_required` engelidir. Başlatıcılar venv/pip öncesinde `scripts/native_setup.py` denetimini yapar, kalıcı `LAB_*` değişkeni yazmaz ve alt süreç temp/cache alanlarını B içinde tutar. `G:` üzerinde okuma, yazma veya erişim testi yapılmaz; A'nın G worktree'si incelenmez, kaldırılmaz veya prune edilmez. B'nin Git bağımsızlığı yalnız yerel metadata ile kontrol edilir.

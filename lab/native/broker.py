@@ -1,4 +1,5 @@
 import json
+import os
 from pathlib import Path
 import shutil
 import subprocess
@@ -14,7 +15,7 @@ from lab.native.settings import assert_branch, file_hash, lane_dir, runtime_dir,
 from lab.native.tasks import queue_for, remember
 from lab.native_host import native_process_environment
 from lab.paths import paths_for
-from lab.store import FileLock, atomic_write_json, read_json
+from lab.store import FileLock, atomic_write_json, process_started, read_json
 
 
 def read_native_json(path: Path) -> dict:
@@ -233,6 +234,7 @@ class Broker:
             publication = publish_evidence(self.root)
             self.last_publish = time.time()
         result = {"state": "stopped" if stopped else "running", "at": time.time(),
+                  "root": str(self.root), "pid": os.getpid(), "started": process_started(os.getpid()),
                   "queue": self.queue.status(), "workers": self.workers.status(),
                   "events": events, "applied": applied, "deliveries": deliveries,
                   "errors": errors, "publication": publication}
@@ -261,7 +263,8 @@ def run(root: Path, *, once: bool = False) -> dict:
                 try:
                     result = broker.tick()
                 except Exception as error:
-                    result = {"state": "retrying", "error": f"{type(error).__name__}: {error}", "at": time.time()}
+                    result = {"state": "retrying", "error": f"{type(error).__name__}: {error}", "at": time.time(),
+                              "root": str(root), "pid": os.getpid(), "started": process_started(os.getpid())}
                     atomic_write_json(runtime_dir(root) / "service.json", result)
                 if once:
                     return result

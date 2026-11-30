@@ -73,10 +73,13 @@ def test_native_status_requires_live_broker_and_current_heartbeat(native_root):
     atomic_write_json(directory / "service.json", {"state": "running", "at": utcnow().timestamp()})
     assert "Durum: CANLI SERVİS DOĞRULANMADI" in render_status(native_root)
     with FileLock(directory / "broker.lock", stale_seconds=300):
-        assert "Durum: KONTROL SERVİSİ ÇALIŞIYOR" in render_status(native_root)
-        atomic_write_json(directory / "service.json", {"state": "running", "at": utcnow().timestamp() - 3600})
         assert "Durum: CANLI SERVİS DOĞRULANMADI" in render_status(native_root)
-        atomic_write_json(directory / "service.json", {"state": "running", "at": utcnow().timestamp()})
+        identity = {"root": str(native_root), "pid": os.getpid(), "started": process_started(os.getpid())}
+        atomic_write_json(directory / "service.json", {**identity, "state": "running", "at": utcnow().timestamp()})
+        assert "Durum: KONTROL SERVİSİ ÇALIŞIYOR" in render_status(native_root)
+        atomic_write_json(directory / "service.json", {**identity, "state": "running", "at": utcnow().timestamp() - 3600})
+        assert "Durum: CANLI SERVİS DOĞRULANMADI" in render_status(native_root)
+        atomic_write_json(directory / "service.json", {**identity, "state": "running", "at": utcnow().timestamp()})
         paths_for(native_root).stop.touch()
         assert "Durum: DURDURULDU" in render_status(native_root)
 

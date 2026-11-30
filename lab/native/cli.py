@@ -29,6 +29,11 @@ def parser() -> argparse.ArgumentParser:
         command.add_argument("--receipt", type=Path, required=True)
     sidecar = commands.add_parser("install-sidecar")
     sidecar.add_argument("--config-home", type=Path)
+    finalizing = commands.add_parser("finalize")
+    finalizing.add_argument("--config-home", type=Path)
+    commands.add_parser("refresh-workspaces")
+    supervisor = commands.add_parser("supervise")
+    supervisor.add_argument("--once", action="store_true")
     running = commands.add_parser("run")
     running.add_argument("--once", action="store_true")
     for name in ("status", "stop", "resume"):
@@ -80,6 +85,15 @@ def execute(root: Path, args) -> dict:
     if args.command == "install-sidecar":
         from lab.native.bootstrap import install_sidecar
         return install_sidecar(root, config_home=args.config_home)
+    if args.command == "refresh-workspaces":
+        from lab.native.bootstrap import refresh_workspaces
+        return refresh_workspaces(root)
+    if args.command == "finalize":
+        from lab.native.startup import finalize
+        return finalize(root, config_home=args.config_home)
+    if args.command == "supervise":
+        from lab.native.startup import supervise
+        return supervise(root, once=args.once)
     if args.command == "run":
         from lab.native.broker import run
         return run(root, once=args.once)

@@ -61,6 +61,7 @@ def _blocked_host_policy(policy: dict) -> dict:
 
 
 def runtime_status(root: Path) -> dict:
+    from lab.native.startup import startup_status
     root = resolve_allowed_path(root, label="native repository")
     directory = runtime_dir(root)
     configuration = settings(root).get("runtime", {})
@@ -78,7 +79,7 @@ def runtime_status(root: Path) -> dict:
             errors.append("Native runtime could not be inspected: " + str(error))
     service = None
     observed = {"broker_process_verified": False, "heartbeat_fresh": False, "heartbeat_age_seconds": None,
-                "reported_state": None, "running_observed": False}
+                "reported_state": None, "record_matches_process": False, "running_observed": False}
     try:
         service_file = _safe_child(directory, "service.json")
         if service_file.is_file():
@@ -97,15 +98,22 @@ def runtime_status(root: Path) -> dict:
             pid, recorded = lock.get("pid"), lock.get("started")
             if isinstance(pid, int) and not isinstance(pid, bool) and isinstance(recorded, int) and recorded > 0:
                 observed["broker_process_verified"] = process_started(pid) == recorded
+                observed["record_matches_process"] = (isinstance(service, dict)
+                    and service.get("root") == str(root) and service.get("pid") == pid
+                    and service.get("started") == recorded)
     except (OSError, ValueError, TypeError, KeyError) as error:
         errors.append("Native service evidence could not be inspected: " + str(error))
     stopped = paths_for(root).stop.is_file()
+    startup = startup_status(root)
+    errors.extend(startup["errors"])
     observed["running_observed"] = (not stopped and observed["broker_process_verified"]
-                                    and observed["heartbeat_fresh"] and observed["reported_state"] == "running")
+                                    and observed["record_matches_process"] and observed["heartbeat_fresh"]
+                                    and observed["reported_state"] == "running")
     return {"stopped": stopped, "installed": _safe_child(root, "state/native_installation.json").is_file(),
             "queue_exists": database.is_file(), "queue": {"counts": counts, "active_lanes": active,
                 "max_active": int(configuration.get("max_active", 2)), "total": sum(counts.values())},
             "lanes": lanes, "service": service, "service_observation": observed,
+            "startup": startup,
             "service_verified_running": observed["running_observed"], "errors": errors}
 
 
@@ -430,6 +438,126 @@ def prepare_workspaces(root: Path) -> dict:
     return prepared
 
 
+def refresh_workspaces(root: Path) -> dict:
+    assert_allowed_path(root, label="native repository")
+    policy = host_policy()
+    if not policy["ready"]:
+        return _blocked_host_policy(policy)
+    root = resolve_allowed_path(root, label="native repository")
+    assert_branch(root)
+    _independent_clone(root)
+    if settings(root).get("runtime", {}).get("enabled", True) is not True:
+        raise ValueError("Native runtime is disabled for this checkout")
+    installation_file = _safe_child(root, "state/native_installation.json")
+    installation = read_json(installation_file)
+    if (not isinstance(installation, dict) or installation.get("version") != 1
+            or installation.get("root") != str(root) or installation.get("copy_complete") is not True):
+        raise ValueError("Workspace refresh requires this checkout's completed native installation")
+    archives = {}
+    for key in ("source_data_dir", "source_locked_dir", "data_dir", "locked_dir"):
+        value = installation.get(key)
+        if not isinstance(value, str):
+            raise ValueError("Installed native archive paths must be nonempty strings")
+        assert_allowed_path(value, label="installed native " + key)
+        path = Path(value)
+        if not path.is_absolute() or ".." in path.parts or ".." in PureWindowsPath(value).parts:
+            raise ValueError("Installed native archive paths must be absolute without traversal")
+        archives[key] = path
+    _independent_paths(root, archives["source_data_dir"], archives["source_locked_dir"],
+                       archives["data_dir"], archives["locked_dir"])
+    directory = runtime_dir(root)
+    plan = read_json(_safe_child(directory, "bootstrap/inputs.json"))
+    if not isinstance(plan, dict) or digest(plan) != installation.get("copy_plan_hash"):
+        raise ValueError("Frozen bootstrap copy plan changed; workspace refresh cannot replace it")
+    checkpoint = _safe_child(directory, "bootstrap/copied.jsonl")
+    if not checkpoint.is_file():
+        raise ValueError("Frozen bootstrap copy checkpoint is missing")
+    copied = {(item["zone"], item["relative"]): item for item in read_jsonl(checkpoint)}
+    if any(copied.get((item["zone"], item["relative"]), {}).get("sha256") != item["destination_sha256"]
+           for item in plan["items"]):
+        raise ValueError("Frozen bootstrap copy checkpoint is incomplete or changed")
+    if installation["split_id"] != split_id(root) or installation["policy_id"] != load_evaluation_policy(root).policy_id:
+        raise ValueError("The frozen native split or evaluation policy changed")
+    _workspace_ownership(root)
+    broker_file = _safe_child(directory, "broker.lock")
+
+    def assert_quiescent(*, check_broker: bool = True) -> None:
+        if check_broker and broker_file.exists():
+            if FileLock(broker_file, stale_seconds=10**10, timeout=0).holder_alive() is not False:
+                raise ValueError("Stop the native broker before refreshing workspaces")
+        _assert_idle(root)
+        operations = _safe_child(directory, "operations")
+        if not operations.exists():
+            return
+        for raw in operations.iterdir():
+            operation_dir = resolve_allowed_path(raw, label="native numerical operation")
+            if not operation_dir.is_dir():
+                raise ValueError("Unexpected entry in native numerical operations")
+            for name in ("operation.json", "worker_started.json", "worker.lock"):
+                path = _safe_child(operation_dir, name)
+                if not path.is_file():
+                    continue
+                record = read_json(path)
+                if not isinstance(record, dict):
+                    raise ValueError("Native numerical operation evidence must be a JSON object")
+                if record.get("state") in {"launching", "running", "terminating"}:
+                    raise ValueError("Finish or reconcile active native numerical operations before workspace refresh")
+                if name == "worker.lock" and FileLock(path, stale_seconds=10**10, timeout=0).holder_alive() is not False:
+                    raise ValueError("Stop the native numerical worker before refreshing workspaces")
+                pid, recorded = record.get("pid"), record.get("started")
+                if isinstance(pid, int) and not isinstance(pid, bool) and pid > 0:
+                    started = process_started(pid)
+                    if started is not None and not (isinstance(recorded, int) and recorded > 0
+                                                    and started > 0 and started != recorded):
+                        raise ValueError("Stop the native numerical worker before refreshing workspaces")
+
+    assert_quiescent()
+    identity = source_identity(root)
+    workspaces = installation.get("workspaces", {})
+    if not isinstance(workspaces, dict):
+        raise ValueError("Installed native workspaces must be a JSON object")
+    current = identity == installation.get("current_source_identity") and set(workspaces) == set(LANES)
+    for lane in LANES:
+        workspace = lane_dir(root, lane)
+        _validate_workspace_layout(workspace, lane)
+        marker_file = _safe_child(workspace, ".native-lane.json")
+        marker = read_json(marker_file) if marker_file.is_file() else {}
+        if marker and (not isinstance(marker, dict) or marker.get("lane") != lane):
+            raise ValueError("Native workspace marker does not belong to the expected lane")
+        registered = workspaces.get(lane, {})
+        if not isinstance(registered, dict) or not isinstance(registered.get("files", {}), dict):
+            raise ValueError("Installed native workspace files must be a JSON object")
+        expected = registered.get("files", {})
+        current = current and marker == {key: value for key, value in registered.items() if key != "workspace"}
+        current = current and set(expected) == _static_files(lane)
+        for relative in _static_files(lane):
+            path = _safe_child(workspace, relative)
+            current = current and path.is_file() and file_hash(path) == expected.get(relative)
+            if relative not in {"AGENTS.md", "GEMINI.md"}:
+                canonical = _safe_child(root, relative)
+                if not canonical.is_file():
+                    raise FileNotFoundError("Required native workspace source is missing: " + relative)
+                current = current and file_hash(path) == file_hash(canonical)
+    if current:
+        return {"state": "workspaces_current", "changed": False, "installation": str(installation_file),
+                "workspaces": workspaces, "current_source_identity": identity, "archive_reimported": False,
+                "native_runtime_verified": False}
+    with FileLock(_safe_child(root, "state/.native-bootstrap.lock"), stale_seconds=10**10, timeout=0):
+        assert_quiescent()
+        with FileLock(broker_file, stale_seconds=10**10, timeout=0):
+            assert_quiescent(check_broker=False)
+            if read_json(installation_file) != installation or source_identity(root) != identity:
+                raise ValueError("Native installation or source changed before workspace refresh; inspect and retry")
+            prepared = prepare_workspaces(root)
+            if source_identity(root) != identity:
+                raise ValueError("Native source changed during workspace refresh; inspect and retry")
+            updated = {**installation, "workspaces": prepared, "current_source_identity": identity}
+            atomic_write_json(installation_file, updated)
+    return {"state": "workspaces_refreshed", "changed": True, "installation": str(installation_file),
+            "workspaces": prepared, "current_source_identity": identity, "archive_reimported": False,
+            "native_runtime_verified": False}
+
+
 def bootstrap(root: Path, source_data=None, source_locked=None, data_dir=None, locked_dir=None, copy_data=True) -> dict:
     assert_allowed_path(root, label="native repository")
     for label, value in (("source data", source_data), ("source locked", source_locked),
@@ -719,6 +847,7 @@ def doctor(root: Path, config_home: Path | None = None) -> dict:
     offline, strict = preflight(root), preflight(root, strict=True)
     identifier, sidecar_file, config_file = _sidecar_locations(root, config_home)
     configured = False
+    sidecar_mode = None
     sidecar_errors = []
     native_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
     try:
@@ -742,8 +871,12 @@ def doctor(root: Path, config_home: Path | None = None) -> dict:
                 raise ValueError("Registered sidecar env must be an object")
             assert_allowed_environment(existing_env, label="registered sidecar environment")
             expected_env = _sidecar_environment(root)
+            arguments = sidecar.get("args")
+            if isinstance(arguments, list) and arguments and arguments[-1] in {"run", "supervise"}:
+                sidecar_mode = arguments[-1]
             configured = (isinstance(command, str) and Path(command).absolute() == native_python.absolute()
-                          and sidecar.get("args") == ["-E", "-s", "-B", str(root / "scripts/native_broker.py"), "--root", str(root), "run"]
+                          and sidecar_mode is not None
+                          and arguments == ["-E", "-s", "-B", str(root / "scripts/native_broker.py"), "--root", str(root), sidecar_mode]
                           and all(existing_env.get(key) == value for key, value in expected_env.items())
                           and all(resolve_allowed_path(expected_env[key], label="sidecar runtime directory").is_dir()
                                   for key in SIDECAR_PATH_VARIABLES)
@@ -772,7 +905,16 @@ def doctor(root: Path, config_home: Path | None = None) -> dict:
                         "errors": offline["errors"]})
     elif not strict["ready"]:
         phase = "native_setup_required"
+        if not configured or sidecar_mode != "supervise":
+            actions.append({"kind": "prepare_native_finalization", "cwd": str(root), "argv": [*cli, "finalize", *(
+                ["--config-home", str(config_home)] if config_home is not None else [])],
+                "reason": "Keep the completed local setup; prepare the guarded App supervisor without re-copying data"})
+        elif not status["startup"]["observed"]:
+            actions.append({"kind": "start_registered_app_sidecar", "sidecar_id": identifier,
+                            "reason": "Observe the App setup supervisor; it makes no model calls before real acceptance"})
         actions.append({"kind": "complete_native_acceptance", "skill": "ag-native-bootstrap",
+                        "guide": str(root / "docs/13-antigravity-son-adimlar.md"),
+                        "first_acceptance_lane": "analysis-carbon",
                         "lanes": {lane: {**value, "workspace": str(lane_dir(root, lane)),
                             "model": expected_lane(root, lane)[0], "effort": expected_lane(root, lane)[1]}
                             for lane, value in strict["checks"]["lanes"].items() if not value["ready"]},
@@ -790,30 +932,37 @@ def doctor(root: Path, config_home: Path | None = None) -> dict:
         phase = "service_observation_required"
         actions.append({"kind": "inspect_live_sidecar", "sidecar_id": identifier,
                         "reason": "A broker process exists, but a healthy fresh service heartbeat was not verified; do not start a duplicate"})
+    elif sidecar_mode == "supervise" and status["startup"]["observed"]:
+        phase = "native_handoff_pending"
+        actions.append({"kind": "observe_native_supervisor", "sidecar_id": identifier,
+                        "startup": status["startup"]["record"],
+                        "reason": "The supervisor is live; inspect its actual transport/acceptance state without starting a second broker"})
     else:
         phase = "app_start_required"
         actions.append({"kind": "start_registered_app_sidecar", "sidecar_id": identifier,
                         "reason": "Start or refresh the registered native App sidecar and observe a new broker heartbeat"})
     return {"phase": phase, "ready": ready, "local_ready": local_ready, "native_ready": native_ready, "host_policy": policy,
             "sidecar_configured": configured, "running_observed": status["service_verified_running"],
+            "supervisor_running_observed": status["startup"]["observed"],
             "python_environment": {"path": str(native_python), "exists": native_python_exists,
                                    "version": list(sys.version_info[:3]), "prefix": sys.prefix,
                                    "base_prefix": sys.base_prefix, "verified": environment_ready},
             "status": status, "preflight": offline, "strict_preflight": strict,
             "sidecar": {"id": identifier, "sidecar_file": str(sidecar_file), "config_file": str(config_file),
-                        "errors": sidecar_errors}, "next_actions": actions}
+                        "mode": sidecar_mode, "errors": sidecar_errors}, "next_actions": actions}
 
 
-def install_sidecar(root: Path, config_home: Path | None = None) -> dict:
+def install_sidecar(root: Path, config_home: Path | None = None, *, supervised: bool = False) -> dict:
     assert_allowed_path(root, label="native repository")
     if config_home is not None:
         assert_allowed_path(config_home, label="Antigravity configuration directory")
     _require_host_policy(host_policy())
     resolve_allowed_executable(sys.executable, label="native sidecar Python")
     root = resolve_allowed_path(root, label="native repository")
-    readiness = preflight(root, strict=True)
+    readiness = preflight(root, strict=not supervised)
     if not readiness["ready"]:
-        raise ValueError("Native sidecar requires strict preflight: " + "; ".join(readiness["errors"]))
+        required = "offline preflight" if supervised else "strict preflight"
+        raise ValueError("Native sidecar requires " + required + ": " + "; ".join(readiness["errors"]))
     if not _safe_child(root, "scripts/native_broker.py").is_file():
         raise FileNotFoundError("Native sidecar broker launcher is missing")
     identifier, target, config_file = _sidecar_locations(root, config_home)
@@ -828,10 +977,12 @@ def install_sidecar(root: Path, config_home: Path | None = None) -> dict:
         directory = resolve_allowed_path(value, label="sidecar runtime directory")
         directory.relative_to(runtime_dir(root))
         directory.mkdir(parents=True, exist_ok=True)
+    mode = "supervise" if supervised else "run"
     sidecar = {**existing, "command": str(Path(sys.executable).absolute()),
-               "args": ["-E", "-s", "-B", str(root / "scripts/native_broker.py"), "--root", str(root), "run"],
+               "args": ["-E", "-s", "-B", str(root / "scripts/native_broker.py"), "--root", str(root), mode],
                "restart_policy": "always", "display_name": "Hyblock native research",
-               "description": "Deterministic broker for registered default Antigravity conversations",
+               "description": ("Wait for real native acceptance, then run the deterministic research broker" if supervised
+                               else "Deterministic broker for registered default Antigravity conversations"),
                "env": env}
     sidecar.pop("builtin", None)
     global_config = read_json(config_file) if config_file.is_file() else {}
@@ -846,4 +997,4 @@ def install_sidecar(root: Path, config_home: Path | None = None) -> dict:
     atomic_write_json(target, sidecar)
     atomic_write_json(config_file, global_config)
     return {"id": identifier, "sidecar_file": str(target), "config_file": str(config_file),
-            "enabled": True, "app_runtime_verified": False}
+            "enabled": True, "mode": mode, "app_runtime_verified": False}

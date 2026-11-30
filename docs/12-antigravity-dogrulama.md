@@ -1,8 +1,24 @@
 # Antigravity native uygulama doğrulaması
 
-Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimine, ilk kurulum, ortam/disk ve PATH üzerinden devam düzeltmelerine aittir. Gerçek piyasa karlılığı veya canlı Antigravity kabulü sonucu değildir.
+Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimine, ilk kurulum, ortam/disk, PATH ve son native aşamadan devam düzeltmelerine aittir. Gerçek piyasa karlılığı veya canlı Antigravity kabulü sonucu değildir.
 
-## Windows PATH kaynaklı gereksiz engelin düzeltilmesi
+## Kurulu sistemin native kabul aşamasından devamı
+
+Kullanıcının `394cd65` sonrasındaki Windows raporu `.venv`, 4.443 fiziksel kopya, 24 veri setinin üç dönemde kapsamı, altı dış lane klasörü ve offline preflight için `local_ready=true` sonucunu bildiriyor. Bu, kullanıcının makinesindeki gözlemdir; bu geliştirme ortamında tekrarlanmış Windows testi değildir. Kalan eksik, gerçek App konuşmaları, model/efor, izin/smoke kabulü ve çalışan native transport'tur.
+
+Önceki akışta `install-sidecar` yalnız strict kabulden sonra açılıyordu; tamamlanmış yerel kurulumdan App kabulüne devam için ayrı gözetmen yoktu. `native finalize` artık mevcut venv ve installation'ı doğrular, gerekli lane dosyalarını `refresh-workspaces` ile günceller ve aynı tek sidecar kimliğine `supervise` komutunu yazar. Fiziksel arşivi yeniden kopyalamaz. Değişmez plan, checkpoint, ilk provenance, veri, queue, outbox ve gerçek receipt'ler korunur. Canlı broker/worker veya unresolved attempt yenilemeyi engeller; SQLite'in committed WAL içindeki aktif işleri de görülür.
+
+Supervisor yalnız offline hazırlıktan sonra kurulabilir; araştırma broker'ının mevcut strict kapısı korunmuştur. Kabul eksikken model, numerical worker veya yeni görev başlatmaz. Kendi `.native-runtime/startup/status.json` kaydını yazar. Gerçek kabul ve App `agentapi` taşıması tamamlandığında `broker.run` yoluna geçer; `run` strict kabulü tekrar kontrol eder. STOP korunur ve ikinci broker açılmaz. Kabul planındaki null/false şablonlar gerçek kayıt olarak doğrulanamaz.
+
+Araştırma heartbeat'ine root, PID ve süreç başlangıç kimliği eklendi. `running_observed=true` için heartbeat, broker lock'u ve canlı süreç aynı kimliği taşımalıdır. Yeni lock'un eski süreçten kalan taze heartbeat'i sahiplenmesi engellendi. Kurulum heartbeat'i bu kanıt yerine kullanılamaz.
+
+`scripts/native_context.py` standart kütüphaneyle salt okunur CWD, host politikası ve native değişken var/yok teşhisi yapar; token değerleri yazılmaz. Workflow'da eksik değişkenler App API'sinin genel olarak yokluğunu kanıtlamaz. Sidecar'ın config dizininden başlaması normaldir. Script proje, model, izin veya API bağlantısını onarmaz/doğrulamaz. Belgelenmiş App proje yönetimi bulunmadığında CLI/deep-link/iç config şeması tahmin edilmez. Önce tek lane'de Windows dosya/terminal sınırı ve native smoke doğrulanır; başarısız ayar altı lane'e kopyalanmaz. [Sidecar sözleşmesi](https://antigravity.google/docs/sidecars) · [App projeleri](https://antigravity.google/docs/projects/) · [Windows sandbox sınırı](https://antigravity.google/docs/sandbox/)
+
+Python **3.13.5**, Linux ortamında tam paket **1065 test** ile geçti; **480 native test**, sıfır başarısızlık, hata veya atlama. Süre **222.75 saniye**. Önceki sürüme 65 vaka eklendi. Güncel context probe'unun 26 testi ayrıca geçti. Bekleyen canlı supervisor'a sonradan gerçek biçimli kabul kayıtları geldiğinde, ikinci kurulum komutu olmadan araştırma yoluna geçiş; strict kabul handoff sırasında geri çekilirse broker'ın yeniden engellenmesi; STOP; ikinci süreç reddi; veri/checkpoint koruması ve yanlış heartbeat kimliği sınandı. Testteki kabul kayıtları/native taşıma kontrollü fixture'lardır, gerçek App gözlemi değildir.
+
+Doğrulanan araştırma kaynak kimliği: `75ed03bf23844aadfc528dd148f2d0467b6cdda196a9bde9c418957fd3b14f01`. Değişen on Python dosyasının parse kontrolü ve bootstrap skill doğrulaması temizdir. Gerçek Windows App proje/model/izin kabulü, gerçek agentapi gönderimi ve uzun süreli canlı çalışma bu ortamda yapılmadı. Bu sınırlar kaldırılmadı veya operator_verified ile doldurulmadı.
+
+## Önceki Windows PATH kaynaklı gereksiz engelin düzeltilmesi — 394cd65
 
 Kullanıcının gerçek kurulum raporu, önceki `adf13f9` sürümünün ilgisiz iki G PATH girdisi yüzünden bütün bootstrap'ı durdurduğunu gösterdi. Bu yanlış bir politika uygulamasıydı: PATH içinde bir adresin bulunması, o adrese erişilmesini gerektirmez. Önceki testler bu aşırı ret davranışını doğruladığı için testlerin geçmesi gerçek kurulum sorununu yakalamadı.
 
@@ -77,6 +93,6 @@ Sekiz skill'in frontmatter kontrolü, Bash syntax kontrolü, Python derleme kont
 
 Bu ortamda kullanıcının gerçek üç yıllık Hyblock arşivi, Antigravity App hesabı ve native conversation araçları bağlı değildi. Model kalitesi, abonelik kotası, gerçek model/efor mirası, native izinler ve App üzerinde kesintisiz çalışma ölçülmedi. Windows PowerShell başlatıcısı Linux ortamında çalıştırılmadı.
 
-`ag-native-bootstrap`, gerçek App'te altı normal konuşmayı ve izin/smoke kanıtlarını kurar. `preflight --strict` bunlar tamamlanmadan sidecar'ı etkinleştirmez. Eksik capability veya doğrulanamayan terminal durumu başarı diye kaydedilmez; dış model sağlayıcısına geçilmez.
+`ag-native-bootstrap`, gerçek App'te altı normal konuşmayı ve izin/smoke kanıtlarını tamamlar. İlk teslimde sidecar kurulumu strict kabul istiyordu; güncel `finalize` kurulum supervisor'ını önce hazırlayabilir, fakat `preflight --strict` tamamlanmadan araştırma broker'ı model görevi göndermez. Eksik capability veya doğrulanamayan terminal durumu başarı diye kaydedilmez; dış model sağlayıcısına geçilmez.
 
 Başlangıç: [ANTIGRAVITY_START.md](../ANTIGRAVITY_START.md). Ayrıntılar: [native başlatma kılavuzu](11-antigravity-baslatma.md).
