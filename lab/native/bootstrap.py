@@ -14,7 +14,7 @@ from lab.data.manifest import ManifestEntry
 from lab.native.contracts import LANES, STATES, LaneReceipt
 from lab.native_disk import assert_allowed_environment, assert_allowed_path, resolve_allowed_executable, resolve_allowed_path, walk_allowed_files
 from lab.native_host import audit_launch_environment
-from lab.native.settings import assert_branch, child_environment, digest, expected_lane, file_hash, lane_dir, lane_root, runtime_dir, settings, source_identity
+from lab.native.settings import assert_branch, child_environment, controller_enabled, digest, expected_lane, file_hash, lane_dir, lane_root, runtime_dir, settings, source_identity
 from lab.paths import paths_for
 from lab.policy import load_evaluation_policy, split_id
 from lab.store import FileLock, append_jsonl, atomic_write_json, atomic_write_text, process_started, read_json, read_jsonl
@@ -75,6 +75,11 @@ def runtime_status(root: Path) -> dict:
                 active = dict(connection.execute("SELECT lane, attempt_id FROM attempts WHERE active=1"))
                 lanes = {name: LaneReceipt.model_validate_json(receipt).model_dump()
                          for name, receipt in connection.execute("SELECT name, receipt FROM lanes")}
+                if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='controller'").fetchone():
+                    row = connection.execute("SELECT receipt FROM controller WHERE singleton=1").fetchone()
+                    if row:
+                        receipt = LaneReceipt.model_validate_json(row[0]).model_dump()
+                        lanes = {name: receipt for name in LANES}
         except (OSError, ValueError, sqlite3.Error) as error:
             errors.append("Native runtime could not be inspected: " + str(error))
     service = None
@@ -109,11 +114,12 @@ def runtime_status(root: Path) -> dict:
     observed["running_observed"] = (not stopped and observed["broker_process_verified"]
                                     and observed["record_matches_process"] and observed["heartbeat_fresh"]
                                     and observed["reported_state"] == "running")
+    from lab.native.maintenance import maintenance_status
     return {"stopped": stopped, "installed": _safe_child(root, "state/native_installation.json").is_file(),
             "queue_exists": database.is_file(), "queue": {"counts": counts, "active_lanes": active,
                 "max_active": int(configuration.get("max_active", 2)), "total": sum(counts.values())},
             "lanes": lanes, "service": service, "service_observation": observed,
-            "startup": startup,
+            "startup": startup, "maintenance": maintenance_status(root),
             "service_verified_running": observed["running_observed"], "errors": errors}
 
 
@@ -414,6 +420,16 @@ def prepare_workspaces(root: Path) -> dict:
             "Görev yönergeleri paketin prompt alanındadır. Diğer repository dosyalarını bulmak için bu workspace'in dışına çıkma. "
             "Result, receipt, lock ve canonical kayıtları worker olarak üretme veya değiştirme.\n"
         )
+        if controller_enabled(root):
+            instructions = (
+                "# Native görev deposu\n\n"
+                f"Mantıksal rol: `{lane}`. Bu klasör ayrı bir App projesi veya model konuşması değildir.\n\n"
+                "Tek canonical B kontrol konuşması native_task.py script'ini kendi çalışma dizininde lane argümanıyla çalıştırır. "
+                "Script yalnız bu rolün inbox/outbox dosyalarını işler; çalışan yalnız paket ve native finish ile sonuç verir. "
+                "Araç sınırı canonical B'deki hash'li hyblock-research-worker veya hyblock-data-worker profilidir. "
+                "Bağımsız analiz ve denetim ilk teslimleri birbirinden habersizdir. "
+                "Yalnız yeni görev bağlamı kullan; ham test verisi, başka sonuçlar, parent geçmişi veya trajectory ekleme.\n"
+            )
         atomic_write_text(workspace / "AGENTS.md", instructions)
         atomic_write_text(workspace / "GEMINI.md", "# Native lane\n\nBu çalışma alanının AGENTS.md dosyasını uygula.\n")
         for name in LANE_SKILLS[lane]:
@@ -761,6 +777,11 @@ def preflight(root: Path, strict: bool = False) -> dict:
     except (OSError, ValueError, TypeError, KeyError) as error:
         errors.append(str(error))
     checks["lanes"] = {}
+    shared_controller = controller_enabled(root)
+    if shared_controller:
+        from lab.native.controller import readiness as controller_readiness
+        checks["controller"] = controller_readiness(root, strict=strict)
+        errors.extend("controller: " + issue for issue in checks["controller"]["errors"])
     registrations = {}
     database = None
     try:
@@ -793,7 +814,7 @@ def preflight(root: Path, strict: bool = False) -> dict:
                     raise ValueError("Filtered role skill is stale")
             if (workspace / ".git").exists() or (workspace / ".agents/agents").exists():
                 raise ValueError("A worker workspace contains repository storage or custom agents")
-            if strict:
+            if strict and not shared_controller:
                 registration = registrations.get(lane)
                 model, effort = expected_lane(root, lane)
                 if registration is None or registration.source not in {"native_metadata", "operator_verified"}:
@@ -813,6 +834,8 @@ def preflight(root: Path, strict: bool = False) -> dict:
         errors.extend(f"{lane}: {issue}" for issue in issues)
     if not strict:
         warnings.append("Offline preflight does not verify native conversations, model inheritance, permissions or live App execution")
+    if shared_controller:
+        warnings.append("Controller mode inherits the native conversation model; exact effort and OS sandbox isolation are not claimed")
     checks["strict"] = strict
     report["ready"] = not errors
     return report
@@ -912,13 +935,20 @@ def doctor(root: Path, config_home: Path | None = None) -> dict:
         elif not status["startup"]["observed"]:
             actions.append({"kind": "start_registered_app_sidecar", "sidecar_id": identifier,
                             "reason": "Observe the App setup supervisor; it makes no model calls before real acceptance"})
-        actions.append({"kind": "complete_native_acceptance", "skill": "ag-native-bootstrap",
+        if controller_enabled(root):
+            actions.append({"kind": "run_native_controller_start", "skill": "ag-native-bootstrap",
+                            "guide": str(root / "docs/14-antigravity-otonom-isletim.md"),
+                            "script": str(root / "workflows/native_start.py"), "cwd": str(root),
+                            "args": {"root": str(root)}, "requires_six_app_projects": False,
+                            "requires_conversation_api_environment": False, "errors": strict["errors"]})
+        else:
+            actions.append({"kind": "complete_native_acceptance", "skill": "ag-native-bootstrap",
                         "guide": str(root / "docs/13-antigravity-son-adimlar.md"),
                         "first_acceptance_lane": "analysis-carbon",
                         "lanes": {lane: {**value, "workspace": str(lane_dir(root, lane)),
                             "model": expected_lane(root, lane)[0], "effort": expected_lane(root, lane)[1]}
                             for lane, value in strict["checks"]["lanes"].items() if not value["ready"]},
-                        "errors": strict["errors"]})
+                            "errors": strict["errors"]})
     elif not configured:
         phase = "sidecar_setup_required"
         actions.append({"kind": "install_sidecar", "cwd": str(root), "argv": [*cli, "install-sidecar", *(

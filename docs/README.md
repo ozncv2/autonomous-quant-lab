@@ -1,12 +1,12 @@
 # Proje belgeleri
 
 Bu klasör projeyi ilk kez okuyan birine (insan ya da ajan) sistemi baştan sona anlatır. Kod ayrıntısı için
-`README.md` (kök) ve kaynak dosyalar, günlük durum için `STATUS.md` esastır; buradaki belgeler "neden" ve
-"nasıl" sorularını cevaplar.
+`README.md` (kök) ve kaynak dosyalar kullanılır. B'nin canlı işletim durumu `lab native doctor/status`,
+araştırma kayıtları `STATUS.md` ile okunur; tarihsel A kayıtları B'nin çalıştığı kanıtı değildir.
 
 Son güncelleme: 2026-11-30
 
-`antigravity-native` branch'ini çalıştırmak için önce [native başlatma kılavuzunu](11-antigravity-baslatma.md) ve [kısa başlangıç dosyasını](../ANTIGRAVITY_START.md) okuyun. Belgeler 1–9 ortak çekirdeği ve eski A sisteminin geçmişini anlatır; eski model/CLI/tur ve ileri sınav hükümleri B'nin etkin işletim politikası değildir. B'nin bağlayıcı araştırma kararı belge 10'un ikinci sürümü, uygulanmış başlatma ve kabul sözleşmesi belge 11'dir.
+`antigravity-native` branch'ini çalıştırmak için [güncel tek controller işletim sözleşmesini](14-antigravity-otonom-isletim.md) ve [tek devam prompt'unu](../ANTIGRAVITY_START.md) okuyun. Varsayılan `execution_mode=controller`, tek normal Gemini konuşması ve sınırlı custom worker kullanır; altı ayrı App projesi kurmaz. Belgeler 1–9 ortak çekirdek/A geçmişidir. Belgeler 10, 11 ve 13 eski lane mimarisini korur; bunlardaki model/izin/konuşma kurulum adımları controller moduna uygulanmaz. Sabit Hyblock arşivi ve üç dönemde net karlılık hedefleri belge 14'te korunur.
 
 | Sıra | Belge | Ne anlatır |
 |---|---|---|
@@ -19,14 +19,17 @@ Son güncelleme: 2026-11-30
 | 7 | [07-iyilestirmeler-ve-yol-haritasi.md](07-iyilestirmeler-ve-yol-haritasi.md) | Yapılan iyileştirmeler, öneriler ve sıradaki adımlar |
 | 8 | [08-isletim.md](08-isletim.md) | Turları başlatma, durdurma, durum okuma, kota ölçümü |
 | 9 | [09-sozluk.md](09-sozluk.md) | Belgelerde ve kayıtlarda geçen kavramların tek adları |
-| 10 | [10-antigravity-native-tasarim.md](10-antigravity-native-tasarim.md) | Sabit Hyblock arşivi, ücretsiz ek veri, sürekli native araştırma ve üç dönemde net karlılık esaslı bağlayıcı revize plan |
-| 11 | [11-antigravity-baslatma.md](11-antigravity-baslatma.md) | Ayrı B clone'u, veri kopyası, altı normal native lane, sabit workflow, gerçek izin/model kabulü, App sidecar ve toparlanma |
-| 12 | [12-antigravity-dogrulama.md](12-antigravity-dogrulama.md) | Uygulama tesliminin tam test sonucu, doğrulanan davranışlar ve gerçek App kabulünün sınırı |
+| 10 | [10-antigravity-native-tasarim.md](10-antigravity-native-tasarim.md) | Araştırma hedeflerinin önceki tasarımı; altı lane işletimi controller için güncel değildir |
+| 11 | [11-antigravity-baslatma.md](11-antigravity-baslatma.md) | Eski lanes modu kurulum referansı; güncel başlangıç belge 14'tedir |
+| 12 | [12-antigravity-dogrulama.md](12-antigravity-dogrulama.md) | Önceki teslimin tarihli test kaydı; yeni kodun veya canlı App'in doğrulaması değildir |
+| 13 | [13-antigravity-son-adimlar.md](13-antigravity-son-adimlar.md) | Önceki altı proje native kabulünün tarihsel devam kılavuzu |
+| 14 | [14-antigravity-otonom-isletim.md](14-antigravity-otonom-isletim.md) | Güncel tek controller, gerçek native başlangıç, sınırlı worker, bakım/commit/push ve sürekli araştırma |
 
 ## Bu belgeleri güncel tutmak
 
-- Belgeler elle güncellenir; orkestratör bunlara dokunmaz. Sayılar (hipotez, deneme, kapı geçişi) yazıldığı
-  tarihteki durumu gösterir. Güncel sayılar her zaman `STATUS.md` içindedir.
+- Araştırma worker'ları belgeleri düzenlemez; yetkili B bakım akışı kod değişikliğiyle ilgili işletim belgesini güncelleyebilir.
+  Sayılar yazıldıkları tarihin kayıtlarıdır; canlı servis ve native kabul için `lab native status` kullanılır.
 - İnsana ait dosyalar (`config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md`,
   `NOTLAR.md`) burada yalnızca anlatılır; kural değişikliği o dosyalarda yapılır, burada değil.
-- Bilinen eksiklerin tek listesi `EKSIKLER.md` dosyasıdır. Buradaki risk ve öneri belgeleri o listenin yerine geçmez.
+- `EKSIKLER.md` tarihsel/ürün sınırlamalarını taşır; içindeki eski A maddeleri B için yeni kurulum engeli sayılmaz.
+  Canlı bakım olayları `lab native maintenance status` ile, kurulum eksikleri doctor ile okunur.

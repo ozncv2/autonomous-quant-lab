@@ -66,11 +66,21 @@ class LaneReceipt(NativeContract):
     observed_model: Nonempty
     observed_effort: Nonempty
     custom_agent: Literal[False]
-    source: Literal["native_metadata", "operator_verified", "self_reported"]
+    source: Literal["native_metadata", "operator_verified", "self_reported", "workflow_return"]
+    identity_policy: Literal["exact", "controller_inherit"] = "exact"
     metadata: dict[str, Any] = Field(default_factory=dict)
 
     @model_validator(mode="after")
     def matching_identity(self) -> Self:
+        if self.identity_policy == "controller_inherit":
+            if self.source != "workflow_return" or (self.expected_model, self.expected_effort) != ("inherit", "inherit"):
+                raise ValueError("Controller inheritance requires a real native workflow return")
+            if self.metadata.get("execution_mode") != "controller" or not self.metadata.get("acceptance_sha256"):
+                raise ValueError("Controller inheritance requires its acceptance identity")
+            canonical_json(self.metadata)
+            return self
+        if self.source == "workflow_return":
+            raise ValueError("A workflow return cannot verify an exact model or effort")
         if self.expected_model.strip().casefold() != self.observed_model.strip().casefold():
             raise ValueError("Observed model does not match the registered expectation")
         if self.expected_effort.strip().casefold() != self.observed_effort.strip().casefold():

@@ -1,5 +1,7 @@
 # Kurulu B sisteminde son adımlar
 
+> **Güncel yol:** Varsayılan `execution_mode=controller` için [tek controller ile otonom işletim](14-antigravity-otonom-isletim.md) ve kökteki `ANTIGRAVITY_START.md` uygulanır. Bu belgedeki altı ayrı App projesi/konuşma, sabit model-efor receipt'i ve proje izolasyonu adımları eski `lanes` mimarisini anlatır; controller kurulumunda uygulanmaz. Araştırma, veri, STOP ve A/B bağımsızlığı şartları korunur.
+
 Bu sayfa `.venv`, fiziksel B veri kopyaları ve offline preflight'ı tamamlanmış kurulum içindir. `native_setup_required` bir Python/veri kurulum hatası değildir; App konuşmaları ve gerçek izin kabulü beklenir. Mevcut veriyi, checkpoint'leri veya kuyruğu silme. A sistemine ve `G:` sürücüsüne dokunma; Windows User/Machine ortamına `LAB_*` yazma.
 
 ## 1. Mevcut kurulumu tamamlamaya hazırla

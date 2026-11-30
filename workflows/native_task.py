@@ -50,7 +50,7 @@ def _lane_path(root, value):
     path = root
     for part in parts:
         path = path / part
-        if path.is_symlink():
+        if path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction()):
             raise ValueError("symlink_in_lane_path")
     path.resolve().relative_to(root)
     return path
@@ -66,6 +66,32 @@ def _hex_digest(value):
     if not isinstance(value, str) or not re.fullmatch(r"[0-9a-f]{64}", value):
         raise ValueError("invalid_sha256")
     return value
+
+
+def _execution_context(workflow_args):
+    if not isinstance(workflow_args, dict):
+        raise ValueError("invalid_workflow_args")
+    canonical = Path.cwd().resolve()
+    if "lane" not in workflow_args:
+        return canonical, None
+    lane = workflow_args["lane"]
+    if lane not in {"analysis-carbon", "analysis-neon", "developer-neon", "audit-carbon", "audit-neon", "data-neon"}:
+        raise ValueError("invalid_logical_lane")
+    relative = workflow_args.get("control_file", ".native-runtime/control/controller.json")
+    controller = _read_json(_lane_path(canonical, relative))
+    if (controller.get("root") != str(canonical) or controller.get("accepted") is not True
+            or controller.get("conversation_id") != str(CONVERSATION_ID)
+            or controller.get("execution_mode") != "controller"
+            or controller.get("runtime_relative", "") + "/control/controller.json" != relative):
+        raise ValueError("unregistered_native_controller")
+    workspace = canonical.with_name(canonical.name + "_lanes") / lane
+    for path in (workspace, *workspace.parents):
+        if path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction()):
+            raise ValueError("native_spool_alias")
+    ownership = _read_json(workspace.parent / "native_ownership.json")
+    if ownership.get("canonical_root") != str(canonical):
+        raise ValueError("native_spool_ownership_mismatch")
+    return workspace.resolve(), canonical
 
 
 def _atomic_json(root, relative, value):
@@ -177,8 +203,15 @@ def _existing_terminal(root, relative, task):
 
 
 async def _run_native_task():
-    root = Path.cwd().resolve()
-    task = _packet(root, globals().get("args", {}))
+    workflow_args = globals().get("args", {})
+    root, canonical = _execution_context(workflow_args)
+    task = _packet(root, workflow_args)
+    worker_type = "self"
+    if canonical is not None:
+        worker_type = "hyblock-data-worker" if task["payload"].get("kind") == "data" else "hyblock-research-worker"
+        profile = _lane_path(canonical, ".agents/agents/" + worker_type + ".md")
+        if _digest(profile.read_bytes()) != task["payload"]["hashes"].get("worker_profile_sha256"):
+            raise ValueError("native_worker_profile_identity_mismatch")
     relative = "outbox/{}/{}".format(task["task_id"], task["attempt_id"])
     terminal = _existing_terminal(root, relative, task)
     if terminal is not None:
@@ -211,7 +244,7 @@ async def _run_native_task():
             task["payload"]["prompt"],
             schema=task["payload"]["output_schema"],
             role="Native " + task["task_id"],
-            type_name="self",
+            type_name=worker_type,
             workspace="inherit",
             model="inherit",
         )

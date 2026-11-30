@@ -2,45 +2,50 @@
 
 ## Bu branch: Antigravity native B sistemi
 
-`antigravity-native`, eski Fable/Astra + Opus araştırmasından bağımsız ikinci sistemdir. Bütün model işleri Antigravity App'in normal varsayılan Gemini konuşmalarında yürür; custom agent, Claude/Codex CLI veya dış model API'si kullanılmaz. Altı lane, sabit native Dynamic Workflow, kalıcı görev kuyruğu ve deterministik Python kontrol katmanı birlikte çalışır.
+`antigravity-native`, eski Fable/Astra + Opus araştırmasından bağımsız B sistemidir. Model işleri Antigravity App içindeki **tek normal Gemini controller konuşması** ve iki araçları sınırlandırılmış custom worker profiliyle yürür. Sabit native Dynamic Workflow, kalıcı görev kuyruğu ve deterministik Python kontrol katmanı korunur. Claude/Codex CLI, dış model API'si veya headless model servisi kullanılmaz.
 
-A'nın çalıştığı checkout'ta branch değiştirme. B için ayrı tam clone oluştur:
+Güncel işletim sözleşmesi [docs/14-antigravity-otonom-isletim.md](docs/14-antigravity-otonom-isletim.md), uygulanacak devam prompt'u [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md) içindedir. **Altı ayrı App projesi, altı model/efor arayüz kabulü ve Conversations API ortam değişkenleri varsayılan controller modunun gereksinimi değildir.** Belgeler 10, 11 ve 13 eski lane işletimini tarihsel referans olarak korur.
 
-```bash
+A'nın checkout'unda branch değiştirme. B clone'u henüz yoksa ayrı tam clone oluştur:
+
+~~~bash
 git clone --branch antigravity-native --single-branch https://github.com/ozncv2/algoritmic_hyblock.git algoritmic_hyblock_antigravity
 cd algoritmic_hyblock_antigravity
-```
+~~~
 
-Bu clone'u Antigravity App'te açıp normal varsayılan Gemini konuşmasına şu mesajı ver:
+B zaten kuruluysa mevcut clone'u ve yerel değişiklikleri koruyarak güncelle. `local_ready=true` durumunda `.venv`, B verisi, kuyruk ve checkpoint'ler yeniden kurulmaz. Normal Gemini konuşmasında [başlangıç dosyasındaki tek prompt'u](ANTIGRAVITY_START.md) uygula: `native finalize` mevcut arşivi kopyalamadan B dosyalarını, workspace hook'larını ve aynı tek App sidecar'ını hazırlar; ardından sabit `workflows/native_start.py` gerçek native Dynamic Workflow olarak çalıştırılır.
 
-> AGENTS.md ve ag-native-bootstrap skill'ini uygula. Önce gerçek çalışma dizinini ve native doctor çıktısını kontrol et, sonra yerel kurulumu, veri kopyasını, native konuşmaları ve sidecar'ı kurup başlat. Kurulumu yapman için yetki veriyorum; yalnız eksik listesi çıkarıp tekrar izin isteme. Gerçek araç veya platform engeli varsa yapabildiğin adımları tamamla, engelin tam adımını bildir ve doğrulanmayan şeyi tamamlanmış gösterme.
+Başlangıç workflow'u gerçek `CONVERSATION_ID` üzerinden controller'ı bağlar ve kayıtlı iki profilin gerçek `finish` dönüşünü alır. Workflow normal Python komutuyla çalıştırılmaz. Hatalı `\\H:\...` CWD'si terminali engelliyorsa açık CWD sunan, gerçekten çalışan native workflow aracını doğru B köküyle kullan. Desteklenmeyen App proje API'si veya credential keşfi gerekmez.
 
-Kısa giriş [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md), ayrıntılı kurulum ve gerçek kabul adımları [docs/11-antigravity-baslatma.md](docs/11-antigravity-baslatma.md) içindedir. İlk clone'un henüz kurulu olmaması normaldir; `.venv`, arşiv kopyaları ve oturum kayıtları bu makinede oluşturulur. Windows'ta `py -3 -E -S -B scripts/native_doctor.py`, Linux/macOS'ta `python3 -E -S -B scripts/native_doctor.py` bağımlılıksız ve salt okunur ilk teşhisi verir. Python ortamını Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` hazırlar. Runtime bağımlılıkları `requirements-native.txt`, test bağımlılıkları `requirements-native-dev.txt` ile sabitlenir. Mevcut sanal ortamda temel işletim komutları şunlardır:
+`runtime.execution_mode="controller"` ve `max_active=1` varsayılandır. Altı mevcut fiziksel spool/lane, roller ve bağımsız ilk analiz/audit yargıları korunur; aynı controller görevleri sırayla yürütür. Lane adları farklı modellerin kullanıldığını kanıtlamaz. Çocuklar `model="inherit"` kullanır; hook'un gözlediği model saklanır, gözlenmeyen efor `unreported` kalır. Tercih erişilebilir en güçlü Gemini/Neon Extra ayarıdır; yalnız gerçekten desteklenen native yetenekle seçilir.
 
-```bash
-python -B -m lab native doctor
-python -B -m lab native status
-python -m lab native stop
-python -m lab native resume
-```
+`hyblock-research-worker` dosya/terminal/MCP araçları olmadan görev paketinden üretir. `hyblock-data-worker` yalnız `search_web` ve `read_url_content` ile ücretsiz kaynak araştırır. Kod ve kaynak tanımı şemalı sonuç olarak döner; uygulama/veri/backtest işlemini deterministik katman yapar. Bu araç sınırı ayrı Windows sandbox'ı kurulduğu iddiası değildir.
 
-`.venv`, B veri kopyaları ve offline preflight hazırsa [son adımlar kılavuzundan](docs/13-antigravity-son-adimlar.md) devam edilir. Kendi venv'inde `python -E -s -B -m lab native finalize`, veri kopyasını tekrarlamadan gerekli lane dosyalarını yeniler ve aynı tek App sidecar'ını `supervise` modunda hazırlar. Supervisor gerçek native kabulü beklerken model çağrısı yapmaz; strict preflight tamamlanınca araştırma broker'ına geçer. Kurulum heartbeat'i ile gerçek araştırma heartbeat'i ayrı raporlanır. `native_setup_required` tamamlanmış yerel kurulumu yeniden yapma talimatı değildir.
+B için kurulum, devam eden hata düzeltme, gerekli test ve `antigravity-native` branch'ine commit/push yetkisi vardır. Supervisor bakım olayını aynı controller'a iletir; `ag-native-maintain` güvenli claim, düzeltme ve kanıtlı report akışını uygular. İkinci broker açılmaz, etkin/belirsiz attempt silinmez ve STOP otomatik kaldırılmaz. Olağan teknik sorunlar yeni kullanıcı prompt'una bağımlı bırakılmaz; gerçek login veya açık platform reddi ayrı ve somut bildirilir.
 
-İlk kurulum, arşivin fiziksel ve hash doğrulamalı B kopyasını oluşturur. B'nin varsayılan veri yolları `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir; başka makinede gerçek kaynak/hedef yolları açıkça verilir. Lane workspace'leri üst repo yönergelerini miras almamak için `<clone_adı>_lanes/<lane>` kardeş dizinlerinde hazırlanır. Paylaşılan Git worktree, hardlink veri veya A'nın yeni kayıtlarını sürekli eşitleme kullanılmaz.
+Mevcut B venv'inde temel durum/işletim komutları:
 
-Native veri yolları B'nin config ve kurulum kaydından gelir; süreçten miras alınmış `LAB_DATA_DIR`/`LAB_LOCKED_DIR` değerleri teşhiste uyarı olur ve B'yi yönlendirmez. Bu iki veri değişkeninin kalıcı User/Machine kaydı veya tamamlanamayan registry denetimi `host_policy_required` engelidir. Başlatıcılar venv/pip öncesinde `scripts/native_setup.py` denetimini yapar, kalıcı `LAB_*` değişkeni yazmaz ve alt süreç temp/cache alanlarını B içinde tutar. `G:` üzerinde okuma, yazma veya erişim testi yapılmaz; A'nın G worktree'si incelenmez, kaldırılmaz veya prune edilmez. B'nin Git bağımsızlığı yalnız yerel metadata ile kontrol edilir.
+~~~bash
+python -E -s -B -m lab native doctor
+python -E -s -B -m lab native status
+python -E -s -B -m lab native maintenance status
+python -E -s -B -m lab native stop
+python -E -s -B -m lab native resume
+~~~
 
-Miras alınan PATH içindeki ilgisiz G girdileri yalnız B süreçlerinde ayıklanır; ortak User/Machine PATH'in temizlenmesi istenmez. App sidecar'ı güncel native ortamı devralıp kendi PATH'ini ayıklar; izinli `agentapi` yolu korunur. Açık G kaynak/hedef/interpreter kullanımı reddedilmeye devam eder. Hatalı proje CWD'si `run_command` aracını durduruyorsa, açık `Cwd` ile çalıştığı doğrulanan `run_workflow` üzerinden yerel kuruluma devam edilir. Konuşma API'sinin workflow ortamında bulunmaması arşiv ve Python kurulumunu durdurmaz; güncel devam prompt'u [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md) içindedir.
+`resume` kullanıcının devam yetkisiyle uygulanır. Yalnız sidecar config'i veya setup heartbeat'i araştırmanın çalıştığı anlamına gelmez; strict preflight, güncel araştırma heartbeat'i ve gerçek task/attempt sonucu ayrı gözlenir. Yerel testler, henüz çalıştırılmamış Windows/App native kabulünün yerine geçmez. App/host kapanması, kota veya platform kesintisi model çalışmasını durdurabilir; bunlar bekleme/bakım olarak ele alınır.
 
-Aktif başarı profili, aynı adayın train, validation ve tarihsel test dönemlerinin **her birinde** maliyet sonrası net pozitifliktir. Başlangıç risk sınırları %25 düşüş ve 1x brüt maruziyettir. Hesap/sızıntı/spec kusurları engeldir; p değeri, Sharpe, düşük örneklem ve stres sonuçları tek başına ret nedeni değildir. Başarısız adaydan sonra başka araştırma açılır; başarılı paket sonrası da kullanıcı durdurana kadar devam edilir. Yeni ücretli Hyblock verisi veya yeni ileri pencere beklenmez. Araştırma gerçek para işlemi açmaz.
+Yeni makinede bağımlılıksız ilk teşhis `scripts/native_doctor.py` ile `-E -S -B` kullanır. Gerçek eksiklikte Windows `scripts/native_bootstrap.ps1`, Linux/macOS `scripts/native_bootstrap.sh` kendi ortamını hazırlar; runtime/test bağımlılıkları `requirements-native.txt` ve `requirements-native-dev.txt` dosyalarında sabitlenir. Kaynak/B hedefleri gerçek makineye göre açıkça verilir. İlk B kopyası fiziksel ve hash doğrulamalıdır; Git worktree, hardlink veya A ile sürekli eşitleme kullanılmaz.
 
-Yerel testlerin geçmesi, kullanıcının App'inde altı konuşmanın açıldığı veya gerçek model/efor/izin kabulünün yapıldığı anlamına gelmez. `preflight --strict` bu kanıtları ister. Kurulu native konuşma yönetimi yeteneğinin sağlayamadığı adım açıkça engel olarak raporlanır; sahte conversation ID veya model beyanıyla tamamlanmış gösterilmez. İlk izinler hazır olduktan sonra normal araştırma turları arasında insan mesaj taşımaz. App/host kapalıyken veya terminal durumu doğrulanamayan iş varken kesintisiz çalışma iddiası kurulmaz.
+B veri yolları kendi config'i ve `state/native_installation.json` kaydından gelir; varsayılan hedefler `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir. Windows User/Machine ortamına `LAB_*` yazılmaz. Kalıcı `LAB_DATA_DIR`/`LAB_LOCKED_DIR` kaydı veya tamamlanamayan registry denetimi host engelidir; global ayar otomatik silinmez. Miras PATH'in ilgisiz G girdileri hedefe erişmeden yalnız B alt sürecinde ayıklanır. Ortak PATH, A, `NOTLAR.md` ve `G:` sürücüsü korunur; A'nın G worktree'si incelenmez veya prune edilmez.
+
+Araştırma mevcut Hyblock arşivini merkeze alır ve ücretsiz ek kaynak kullanabilir. Aktif başarı profili aynı adayın train, validation ve test dönemlerinin **her birinde** maliyet sonrası net pozitifliktir; başlangıç sınırları %25 düşüş ve 1x brüt maruziyettir. Hesap/sızıntı/spec kusurları engeldir; p değeri, Sharpe, düşük örneklem ve stres sonuçları tek başına ret nedeni değildir. Başarısız adaydan sonra yeni araştırma açılır, başarılı paketten sonra da STOP'a kadar sürer. Ücretli yeni Hyblock verisi veya yeni ileri pencere beklenmez; gerçek para işlemi açılmaz.
 
 ## Ortak çekirdek ve eski sistem referansı
 
 Binance USDT-M vadeli işlemleri için sürekli strateji araştırmasının temel sözleşme katmanı. Phase 0; hipotez ve spesifikasyon kayıtlarını, dosya güvenliğini, benzerlik denetimini, yaşam döngüsünü ve deterministik kabul kapısını sağlar. Phase 1a piyasa verilerini indirme, doğrulama ve yükleme katmanını ekler. Phase 1b sızıntı kontrollerini ve backtest motorunu sağlar. Phase 2 orkestratörü, ajan rollerini, görev metinlerini ve brifingleri ekler.
 
-Aşağıdaki çekirdek açıklamaları ve eski belgeler tarihsel referans olarak korunur. Bu branch'te etkin araştırma akışı [native tasarımın ikinci sürümü](docs/10-antigravity-native-tasarim.md) ve native başlatıcıdır. `config/system.toml` içindeki eski `[models]`, `[agents]` ve `[codex]` sağlayıcı ayarları B'de model başlatmaz; ortak veri, trading ve harness sözleşmeleri için dosya korunur. Native model/lane ayarları `config/native.toml` dosyasındadır.
+Aşağıdaki çekirdek açıklamaları ve eski belgeler tarihsel referans olarak korunur. Bu branch'te etkin işletim [tek controller sözleşmesi](docs/14-antigravity-otonom-isletim.md) ve native başlatıcıdır; belge 10 araştırma hedeflerinin tarihsel tasarımını korur. `config/system.toml` içindeki eski `[models]`, `[agents]` ve `[codex]` sağlayıcı ayarları B'de model başlatmaz; ortak veri, trading ve harness sözleşmeleri için dosya korunur. Native model/lane ayarları `config/native.toml` dosyasındadır.
 
 Projenin amacı, mimarisi, geçmişi, sonuçları, riskleri ve yol haritası için [docs/](docs/README.md) klasörüne bakın.
 
@@ -49,8 +54,9 @@ Projenin amacı, mimarisi, geçmişi, sonuçları, riskleri ve yol haritası iç
 | `docs/` | Projenin amacı, mimarisi, verisi, sonuçları, riskleri, yol haritası, işletimi ve sözlüğü |
 | `config/` | Sistem ayarları, evren, veri ayarları, veri kataloğu ve insanın belirlediği kabul eşikleri |
 | `lab/` | Orkestratör, veri katmanı, backtest harness'i, kapı, kayıt işlemleri ve komut satırı |
-| `.agents/skills/` | Native bootstrap, task, analiz, protokol, sentez, geliştirme, audit ve veri yönergeleri |
-| `workflows/` | Native üst düzey await içeren sabit task ve smoke script'leri |
+| `.agents/skills/` | Native bootstrap, task, bakım, analiz, protokol, sentez, geliştirme, audit ve veri yönergeleri |
+| `.agents/agents/` | Native workflow'un kayıtlı araştırma ve ücretsiz web worker profilleri |
+| `workflows/` | Native üst düzey await içeren sabit start/task script'leri ve eski lane smoke script'i |
 | `.claude/agents/` | Eski A sistemi rol tanımları; native branch'in başlatıcısı değildir |
 | `prompts/` | Her adımın görev metni (yeni hipotez, inceleme, uygulama, denetim, terfi, derleme) |
 | `schemas/` | `lab export-schemas` ile üretilen JSON Schema dosyaları |
@@ -63,8 +69,8 @@ Projenin amacı, mimarisi, geçmişi, sonuçları, riskleri ve yol haritası iç
 | `tests/` | Test paketi |
 | `STATUS.md` | Kayıtlardan yeniden üretilen Türkçe durum raporu |
 | `NOTLAR.md` | İnsanın yönergeleri ve onayları |
-| `EKSIKLER.md` | Bilinen eksiklerin tek listesi |
-| `STOP` | Varsa çalışma bir sonraki adımdan önce durur; yeniden başlatmadan önce silinir |
+| `EKSIKLER.md` | Tarihsel/ürün sınırlamaları; canlı B kurulum durumu `native doctor/status` ile okunur |
+| `STOP` | Yeni sevki durdurur; yalnız kullanıcının devam yetkisiyle `native resume` kaldırır |
 
 `config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md` ve `NOTLAR.md` insana aittir;
 ajanlar değiştirmez. Eski A veri yolları `H:/algoritmic_hyblock_data` ve `H:/algoritmic_hyblock_locked` dizinleridir. B, `config/native.toml` ve kendi `state/native_installation.json` kaydıyla ayrı veri kopyasını kullanır.
@@ -96,7 +102,7 @@ Aşağıdaki komutlar ortak kayıt katmanının insan tarafından kullanılabile
 
 ## Eski A turları bu branch'te devre dışıdır
 
-`scripts/run_tours.cmd`, `lab run --tours` ve `lab cycle`, eski A orkestratörünün girişleridir. Native modda dış sağlayıcı başlamadan reddedilir. B'yi bunlarla başlatmayın; `lab native` komutlarını ve App sidecar'ını kullanın. `docs/08-isletim.md` eski A işletim referansıdır. B'nin STOP ve toparlanma davranışı `docs/11-antigravity-baslatma.md` içinde açıklanır.
+`scripts/run_tours.cmd`, `lab run --tours` ve `lab cycle`, eski A orkestratörünün girişleridir. Native modda dış sağlayıcı başlamadan reddedilir. B'yi bunlarla başlatmayın; `lab native` komutlarını ve App sidecar'ını kullanın. `docs/08-isletim.md` eski A işletim referansıdır. B'nin STOP ve toparlanma davranışı [güncel işletim sözleşmesinde](docs/14-antigravity-otonom-isletim.md) açıklanır.
 
 Zamanlar UTC ve `Z` son ekiyle saklanır. Durum raporu İstanbul saatini de gösterir. Çıkış kodları: `0` başarı, `1` doğrulama/kullanım hatası, `2` kural nedeniyle ret.
 

@@ -5,7 +5,7 @@ from lab.config import load_data_config, load_system_config
 from lab.native.context import focus, history, render_task
 from lab.native.queue import NativeQueue, QueueError
 from lab.native.results import result_model
-from lab.native.settings import digest, file_hash, runtime_dir, settings, source_identity
+from lab.native.settings import controller_enabled, digest, file_hash, runtime_dir, settings, source_identity
 from lab.paths import paths_for
 from lab.policy import load_evaluation_policy
 from lab.registry import load_card
@@ -23,6 +23,12 @@ INSTRUCTIONS = {
     "audit": "Independently audit the frozen candidate, code, spec, leak evidence and train/validation results. Echo its exact candidate_id. Return specific findings with literal source/spec quotes and correct source lines when applicable. Critical/major findings must identify an actual correctness, timing, spec or risk defect. Treat Sharpe, statistical confidence, sample size and stress as warnings. Do not see the other auditor's report.",
     "review": "Review this candidate's current evidence. Revise with a full next spec, answer a blocking question, retire the candidate for a concrete reason, or promote an audit_passed candidate to its historical test. Do not veto solely for low significance, small sample, Sharpe or stress. Do not optimize against the same candidate's test result. A retired candidate never stops the research campaign.",
     "data": "Find a relevant zero-cost public source for the supplied request. Use native web search if available. Return a declarative FreeSource descriptor with documented license, historical availability and revision semantics, or an honest unavailable result. No authentication, purchase, Hyblock API calls, generated adapter code or model/provider calls. Never guess an availability timestamp for revised data.",
+}
+REVIEW_LENSES = {
+    "analysis-carbon": "Prioritize a causal market mechanism and a small, interpretable Hyblock rule. Explain why the effect could survive costs and when it should fail.",
+    "analysis-neon": "Independently prioritize underexplored regimes, counterexamples and alternative Hyblock interactions. Prefer evidence-supported diversity over another name for a previously rejected idea.",
+    "audit-carbon": "Prioritize timing, data availability, causality, execution accounting and reproducibility. Still report any concrete correctness defect you identify.",
+    "audit-neon": "Independently prioritize spec fidelity, exposure, cost sensitivity and implementation edge cases. Still report any concrete correctness defect you identify.",
 }
 
 
@@ -74,6 +80,10 @@ def enqueue(root: Path, queue: NativeQueue, *, kind: str, lane: str, key: str, c
     identity = source_identity(root)
     hashes = {"source_hash": identity["source_hash"], "policy_id": load_evaluation_policy(root).policy_id,
               "context_sha256": digest(context), "workflow_sha256": file_hash(root / "workflows/native_task.py")}
+    if controller_enabled(root):
+        profile = "hyblock-data-worker" if kind == "data" else "hyblock-research-worker"
+        hashes["worker_profile_sha256"] = file_hash(root / ".agents/agents" / (profile + ".md"))
+        instruction = instruction + "\n" + REVIEW_LENSES.get(lane, "")
     if context.get("candidate_id"):
         hashes["candidate_id"] = context["candidate_id"]
     payload = {"kind": kind, "role": SKILLS[kind], "prompt": render_task(

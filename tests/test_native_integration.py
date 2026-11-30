@@ -1,20 +1,27 @@
 from copy import deepcopy
 from datetime import timedelta
+import json
+import os
 from pathlib import Path
 import shutil
+import sys
 import time
+from uuid import uuid4
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from lab.config import load_data_config
 from lab.data.convert import SCHEMAS, midnight_ms, month_starts, write_parquet
 from lab.data.manifest import ManifestEntry, append_entry
 from lab.evidence import historical_test_count
+from lab.native import controller
+from lab.native.bootstrap import bootstrap, preflight
 from lab.native.broker import Broker
 from lab.native.processes import WorkerPool
-from lab.native.settings import runtime_dir
-from lab.native.tasks import owned
+from lab.native.settings import file_hash, lane_dir, runtime_dir
+from lab.native.tasks import owned, queue_for
 from lab.paths import paths_for
 from lab.registry import load_card
 from lab.store import read_json, read_jsonl
@@ -61,12 +68,62 @@ def archived_market(root, brackets):
         ))
 
 
-def test_real_native_workers_qualify_package_and_continue_without_retesting(system, data_root, card_data, spec, brackets):
+def prepare_controller(root):
+    original = paths_for(root)
+    configuration = root / "config/native.toml"
+    updated = configuration.read_text(encoding="utf-8").replace('execution_mode = "lanes"', 'execution_mode = "controller"')
+    updated = updated.replace("max_active = 2", "max_active = 1")
+    destinations = {"data_dir": root / "native-data", "locked_dir": root / "native-locked"}
+    lines = updated.splitlines()
+    for index, line in enumerate(lines):
+        name = line.partition("=")[0].strip()
+        if name in destinations:
+            lines[index] = name + " = " + json.dumps(str(destinations[name]))
+    configuration.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    project = Path(__file__).resolve().parents[1]
+    (root / "scripts").mkdir()
+    for filename in ("native_hook.py", "native_broker.py"):
+        shutil.copyfile(project / "scripts" / filename, root / "scripts" / filename)
+    shutil.copyfile(project / "pyproject.toml", root / "pyproject.toml")
+    hook_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    hook_python.parent.mkdir(parents=True)
+    shutil.copyfile(sys.executable, hook_python)
+    hook_python.chmod(0o755)
+    installed = bootstrap(root, source_data=original.data_dir, source_locked=original.locked_dir,
+                          **destinations)
+    assert installed["copy_complete"] is True
+    assert installed["preflight"]["ready"] is True, installed["preflight"]
+    for source in original.data_dir.glob("parquet/*/*/*.parquet"):
+        target = destinations["data_dir"] / source.relative_to(original.data_dir)
+        assert file_hash(target) == file_hash(source)
+        assert not os.path.samefile(source, target)
+    controller.prepare(root)
+    assert preflight(root)["ready"] is True
+    assert preflight(root, strict=True)["ready"] is False
+    conversation = str(uuid4())
+    prepared = controller.bind(root, {"source": "native_workflow_context", "root": str(root),
+        "conversation_id": conversation, "workflow_sha256": file_hash(root / "workflows/native_start.py")})
+    challenge = prepared["challenge"]
+    result = controller.accept(root, {
+        "source": "workflow_return", "root": str(root), "conversation_id": conversation,
+        "nonce": challenge["nonce"], "hashes": challenge["hashes"],
+        "returns": {name: {"ready": True, "nonce": challenge["nonce"], "profile": name}
+                    for name in controller.PROFILES},
+    })
+    assert result["state"] == "controller_accepted"
+    assert preflight(root, strict=True)["ready"] is True
+    assert queue_for(root).max_active == 1
+    return conversation
+
+
+@pytest.mark.parametrize("execution_mode", ["lanes", "controller"])
+def test_real_native_workers_qualify_package_and_continue_without_retesting(system, data_root, card_data, spec, brackets, execution_mode):
     root = system
     assert root == data_root
     shutil.copytree(Path(__file__).resolve().parents[1] / "lab", root / "lab", dirs_exist_ok=True,
                     ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     archived_market(root, brackets)
+    conversation = prepare_controller(root) if execution_mode == "controller" else None
     candidate = proposal(card_data, spec.model_copy(update={
         "parameters": [], "summary": "Closed-bar Hyblock liquidation threshold in a synthetic rising market.",
         "signal": "Use the last available long liquidation amount; active when it is above two.",
@@ -140,6 +197,20 @@ def test_real_native_workers_qualify_package_and_continue_without_retesting(syst
         assert {row["lane"] for row in audits} == {"audit-carbon", "audit-neon"}
         identity = read_json(product / "package.json")["candidate_id"]
         assert all(row["output"]["candidate_id"] == identity for row in audits)
+        audit_calls = [(lane, packet) for kind, lane, packet in transport.calls if kind == "audit"]
+        assert {lane for lane, _ in audit_calls} == {"audit-carbon", "audit-neon"}
+        assert len({packet["attempt_id"] for _, packet in audit_calls}) == 2
+        assert all(not packet["payload"]["context"].get("audit") for _, packet in audit_calls)
+        if conversation is not None:
+            assert preflight(root, strict=True)["ready"] is True
+            assert all(broker.queue.get_attempt(packet["attempt_id"]).lane_receipt.conversation_id == conversation
+                       for _, _, packet in transport.calls)
+            assert all("worker_profile_sha256" in packet["payload"]["hashes"] for _, _, packet in transport.calls)
+            assert not (root / "outbox").exists()
+            for lane, packet in audit_calls:
+                receipt = read_json(lane_dir(root, lane) / "outbox" / packet["task_id"] / packet["attempt_id"] / "receipt.json")
+                assert receipt["source"] == "workflow_return"
+                assert receipt["metadata"]["conversation_id"] == conversation
         assert "historical_only" in (product / "historical_only.md").read_text()
         records = read_jsonl(paths.ledger)
         exams = [row for row in records if row["zone"] == "holdout"]

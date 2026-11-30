@@ -34,6 +34,13 @@ def parser() -> argparse.ArgumentParser:
     commands.add_parser("refresh-workspaces")
     supervisor = commands.add_parser("supervise")
     supervisor.add_argument("--once", action="store_true")
+    control = commands.add_parser("control")
+    control.add_argument("action", choices=("bind", "accept", "status", "refresh-supervisor"))
+    maintenance = commands.add_parser("maintenance")
+    maintenance.add_argument("action", choices=("status", "claim", "report"))
+    maintenance.add_argument("incident_id", nargs="?")
+    maintenance.add_argument("--outcome", choices=("resolved", "retryable", "blocked"))
+    maintenance.add_argument("--evidence", type=Path)
     running = commands.add_parser("run")
     running.add_argument("--once", action="store_true")
     for name in ("status", "stop", "resume"):
@@ -51,7 +58,7 @@ def parser() -> argparse.ArgumentParser:
 
 def execute(root: Path, args) -> dict:
     root = resolve_allowed_path(root, label="native repository")
-    for name in ("source_data", "source_locked", "data_dir", "locked_dir", "config_home", "receipt", "descriptor"):
+    for name in ("source_data", "source_locked", "data_dir", "locked_dir", "config_home", "receipt", "descriptor", "evidence"):
         value = getattr(args, name, None)
         if value is not None:
             setattr(args, name, resolve_allowed_path(value, base=root, label=name))
@@ -94,6 +101,31 @@ def execute(root: Path, args) -> dict:
     if args.command == "supervise":
         from lab.native.startup import supervise
         return supervise(root, once=args.once)
+    if args.command == "control":
+        from lab.native.controller import accept, bind, readiness, refresh_supervisor
+        if args.action == "status":
+            return readiness(root)
+        if args.action == "refresh-supervisor":
+            return refresh_supervisor(root)
+        raw = sys.stdin.read(1_000_001)
+        if len(raw) > 1_000_000:
+            raise ValueError("Native controller request is too large")
+        value = json.loads(raw)
+        if not isinstance(value, dict):
+            raise ValueError("Native controller request must be an object")
+        return (bind if args.action == "bind" else accept)(root, value)
+    if args.command == "maintenance":
+        from lab.native.maintenance import maintenance_claim, maintenance_report, maintenance_status
+        if args.action == "status":
+            return maintenance_status(root)
+        if not args.incident_id:
+            raise ValueError("A maintenance incident identity is required")
+        if args.action == "claim":
+            return maintenance_claim(root, args.incident_id)
+        if not args.outcome:
+            raise ValueError("A maintenance report outcome is required")
+        evidence = read_json(args.evidence) if args.evidence else None
+        return maintenance_report(root, args.incident_id, args.outcome, evidence=evidence)
     if args.command == "run":
         from lab.native.broker import run
         return run(root, once=args.once)
@@ -105,6 +137,13 @@ def execute(root: Path, args) -> dict:
         return {"state": "stopped", "message": "New work paused; running native attempts are not declared terminated"}
     if args.command == "resume":
         from lab.native.bootstrap import preflight
+        from lab.native.settings import controller_enabled
+        if controller_enabled(root):
+            paths_for(root).stop.unlink(missing_ok=True)
+            ready = preflight(root, strict=True)
+            return {"state": "ready" if ready["ready"] else "native_setup_required",
+                    "preflight": ready,
+                    "message": "User-authorized resume; strict acceptance still gates research dispatch"}
         ready = preflight(root, strict=True)
         if not ready["ready"]:
             return {"state": "blocked_bootstrap", "preflight": ready}

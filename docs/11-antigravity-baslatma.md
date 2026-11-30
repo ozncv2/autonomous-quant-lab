@@ -1,5 +1,7 @@
 # Antigravity native sistemini kurma ve çalıştırma
 
+> **Güncel yol:** Varsayılan `execution_mode=controller` için [tek controller ile otonom işletim](14-antigravity-otonom-isletim.md) ve kökteki `ANTIGRAVITY_START.md` uygulanır. Bu belgedeki altı ayrı App projesi/konuşma, sabit model-efor receipt'i ve proje izolasyonu adımları eski `lanes` mimarisini anlatır; controller kurulumunda uygulanmaz. Araştırma, veri, STOP ve A/B bağımsızlığı şartları korunur.
+
 Bu kılavuz `antigravity-native` branch'indeki B sistemi içindir. Araştırma gereksinimi [native tasarımın ikinci sürümünde](10-antigravity-native-tasarim.md) tanımlıdır. Eski sistem ayrı clone, veri, Python ortamı ve state ile çalışmaya devam eder. Bu kurulum eski sistemi başlatmaz veya onun yeni araştırma kayıtlarını almaz.
 
 `.venv`, fiziksel B verileri ve offline preflight zaten hazırsa [son adımlar kılavuzundan](13-antigravity-son-adimlar.md) devam et. `native_setup_required`, yerel kurulumun başarısız olduğu anlamına gelmez; gerçek App konuşma ve izin kabulü bekleniyordur. Bu aşamada veri kopyasını veya Python ortamını yeniden kurma.

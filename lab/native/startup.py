@@ -7,7 +7,7 @@ import threading
 import time
 
 from lab.native.contracts import LANES
-from lab.native.settings import expected_lane, file_hash, lane_dir, runtime_dir, settings, source_identity
+from lab.native.settings import controller_enabled, expected_lane, file_hash, lane_dir, runtime_dir, settings, source_identity
 from lab.native_disk import resolve_allowed_executable, resolve_allowed_path
 from lab.native_host import native_process_environment
 from lab.paths import paths_for
@@ -68,6 +68,19 @@ def _native_environment(root: Path) -> dict:
 
 
 def acceptance_plan(root: Path, strict: dict) -> dict:
+    if controller_enabled(root):
+        return {"version": 2, "root": str(root), "kind": "native_controller_startup",
+                "native_ready": strict["ready"], "creates_conversations": False,
+                "native_script": "workflows/native_start.py", "cwd": str(root), "args": {"root": str(root)},
+                "workflow_sha256": file_hash(root / "workflows/native_start.py"),
+                "separate_app_projects_required": False, "conversation_api_environment_required": False,
+                "instructions": [
+                    "Use the existing normal Gemini B conversation; preserve all local installation and archive files.",
+                    "Run the pinned native_start.py through native run_workflow with the explicit B Cwd and args.root.",
+                    "The workflow binds its actual conversation UUID and checks both custom worker profiles through finish.",
+                    "Do not create operator receipts, six projects, fabricated model metadata or another sidecar.",
+                    "Continue through the first real research delivery; diagnose and repair locally with ag-native-maintain.",
+                ], "errors": strict["errors"]}
     from lab.native.bootstrap import READINESS_CHECKS
     lanes = {}
     for lane in LANES:
@@ -126,6 +139,10 @@ def finalize(root: Path, config_home: Path | None = None) -> dict:
         or any(not item.get("ready") for item in offline["checks"].get("lanes", {}).values())
     )
     refreshed = refresh_workspaces(root) if needs_refresh else {"changed": False}
+    controller_setup = None
+    if controller_enabled(root):
+        from lab.native.controller import prepare
+        controller_setup = prepare(root)
     offline = preflight(root)
     if not offline["ready"]:
         return {"state": "blocked_local_preflight", "local_ready": False, "native_ready": False,
@@ -140,6 +157,7 @@ def finalize(root: Path, config_home: Path | None = None) -> dict:
         "state": "finalization_prepared", "local_ready": True, "native_ready": strict["ready"],
         "running_observed": status["service_verified_running"], "python_environment": environment,
         "workspaces": refreshed, "sidecar": sidecar, "startup": startup_status(root),
+        "controller_setup": controller_setup,
         "acceptance_plan": str(plan_file), "strict_preflight": strict,
         "archive_recopy_performed": False, "persistent_environment_modified": False,
         "next_action": "Observe the registered App sidecar and complete only missing real native acceptance",
@@ -196,10 +214,11 @@ def supervise(root: Path, *, once: bool = False) -> dict:
     stopped = threading.Event()
     guard = threading.Lock()
     current = {"state": "inspecting_native_setup", "root": str(root)}
+    code_hash = source_identity(root)["source_hash"]
 
     def record() -> None:
         with guard:
-            atomic_write_json(status_file, {**current, "at": time.time(), "pid": os.getpid(),
+            atomic_write_json(status_file, {**current, "code_hash": code_hash, "at": time.time(), "pid": os.getpid(),
                                            "started": process_started(os.getpid())})
 
     def heartbeat() -> None:
@@ -214,9 +233,19 @@ def supervise(root: Path, *, once: bool = False) -> dict:
         try:
             while True:
                 observed = _readiness(root)
+                if controller_enabled(root):
+                    from lab.native.maintenance import maintenance_tick
+                    observed["maintenance"] = maintenance_tick(root, observed)
+                    if observed["maintenance"].get("blocks_research") and observed["state"] != "paused":
+                        observed["state"] = "maintenance_required"
                 with guard:
                     current = observed
                 record()
+                if (source_identity(root)["source_hash"] != code_hash
+                        and not observed.get("running_observed") and not once):
+                    from lab.native.bootstrap import runtime_status
+                    if not runtime_status(root)["queue"]["active_lanes"]:
+                        return {**observed, "state": "restart_required"}
                 if observed["state"] == "research_handoff":
                     from lab.native.broker import run
                     result = run(root, once=once)

@@ -14,7 +14,7 @@ from lab.native.bootstrap import prepare_workspaces
 from lab.native.broker import Broker
 from lab.native.contracts import LANES, LaneReceipt
 from lab.native.results import ReviewResult
-from lab.native.settings import child_environment, expected_lane, lane_dir, runtime_dir
+from lab.native.settings import child_environment, controller_enabled, expected_lane, lane_dir, runtime_dir
 from lab.native.tasks import enqueue, node, own, owned, queue_for
 from lab.paths import paths_for
 from lab.registry import add_spec, load_card, register_hypothesis, transition
@@ -38,7 +38,11 @@ def system(tmp_root, monkeypatch):
     lines = configuration.read_text().splitlines()
     for index, line in enumerate(lines):
         name = line.partition("=")[0].strip()
-        if name in {"data_dir", "locked_dir"}:
+        if name == "execution_mode":
+            lines[index] = 'execution_mode = "lanes"'
+        elif name == "max_active":
+            lines[index] = "max_active = 2"
+        elif name in {"data_dir", "locked_dir"}:
             lines[index] = name + " = " + json.dumps(str(root / ("data" if name == "data_dir" else "locked")))
     configuration.write_text("\n".join(lines) + "\n")
     subprocess.run(["git", "init", "-b", "antigravity-native"], cwd=root, check=True, capture_output=True)
@@ -82,22 +86,35 @@ class NativeTransport:
         self.calls = []
 
     def __call__(self, conversation_id, prompt):
-        lane = conversation_id.removeprefix("test-")
+        controlled = controller_enabled(self.root)
+        if controlled:
+            queue = queue_for(self.root)
+            assert queue.read_controller().conversation_id == conversation_id
+            jobs = queue.list_jobs(states=["DISPATCHED"])
+            assert len(jobs) == 1
+            lane = jobs[0].lane
+            assert queue.get_attempt(jobs[0].attempt_id).lane_receipt.conversation_id == conversation_id
+        else:
+            lane = conversation_id.removeprefix("test-")
         workspace = lane_dir(self.root, lane)
         relative = read_json(workspace / "inbox/current.json")["task_file"]
         packet = read_json(workspace / relative)
         self.calls.append((packet["payload"]["kind"], lane, packet))
         async def agent(worker_prompt, **kwargs):
             assert worker_prompt == packet["payload"]["prompt"]
-            assert kwargs["type_name"] == "self" and kwargs["model"] == "inherit"
+            expected = ("hyblock-data-worker" if packet["payload"]["kind"] == "data" else "hyblock-research-worker") if controlled else "self"
+            assert kwargs["type_name"] == expected and kwargs["model"] == "inherit"
+            assert kwargs["workspace"] == "inherit"
             return deepcopy(self.responder(packet["payload"]))
-        code = compile((workspace / "workflows/native_task.py").read_text(), "native_task.py", "exec",
+        execution_root = self.root if controlled else workspace
+        code = compile((execution_root / "workflows/native_task.py").read_text(), "native_task.py", "exec",
                        flags=ast.PyCF_ALLOW_TOP_LEVEL_AWAIT)
         scope = {"agent": agent, "phase": lambda *_: None, "log": lambda *_: None,
-                 "args": {"task_file": relative}, "CONVERSATION_ID": conversation_id}
+                 "args": {"task_file": relative, **({"lane": lane} if controlled else {})},
+                 "CONVERSATION_ID": conversation_id}
         cwd = Path.cwd()
         try:
-            os.chdir(workspace)
+            os.chdir(execution_root)
             asyncio.run(eval(code, scope))
         finally:
             os.chdir(cwd)

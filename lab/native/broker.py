@@ -11,7 +11,7 @@ from lab.native.contracts import TerminalEvidence
 from lab.native.planner import plan
 from lab.native.processes import WorkerPool
 from lab.native.queue import ConflictError, QueueError, StaleAttemptError
-from lab.native.settings import assert_branch, file_hash, lane_dir, runtime_dir, settings
+from lab.native.settings import assert_branch, controller_enabled, file_hash, lane_dir, runtime_dir, settings
 from lab.native.tasks import queue_for, remember
 from lab.native_host import native_process_environment
 from lab.paths import paths_for
@@ -60,10 +60,14 @@ class Broker:
         return {"delivered": True, "returncode": result.returncode}
 
     def _recovery(self, job, attempt) -> None:
+        if paths_for(self.root).stop.is_file():
+            return
         marker = runtime_dir(self.root) / "recovery_requests" / f"{attempt.attempt_id}.json"
         if marker.is_file() and time.time() - read_json(marker)["sent_at"] < 1800:
             return
         relative = f"outbox/{job.task_id}/{attempt.attempt_id}/receipt.json"
+        if controller_enabled(self.root):
+            relative = str(lane_dir(self.root, job.lane) / relative)
         prompt = (
             "Reconcile this native task using the installed native conversation/task status capability, "
             "without launching another model worker or reading transcripts. Task=" + job.task_id
@@ -76,11 +80,15 @@ class Broker:
             "If still active or unknown, leave the lane occupied. Do not fabricate operator verification. "
             "If a completed result.json exists, include its exact file SHA256 as metadata.result_sha256."
         )
+        atomic_write_json(marker, {"sent_at": time.time(), "task_id": job.task_id,
+                                   "attempt_id": attempt.attempt_id, "state": "dispatching"})
         try:
             self.transport(attempt.lane_receipt.conversation_id, prompt)
             atomic_write_json(marker, {"sent_at": time.time(), "task_id": job.task_id,
-                                       "attempt_id": attempt.attempt_id})
+                                       "attempt_id": attempt.attempt_id, "state": "delivered"})
         except (OSError, RuntimeError, subprocess.SubprocessError):
+            atomic_write_json(marker, {"sent_at": time.time(), "task_id": job.task_id,
+                                       "attempt_id": attempt.attempt_id, "state": "ambiguous"})
             return
 
     def collect(self) -> list[dict]:
@@ -167,8 +175,20 @@ class Broker:
         return applied
 
     def dispatch(self) -> list[dict]:
+        if controller_enabled(self.root):
+            from lab.native.controller import readiness
+            from lab.native.maintenance import maintenance_status
+            with FileLock(runtime_dir(self.root) / "control/binding.lock", stale_seconds=300, timeout=0):
+                if maintenance_status(self.root)["blocks_research"] or not readiness(self.root)["ready"]:
+                    return []
+                return self._dispatch()
+        return self._dispatch()
+
+    def _dispatch(self) -> list[dict]:
         events = []
         for job in self.queue.ready():
+            if paths_for(self.root).stop.is_file():
+                break
             active = self.queue.status()["active_lanes"]
             if len(active) >= self.queue.max_active:
                 break
@@ -211,6 +231,20 @@ class Broker:
                     "Do not summarize the worker output in this conversation; report only task/attempt identifiers. "
                     "If native execution is interrupted, reconcile actual native task metadata before any rerun."
                 )
+                if controller_enabled(self.root):
+                    prompt = (
+                        "Use ag-native-task in this registered B controller. Run the unchanged canonical "
+                        "workflows/native_task.py with native run_workflow, explicit Cwd=" + json.dumps(str(self.root))
+                        + " and args=" + json.dumps({"lane": job.lane, "task_file": relative,
+                            "control_file": (runtime_dir(self.root) / "control/controller.json").relative_to(self.root).as_posix()}) + ". "
+                        "Task=" + job.task_id + " attempt=" + attempt.attempt_id + ". "
+                        "Use the pinned research/data custom profile selected by the script. Do not execute the "
+                        "strategy yourself, read peer outputs, include parent history, or ask the user. "
+                        "Report only task/attempt IDs; results go directly to the deterministic controller. "
+                        "On a native error first reconcile actual native task status and terminal evidence; "
+                        "never clear an unknown attempt. Only after terminal reconciliation, claim any queued "
+                        "maintenance incident and repair the B runtime with ag-native-maintain."
+                    )
                 delivery = self.transport(attempt.lane_receipt.conversation_id, prompt)
                 atomic_write_json(target.parent / "dispatch.json", {"delivered_at": time.time(), **delivery})
                 self.queue.mark_running(job.task_id, attempt.attempt_id, attempt.lease_token)
@@ -221,13 +255,44 @@ class Broker:
         return events
 
     def tick(self, *, dispatch: bool = True, publish: bool = True) -> dict:
+        if not controller_enabled(self.root):
+            return self._tick(dispatch=dispatch, publish=publish)
+        from lab.native.maintenance import maintenance_status, maintenance_tick
+        with FileLock(runtime_dir(self.root) / "control/binding.lock", stale_seconds=300, timeout=0):
+            maintenance = maintenance_status(self.root)
+            if maintenance["state"] == "claimed":
+                result = {"state": "stopped" if paths_for(self.root).stop.is_file() else "maintenance_required",
+                          "at": time.time(), "root": str(self.root),
+                          "pid": os.getpid(), "started": process_started(os.getpid()),
+                          "queue": self.queue.status(), "workers": self.workers.status(), "errors": [],
+                          "events": [], "applied": [], "deliveries": [], "publication": None,
+                          "maintenance": maintenance}
+                atomic_write_json(runtime_dir(self.root) / "service.json", result)
+                return result
+            result = self._tick(dispatch=dispatch, publish=publish)
+        result["maintenance"] = maintenance_tick(self.root, result, transport=self.transport)
+        if result["maintenance"]["blocks_research"] and result["state"] != "stopped":
+            result["state"] = "maintenance_required"
+        atomic_write_json(runtime_dir(self.root) / "service.json", result)
+        return result
+
+    def _tick(self, *, dispatch: bool = True, publish: bool = True) -> dict:
         assert_branch(self.root)
         self.workers.reconcile()
         events = self.collect()
         applied = self.apply_ready()
         stopped = paths_for(self.root).stop.is_file()
-        errors = [] if stopped else plan(self.root, self.queue, self.workers)
-        deliveries = self.dispatch() if dispatch and not stopped else []
+        controlled = controller_enabled(self.root)
+        control = None
+        maintenance = None
+        if controlled:
+            from lab.native.controller import readiness
+            from lab.native.maintenance import maintenance_status
+            control = readiness(self.root)
+            maintenance = maintenance_status(self.root)
+        blocked = controlled and (not control["ready"] or maintenance["blocks_research"])
+        errors = [] if stopped or blocked else plan(self.root, self.queue, self.workers)
+        deliveries = (self._dispatch() if controlled else self.dispatch()) if dispatch and not stopped and not blocked else []
         publication = None
         if publish and self.config.get("publish", True) and time.time() - self.last_publish >= 60:
             from lab.native.publish import publish as publish_evidence
@@ -238,6 +303,14 @@ class Broker:
                   "queue": self.queue.status(), "workers": self.workers.status(),
                   "events": events, "applied": applied, "deliveries": deliveries,
                   "errors": errors, "publication": publication}
+        if controlled:
+            result.update(native_ready=control["ready"], local_ready=True)
+            if blocked and not stopped:
+                result["state"] = "maintenance_required"
+            if not control["ready"]:
+                if not stopped:
+                    result["state"] = "waiting_native_acceptance"
+                result["errors"] = [*errors, *control["errors"]]
         atomic_write_json(runtime_dir(self.root) / "service.json", result)
         return result
 
@@ -266,8 +339,15 @@ def run(root: Path, *, once: bool = False) -> dict:
                     result = {"state": "retrying", "error": f"{type(error).__name__}: {error}", "at": time.time(),
                               "root": str(root), "pid": os.getpid(), "started": process_started(os.getpid())}
                     atomic_write_json(runtime_dir(root) / "service.json", result)
+                    if controller_enabled(root):
+                        from lab.native.maintenance import maintenance_tick
+                        result["maintenance"] = maintenance_tick(root, result, transport=broker.transport)
                 if once:
                     return result
+                if controller_enabled(root) and result.get("maintenance", {}).get("blocks_research"):
+                    from lab.native.maintenance import _research_busy
+                    if not _research_busy(root):
+                        return {**result, "state": "stopped" if paths_for(root).stop.is_file() else "maintenance_required"}
                 time.sleep(max(1, int(broker.config.get("poll_seconds", 10))))
         finally:
             stopped.set()

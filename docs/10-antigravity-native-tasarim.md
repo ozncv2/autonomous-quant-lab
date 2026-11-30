@@ -1,5 +1,7 @@
 # Antigravity native araştırma sistemi — revize plan
 
+> **Güncel yol:** Varsayılan `execution_mode=controller` için [tek controller ile otonom işletim](14-antigravity-otonom-isletim.md) ve kökteki `ANTIGRAVITY_START.md` uygulanır. Bu belgedeki altı ayrı App projesi/konuşma, sabit model-efor receipt'i ve proje izolasyonu adımları eski `lanes` mimarisini anlatır; controller kurulumunda uygulanmaz. Araştırma, veri, STOP ve A/B bağımsızlığı şartları korunur.
+
 Tarih: 2026-11-30. Sürüm: 2. Branch: `antigravity-native`.
 
 Bu belge, kullanıcının 30 Kasım 2026'da belirlediği önceliklerle önceki tasarımın yerine geçer. Teslim kapsamı plandır; native runtime veya deney konfigürasyonu bu doküman değişikliğiyle uygulanmış olmaz. Ortak kaynak incelemesi `7fd7b1c728f358168453d492b5fc5058bdfacde8`, önceki tasarım commit'i `c5a298a49186f9baa3332c7c875f62bc54ac68fe` üzerindendir.

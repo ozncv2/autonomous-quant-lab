@@ -53,6 +53,10 @@ class NativeQueue:
                     name TEXT PRIMARY KEY, conversation_id TEXT NOT NULL UNIQUE,
                     receipt TEXT NOT NULL, verified INTEGER NOT NULL, updated_at REAL NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS controller (
+                    singleton INTEGER PRIMARY KEY CHECK(singleton = 1),
+                    receipt TEXT NOT NULL, updated_at REAL NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS jobs (
                     task_id TEXT PRIMARY KEY, kind TEXT NOT NULL, lane TEXT NOT NULL,
                     dedupe_key TEXT NOT NULL UNIQUE, payload TEXT NOT NULL,
@@ -132,6 +136,8 @@ class NativeQueue:
     def register_lane(self, lane: str, receipt: LaneReceipt | dict[str, Any]) -> LaneReceipt:
         TypeAdapter(LaneName).validate_python(lane)
         receipt = LaneReceipt.model_validate(receipt)
+        if receipt.identity_policy != "exact":
+            raise ValueError("Use the controller registration for inherited native execution")
         encoded = canonical_json(receipt.model_dump())
         with self._connection(write=True) as db:
             old = db.execute("SELECT receipt FROM lanes WHERE name = ?", (lane,)).fetchone()
@@ -149,13 +155,39 @@ class NativeQueue:
                        (lane, receipt.conversation_id, encoded, int(receipt.source != "self_reported"), self._now()))
         return receipt
 
+    def register_controller(self, receipt: LaneReceipt | dict[str, Any]) -> LaneReceipt:
+        receipt = LaneReceipt.model_validate(receipt)
+        if receipt.identity_policy != "controller_inherit" or self.max_active != 1:
+            raise ValueError("A shared native controller requires inherited execution and max_active=1")
+        encoded = canonical_json(receipt.model_dump())
+        with self._connection(write=True) as db:
+            old = db.execute("SELECT receipt FROM controller WHERE singleton=1").fetchone()
+            if old and old["receipt"] == encoded:
+                return receipt
+            if db.execute("SELECT 1 FROM attempts WHERE active=1").fetchone():
+                raise ConflictError("Cannot replace the controller while a native attempt is unresolved")
+            db.execute("INSERT INTO controller VALUES (1, ?, ?) ON CONFLICT(singleton) DO UPDATE SET "
+                       "receipt=excluded.receipt, updated_at=excluded.updated_at", (encoded, self._now()))
+        return receipt
+
+    def read_controller(self) -> LaneReceipt | None:
+        with self._connection() as db:
+            row = db.execute("SELECT receipt FROM controller WHERE singleton=1").fetchone()
+        return LaneReceipt.model_validate_json(row["receipt"]) if row else None
+
     def read_lane(self, lane: str) -> LaneReceipt | None:
         TypeAdapter(LaneName).validate_python(lane)
         with self._connection() as db:
-            row = db.execute("SELECT receipt FROM lanes WHERE name = ?", (lane,)).fetchone()
+            row = db.execute("SELECT receipt FROM controller WHERE singleton=1").fetchone()
+            if row is None:
+                row = db.execute("SELECT receipt FROM lanes WHERE name = ?", (lane,)).fetchone()
         return LaneReceipt.model_validate_json(row["receipt"]) if row else None
 
     def list_lanes(self) -> dict[str, LaneReceipt]:
+        controller = self.read_controller()
+        if controller:
+            from lab.native.contracts import LANES
+            return {lane: controller for lane in LANES}
         with self._connection() as db:
             return {row["name"]: LaneReceipt.model_validate_json(row["receipt"])
                     for row in db.execute("SELECT name, receipt FROM lanes ORDER BY name")}
@@ -204,8 +236,12 @@ class NativeQueue:
         with self._connection() as db:
             if db.execute("SELECT count(*) FROM attempts WHERE active = 1").fetchone()[0] >= self.max_active:
                 return []
-            rows = db.execute("""SELECT j.* FROM jobs j JOIN lanes l ON j.lane = l.name
-                WHERE j.state IN ('READY', 'WAITING_QUOTA') AND l.verified = 1
+            shared = db.execute("SELECT 1 FROM controller WHERE singleton=1").fetchone()
+            if shared and self.max_active != 1:
+                raise ConflictError("A shared native controller cannot run concurrent dispatches")
+            rows = db.execute("""SELECT j.* FROM jobs j LEFT JOIN lanes l ON j.lane = l.name
+                WHERE j.state IN ('READY', 'WAITING_QUOTA')
+                AND (l.verified = 1 OR EXISTS(SELECT 1 FROM controller WHERE singleton=1))
                 AND (j.retry_after IS NULL OR j.retry_after <= ?)
                 AND NOT EXISTS (SELECT 1 FROM attempts a WHERE a.lane = j.lane AND a.active = 1)
                 ORDER BY j.created_at, j.rowid LIMIT ?""", (self._now(), limit)).fetchall()
@@ -220,7 +256,10 @@ class NativeQueue:
             row = self._row(db, task_id)
             if row["state"] not in ("READY", "WAITING_QUOTA") or (row["retry_after"] is not None and row["retry_after"] > now):
                 raise NotReadyError("Task is not ready")
-            lane = db.execute("SELECT * FROM lanes WHERE name = ?", (row["lane"],)).fetchone()
+            shared = db.execute("SELECT receipt, 1 AS verified FROM controller WHERE singleton=1").fetchone()
+            if shared and self.max_active != 1:
+                raise ConflictError("A shared native controller cannot run concurrent dispatches")
+            lane = shared or db.execute("SELECT * FROM lanes WHERE name = ?", (row["lane"],)).fetchone()
             if not lane or not lane["verified"]:
                 raise UnverifiedLaneError("Native registration requires operator or native metadata verification")
             if db.execute("SELECT 1 FROM attempts WHERE lane = ? AND active = 1", (row["lane"],)).fetchone():

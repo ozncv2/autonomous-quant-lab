@@ -26,6 +26,13 @@ def settings(root: Path) -> dict:
         return tomllib.load(handle)
 
 
+def controller_enabled(root: Path) -> bool:
+    mode = settings(root).get("runtime", {}).get("execution_mode", "lanes")
+    if mode not in {"lanes", "controller"}:
+        raise ValueError("Unknown native execution mode")
+    return mode == "controller"
+
+
 def runtime_dir(root: Path) -> Path:
     root = resolve_allowed_path(root, label="native checkout")
     value = settings(root).get("runtime", {}).get("directory", ".native-runtime")
@@ -115,7 +122,7 @@ def _git_identity(root: Path) -> tuple[str, str]:
 def source_identity(root: Path) -> dict[str, str]:
     root = resolve_allowed_path(root, label="native checkout")
     paths = set()
-    for name in ("lab", "config", ".agents/skills", "workflows"):
+    for name in ("lab", "config", ".agents/skills", ".agents/agents", "workflows", "scripts"):
         directory = resolve_allowed_path(root / name, label="native source directory")
         if not directory.is_dir():
             continue
@@ -123,9 +130,11 @@ def source_identity(root: Path) -> dict[str, str]:
             if ((name == "lab" and path.suffix == ".py")
                     or (name == "config" and path.parent == directory and path.suffix == ".toml")
                     or (name == ".agents/skills" and path.name == "SKILL.md")
+                    or (name == ".agents/agents" and path.suffix == ".md")
+                    or (name == "scripts" and path.name.startswith("native_") and path.suffix in {".py", ".ps1", ".sh"})
                     or (name == "workflows" and path.parent == directory and path.suffix == ".py")):
                 paths.add(path)
-    for name in ("AGENTS.md", "pyproject.toml"):
+    for name in ("AGENTS.md", "GEMINI.md", "pyproject.toml"):
         path = resolve_allowed_path(root / name, label="native source")
         if path.is_file():
             paths.add(path)

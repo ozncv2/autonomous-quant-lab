@@ -1,8 +1,33 @@
 # Antigravity native uygulama doğrulaması
 
-Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimine, ilk kurulum, ortam/disk, PATH ve son native aşamadan devam düzeltmelerine aittir. Gerçek piyasa karlılığı veya canlı Antigravity kabulü sonucu değildir.
+Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimlerini kapsar. Güncel mimari tek native Gemini controller kullanır; işletim sözleşmesi [docs/14](14-antigravity-otonom-isletim.md), devam mesajı [ANTIGRAVITY_START.md](../ANTIGRAVITY_START.md) içindedir. Aşağıdaki önceki sürüm bölümleri tarihsel kayıttır; altı App projesi kabulü güncel varsayılanın şartı değildir. Bu belge gerçek piyasa karlılığı veya bu ortamda gözlenmiş canlı Windows/App çalışması sonucu değildir.
 
-## Kurulu sistemin native kabul aşamasından devamı
+## Güncel teslim: tek controller, native başlangıç ve otonom bakım
+
+Kullanıcının `fe29d55` Windows raporunda yerel kurulum ve App supervisor çalışıyor; altı konuşmanın manuel kabulü eksik olduğu için araştırma henüz çalışmıyordu. Yeni varsayılan, mevcut tek normal Gemini konuşmasını sabit `workflows/native_start.py` dosyasının gerçek `CONVERSATION_ID` değeriyle kaydeder. Conversations API ortam değişkenleri, altı App projesi ve insan model/efor receipt'i gerekmez. İki kısıtlı custom profil native şemalı dönüşle kabul edilir; eksik efor veya Windows sandbox kanıtı uydurulmaz.
+
+Broker, kalıcı kuyruk, bağımsız rol paketleri, fiziksel B arşivi, sayısal harness, hata hafızası ve ürün/yayın akışı korunur. Tek controller'a çakışan işler göndermemek için `max_active=1` kullanılır. Ayrı bağlamlı iki analiz ve iki audit korunur; mantıksal Carbon/Neon lane adları ayrı model kullanıldığı kanıtı değildir.
+
+Python **3.13.5**, Linux ortamında tam paket **1.234 test** ile geçti; **649 native test**, sıfır başarısızlık, hata veya atlama. Süre **236,29 saniye**. Önceki 1.065 testlik teslimin üzerine **169 vaka** eklendi. Komut:
+
+~~~bash
+.venv/bin/python -E -s -B -m pytest -o addopts='' -q
+~~~
+
+| Alan | Doğrulanan davranış |
+|---|---|
+| Araştırmanın tamamı | Hem eski lanes hem yeni controller modunda sentetik arşiv, gerçek leakcheck/backtest/holdout alt süreçleri, iki ayrı audit attempt'i, tek tarihsel test, `qualified_historical` ürün ve yeni araştırma turu. |
+| Gerçek kayıt sözleşmesi | Sabit native workflow'un kendi konuşma kimliği, iki profilin şemalı dönüşü, challenge/profil/workflow hash'i; eksik veya bozuk kabulün yeniden doğrulanması. Native model yanıtları test fixture'ıdır. |
+| Çakışma ve STOP | Tek aktif araştırma işi; tüm başlangıç çağrısını kapsayan işletim sistemi kilidi; STOP sırasında yeni probe, görev, recovery ve bakım mesajı gönderilmemesi; durum raporunda STOP önceliği. |
+| Bakım sürekliliği | Kalıcı olay ve claim, idempotent gönderim niyeti, kontrollü bekleme, aynı controller'a sınırlı devam hatırlatması, gerçek terminal raporu ve yeni sağlık gözlemi; bilinmeyen attempt'in silinmemesi. |
+| Veri ve süreç koruması | Kurulum provenance'ı/checkpoint'lerinin bakım boyunca korunması; mevcut B verisinin yeniden kopyalanmaması; yalnız doğrulanmış boşta eski supervisor'ın App tarafından yeniden başlatılması. |
+| Hook ve yeniden bağlanma | Gözlenen native kimlikler, açık araç listeleri, B çalışma alanı sınırı, yalnız gözlenmiş gerçek araç argüman yapısıyla sabit başlangıç script'ine dar geçiş; controller kaydının hook ile ele geçirilmemesi. |
+
+Doğrulanan araştırma kaynak hash'i: `311d1a1973171890aabba908a5d5006be1a5f374b97e757d26a8e6eef8a58052`. Üç güncel skill ve iki custom profilin YAML başlıkları, 28 Python dosyasının parse kontrolü, native workflow'ların Python 3.8 syntax uyumu, TOML ve `git diff --check` temizdir.
+
+Bu ortamda kullanıcının Windows/App hesabı veya gerçek Hyblock arşivi bağlı değildir. Gerçek native `finish`, hook çalışması, `agentapi` teslimi, güncel araştırma heartbeat'i ve ilk gerçek araştırma sonucu Antigravity'nin kullanıcının makinesinde tamamlayacağı kabul aşamasıdır. Kod/test başarısı bunların yerine yazılmaz. [Güncel başlatma ve bakım sözleşmesi](14-antigravity-otonom-isletim.md).
+
+## Önceki kurulu sistemin native kabul aşamasından devamı — fe29d55
 
 Kullanıcının `394cd65` sonrasındaki Windows raporu `.venv`, 4.443 fiziksel kopya, 24 veri setinin üç dönemde kapsamı, altı dış lane klasörü ve offline preflight için `local_ready=true` sonucunu bildiriyor. Bu, kullanıcının makinesindeki gözlemdir; bu geliştirme ortamında tekrarlanmış Windows testi değildir. Kalan eksik, gerçek App konuşmaları, model/efor, izin/smoke kabulü ve çalışan native transport'tur.
 
@@ -89,7 +114,7 @@ Doğrulanan kaynak kimliği (`lab.native.settings.source_identity`): `8d2b6388ad
 
 Sekiz skill'in frontmatter kontrolü, Bash syntax kontrolü, Python derleme kontrolü ve `git diff --check` tamamlandı. Runtime bağımlılıkları `requirements-native.txt`, test bağımlılıkları `requirements-native-dev.txt` içinde sabitlendi.
 
-## İlk gerçek kurulumda doğrulanacak alan
+## İlk teslimde gerçek kurulum için ayrılan doğrulama alanı (tarihsel)
 
 Bu ortamda kullanıcının gerçek üç yıllık Hyblock arşivi, Antigravity App hesabı ve native conversation araçları bağlı değildi. Model kalitesi, abonelik kotası, gerçek model/efor mirası, native izinler ve App üzerinde kesintisiz çalışma ölçülmedi. Windows PowerShell başlatıcısı Linux ortamında çalıştırılmadı.
 
