@@ -1,10 +1,22 @@
 # Antigravity'de başlat
 
-Antigravity App'te bu branch'in B için ayrılmış clone'unu aç. Normal varsayılan bir Gemini konuşmasında şu mesajı gönder:
+Antigravity App'te bu branch'in B için ayrılmış clone'unu gerçek yerel yoluyla aç. Windows örneği `H:\algoritmic_hyblock_antigravity` yoludur; `\\H:\algoritmic_hyblock_antigravity` geçerli yerel drive yolu değildir. Normal varsayılan bir Gemini konuşmasında şu mesajı gönder:
 
-> AGENTS.md ve ag-native-bootstrap skill'ini uygula. Native araştırma sistemini kur, gerçek model ve izin kontrollerini tamamla ve başlat; kurulumda doğrulanamayan adımı tamamlanmış gösterme.
+> AGENTS.md ve ag-native-bootstrap skill'ini uygula. Önce gerçek çalışma dizinini ve native doctor çıktısını kontrol et, sonra yerel kurulumu, veri kopyasını, native konuşmaları ve sidecar'ı kurup başlat. Kurulumu yapman için yetki veriyorum; yalnız eksik listesi çıkarıp tekrar izin isteme. Gerçek araç veya platform engeli varsa yapabildiğin adımları tamamla, engelin tam adımını bildir ve doğrulanmayan şeyi tamamlanmış gösterme.
 
-Kurulum skill'i yerel çalışma alanlarını hazırlar, kurulu Antigravity'nin gerçek konuşma yönetimi yeteneğini kullanır, altı normal lane'i kaydeder ve sabit workflow ile App sidecar'ını bağlar. Custom agent veya dış model API'si gerekmez. Antigravity ilk script/araç izni ya da native oturum erişimi için kullanıcı işlemi istiyorsa bu ilk kurulumda tamamlanır. Sonraki olağan araştırma turları arasında mesaj taşıman gerekmez.
+## İlk clone'da beklenen durum
+
+`.venv`, `state/native_installation.json`, B veri kopyaları ve konuşma kimlikleri Git'ten gelmez; bu makinedeki kurulum bunları üretir. Kodun teslim edilmiş olması, bu yerel kurulumun veya gerçek App kabulünün tamamlandığı anlamına gelmez. Eski A araştırma geçmişi yeni B üretimi değildir.
+
+Bağımlılıklar kurulmadan da teşhis alınabilir:
+
+```powershell
+py -3 -B scripts/native_doctor.py
+```
+
+Linux/macOS'ta `python3 -B scripts/native_doctor.py` kullanılır. Doctor yalnız okur; eksik dosyaları oluşturup kurulmuş izlenimi vermez. Yerel hazırlık, native kabul, sidecar kaydı ve canlı servis gözlemini ayrı bildirir.
+
+Kurulum skill'i yerel çalışma alanlarını hazırlar, kurulu Antigravity'nin gerçek konuşma yönetimi yeteneğini kullanır, altı normal lane'i kaydeder ve sabit workflow ile App sidecar'ını bağlar. Worker workspace'leri repo dışındaki `<clone_adı>_lanes` kardeş klasöründe tutulur. Custom agent veya dış model API'si gerekmez. Antigravity ilk script/araç izni, model doğrulaması ya da native oturum erişimi için kullanıcı işlemi istiyorsa bunun somut adımı bildirilir. Bu platform adımlarının her kurulumda tamamen otomatik yapılabildiği henüz doğrulanmış değildir. Sonraki olağan araştırma turları arasında mesaj taşıman gerekmez.
 
 Python ortamı henüz kurulmadıysa Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` ayrı sanal ortamı ve bağımlılıkları hazırlar. Varsayılan veri kaynağı Windows'taki eski `H:/algoritmic_hyblock_data` ve `H:/algoritmic_hyblock_locked`, yeni fiziksel kopyalar `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir. Başka bir makinede dört gerçek yolu açıkça ver; POSIX sistemde `H:` adlı hayali klasör oluşturulmaz. İlk kopya büyük arşiv için zaman alabilir; hash ve checkpoint ile kaldığı yerden sürer.
 

@@ -14,4 +14,4 @@ if ! "$NATIVE_REPOSITORY/.venv/bin/python" -c 'import pip' >/dev/null 2>&1; then
 fi
 "$NATIVE_REPOSITORY/.venv/bin/python" -m pip install -r "$NATIVE_REPOSITORY/requirements-native.txt"
 "$NATIVE_REPOSITORY/.venv/bin/python" -m pip install --no-deps -e "$NATIVE_REPOSITORY"
-"$NATIVE_REPOSITORY/.venv/bin/python" -m lab native --root "$NATIVE_REPOSITORY" bootstrap "$@"
+"$NATIVE_REPOSITORY/.venv/bin/python" -B -m lab native --root "$NATIVE_REPOSITORY" bootstrap "$@"

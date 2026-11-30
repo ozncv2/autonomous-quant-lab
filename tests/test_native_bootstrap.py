@@ -12,10 +12,11 @@ import sys
 import pytest
 
 from lab.native.contracts import LANES
+from lab.native import cli as native_cli
 from lab.native.queue import NativeQueue
-from lab.native.settings import expected_lane, file_hash, lane_dir, runtime_dir
+from lab.native.settings import expected_lane, file_hash, lane_dir, lane_root, runtime_dir
 from lab.paths import paths_for
-from lab.store import atomic_write_json, read_json
+from lab.store import FileLock, atomic_write_json, read_json
 
 
 native = importlib.import_module("lab.native.bootstrap")
@@ -375,3 +376,121 @@ def test_bootstrap_does_not_change_active_worker_workspace(bootstrap_root):
         connection.execute("INSERT INTO attempts VALUES (1)")
     with pytest.raises(ValueError, match="active native attempts"):
         native.prepare_workspaces(root)
+
+
+def test_status_on_uninstalled_clone_has_no_filesystem_side_effects(bootstrap_root):
+    root = bootstrap_root["root"]
+    before = {path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()}
+    result = native_cli.execute(root, native_cli.parser().parse_args(["status"]))
+    assert result["installed"] is False
+    assert result["queue_exists"] is False
+    assert result["queue"]["total"] == 0
+    assert result["service_verified_running"] is False
+    assert before == {path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()}
+    assert not runtime_dir(root).exists()
+    assert not lane_root(root).exists()
+
+
+def test_stdlib_doctor_handles_missing_venv_without_runtime_imports_or_writes(bootstrap_root):
+    root = bootstrap_root["root"]
+    before = {path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()}
+    result = subprocess.run([sys.executable, "-I", "-S", "-B", str(PROJECT_ROOT / "scripts/native_doctor.py"),
+                             "--root", str(root)], cwd=root.parent, text=True, capture_output=True, check=False)
+    assert result.returncode == 2
+    report = json.loads(result.stdout)
+    assert report["phase"] == "python_environment_required"
+    assert report["ready"] is False
+    assert report["next_actions"][0]["cwd"] == str(root)
+    assert before == {path.relative_to(root): path.read_bytes() for path in root.rglob("*") if path.is_file()}
+    assert not runtime_dir(root).exists()
+    assert not lane_root(root).exists()
+
+
+def test_stdlib_doctor_reports_missing_dependencies_in_real_empty_venv(bootstrap_root):
+    root = bootstrap_root["root"]
+    shutil.copyfile(PROJECT_ROOT / "requirements-native.txt", root / "requirements-native.txt")
+    subprocess.run([sys.executable, "-m", "venv", "--without-pip", str(root / ".venv")],
+                   cwd=root, check=True, capture_output=True)
+    result = subprocess.run([sys.executable, "-I", "-S", "-B", str(PROJECT_ROOT / "scripts/native_doctor.py"),
+                             "--root", str(root)], cwd=root.parent, text=True, capture_output=True, check=False)
+    assert result.returncode == 2
+    report = json.loads(result.stdout)
+    assert report["phase"] == "python_dependencies_required"
+    assert any(row["package"] == "pydantic" for row in report["python_environment"]["dependencies"])
+    assert not runtime_dir(root).exists()
+    assert not (root / "state/native_installation.json").exists()
+
+
+def test_bootstrap_cli_reports_failed_local_preflight_as_failure(bootstrap_root, capsys):
+    root = bootstrap_root["root"]
+    manifest = bootstrap_root["source_data"] / "manifest.jsonl"
+    rows = [json.loads(line) for line in manifest.read_text().splitlines()]
+    manifest.write_text("".join(json.dumps(row) + "\n" for row in rows
+                                if not (row["dataset"] == "hb_open_interest" and row["month"] == "2024-03")))
+    assert native_cli.main(["--root", str(root), "bootstrap"]) == 2
+    report = json.loads(capsys.readouterr().out)
+    assert report["state"] == "blocked_local_setup"
+    assert report["local_ready"] is False
+    assert report["copy_complete"] is True
+    assert report["native_runtime_verified"] is False
+
+
+def test_doctor_distinguishes_setup_from_verified_running_service(bootstrap_root, monkeypatch):
+    root = bootstrap_root["root"]
+    home = root / "test-app-config"
+    native_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    native_python.parent.mkdir(parents=True)
+    native_python.write_text("fixture")
+    monkeypatch.setattr(sys, "prefix", str(root / ".venv"))
+    monkeypatch.setattr(sys, "executable", str(native_python))
+    assert native.doctor(root, config_home=home)["phase"] == "local_setup_required"
+    assert not runtime_dir(root).exists()
+    result = _bootstrap(bootstrap_root)
+    assert result["state"] == "local_setup_complete"
+    assert native.doctor(root, config_home=home)["phase"] == "native_setup_required"
+    _ready_lanes(root)
+    report = native.doctor(root, config_home=home)
+    assert report["phase"] == "sidecar_setup_required"
+    assert report["native_ready"] is True
+    assert report["ready"] is False
+    native.install_sidecar(root, config_home=home)
+    assert native.doctor(root, config_home=home)["phase"] == "app_start_required"
+    atomic_write_json(runtime_dir(root) / "service.json", {"state": "running", "at": datetime.now(UTC).timestamp()})
+    assert native.doctor(root, config_home=home)["phase"] == "app_start_required"
+    with FileLock(runtime_dir(root) / "broker.lock", stale_seconds=300):
+        report = native.doctor(root, config_home=home)
+        assert report["ready"] is True
+        assert report["phase"] == "running"
+        atomic_write_json(runtime_dir(root) / "service.json", {"state": "running", "at": 1})
+        assert native.doctor(root, config_home=home)["phase"] == "service_observation_required"
+        paths_for(root).stop.write_text("stop")
+        assert native.doctor(root, config_home=home)["phase"] == "paused"
+
+
+def test_external_workspaces_have_checkout_ownership_and_preserve_old_internal_files(bootstrap_root):
+    root = bootstrap_root["root"]
+    previous = runtime_dir(root) / "lanes/analysis-carbon/outbox/previous.json"
+    previous.parent.mkdir(parents=True)
+    previous.write_text('{"historical":true}')
+    _bootstrap(bootstrap_root)
+    marker = read_json(lane_root(root) / "native_ownership.json")
+    assert marker["canonical_root"] == str(root)
+    assert lane_root(root).parent == root.parent
+    assert previous.read_text() == '{"historical":true}'
+    assert all(not lane_dir(root, lane).is_relative_to(root) for lane in LANES)
+    marker["canonical_root"] = str(root.parent / "another-clone")
+    atomic_write_json(lane_root(root) / "native_ownership.json", marker)
+    with pytest.raises(ValueError, match="ownership"):
+        native.prepare_workspaces(root)
+
+
+def test_unknown_external_workspace_content_is_not_claimed_or_overwritten(bootstrap_root):
+    root = bootstrap_root["root"]
+    external = lane_root(root)
+    external.mkdir()
+    existing = external / "unrelated.txt"
+    existing.write_text("existing user content")
+    with pytest.raises(ValueError, match="ownership marker"):
+        native.prepare_workspaces(root)
+    assert existing.read_text() == "existing user content"
+    assert not (external / "native_ownership.json").exists()

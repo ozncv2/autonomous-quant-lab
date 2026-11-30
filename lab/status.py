@@ -96,6 +96,10 @@ def _demo_candidates(paths: Paths, cards: list[HypothesisCard], results: list[Re
 
 
 def render_status(root: Path) -> str:
+    from lab.native.settings import native_enabled
+    if native_enabled(root):
+        from lab.native.status import render_native_status
+        return render_native_status(root)
     paths = paths_for(root)
     now = utcnow()
     cards = load_cards(root)

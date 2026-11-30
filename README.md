@@ -13,17 +13,18 @@ cd algoritmic_hyblock_antigravity
 
 Bu clone'u Antigravity App'te açıp normal varsayılan Gemini konuşmasına şu mesajı ver:
 
-> AGENTS.md ve ag-native-bootstrap skill'ini uygula. Native araştırma sistemini kur, gerçek model ve izin kontrollerini tamamla ve başlat; kurulumda doğrulanamayan adımı tamamlanmış gösterme.
+> AGENTS.md ve ag-native-bootstrap skill'ini uygula. Önce gerçek çalışma dizinini ve native doctor çıktısını kontrol et, sonra yerel kurulumu, veri kopyasını, native konuşmaları ve sidecar'ı kurup başlat. Kurulumu yapman için yetki veriyorum; yalnız eksik listesi çıkarıp tekrar izin isteme. Gerçek araç veya platform engeli varsa yapabildiğin adımları tamamla, engelin tam adımını bildir ve doğrulanmayan şeyi tamamlanmış gösterme.
 
-Kısa giriş [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md), ayrıntılı kurulum ve gerçek kabul adımları [docs/11-antigravity-baslatma.md](docs/11-antigravity-baslatma.md) içindedir. Python ortamını Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` hazırlar. Runtime bağımlılıkları `requirements-native.txt`, test bağımlılıkları `requirements-native-dev.txt` ile sabitlenir. Mevcut sanal ortamda temel işletim komutları şunlardır:
+Kısa giriş [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md), ayrıntılı kurulum ve gerçek kabul adımları [docs/11-antigravity-baslatma.md](docs/11-antigravity-baslatma.md) içindedir. İlk clone'un henüz kurulu olmaması normaldir; `.venv`, arşiv kopyaları ve oturum kayıtları bu makinede oluşturulur. Windows'ta `py -3 -B scripts/native_doctor.py`, Linux/macOS'ta `python3 -B scripts/native_doctor.py` bağımlılıksız ve salt okunur ilk teşhisi verir. Python ortamını Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` hazırlar. Runtime bağımlılıkları `requirements-native.txt`, test bağımlılıkları `requirements-native-dev.txt` ile sabitlenir. Mevcut sanal ortamda temel işletim komutları şunlardır:
 
 ```bash
-python -m lab native status
+python -B -m lab native doctor
+python -B -m lab native status
 python -m lab native stop
 python -m lab native resume
 ```
 
-İlk kurulum, arşivin fiziksel ve hash doğrulamalı B kopyasını oluşturur. B'nin varsayılan veri yolları `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir; başka makinede gerçek kaynak/hedef yolları açıkça verilir. Paylaşılan Git worktree, hardlink veri veya A'nın yeni kayıtlarını sürekli eşitleme kullanılmaz.
+İlk kurulum, arşivin fiziksel ve hash doğrulamalı B kopyasını oluşturur. B'nin varsayılan veri yolları `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir; başka makinede gerçek kaynak/hedef yolları açıkça verilir. Lane workspace'leri üst repo yönergelerini miras almamak için `<clone_adı>_lanes/<lane>` kardeş dizinlerinde hazırlanır. Paylaşılan Git worktree, hardlink veri veya A'nın yeni kayıtlarını sürekli eşitleme kullanılmaz.
 
 Aktif başarı profili, aynı adayın train, validation ve tarihsel test dönemlerinin **her birinde** maliyet sonrası net pozitifliktir. Başlangıç risk sınırları %25 düşüş ve 1x brüt maruziyettir. Hesap/sızıntı/spec kusurları engeldir; p değeri, Sharpe, düşük örneklem ve stres sonuçları tek başına ret nedeni değildir. Başarısız adaydan sonra başka araştırma açılır; başarılı paket sonrası da kullanıcı durdurana kadar devam edilir. Yeni ücretli Hyblock verisi veya yeni ileri pencere beklenmez. Araştırma gerçek para işlemi açmaz.
 

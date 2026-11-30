@@ -12,11 +12,11 @@ import tempfile
 
 from lab.config import load_data_config, load_system_config
 from lab.data.manifest import ManifestEntry
-from lab.native.contracts import LANES, LaneReceipt
-from lab.native.settings import assert_branch, digest, expected_lane, file_hash, lane_dir, runtime_dir, settings, source_identity
+from lab.native.contracts import LANES, STATES, LaneReceipt
+from lab.native.settings import assert_branch, digest, expected_lane, file_hash, lane_dir, lane_root, runtime_dir, settings, source_identity
 from lab.paths import paths_for
 from lab.policy import load_evaluation_policy, split_id
-from lab.store import FileLock, append_jsonl, atomic_write_json, atomic_write_text, read_json, read_jsonl
+from lab.store import FileLock, append_jsonl, atomic_write_json, atomic_write_text, process_started, read_json, read_jsonl
 
 
 READINESS_CHECKS = (
@@ -36,6 +36,53 @@ LANE_SKILLS = {
 
 def _now() -> str:
     return datetime.now(UTC).isoformat()
+
+
+def runtime_status(root: Path) -> dict:
+    root = root.resolve()
+    directory = runtime_dir(root)
+    configuration = settings(root).get("runtime", {})
+    database = directory / "queue.sqlite3"
+    counts = dict.fromkeys(STATES, 0)
+    active, lanes, errors = {}, {}, []
+    if database.is_file():
+        try:
+            with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+                counts.update(dict(connection.execute("SELECT state, count(*) FROM jobs GROUP BY state")))
+                active = dict(connection.execute("SELECT lane, attempt_id FROM attempts WHERE active=1"))
+                lanes = {name: LaneReceipt.model_validate_json(receipt).model_dump()
+                         for name, receipt in connection.execute("SELECT name, receipt FROM lanes")}
+        except (OSError, ValueError, sqlite3.Error) as error:
+            errors.append("Native runtime could not be inspected: " + str(error))
+    service = None
+    observed = {"broker_process_verified": False, "heartbeat_fresh": False, "heartbeat_age_seconds": None,
+                "reported_state": None, "running_observed": False}
+    try:
+        if (directory / "service.json").is_file():
+            service = read_json(directory / "service.json")
+            if not isinstance(service, dict):
+                raise ValueError("Native service status is not an object")
+            observed["reported_state"] = service.get("state")
+            timestamp = service.get("at")
+            if isinstance(timestamp, (int, float)) and not isinstance(timestamp, bool):
+                age = datetime.now(UTC).timestamp() - timestamp
+                observed["heartbeat_age_seconds"] = age
+                observed["heartbeat_fresh"] = 0 <= age <= max(60, int(configuration.get("poll_seconds", 10)) * 6)
+        if (directory / "broker.lock").is_file():
+            lock = read_json(directory / "broker.lock")
+            pid, recorded = lock.get("pid"), lock.get("started")
+            if isinstance(pid, int) and not isinstance(pid, bool) and isinstance(recorded, int) and recorded > 0:
+                observed["broker_process_verified"] = process_started(pid) == recorded
+    except (OSError, ValueError, TypeError, KeyError) as error:
+        errors.append("Native service evidence could not be inspected: " + str(error))
+    stopped = paths_for(root).stop.is_file()
+    observed["running_observed"] = (not stopped and observed["broker_process_verified"]
+                                    and observed["heartbeat_fresh"] and observed["reported_state"] == "running")
+    return {"stopped": stopped, "installed": (root / "state/native_installation.json").is_file(),
+            "queue_exists": database.is_file(), "queue": {"counts": counts, "active_lanes": active,
+                "max_active": int(configuration.get("max_active", 2)), "total": sum(counts.values())},
+            "lanes": lanes, "service": service, "service_observation": observed,
+            "service_verified_running": observed["running_observed"], "errors": errors}
 
 
 def _independent_clone(root: Path) -> dict:
@@ -79,7 +126,8 @@ def _independent_paths(root: Path, source_data: Path, source_locked: Path, data_
     if _overlap(data_dir, locked_dir):
         raise ValueError("Native data and locked directories must be separate")
     for destination in (data_dir, locked_dir):
-        if destination == root or root.is_relative_to(destination) or _overlap(destination, runtime_dir(root)):
+        if (destination == root or root.is_relative_to(destination) or _overlap(destination, runtime_dir(root))
+                or _overlap(destination, lane_root(root))):
             raise ValueError("Native data cannot contain the checkout or overlap the worker runtime")
         for source in (source_data, source_locked):
             if _overlap(destination, source):
@@ -251,6 +299,25 @@ def _static_files(lane: str) -> set[str]:
             *(f".agents/skills/ag-native-{name}/SKILL.md" for name in LANE_SKILLS[lane])}
 
 
+def _workspace_ownership(root: Path, *, create: bool = False) -> dict:
+    directory = lane_root(root)
+    marker = directory / "native_ownership.json"
+    expected = {"version": 1, "canonical_root": str(root.resolve()), "purpose": "antigravity-native-lanes"}
+    if marker.is_file():
+        if marker.is_symlink() or read_json(marker) != expected:
+            raise ValueError("External native workspace ownership does not match this checkout")
+    elif create:
+        if directory.exists() and any(directory.iterdir()):
+            raise ValueError("External native workspace directory is not empty and has no ownership marker")
+        directory.mkdir(parents=True, exist_ok=True)
+        atomic_write_json(marker, expected)
+    else:
+        raise ValueError("External native workspace ownership is missing; run bootstrap to prepare isolated lane roots")
+    if any(path.name not in {*LANES, "native_ownership.json"} for path in directory.iterdir()):
+        raise ValueError("Unexpected files exist beside the external native lanes")
+    return expected
+
+
 def _validate_workspace_layout(workspace: Path, lane: str) -> None:
     allowed = {"AGENTS.md", "GEMINI.md", ".native-lane.json", ".agents", "workflows", "inbox", "outbox"}
     if workspace.is_symlink() or any(path.name not in allowed or path.is_symlink() for path in workspace.iterdir()):
@@ -269,6 +336,7 @@ def _validate_workspace_layout(workspace: Path, lane: str) -> None:
 def prepare_workspaces(root: Path) -> dict:
     root = root.resolve()
     _assert_idle(root)
+    _workspace_ownership(root, create=True)
     prepared = {}
     for lane in LANES:
         workspace = lane_dir(root, lane)
@@ -385,7 +453,12 @@ def bootstrap(root: Path, source_data=None, source_locked=None, data_dir=None, l
         installation["workspaces"] = prepare_workspaces(root)
         installation["updated_at"] = _now()
         atomic_write_json(installation_file, installation)
-    return {"installation": str(installation_file), **installation, "preflight": preflight(root)}
+    offline = preflight(root)
+    return {"installation": str(installation_file), **installation, "preflight": offline,
+            "state": "local_setup_complete" if offline["ready"] else "blocked_local_setup",
+            "local_ready": offline["ready"], "native_runtime_verified": False,
+            "next_action": {"kind": "inspect_native_setup", "cwd": str(root),
+                            "argv": [sys.executable, "-B", "-m", "lab", "native", "--root", str(root), "doctor"]}}
 
 
 def _coverage(root: Path, data: Path, locked: Path) -> dict:
@@ -466,6 +539,7 @@ def preflight(root: Path, strict: bool = False) -> dict:
         checks["independent_paths"] = {"data_dir": str(data), "locked_dir": str(locked)}
         if not installation.get("copy_complete"):
             raise ValueError("Independent archive copy has not completed")
+        checks["workspace_ownership"] = _workspace_ownership(root)
         plan = read_json(runtime_dir(root) / "bootstrap/inputs.json")
         if digest(plan) != installation.get("copy_plan_hash"):
             raise ValueError("Bootstrap copy plan identity changed")
@@ -551,6 +625,85 @@ def preflight(root: Path, strict: bool = False) -> dict:
     return report
 
 
+def _sidecar_locations(root: Path, config_home: Path | None = None) -> tuple[str, Path, Path]:
+    directory = Path(config_home).expanduser().resolve() if config_home is not None else Path.home() / ".gemini/config"
+    identifier = "hyblock-native-" + hashlib.sha256(str(root.resolve()).encode("utf-8")).hexdigest()[:12]
+    return identifier, directory / "sidecars" / identifier / "sidecar.json", directory / "config.json"
+
+
+def doctor(root: Path, config_home: Path | None = None) -> dict:
+    root = root.resolve()
+    status = runtime_status(root)
+    offline, strict = preflight(root), preflight(root, strict=True)
+    identifier, sidecar_file, config_file = _sidecar_locations(root, config_home)
+    configured = False
+    sidecar_errors = []
+    native_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+    environment_ready = (native_python.is_file() and sys.version_info >= (3, 13)
+                         and Path(sys.prefix).resolve() == (root / ".venv").resolve()
+                         and sys.prefix != sys.base_prefix)
+    try:
+        if sidecar_file.is_file() and config_file.is_file():
+            sidecar, config = read_json(sidecar_file), read_json(config_file)
+            command = sidecar.get("command")
+            configured = (isinstance(command, str) and Path(command).absolute() == native_python.absolute()
+                          and sidecar.get("args") == [str(root / "scripts/native_broker.py"), "--root", str(root), "run"]
+                          and sidecar.get("restart_policy") == "always"
+                          and config.get("sidecars", {}).get(identifier, {}).get("enabled") is True)
+            if not configured:
+                sidecar_errors.append("The sidecar registration does not match this checkout and its native environment")
+    except (OSError, ValueError, TypeError, AttributeError) as error:
+        sidecar_errors.append("Sidecar configuration could not be inspected: " + str(error))
+    local_ready = environment_ready and offline["ready"]
+    native_ready = local_ready and strict["ready"]
+    ready = native_ready and configured and status["service_verified_running"] and not status["errors"]
+    cli = [str(native_python), "-B", "-m", "lab", "native", "--root", str(root)]
+    actions = []
+    if not environment_ready:
+        phase = "python_environment_required"
+        actions.append({"kind": "run_local_setup", "cwd": str(root),
+                        "script": str(root / "scripts" / ("native_bootstrap.ps1" if os.name == "nt" else "native_bootstrap.sh"))})
+    elif not status["installed"]:
+        phase = "local_setup_required"
+        actions.append({"kind": "bootstrap", "cwd": str(root), "argv": [*cli, "bootstrap"]})
+    elif not offline["ready"]:
+        phase = "local_setup_incomplete"
+        actions.append({"kind": "repair_local_preflight", "cwd": str(root), "argv": [*cli, "preflight"],
+                        "errors": offline["errors"]})
+    elif not strict["ready"]:
+        phase = "native_setup_required"
+        actions.append({"kind": "complete_native_acceptance", "skill": "ag-native-bootstrap",
+                        "lanes": {lane: {**value, "workspace": str(lane_dir(root, lane)),
+                            "model": expected_lane(root, lane)[0], "effort": expected_lane(root, lane)[1]}
+                            for lane, value in strict["checks"]["lanes"].items() if not value["ready"]},
+                        "errors": strict["errors"]})
+    elif not configured:
+        phase = "sidecar_setup_required"
+        actions.append({"kind": "install_sidecar", "cwd": str(root), "argv": [*cli, "install-sidecar", *(
+            ["--config-home", str(config_home)] if config_home is not None else [])]})
+    elif status["stopped"]:
+        phase = "paused"
+        actions.append({"kind": "await_user_resume", "cwd": str(root), "argv": [*cli, "resume"]})
+    elif ready:
+        phase = "running"
+    elif status["service_observation"]["broker_process_verified"]:
+        phase = "service_observation_required"
+        actions.append({"kind": "inspect_live_sidecar", "sidecar_id": identifier,
+                        "reason": "A broker process exists, but a healthy fresh service heartbeat was not verified; do not start a duplicate"})
+    else:
+        phase = "app_start_required"
+        actions.append({"kind": "start_registered_app_sidecar", "sidecar_id": identifier,
+                        "reason": "Start or refresh the registered native App sidecar and observe a new broker heartbeat"})
+    return {"phase": phase, "ready": ready, "local_ready": local_ready, "native_ready": native_ready,
+            "sidecar_configured": configured, "running_observed": status["service_verified_running"],
+            "python_environment": {"path": str(native_python), "exists": native_python.is_file(),
+                                   "version": list(sys.version_info[:3]), "prefix": sys.prefix,
+                                   "base_prefix": sys.base_prefix, "verified": environment_ready},
+            "status": status, "preflight": offline, "strict_preflight": strict,
+            "sidecar": {"id": identifier, "sidecar_file": str(sidecar_file), "config_file": str(config_file),
+                        "errors": sidecar_errors}, "next_actions": actions}
+
+
 def install_sidecar(root: Path, config_home: Path | None = None) -> dict:
     root = root.resolve()
     readiness = preflight(root, strict=True)
@@ -558,9 +711,7 @@ def install_sidecar(root: Path, config_home: Path | None = None) -> dict:
         raise ValueError("Native sidecar requires strict preflight: " + "; ".join(readiness["errors"]))
     if not (root / "scripts/native_broker.py").is_file():
         raise FileNotFoundError("Native sidecar broker launcher is missing")
-    directory = Path(config_home).expanduser().resolve() if config_home is not None else Path.home() / ".gemini/config"
-    identifier = "hyblock-native-" + hashlib.sha256(str(root).encode("utf-8")).hexdigest()[:12]
-    target = directory / "sidecars" / identifier / "sidecar.json"
+    identifier, target, config_file = _sidecar_locations(root, config_home)
     existing = read_json(target) if target.is_file() else {}
     env = existing.get("env", {})
     if not isinstance(env, dict):
@@ -571,7 +722,6 @@ def install_sidecar(root: Path, config_home: Path | None = None) -> dict:
                "description": "Deterministic broker for registered default Antigravity conversations",
                "env": {**env, "PYTHONUNBUFFERED": "1", "PYTHONDONTWRITEBYTECODE": "1"}}
     sidecar.pop("builtin", None)
-    config_file = directory / "config.json"
     global_config = read_json(config_file) if config_file.is_file() else {}
     if not isinstance(global_config.get("sidecars", {}), dict):
         raise ValueError("Existing global sidecars configuration must be a JSON object")

@@ -2,7 +2,9 @@
 
 Bu branch, `docs/10-antigravity-native-tasarim.md` belgesinin 30 Kasım 2026 tarihli ikinci sürümünü uygular. Eski Fable/Astra + Opus sistemi ayrı clone, veri, ortam ve state ile çalışır. Bu çalışma alanından eski sisteme yazma, otomatik merge/pull yapma veya onun yeni sonuçlarını alma.
 
-Kullanıcı “başlat”, “native sistemi kur” veya “devam et” dediğinde `ag-native-bootstrap` skill'ini kullan. İlk kurulumdan sonra normal araştırma turları arasında kullanıcıdan mesaj taşımasını veya karar vermesini isteme. Platform yetkisi, gerçek oturum erişimi veya doğrulanamayan runtime özelliği engelse hangi adımın eksik olduğunu açıkla; kurulumu tamamlanmış gösterme. STOP isteğini hemen uygula.
+Kullanıcı “başlat”, “native sistemi kur” veya “devam et” dediğinde `ag-native-bootstrap` skill'ini kullan ve yetkilendirilmiş kurulumu uygula. `.venv`, B veri kopyası, kuyruk veya konuşma kaydının henüz oluşmaması ilk kurulum işidir; bunları listeleyip “istersen kurabiliriz” diyerek bitirme. Önce bağımlılıksız `scripts/native_doctor.py` ile bulunduğun aşamayı belirle, yapabildiğin adımları tamamla ve gerçek engeli bildir. İlk kurulumdan sonra normal araştırma turları arasında kullanıcıdan mesaj taşımasını veya karar vermesini isteme. Platform yetkisi, gerçek oturum erişimi veya doğrulanamayan runtime özelliği engelse hangi adımın eksik olduğunu açıkla; kurulumu tamamlanmış gösterme. STOP isteğini hemen uygula.
+
+Taze clone'daki `STATUS.md` ve `EKSIKLER.md` içindeki A geçmişini B'nin canlı çalışma durumu veya sekiz yeni kurulum engeli olarak yorumlama. Yerel kurulum, native kabul ve çalışan servis ayrı durumlardır. `native doctor` ve salt okunur `native status` bu ayrımı bildirir. Windows çalışma dizini `\\H:\...` biçiminde hatalı geldiyse önce araç çağrısının gerçek CWD'sini düzelt; başlayamayan komutun içindeki `cd` bunu çözmez. İzin verilen mevcut araçla düzeltilemiyorsa yalnız proje klasörünün doğru yolla yeniden açılmasını iste.
 
 ## Native çalışma sözleşmesi
 

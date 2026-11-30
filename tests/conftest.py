@@ -4,6 +4,7 @@ import hashlib
 from io import BytesIO
 from pathlib import Path
 import shutil
+import tempfile
 from typing import Any
 from uuid import uuid4
 from zipfile import ZipFile
@@ -21,15 +22,15 @@ PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
 @pytest.fixture
 def tmp_path() -> Iterator[Path]:
-    # Python 3.13 mode-0700 temp directories exclude the Windows sandbox token.
-    parent = PROJECT_ROOT / ".pytest_cache" / "tmp"
+    parent = Path(tempfile.gettempdir()).resolve() / "hyblock-native-tests"
     parent.mkdir(parents=True, exist_ok=True)
-    path = parent / uuid4().hex
-    path.mkdir()
+    container = parent / uuid4().hex
+    path = container / "root"
+    path.mkdir(parents=True)
     try:
         yield path
     finally:
-        shutil.rmtree(path)
+        shutil.rmtree(container)
 
 
 @pytest.fixture

@@ -15,24 +15,55 @@ cd algoritmic_hyblock_antigravity
 
 Bootstrap, başka checkout ile paylaşılan Git worktree'yi, common Git dizinini ve ödünç object storage kullanımını reddeder. B clone'unu Antigravity'de açtıktan sonra başlangıç mesajı şöyledir:
 
-> AGENTS.md ve ag-native-bootstrap skill'ini uygula. Native araştırma sistemini kur, gerçek model ve izin kontrollerini tamamla ve başlat; kurulumda doğrulanamayan adımı tamamlanmış gösterme.
+> AGENTS.md ve ag-native-bootstrap skill'ini uygula. Önce gerçek çalışma dizinini ve native doctor çıktısını kontrol et, sonra yerel kurulumu, veri kopyasını, native konuşmaları ve sidecar'ı kurup başlat. Kurulumu yapman için yetki veriyorum; yalnız eksik listesi çıkarıp tekrar izin isteme. Gerçek araç veya platform engeli varsa yapabildiğin adımları tamamla, engelin tam adımını bildir ve doğrulanmayan şeyi tamamlanmış gösterme.
+
+Taze clone'da `.venv`, SQLite kuyruğu, `native_installation.json`, B veri kopyaları veya gerçek conversation ID'lerinin bulunmaması beklenir. Bunlar kullanıcının makinesinde kurulumla oluşur. Repository'deki `STATUS.md` bir kayıt anıdır; içindeki A hipotez geçmişi B'nin çalıştığını göstermez. `EKSIKLER.md`, etkin sınırlamaları eski A listesinden ayırır.
+
+### Windows çalışma dizini hatası
+
+`run_command` daha başlamadan `\\H:\algoritmic_hyblock_antigravity\: no such directory` diyorsa problem terminal aracının CWD'sidir. Gerçek araç şeması destekliyorsa `H:\algoritmic_hyblock_antigravity` mutlak yolunu CWD olarak ver. Script zaten kendi `$PSScriptRoot` konumuna geçer; fakat süreç başlamıyorsa bu satıra ulaşamaz. Bu durumda komut içindeki `cd` veya başka bir Python paketi kurulması çözüm değildir. Native araçla proje yolu düzeltilemiyorsa App'teki projeyi normal yerel drive yoluyla yeniden aç. Geçerli UNC ağ yollarını ve `\\?\` önekini bu hatayla karıştırma.
+
+Çalışma dizini düzeldikten sonra ilk kontrol bağımlılıksızdır:
+
+```powershell
+py -3 -B scripts/native_doctor.py
+```
+
+Linux/macOS'ta `python3 -B scripts/native_doctor.py` kullan. Kurulu `py` launcher yoksa mevcut Python'un gerçek yolunu seç. Bu kontrol dosya/kuyruk oluşturmaz ve `.venv` yoksa bunu açıkça bildirir. Eksik Python ortamını yerel başlatıcı hazırlar; Python 3.13 veya üstünün makinede bulunması gerekir.
 
 Python kontrol katmanı repository'nin `pyproject.toml` dosyasındaki Python 3.13 veya daha yeni ortamını kullanır. Mevcut ortamı etkinleştir veya bağımlılıkları bu clone'un ayrı sanal ortamına kur. Antigravity'nin workflow Python'u ayrı bir runtime'dır; workflow'lar yalnız standart kütüphane ve native globals kullandığından model SDK'sı kurulmaz.
 
-Ortam henüz hazır değilse Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` bu clone'un `.venv` ortamını oluşturur, proje bağımlılıklarını kurar ve native bootstrap'ı çağırır. Windows'ta script çalıştırma veya ilk native izin adımı sistem tarafından engelleniyorsa bootstrap bunu açıkça raporlar; işletim sistemi izinleri kurulmuş gibi gösterilmez.
+Ortam henüz hazır değilse Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` bu clone'un `.venv` ortamını oluşturur, proje bağımlılıklarını kurar ve native bootstrap'ı çağırır. Windows'ta script çalıştırma veya ilk native izin adımı sistem tarafından engelleniyorsa bootstrap bunu açıkça raporlar; işletim sistemi izinleri kurulmuş gibi gösterilmez. Script'in `local_setup_complete` sonucu App'in çalıştığı anlamına gelmez; konuşma/izin/smoke ve servis kabulüne devam edilir.
 
 `AGENTS.md`, `GEMINI.md` ve `.agents/skills/ag-native-*` dosyaları native rol yönergeleridir. Bunlar custom agent tanımı değildir. Kullanıcının “başlat” mesajı bootstrap skill'ine gider; sıradan araştırma görevi, sadece önceden hazırlanmış task paketini yürütür.
 
 ## 2. Yerel bootstrap ve gerçek oturum kayıtları
 
-Canonical B clone'unda ilk komutlar şöyledir:
+Python ortamı hazır olduğunda canonical B clone'unun kendi `.venv` interpreter'ıyla ilk komutlar şöyledir:
 
 ```bash
-python -m lab native bootstrap
-python -m lab native preflight
+python -B -m lab native bootstrap
+python -B -m lab native doctor
 ```
 
-Bootstrap'ın ürettiği yolları kullan. A'nın veri/state/cache/lock alanına bağlanma. Worker projelerini canonical clone'a açma; rol başına filtrelenmiş çalışma alanını kullan. Tarihsel testin ham dosyaları worker alanına kopyalanmaz.
+Bootstrap'ın ürettiği yolları kullan. A'nın veri/state/cache/lock alanına bağlanma. Worker projelerini canonical clone'a açma; rol başına filtrelenmiş çalışma alanını kullan. Lane workspace'leri varsayılan olarak canonical Git ağacının dışındaki `<clone_adı>_lanes/<lane>` kardeş dizinleridir. Her biri ayrı App projesine bağlanır; canonical clone veya başka lane ikinci workspace olarak eklenmez. Tarihsel testin ham dosyaları worker alanına kopyalanmaz.
+
+Bu yerleşim, Antigravity'nin workspace'ten Git köküne doğru üst dizin yönergelerini de keşfetmesi nedeniyle gereklidir. Git ağacı dışında yalnız workspace yönergeleri keşfedilir; kişisel/global özelleştirmeler ayrıca kontrol edilir. Bootstrap başka Git ağacına düşen veya symlink üzerinden yönlendirilen lane yolunu reddeder. Eski repo içi lane dosyaları varsa silinmez; etkin attempt varken taşıma yapılmaz. Yeni workspace için gerçek native proje, smoke ve izin kanıtları yeniden doğrulanır. [Resmi customization discovery belgesi](https://antigravity.google/docs/customization-discovery/)
+
+Doctor'un aşamaları ve doğru yorumu şöyledir:
+
+| Aşama | Anlamı ve sonraki iş |
+|---|---|
+| `python_environment_required` / `python_dependencies_required` | Yerel Python ortamını başlatıcıyla hazırla. |
+| `local_setup_required` / `local_setup_incomplete` | Fiziksel veri kopyasını ve yerel bootstrap kontrollerini tamamla. |
+| `native_setup_required` | Gerçek normal konuşma, model, izin ve smoke kanıtlarını tamamla. |
+| `sidecar_setup_required` | Strict kontrolü geçen kurulumun App sidecar kaydını kur. |
+| `app_start_required` | Kayıt var; canlı broker kanıtı yok. App aktivasyonunu ve logunu kontrol et. |
+| `service_observation_required` | Broker süreci var; sağlıklı güncel heartbeat doğrulanmadı. İkinci broker açmadan mevcut sidecar'ı incele. |
+| `paused` | STOP talimatı etkin; kendiliğinden kaldırma. |
+| `running` | Güncel heartbeat ve eşleşen canlı PID/başlangıç kimliği gözlendi. |
+
+`local_ready`, `native_ready`, `sidecar_configured` ve `running_observed` ayrı alanlardır. Durum raporu modeli sadece kuyrukta RUNNING yazdığı için canlı saymaz. Model görevlerinin ilerleyişi ayrıca gerçek terminal receipt'leriyle izlenir.
 
 Varsayılan kaynaklar `H:/algoritmic_hyblock_data` ve `H:/algoritmic_hyblock_locked`, B hedefleri `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir. Başka konumda çalışıyorsan dört gerçek yolu ilk kurulumda açıkça ver:
 
@@ -71,13 +102,17 @@ Windows'ta aynı komutu kendi mutlak dosya yolunla kullan. Bootstrap agent'ı bu
 
 Kayıtlı konuşmanın modeli veya ayarları değiştiğinde `verify-lane <lane> --receipt <dosya>` ile yeni gerçek kanıt verilir. Önceki doğrulama, sonradan değiştirilmiş konuşmayı doğrulanmış yapmaz.
 
+Kurulu `GetConversation` modeli/eforu döndürmüyorsa bu alanlar okunmuş gibi yazılmaz; `CreateConversation` şemasında olmayan `effort` alanı gönderilmez. Gerçek model seçicisi kontrol edilebiliyorsa seçim oradan yapılır. `operator_verified` yalnız gerçekten yapılan insan doğrulamasıdır; agent'ın kendi beyanı veya olmayan metadata için dolgu alanı değildir. Bu ortamda otomatik gözlem yapılamıyorsa ilk model kabulünün insan adımı gerektirebileceği açıkça bildirilir. Yerel arşiv ve ortam hazırlığı bu nedenle yarım bırakılmaz. [Resmi model seçimi belgesi](https://antigravity.google/docs/models/)
+
 ## 3. İzin ve bağlam kabulü
 
 Her lane ayrı proje ve filtrelenmiş dosya kümesi alır. Ayrı konuşma, worktree veya skill tek başına dosya erişim sınırı sağlamaz. Proje/terminal izinleri A'nın dosyalarını, canonical kayıtları, ham tarihsel testi ve başka lane'lerin girdilerini worker araçlarından engellemelidir. Bootstrap yalnız gerekli kapsamı açar; geniş bir izin profilini bu kontrollerin yerine koymaz.
 
+Global Turbo, tek başına B'nin kurulamayacağını göstermez. App, Settings > Projects üzerinden proje bazında override destekler; her B lane'i burada ayrı ayarlanır. A'nın global izinlerini B için değiştirmek gerekmez. Yeni projelerin global ayarı miras alabildiği dikkate alınır ve etkin proje ayarı gerçekten kontrol edilir. Dokümandaki kavramlara bakıp kurulu sürümün iç JSON anahtarları tahmin edilmez. [Resmi proje izinleri](https://antigravity.google/docs/permissions/)
+
 Kabul sırasında izinli örnek dosya okunmalı, kontrollü yasak dosyaya okuma ve yazma girişimi engellenmelidir. Test denemesi gerçek strateji/test verisini açmaya ihtiyaç duymaz; izin sınırını temsil eden zararsız bir kontrol dosyası kullanılabilir. Parent'ta tutulan rastgele bir kontrol değeri çocuğun prompt'una veya dosyalarına eklenmez. Çocukta parent/peer transcript okuması açılmaz. İlk analizler ve audit'ler teslim edilmeden birbirlerine gösterilmez.
 
-Native `self` aynı ajan konfigürasyonunu ve araçlarını kullanır; per-worker izin parametresi varsayılmaz. Bu yüzden izinleri parent proje düzeyinde kurmak ve gerçek araçlarla sınamak gerekir. Windows'ta App'in sandbox/terminal izinlerinin çalıştığı ayrıca doğrulanır. Bir şema veya “bu dosyayı okuma” cümlesi işletim sistemi yetkisi değildir. [Resmi izin belgesi](https://antigravity.google/docs/permissions/)
+Native `self` aynı ajan konfigürasyonunu ve araçlarını kullanır; per-worker izin parametresi varsayılmaz. Bu yüzden izinleri parent proje düzeyinde kurmak ve gerçek araçlarla sınamak gerekir. Windows'ta App'in sandbox/terminal izinlerinin çalıştığı ayrıca doğrulanır. Resmi sandbox belgesinin eski Windows davranışında kullanıcı profili dışındaki klasörler okunabilir kalabilir; bu nedenle `H:` arşivinin kapalı olduğu bayraktan çıkarılamaz. Hem dosya aracı hem terminal ile zararsız kontrol dosyalarında gerçek ret görülmelidir. Platform bunu sağlayamıyorsa mevcut kurulum henüz bu izolasyon sözleşmesiyle çalıştırılamaz; receipt'i true yaparak aşılmaz. [Resmi terminal sandbox belgesi](https://antigravity.google/docs/sandbox/)
 
 Her lane'in normal parent konuşmasında kayıtlı smoke script'i native olarak çalıştırılır:
 

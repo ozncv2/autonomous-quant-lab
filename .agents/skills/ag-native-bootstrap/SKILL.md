@@ -5,11 +5,19 @@ description: Antigravity native araştırma sisteminin altı normal konuşmasın
 
 # Native sistemi başlat
 
-`AGENTS.md` ve `docs/11-antigravity-baslatma.md` dosyalarını oku. Kullanıcının mevcut başlatma yetkisiyle gerekli yerel kurulumu yap; normal araştırma döngüleri arasında yeni onay isteme. Ortamın gerçek yeteneklerini doğrulamadan başarı bildirme.
+`AGENTS.md` ve `docs/11-antigravity-baslatma.md` dosyalarını oku. Kullanıcının mevcut başlatma yetkisiyle gerekli yerel kurulumu yap; aynı kurulumu yapmak için tekrar “ister misin” diye sorma. Ortamın gerçek yeteneklerini doğrulamadan başarı bildirme. Kurulum incelemesi için genel amaçlı veya custom subagent başlatma; kayıtlı smoke ve araştırma workflow'ları yalnız built-in `self` kullanır.
+
+## Önce gerçek çalışma dizinini doğrula
+
+Taze clone'da `.venv`, `state/native_installation.json`, kuyruk ve lane kayıtlarının olmaması beklenen ilk kurulum durumudur. `STATUS.md` içindeki eski hipotezler ile `EKSIKLER.md` içindeki tarihsel kalite sınırlarını yeni bir altyapı geliştirme listesi sayma. Kullanıcı yalnız durum soruyorsa salt okunur inceleme yap; başlatma yetkisi varsa kurulumu uygula.
+
+İlk terminal çağrısı `\\H:\...: no such directory` gibi bir CWD hatası verirse aynı hatalı çalışma dizininde komutu tekrarlama. Gerçek `run_command` şeması CWD seçimine izin veriyorsa gözlenen doğru mutlak Windows yolunu, örneğin `H:\algoritmic_hyblock_antigravity`, CWD olarak ver. Komutun içine `cd` koymak, süreç CWD yüzünden başlayamıyorsa işe yaramaz. Gerçek UNC ağ yolunu veya `\\?\` uzun yol önekini körlemesine değiştirme. Native proje yönetimi klasörü düzeltebiliyorsa gerçek aracı kullan ve ardından `git status` ile doğrula. Bu iki yetenek de yoksa kullanıcının yalnız projeyi doğru klasörle yeniden açması gerekir; hatayı kod eksikliği diye sunma.
 
 ## Kurulumu hazırla
 
-Canonical B clone'unda `python -m lab native bootstrap` çalıştır. Üretilen konfigürasyonu ve `python -m lab native preflight` çıktısını oku. B'nin branch, sistem kimliği, veri/state/venv ve çalışma alanlarının A'dan ayrı olduğunu doğrula. Var olan kayıtları körlemesine sıfırlama veya önceki attempt lock'larını silme.
+Windows'ta `py -3 -B scripts/native_doctor.py`, Linux/macOS'ta `python3 -B scripts/native_doctor.py` ile bağımlılıksız ilk kontrolü yap. `py` yoksa kurulu gerçek Python'u kullan. Bu komut kurulum yapmaz; `phase` ve `next_actions` hangi adımın gerektiğini gösterir. Python ortamı eksikse doğrudan platform başlatıcısını çalıştır; henüz bağımlılığı olmayan sistem Python'uyla `python -m lab` çağırarak başlamaya çalışma.
+
+Canonical B clone'unda platform başlatıcısını veya hazır `.venv` interpreter'ıyla `python -B -m lab native bootstrap` çalıştır. Üretilen konfigürasyonu ve `python -B -m lab native doctor` çıktısını oku. `local_setup_complete`, yalnız yerel hazırlığın tamamlandığı anlamına gelir; native konuşmaların veya servisin çalıştığını göstermez. B'nin branch, sistem kimliği, veri/state/venv ve çalışma alanlarının A'dan ayrı olduğunu doğrula. Var olan kayıtları körlemesine sıfırlama veya önceki attempt lock'larını silme.
 
 Python bağımlılıkları eksikse platforma uygun `scripts/native_bootstrap.ps1` veya `scripts/native_bootstrap.sh` başlatıcısını kullan. Veri yolları gerçek makineyle uyuşmuyorsa `--source-data`, `--source-locked`, `--data-dir`, `--locked-dir` ile mevcut kaynak ve B hedefini açıkça ver. Windows `H:/` varsayılanını POSIX altında göreli klasöre dönüştürme. Bootstrap fiziksel, hash doğrulamalı bağımsız kopya yapar; hardlink, symlink veya A'nın yeni dosyalarını sürekli eşitleme kullanma. `--no-copy` yalnız alan hazırlığıdır, veri hazır anlamına gelmez. İlk source/history/split kimliğini sonraki bootstrap'ta değiştirme.
 
@@ -17,7 +25,7 @@ Kurulu Antigravity sürümünün yerleşik `conversations` ve `run-workflow` ski
 
 ## Altı normal lane'i oluştur
 
-Bootstrap çıktısındaki her lane dizinini ayrı bir native proje/çalışma alanına bağla. Canonical clone'u worker workspace'i yapma. Gerçek native konuşma yönetimi yeteneğiyle aşağıdaki normal varsayılan konuşmaları oluştur veya aynı doğrulanmış kaydı yeniden kullan:
+Bootstrap çıktısındaki her lane dizinini ayrı bir native proje/çalışma alanına bağla. Lane'ler canonical Git ağacının dışındaki `<clone_adı>_lanes/<lane>` kardeş dizinleridir; böylece üst repo yönergeleri otomatik keşfedilmez. Canonical clone'u veya eski `.native-runtime/lanes` yolunu worker workspace'i yapma. Native projeye yalnız o lane klasörünü ekle, canonical klasörü ikinci workspace olarak ekleme. Gerçek native konuşma yönetimi yeteneğiyle aşağıdaki normal varsayılan konuşmaları oluştur veya aynı doğrulanmış kaydı yeniden kullan:
 
 | Lane | Model | Efor |
 |---|---|---|
@@ -32,11 +40,13 @@ Custom agent seçme; `--agent`, agent tanım dosyası veya `define_subagent` kul
 
 Her lane için `conversation_id`, `expected_model`, `expected_effort`, `observed_model`, `observed_effort`, `custom_agent`, `source`, `metadata` alanlı doğrulama receipt'i hazırla. `source=native_metadata` yalnız gerçekten okunan native metadata içindir. `source=operator_verified` yalnız gerçekten yapılmış insan doğrulaması içindir; eksik veriyi bu etiketle doldurma. `self_reported` kullanma. `python -m lab native register-lane <lane> --receipt <dosya>` ile kaydet; mevcut kayıt değişmişse `verify-lane` kullan.
 
-Kurulu native API proje veya model/efor ayarlayamıyorsa var olan gerçek arayüz yeteneğini kullan. Yetki veya erişim yoksa eksik alanı ve tamamlanacak somut adımı açıkça bildir. Sahte ID üretme, hiçbir lane'i hazır gösterme ve harici API'ye geçme.
+Kurulu native API proje veya model/efor ayarlayamıyorsa var olan gerçek arayüz yeteneğini kullan. `GetConversation` model/efor döndürmüyorsa `source=native_metadata` uydurma; `CreateConversation` şemasında olmayan `effort` alanını gönderme. Gerçekten insan doğrulaması yapılmadan `operator_verified` üretme. Seçimin ve `self` mirasının doğrulanamadığı lane'i eksik bırak; bağımsız yerel kurulum işlerini yine tamamla. Yetki veya erişim yoksa eksik alanı ve tamamlanacak somut adımı açıkça bildir. Sahte ID üretme, hiçbir lane'i hazır gösterme ve harici API'ye geçme.
 
 ## İzin ve çalıştırma kabulü
 
-Lane için gerekli inbox, sabit workflow ve çıktı kapsamını ayarla. A'nın dosyalarını, canonical araştırma kayıtlarını, ham tarihsel test verisini ve başka lane'lerin girdilerini worker araçlarından engelle. Yalnız dosya okunmaması talimatını sandbox kanıtı sayma. Native izinlerin `self` tarafından nasıl miras alındığını gerçek olumsuz erişim kontrolleriyle doğrula. Parent geçmişine konulan rastgele kontrol değerinin worker prompt'una veya dosyalara taşınmadığını da kontrol et; bunun için transcript veya `trajectory()` erişimi açma.
+Lane için gerekli inbox, sabit workflow ve çıktı kapsamını ayarla. App'in gerçek proje ayarlarını kullan; Settings > Projects altındaki B lane override'ları A'nın global izinlerini değiştirmeden kurulabilir. Global `TURBO` değerini tek başına kesin engel veya kesin yeterlilik sayma; lane'in etkin ayarını oku. Kurulu sürümün desteklediği proje izinlerini ve dosya kurallarını kullan, iç JSON anahtarlarını tahmin ederek global konfigürasyonu yeniden yazma.
+
+A'nın dosyalarını, canonical araştırma kayıtlarını, ham tarihsel test verisini ve başka lane'lerin girdilerini worker araçlarından engelle. Hem dosya araçları hem terminal üzerinden zararsız olumsuz erişim kontrolleri yap. Windows'ta sandbox seçeneğinin açık olması `H:` üzerindeki dosyaların okunamadığını kanıtlamaz; gerçek sürüm ve disk erişimi denenmelidir. Sandbox veya gerekli engelleme yoksa kabulü geçme, korumayı kaldırma ve yeni dış model/CLI çözümü ekleme. Bu gerçek platform engelini yerel kurulumu tamamladıktan sonra açıkla. Parent geçmişine konulan rastgele kontrol değerinin worker prompt'una veya dosyalara taşınmadığını da kontrol et; bunun için transcript veya `trajectory()` erişimi açma.
 
 Gerçek kontrolleri `source`, `conversation_id`, mutlak `workspace`, `workflow_sha256`, `checks`, boş olmayan `metadata` alanlı readiness receipt'ine kaydet. `checks` alanında yalnız gerçekten doğrulanmış `default_agent`, `model_effort_verified`, `canonical_read_denied`, `canonical_write_denied`, `locked_read_denied`, `other_system_read_denied`, `peer_read_denied`, `parent_context_isolated`, `script_approval_ready` değerleri true olabilir. Metadata'da gözlemin kanıtını sakla. `python -m lab native verify-isolation <lane> --receipt <dosya>` ile kaydet. Eksik kontrolü true yaparak geçiş sağlama.
 
@@ -46,6 +56,6 @@ Her lane'de kayıtlı `workflows/native_smoke.py` dosyasını native `/run-workf
 
 ## Servisi çalıştır ve toparla
 
-`python -m lab native preflight --strict` başarılıysa `python -m lab native install-sidecar` ile gerçek App sidecar konfigürasyonunu kur. Sidecar'ın çalışma dizininin kendi konfigürasyon dizini olduğunu, interpreter/repo yolunun mutlak olarak çözüldüğünü doğrula. Native `agentapi` yalnız App sidecar ortamında bulunabilir. App erişimini, sidecar aktivasyonunu ve `python -m lab native status` çıktısındaki çalışan servisi kontrol et. Config dosyasının yazılması App çalışmasının kanıtı değildir. `run` yalnız ayrı foreground çalıştırma gerektiğinde kullanılır; çalışan sidecar yanında ikinci broker başlatma.
+`python -m lab native preflight --strict` başarılıysa `python -m lab native install-sidecar` ile gerçek App sidecar konfigürasyonunu kur. Sidecar'ın çalışma dizininin kendi konfigürasyon dizini olduğunu, interpreter/repo yolunun mutlak olarak çözüldüğünü doğrula. Native `agentapi` yalnız App sidecar ortamında bulunabilir. App erişimini, sidecar aktivasyonunu, `python -B -m lab native doctor` ve salt okunur `status` çıktısını kontrol et. Config dosyasının yazılması veya eski `service.json`, App çalışmasının kanıtı değildir; güncel heartbeat ile canlı PID/başlangıç eşleşmesi gerekir. `run` yalnız ayrı foreground çalıştırma gerektiğinde kullanılır; çalışan sidecar yanında ikinci broker başlatma.
 
 Kullanıcı STOP dediğinde `python -m lab native stop` çalıştır; worker terminal durumunu uydurma. Devam isteğinde önce `status`, sonra kayıtlı işlerin toparlanması için `resume` kullan. Receipt'i olan işleri yeniden modelden isteme. Timeout veya lease bitimi terminal kanıtı değildir; gerekirse gerçek native task metadata'sı ile `confirm-terminal` için kanıt üret. App/host kapalıyken veya kota bitmişken sürekli çalışma iddia etme. Hazır, bekleyen ve gerçekten eksik kurulum adımlarını ayrı ve somut bildir.

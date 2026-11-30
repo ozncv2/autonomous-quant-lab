@@ -1,4 +1,35 @@
-# Bilinen eksikler
+# Native sistemin durumu ve araştırma sınırları
+
+Son güncelleme: 2026-11-30
+
+Bu branch, bağımsız Antigravity B sistemidir. Kodun mevcut olması, bu bilgisayarda kurulumun tamamlandığı veya gerçek model çağrılarının sınandığı anlamına gelmez. İlk kurulum ve canlı kabul [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md) ile yapılır; yerel test kapsamı [doğrulama raporundadır](docs/12-antigravity-dogrulama.md). Eksik `.venv`, veri kopyası, konuşma kayıtları ve sidecar, taze clone'da kurulum adımlarıdır. Gerçek model/efor veya erişim sınırları doğrulanamıyorsa bu ayrıca çözülmesi gereken bir çalışma ortamı engelidir.
+
+Aşağıdaki eski kayıt 29 Kasım A sisteminden devralınmıştır. Oradaki sekiz açık kutuyu B sisteminin sekiz eksik geliştirmesi diye sayma; her birinin B karşılığı aşağıdadır. Eski kabul kuralları, canlı veri bekleme koşulları ve kullanıcıdan her turu başlatmasını isteme, native sistemin aktif politikası değildir.
+
+## Eski sekiz maddenin native karşılığı
+
+| Eski madde | B sistemindeki karşılığı |
+|---|---|
+| Her tur yeni hipotez kartı zorunluluğu | Native akışta giderildi. `AnalysisResult` aday çıkmamasını ve veri ihtiyacını temsil eder; `plan_round` bu turu kapatıp yeni araştırmaya geçer. Eski `orchestrator._postcondition` native başlatıcı değildir. |
+| Spec'te bileşen tahminleri ve standart hata zorunluluğu | Böyle bir zorunlu spec alanı eklenmedi. Maliyetler ve fonlama ölçümde hesaba katılır; standart hata tahmini pratik politikanın kabul koşulu değildir. Bu, kurulum engeli sayılmaz. |
+| Kontrol kollarının eşleşmesi ve farklı işlem üretmesi | Genel bir deterministik eşleşme/ayrışma denetimi halen yoktur. Hyblock girdisinin sinyal etkisi kontrol edilir; bu, bütün kontrol kollarının uygunluğunu kanıtlamaz. Adaya özgü yöntem sınırlaması olarak görünür tutulur. |
+| Hyblock sinyaliyle 20 sembolde işlem | Hyblock arşivinin doğrudan kapsamı BTCUSDT/ETHUSDT'dir. Katalogdaki bu kapsam korunur; diğer sembollere aktarım hazır özellik veya yapılmış deney gibi sunulmaz. Mevcut kapsamda araştırma kullanıcı kararı beklemez. |
+| Hipotezden önce sinyal sıklığı keşfi | Ayrı bir keşif aşaması kurulmadı. Analist ham veri çalıştırmaz; ölçümler developer/harness yoluyla alınır. Düşük örneklem native politikada tek başına ret değildir; ayrı keşif aşamasının olmaması bütün kampanyayı durdurmaz. |
+| Her tarihte o gün bilinen evren | Point-in-time evren halen kurulmadı. Sabit evrenin seçim yanlılığı araştırma riski olarak korunur; özellikle kesitsel stratejilerde sonuçla birlikte açıklanır. |
+| Spot/endeks fiyatı arşivi | Ücretsiz CSV/JSON kaynaklarının keşfi ve içe aktarımı uygulanmıştır; bu veri kaynaklarının zaten bulunduğu veya yüklendiği anlamına gelmez. Spot/endeks serisi gerektiren aday, gerçek kaynak ve kullanılabilirlik doğrulanmadan ölçülemez; başka adaylar devam eder. |
+| Borsa kapsamının zamanla değişmesi | Katalog kapsamı ve veri zamanı incelenir; bütün spec'lerde borsa setini otomatik sabitleyen zorunlu şema/denetim halen yoktur. Değişen kapsamın toplam sinyale etkisi adayın spec ve audit aşamasında açıkça ele alınır. |
+
+## Aktif sınırlar
+
+Native kabul, aynı dondurulmuş adayın train, validation ve tarihsel testte maliyetlerden sonra ayrı ayrı net pozitif olmasıdır. En fazla %25 düşüş ve 1x brüt maruziyet uygulanır. Sharpe, p değeri, örneklem ve stres ölçümleri uyarıdır. Sızıntı, yanlış hesap, maliyet eksikliği ve spec ihlali kabulü engeller.
+
+Arşivin tekrar tekrar kullanılması bağımsız ileri test değildir. Başarılı ürün `qualified_historical` ve `historical_only` olarak kaydedilir; karlılık veya canlı işlem başarısı garanti edilmez. Tek adayın başarısızlığı bütün kampanyayı bitirmez. Sürekli çalışma, ilk gerçek kurulumun tamamlanmasına, açık Antigravity App'e ve kullanılabilir model kotasına bağlıdır.
+
+## Donmuş A sistemi kaydı — 2026-11-29
+
+Aşağıdaki içerik eski kararların izini korur. Bu bölümün tarihi, kutuları ve “otomatik başlatma yok” gibi ifadeleri B sisteminin canlı durumu veya aktif talimatı değildir.
+
+### Eski bilinen eksikler
 
 Sistemin bilinen eksiklerinin tek listesi. Her durum raporu bu listeyi esas alır: yeni bir eksik
 bulunursa buraya eklenir, kapanan madde işaretlenir. Hedef: demo sistemine hazır strateji bulmak.
@@ -7,7 +38,7 @@ içindedir.
 
 Son güncelleme: 2026-11-29
 
-## Altyapı
+### Eski altyapı kaydı
 
 - [x] Brifing bütçesi: 60 turdan sonra dersler, ölü fikirler ve analistin özeti sessizce kesiliyordu.
 - [x] Brifingden düşen eski derslerin kuralı özette yoksa kayboluyordu (sahipsiz dersler).
@@ -27,7 +58,7 @@ Son güncelleme: 2026-11-29
 - [ ] Spec'te fiyat kazancı, fonlama, maliyet ve bağımsız dönem tahmininin standart hatasıyla birlikte yazılması zorunlu değil.
 - [ ] Kontrol kolunun adayla aynı saat, oynaklık ve devirle eşleştiği ve adaydan farklı işlem açtığı denetlenmiyor (H-0019'da dört kol aynı işlemleri yaptı).
 
-## Strateji bulma
+### Eski strateji bulma kaydı
 
 - [x] İkinci sınav (kilitli veri, aday başına tek bakış) kodda yok; geçme ölçütü belirlenmedi.
 - [x] "Demoya hazır" teslim dosyası tanımlı değil.
@@ -40,7 +71,7 @@ Son güncelleme: 2026-11-29
 - [ ] Spot fiyat ve endeks fiyatı yok; gerçek spot–perp taşıması sınanamıyor. Hyblock'ta BTC/ETH için spot hacim ve derinlik var, spot fiyat yok.
 - [ ] Hyblock'ta bazı borsalar dönem ortasında veriye katılıyor; spec'lerde borsa setini sabitleme kuralı yok, bu yüzden "tüm borsalar toplamı" üzerindeki sabit eşikler zamanla daha sık tetikleniyor.
 
-## Bilerek kabul edilen sınırlar
+### Eski kabul edilen sınırlar
 
 - Sınav dönemi 10 ay: hiç kenarı olmayan bir sürüm de kapıyı %8'e kadar geçebilir (basit model, üst sınır).
 - Birkaç sürümün en iyisi kapıyı geçebilir; raporda "önceden seçilen" ya da "en iyi çıkan" diye not düşülür. Kontrol kollarını aday saymama önerisi iki kez değerlendirildi ve alınmadı: kontrol kolu kapıyı hiç geçmedi ve analistin terfi adımı bunu yakalar.

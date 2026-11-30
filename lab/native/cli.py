@@ -20,6 +20,8 @@ def parser() -> argparse.ArgumentParser:
     bootstrap.add_argument("--no-copy", action="store_true")
     preflight = commands.add_parser("preflight")
     preflight.add_argument("--strict", action="store_true")
+    doctor = commands.add_parser("doctor")
+    doctor.add_argument("--config-home", type=Path)
     for name in ("register-lane", "verify-lane", "verify-isolation"):
         command = commands.add_parser(name)
         command.add_argument("lane", choices=LANES)
@@ -43,7 +45,7 @@ def parser() -> argparse.ArgumentParser:
 
 def execute(root: Path, args) -> dict:
     root = root.resolve()
-    if args.command != "status":
+    if args.command not in {"status", "doctor"}:
         assert_branch(root)
     if args.command == "bootstrap":
         from lab.native.bootstrap import bootstrap
@@ -52,6 +54,9 @@ def execute(root: Path, args) -> dict:
     if args.command == "preflight":
         from lab.native.bootstrap import preflight
         return preflight(root, strict=args.strict)
+    if args.command == "doctor":
+        from lab.native.bootstrap import doctor
+        return doctor(root, config_home=args.config_home)
     if args.command in {"register-lane", "verify-lane"}:
         receipt = LaneReceipt.model_validate(read_json(args.receipt))
         model, effort = expected_lane(root, args.lane)
@@ -74,12 +79,8 @@ def execute(root: Path, args) -> dict:
         from lab.native.broker import run
         return run(root, once=args.once)
     if args.command == "status":
-        service = runtime_dir(root) / "service.json"
-        installation = paths_for(root).state / "native_installation.json"
-        return {"stopped": paths_for(root).stop.is_file(), "queue": queue_for(root).status(),
-                "service": read_json(service) if service.is_file() else None,
-                "installed": installation.is_file(),
-                "lanes": {key: value.model_dump() for key, value in queue_for(root).list_lanes().items()}}
+        from lab.native.bootstrap import runtime_status
+        return runtime_status(root)
     if args.command == "stop":
         atomic_write_text(paths_for(root).stop, "Native dispatch paused by user. Existing attempts retain their real state.\n")
         return {"state": "stopped", "message": "New work paused; running native attempts are not declared terminated"}

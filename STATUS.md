@@ -1,10 +1,24 @@
-# Sistem durumu
+# Antigravity native sistem durumu
+
+Bu dosya canlı süreç göstergesi değildir. Aşağıdaki 26 hipotez ve eski sonuçlar, B branch'ine başlangıç hafızası olarak alınan 29 Kasım A snapshot'ıdır; B'de 26 yeni araştırma turu çalıştığını göstermez.
+
+Native yazılımın yerel test kaydı [doğrulama raporunda](docs/12-antigravity-dogrulama.md), bu makinedeki ilk kurulum akışı [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md) dosyasındadır. Gerçek App ve veri kurulumu, yalnız bu Markdown dosyasına veya `.venv` klasörünün varlığına bakılarak tamamlanmış sayılmaz.
+
+Projenin Python ortamında `python -m lab native status` komutu ile yerel kurulum, kuyruk, kayıtlı konuşmalar ve servis kaydını incele; `python -m lab native preflight --strict` ile gerçek kurulum kanıtlarını kontrol et. Servis kaydı da tek başına modelin şu anda çalıştığının kanıtı değildir. B'ye ait adaylar `state/native_ownership.json`, tamamlanan araştırma turları `state/native_rounds.jsonl` ile ayrılır. Bu dosyaların ilk kurulumdan önce bulunmaması beklenir.
+
+Eski açık geliştirme maddelerinin B karşılığı ve devam eden araştırma sınırlamaları [EKSIKLER.md](EKSIKLER.md) içinde ayrı açıklanmıştır. Eski sekiz maddeyi native kurulumu engelleyen sekiz kod eksikliği olarak raporlama.
+
+## Donmuş A sistemi durum kaydı — 2026-11-29
+
+Bu bölüm tarihsel kanıttır. İçindeki durum, sonraki iş, uyarı, istatistik kapıları ve sayaçlar güncel B çalışma durumu değildir.
+
+### Eski sistem durumu
 
 Son güncelleme: 2026-11-29 09:51 UTC (12:51 İstanbul)
 Durum: BOŞTA (çalışan tur yok)
 Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 4 tur sonra
 
-## Sayaçlar
+### Sayaçlar
 
 | Gösterge | Değer |
 |---|---|
@@ -16,29 +30,29 @@ Hafıza derlemesi: son 2026-11-23 15:41 İstanbul (ok), sonraki 4 tur sonra
 | Mezarlıktaki fikir | 26 |
 | Aktif ders | 56 |
 
-## Hipotezler (duruma göre)
+### Hipotezler (duruma göre)
 
 | Durum | Sayı | Kimlikler |
 |---|---|---|
 | rejected | 2 | H-0003, H-0013 |
 | killed | 24 | H-0001, H-0002, H-0004, H-0005, H-0006, H-0007, H-0008, H-0009, H-0010, H-0011, … |
 
-## Sıradaki iş
+### Sıradaki iş
 
 analyst → yeni hipotez
 
-## Demoya hazır adaylar
+### Demoya hazır adaylar
 
 Henüz yok.
 
-## Kapıyı geçen adaylar
+### Kapıyı geçen adaylar
 
 | Sonuç | Hipotez | Doğrulama Sharpe | Doğrulama net getiri | En büyük düşüş | İşlem |
 |---|---|---|---|---|---|
 | RC-0046 | H-0013 | 2,09 | %5,7 | %5,2 | 182 |
 | RC-0016 | H-0003 | 1,30 | %8,4 | %7,0 | 1162 |
 
-## Son kararlar
+### Son kararlar
 
 - D-000053 · 2026-11-23 18:10 · H-0026 · kill · H-0026 öldürüldü: üç kol 18/20/29 araştırma girişiyle 60 alt sınırının altında (RC-0093..0095); aday bekleyen net ~-81 bps/giriş ile en kötü kol, havuz ücret öncesi ~-17 bps.
 - D-000052 · 2026-11-23 17:47 · H-0026 · new_hypothesis · OKX tasfiyesinden sonra Binance’e kalan zorunlu işlem tutarını sına. Tek ileri aday bekleyen. Düşük doz ve Binance’in erken katıldığı olaylar kontrol.
@@ -51,7 +65,7 @@ Henüz yok.
 - D-000045 · 2026-11-23 15:05 · H-0022 · kill · H-0022 öldürüldü: üç kol araştırma net getirisinde kaldı (RC-0077..0079). İleri aday guclu ücret öncesinde de kaybetti, orta kolundan ayrışmadı ve eşleşmiş plasebonun gerisinde kaldı.
 - D-000044 · 2026-11-23 14:59 · H-0022 · new_hypothesis · BTC kırılmasının önündeki tahmini tasfiye yoğunluğunun saatlik artışını sına. Tek ileri aday guclu. Daha küçük artış ve yakın tarihteki aynı yönlü kırılma kontrol kollarıdır.
 
-## Son olaylar
+### Son olaylar
 
 - 2026-11-23 18:12 · analyst · agent_end · H-0026 · H-0026 (spec v1) `killed` durumuna geçti: üç kol da araştırmada 60 giriş alt sınırının altında kaldı (18/20/29; RC-0093, RC-0094, RC-0095) ve ölçülebilen kadarıyla ileri aday `bekleyen` en kötü koldu. Kayıtlar D-000053, L-0057 ve L-0058; `state/summary.md` güncellendi, sıradaki iş Hyblock verisi kul
 - 2026-11-23 18:12 · orchestrator · cycle_end · H-0026 · analyst_review: ok; H-0026 (spec v1) `killed` durumuna geçti: üç kol da araştırmada 60 giriş alt sınırının altında kaldı (18/20/29; RC-0093, RC-0094, RC-0095) ve ölçülebilen kadarıyla ileri aday `bekleyen` en kötü koldu. Kayıtlar D-000053, L-0057 ve L-0058; `state/summary.md` güncellendi, sıradaki iş Hyblock verisi kul
@@ -69,14 +83,14 @@ Henüz yok.
 - 2026-11-23 18:07 · harness · harness_run · H-0026 · Completed 3 variants, 0 errors, 2 screened out
 - 2026-11-23 18:07 · harness · gate_run · H-0026 · Best variant p02: failed validation_net_return, validation_sharpe, sharpe_ratio_val_to_research, trades_total, trades_validation, cost_stress_net_return, delay_profit_retained, ex_best_month_net_return
 
-## Açık sorular
+### Açık sorular
 
 Yok.
 
-## Bilinen eksikler
+### Bilinen eksikler
 
 8 açık madde · [EKSIKLER.md](EKSIKLER.md)
 
-## Uyarılar
+### Uyarılar
 
 - Son olay 3 saatten eski

@@ -6,13 +6,18 @@ param(
 $ErrorActionPreference = "Stop"
 $NativeRepository = Split-Path -Parent $PSScriptRoot
 $NativePython = Join-Path $NativeRepository ".venv\Scripts\python.exe"
-Set-Location $NativeRepository
+Set-Location -LiteralPath $NativeRepository
 
 if (-not (Test-Path $NativePython)) {
     if (Get-Command py -ErrorAction SilentlyContinue) {
-        & py -3 -c 'import sys; sys.exit(int(sys.version_info < (3, 13)))'
-        if ($LASTEXITCODE -ne 0) { throw "Python 3.13 or newer is required" }
-        & py -3 -m venv (Join-Path $NativeRepository ".venv")
+        $NativePythonSelector = "-3"
+        & py $NativePythonSelector -c 'import sys; sys.exit(int(sys.version_info < (3, 13)))'
+        if ($LASTEXITCODE -ne 0) {
+            $NativePythonSelector = "-3.13"
+            & py $NativePythonSelector -c 'import sys; sys.exit(int(sys.version_info < (3, 13)))'
+            if ($LASTEXITCODE -ne 0) { throw "Python 3.13 or newer is required" }
+        }
+        & py $NativePythonSelector -m venv (Join-Path $NativeRepository ".venv")
     } else {
         & python -c 'import sys; sys.exit(int(sys.version_info < (3, 13)))'
         if ($LASTEXITCODE -ne 0) { throw "Python 3.13 or newer is required" }
@@ -32,5 +37,5 @@ if ($LASTEXITCODE -ne 0) {
 if ($LASTEXITCODE -ne 0) { throw "Pinned native dependencies could not be installed" }
 & $NativePython -m pip install --no-deps -e $NativeRepository
 if ($LASTEXITCODE -ne 0) { throw "Native dependencies could not be installed" }
-& $NativePython -m lab native --root $NativeRepository bootstrap @BootstrapArguments
+& $NativePython -B -m lab native --root $NativeRepository bootstrap @BootstrapArguments
 if ($LASTEXITCODE -ne 0) { throw "Native bootstrap did not complete" }

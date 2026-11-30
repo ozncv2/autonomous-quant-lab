@@ -1,8 +1,27 @@
 # Antigravity native uygulama doğrulaması
 
-Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimine aittir. Gerçek piyasa karlılığı veya canlı Antigravity kabulü sonucu değildir.
+Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimine ve aynı günkü ilk kurulum düzeltmesine aittir. Gerçek piyasa karlılığı veya canlı Antigravity kabulü sonucu değildir.
 
-## Yerel test sonucu
+## İlk kurulum düzeltmesinin doğrulaması
+
+Kullanıcının gerçek Antigravity raporu, ilk kurulumun başlamadığını ve terminal aracının `\\H:\...` çalışma diziniyle hata verdiğini gösterdi. `.venv`, veri kopyası ve konuşma kayıtlarının henüz olmaması ilk kurulum durumudur. Bunun yanında teslimde bulunan aşağıdaki gerçek kusurlar düzeltildi:
+
+| Bulgu | Düzeltme |
+|---|---|
+| Worker workspace'leri canonical Git ağacının altındaydı; Antigravity üst repo yönergelerini de keşfedebilirdi. | Lane'ler `<clone_adı>_lanes/<lane>` kardeş dizinine alındı. Git üst dizini, symlink/junction ve sahipsiz alan reddi eklendi; eski dosyalar silinmedi. |
+| `native status` ilk clone'da kuyruk oluşturuyordu. | Salt okunur durum okuma eklendi; eksik runtime veya SQLite dosyası yaratılmıyor. |
+| Başarısız offline preflight, bootstrap CLI'sinde başarılı çıkış kodu verebiliyordu. | `blocked_local_setup` ve exit 2; yerel hazırlık ile native çalışma ayrı raporlanıyor. |
+| `.venv`/paket yokken ilk tanılama doğrudan `lab` importuna bağımlıydı. | Yalnız standart kütüphaneyle çalışan `scripts/native_doctor.py` eklendi; gerçek venv ve pinli paketler hazırsa uygulama doctor'ına geçiyor. |
+| Native backtest sonrası `STATUS.md`, eski A orkestratör raporuyla tekrar yazılıyordu. | Native renderer, B sahiplik kayıtlarını ve gerçek PID/başlangıç/heartbeat gözlemini kullanıyor. A geçmişi B üretimi sayılmıyor. |
+| Eski eksik listesi ve başlatma metni, ilk kurulumla kod eksiklerini karıştırıyordu. | Sekiz eski maddenin native karşılığı açıklandı; gerçek araştırma sınırları kapatılmış gösterilmedi. Bootstrap skill'ine CWD toparlama ve yetkilendirilmiş kurulumu sürdürme adımları eklendi. |
+
+Python **3.13.5**, Linux ortamında tam paket yeniden çalıştırıldı: **839 test geçti**, sıfır hata ve sıfır başarısızlık. Bunların **254** tanesi native sistem testidir. Süre **130.94 saniye**. Aynı kaynak için bootstrap skill frontmatter doğrulaması, Bash syntax ve `git diff --check` temizdir.
+
+Doğrulanan güncel kaynak kimliği: `a4c8da4b7fadd719f6d388b5a5b96f4e26aba222bff47203ade304cae3c54713`.
+
+Yeni testler bağımlılıksız tanılamayı gerçekten `-I -S -B` ile, paket eksikliğini gerçek boş venv ile, dış workspace sınırlarını ve native durum ayrımını sınar. Windows junction denetimi testte simüle edilmiştir; Windows PowerShell veya gerçek Antigravity App üzerinde çalıştırılmış sayılmaz. App'in proje izinleri ve model/efor doğrulamasının kullanıcı ortamında tamamlanması halen gerçek kabul adımıdır. `operator_verified` alanıyla eksik metadata gizlenmez.
+
+## İlk teslimin yerel test sonucu — 0f6e598
 
 Python **3.13.5**, Linux ortamında tam test paketi çalıştırıldı: **816 test geçti**, sıfır hata, sıfır başarısızlık. Bunların **231** tanesi native sistem testidir; kalanlar ortak çekirdeğin mevcut regresyon testleridir. Süre 178.06 saniyedir.
 

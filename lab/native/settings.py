@@ -30,10 +30,42 @@ def runtime_dir(root: Path) -> Path:
     return result
 
 
+def _physical_directory(path: Path) -> None:
+    for component in (path, *path.parents):
+        if component.is_symlink() or component.is_junction():
+            raise ValueError("Native lane paths cannot traverse symlinks or junctions")
+        if component.exists() and not component.is_dir():
+            raise ValueError("Native lane paths must contain only directories")
+
+
+def _outside_git(path: Path) -> None:
+    _physical_directory(path)
+    for component in (path, *path.parents):
+        marker = component / ".git"
+        if marker.exists() or marker.is_symlink() or marker.is_junction():
+            raise ValueError("Native lane workspaces must be outside every Git repository to prevent inherited customizations")
+
+
+def lane_root(root: Path) -> Path:
+    source = Path(root).expanduser()
+    if ".." in source.parts:
+        raise ValueError("Native lane source paths cannot contain parent traversal")
+    source = source.absolute()
+    _physical_directory(source)
+    canonical = source.resolve()
+    if not canonical.name:
+        raise ValueError("Native checkout requires a dedicated named directory")
+    destination = canonical.with_name(canonical.name + "_lanes")
+    _outside_git(destination)
+    return destination
+
+
 def lane_dir(root: Path, lane: str) -> Path:
     if lane not in LANES:
         raise ValueError("Unknown native lane")
-    return runtime_dir(root) / "lanes" / lane
+    workspace = lane_root(root) / lane
+    _outside_git(workspace)
+    return workspace
 
 
 def file_hash(path: Path) -> str:
