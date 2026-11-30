@@ -1,0 +1,52 @@
+{
+  "task_id": "task-0b858c5f8a3e2dba0f4ddb7e4e0d4c05",
+  "kind": "synthesis",
+  "lane": "analysis-carbon",
+  "payload_hash": "95258fc1f58201c8ba020a52bb513fbce1f0b79dccaae5e799813dea402af414",
+  "hashes": {
+    "context_sha256": "46d1b190562c78b30904d50d6ea9b359d84542294d66ce2d70a88ab18d08ccbf",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "cb53230ebf8550a713697ae5b866569aa6a82a87a5c7d3617458d850ff928358",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "5915e7704ff14822f9e2442c1c4be857168437c9d0e52c5f7cee94bb1525d612"
+  },
+  "output": {
+    "outcome": "no_candidate",
+    "rationale": "Bloke edici paket kesintisi nedeniyle bu çağrıda sentez tamamlanamamıştır. Görev paketindeki dondurulmuş kanıt JSON verisi recent_hypotheses dizisindeki H-0011 kaydının ortasında kesilmiş ve kalan 104007 bayt '<truncated 104007 bytes>' olarak düşmüştür. Bu kesinti yüzünden sentezlemesi istenen bağımsız üretim önerileri (proposals), bağımsız eleştiriler (critiques), H-0012..H-0026 kayıtlarının ayrıntıları, sabit split_id değeri ve izinli card/spec/evidence_protocol şema alanları bu izole işçiye ulaşmamıştır.\n\nİç inceleyiciye / kontrol katmanına bloke edici soru: Mevcut turun bağımsız önerilerini, bağımsız eleştirilerini, sabit split_id değerini ve izinli card/spec/evidence_protocol şemasını kesinti olmadan içeren sıkıştırılmış bir sentez paketi (örneğin archive_inventory aylık listeleri ve eski recent_hypotheses uzun metinleri özetlenerek) yeniden iletilebilir mi?\n\nKarar gerekçesi:\n1. Neden candidate üretilmedi: ag-native-synthesis ve ag-native-protocol kuralları yalnızca görev paketindeki dondurulmuş raporlara dayanmayı, mevcut şemayı genişletmemeyi, sabit split_id sınırlarını korumayı ve görülmemiş içerik uydurmamayı zorunlu kılar. Görünmeyen öneri ve eleştirileri varsayarak card/spec üretmek hem gerçek eleştiri kusurlarını çözmez hem de şema ve izlenebilirlik ihlali yaratır.\n2. Neden needs_data seçilmedi: needs_data yalnızca somut bir ücretsiz harici yardımcı veri kaynağı gereksinimi için ayrılmıştır. Mevcut engel harici piyasa verisi eksikliği değil, görev paketinin boyut sınırı nedeniyle kesilmesidir.\n\nKampanyayı kapatmadan bir sonraki anlamlı araştırma yönü (paketin görülen catalog, coverage ve lessons kayıtlarına dayanarak):\nKayıtlı 26 hipotez içinde Hyblock kullanan 10 adayın tamamı (H-0017..H-0026) yalnızca tasfiye ve açık pozisyon tablolarını test etmiştir; buna karşın arşivde BTCUSDT ve ETHUSDT için 2023 sonundan beri bulunan hacim/delta kovaları, emir defteri derinlik/makas ve gösterge fonlama/konumlanma tabloları hiç denenmemiştir. Bir sonraki turda (veya kesintisiz sentez paketiyle birlikte) öncelik verilebilecek düşük devirli, en fazla 1x brüt maruziyetli ve nedensel mekanizmalı yönler şunlardır:\n- Spot ve perp agresif akış ayrışması (hb_volume_delta / hb_buy_volume / hb_sell_volume): binance_spot (2023-12-19+) ve binance_perp_stable (2023-11-23+) üzerinde özellikle büyük işlem kovalarındaki (bucket_5..bucket_7) agresif net alış-satış farkının 4h-1d ufkunda BTCUSDT ve ETHUSDT yönü veya BTC-ETH göreli spreadi üzerindeki etkisi. Kaldıraçsız spot talebi ile kaldıraçlı perp spekülasyonu ayrıştığında, 12h-48h tutma ufkunda ortalama hareket 14-28 bps gidiş-dönüş maliyetini aşabilir; buna karşılık spot akışı Binance dışı borsalara/ETF kanalına kaydığında veya piyasa yapıcılar farkı anlık kapattığında etki sönümlenmelidir.\n- Emir defteri pasif derinlik dengesizliği ve makas etkileşimi (hb_bid_ask_ratio + hb_bid_ask_spread): binance_spot ve binance_perp_stable için depth_1/depth_2 derinlik dengesizliğinin makas genişlemesiyle birlikte 4h-1d barlarda kırpılmamış sıralama eşikleriyle (L-0049, L-0056, L-0058 uyarıları doğrultusunda) değerlendirilmesi. Etki, likidite çekilmesi anlarında pasif envanter risk primi sürdükçe maliyetleri aşabilir; sahte kotasyon/spoofing yoğunlaştığında veya dar bantlı yatay rejimde başarısız olmalıdır.\n- Gösterge fonlama ile yerleşik fonlama farkı ve balina-perakende konum ayrışması (hb_funding_rate, hb_whale_retail_delta): Rejim kırılması ve veri başlangıcı kayması yaratmamak için yalnızca 2023-11'den beri tam kapsama sahip borsalar (binance_perp_stable, okx_perp_coin gibi; 2025-2026 başlangıçlı borsalar hariç) kullanılarak düşük devirli konumlanma/taşıma kuralı kurulması.",
+    "card": null,
+    "spec": null,
+    "evidence": [
+      {
+        "claim": "Görev paketindeki dondurulmuş kanıt JSON bloğu recent_hypotheses içindeki H-0011 kaydının novelty_note alanında kesilmiş ve devamındaki 104007 bayt '<truncated 104007 bytes>' ile atılmıştır; bu nedenle sentezlenecek bağımsız öneriler (proposals), bağımsız eleştiriler (critiques), sabit split_id ve izinli card/spec/evidence_protocol şemaları pakette bulunmamaktadır.",
+        "kind": "source",
+        "reference": "frozen_evidence_packet:end_of_input"
+      },
+      {
+        "claim": "ag-native-synthesis ve ag-native-protocol kuralları yalnızca görev paketindeki dondurulmuş raporlara dayanmayı, mevcut JSON şemasını genişletmemeyi, sabit split_id değerini korumayı ve görülmemiş içerik veya ölçüm uydurmamayı gerektirir.",
+        "kind": "source",
+        "reference": "frozen_evidence_packet:ag-native-synthesis,ag-native-protocol"
+      },
+      {
+        "claim": "Kayıtlı 26 hipotezin (H-0001..H-0026) Hyblock kullanan 10 adedi (H-0017..H-0026) yalnızca tasfiye ve açık pozisyon tablolarını kullanmıştır; hb_bid_ask, hb_bid_ask_delta, hb_bid_ask_ratio, hb_best_bid_ask, hb_bid_ask_spread, hb_buy_volume, hb_sell_volume, hb_volume_delta, hb_funding_rate, hb_global_accounts, hb_top_trader_accounts, hb_top_trader_positions ve hb_whale_retail_delta veri setleri henüz hiç test edilmemiştir.",
+        "kind": "repository",
+        "reference": "frozen_evidence_packet:evidence.coverage,evidence.history_index"
+      },
+      {
+        "claim": "Hyblock arşivi yalnızca BTCUSDT ve ETHUSDT için satır içerir; binance_perp_stable, binance_spot (hb_bid_ask* 2023-11-25, hb_volume_delta 2023-12-19), bybit_perp_coin, okx_perp_coin ve deribit_perp_stable 2023 sonundan itibaren tam kapsama sahipken bybit_perp_stable, okx_perp_stable ve hyperliquid_* serileri 2025-2026 döneminde başlamaktadır.",
+        "kind": "repository",
+        "reference": "frozen_evidence_packet:evidence.catalog"
+      },
+      {
+        "claim": "Paketin kesilmesinin başlıca nedeni archive_inventory satırlarındaki tekrar eden aylık listeler ve uzun recent_hypotheses metinlerinin bağlam boyutunu tüketmesidir; sentez görevinde öneriler, eleştiriler, split_id ve şema alanlarının önceliklendirilmesi blokajı giderir.",
+        "kind": "inference",
+        "reference": "frozen_evidence_packet:evidence.archive_inventory,evidence.recent_hypotheses"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "Sentez paketinde archive_inventory ve tam recent_hypotheses metinleri boyut sınırını doldurduğu için son 104007 bayt kesilmiştir; kontrol katmanı sentez çağrılarında bağımsız önerileri, eleştirileri, sabit split_id değerini ve izinli card/spec şemasını paketin başına veya özetlenmiş bir yapıya yerleştirmelidir.",
+      "Bağımsız öneriler, eleştiriler, sabit split_id ve izinli şema görülmeden sentez adına card/spec kurgulanmamalıdır; paket kesintisi gibi sözleşme blokajları no_candidate sonucu ve açık iç inceleyici sorusuyla bildirilmelidir.",
+      "Sonraki anlamlı araştırma yönü olarak, arşivde hiç denenmemiş BTCUSDT/ETHUSDT spot-perp hacim deltası ayrışması (hb_volume_delta), emir defteri derinlik/makas rejimleri (hb_bid_ask_ratio, hb_bid_ask_spread) veya gösterge fonlama ve balina-perakende farkı (hb_funding_rate, hb_whale_retail_delta) 2023 sonundan beri eksiksiz kapsama sahip borsalarla, düşük devirli ve kırpılmamış sıralama eşikleriyle (L-0049, L-0056, L-0058) incelenmelidir."
+    ]
+  }
+}
