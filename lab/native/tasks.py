@@ -4,7 +4,7 @@ from pathlib import Path
 from lab.config import load_data_config, load_system_config
 from lab.native.context import focus, history, render_task
 from lab.native.queue import NativeQueue, QueueError
-from lab.native.results import result_model
+from lab.native.results import result_schema
 from lab.native.settings import controller_enabled, digest, file_hash, runtime_dir, settings, source_identity
 from lab.paths import paths_for
 from lab.policy import load_evaluation_policy
@@ -88,7 +88,7 @@ def enqueue(root: Path, queue: NativeQueue, *, kind: str, lane: str, key: str, c
         hashes["candidate_id"] = context["candidate_id"]
     payload = {"kind": kind, "role": SKILLS[kind], "prompt": render_task(
         kind, context, INSTRUCTIONS[kind] + "\n" + instruction, protocol + "\n" + skill),
-        "output_schema": result_model(kind).model_json_schema(), "hashes": hashes,
+        "output_schema": result_schema(kind), "hashes": hashes,
         "context": context, "hid": hid, "round_id": round_id, "node_key": key,
         "source_commit": identity["source_commit"]}
     return queue.enqueue(kind, payload, lane, key)

@@ -311,3 +311,55 @@ def test_native_smoke_proves_only_workflow_return(native_lane):
     assert calls[0]["model"] == "inherit"
     assert phases == ["Native smoke"]
     assert len(logs) == 1
+
+
+def test_native_task_inlines_local_schema_refs_for_finish_tool(native_lane):
+    lane, relative, packet = native_lane
+    packet["payload"]["output_schema"] = {
+        "$defs": {
+            "Item": {
+                "type": "object",
+                "properties": {"label": {"type": "string"}},
+                "required": ["label"],
+                "additionalProperties": False,
+            }
+        },
+        "type": "object",
+        "properties": {"item": {"$ref": "#/$defs/Item"}},
+        "required": ["item"],
+        "additionalProperties": False,
+    }
+    packet["payload_hash"] = _hash(packet["payload"])
+    _write(lane / relative, packet)
+    seen_schemas = []
+
+    async def worker(prompt, **kwargs):
+        seen_schemas.append(kwargs["schema"])
+        return {"item": {"label": "ok"}}
+
+    _execute(lane, worker, {"task_file": relative})
+    assert len(seen_schemas) == 1
+    assert "$defs" not in seen_schemas[0]
+    assert "$ref" not in json.dumps(seen_schemas[0])
+    assert seen_schemas[0]["properties"]["item"]["properties"]["label"] == {"type": "string"}
+
+
+def test_native_cli_emit_falls_back_to_ascii_json_on_restricted_console(monkeypatch):
+    import io
+    from lab.native import cli
+
+    class Cp1254Stdout:
+        def __init__(self):
+            self.buffer = io.StringIO()
+
+        def write(self, text):
+            text.encode("cp1254")
+            return self.buffer.write(text)
+
+        def flush(self):
+            return None
+
+    fake = Cp1254Stdout()
+    monkeypatch.setattr(cli.sys, "stdout", fake)
+    cli._emit({"text": "minus \u2212 sign"})
+    assert json.loads(fake.buffer.getvalue()) == {"text": "minus \u2212 sign"}

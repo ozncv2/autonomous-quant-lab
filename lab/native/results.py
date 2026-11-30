@@ -1,5 +1,6 @@
+from copy import deepcopy
 from datetime import datetime
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import Field, model_validator
 
@@ -131,3 +132,47 @@ def result_model(kind: str):
 
         return DataResult
     return RESULT_MODELS[kind]
+
+
+def dereference_json_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(schema, dict):
+        raise ValueError("JSON schema must be an object")
+
+    def resolve_pointer(reference: str) -> Any:
+        if not isinstance(reference, str) or not reference.startswith("#/"):
+            raise ValueError("Only local JSON pointer $ref values are supported")
+        target: Any = schema
+        for part in reference[2:].split("/"):
+            key = part.replace("~1", "/").replace("~0", "~")
+            if isinstance(target, dict) and key in target:
+                target = target[key]
+            elif isinstance(target, list) and key.isdigit() and int(key) < len(target):
+                target = target[int(key)]
+            else:
+                raise ValueError("Unresolvable JSON pointer: " + reference)
+        return target
+
+    def walk(node: Any, seen: frozenset[str]) -> Any:
+        if isinstance(node, list):
+            return [walk(item, seen) for item in node]
+        if not isinstance(node, dict):
+            return deepcopy(node)
+        if "$ref" in node:
+            reference = node["$ref"]
+            if reference in seen:
+                raise ValueError("Cyclic JSON pointer: " + str(reference))
+            resolved = walk(resolve_pointer(reference), seen | {reference})
+            extras = {key: walk(value, seen) for key, value in node.items() if key != "$ref"}
+            if isinstance(resolved, dict) and extras:
+                return {**resolved, **extras}
+            return resolved
+        return {key: walk(value, seen) for key, value in node.items() if key not in {"$defs", "definitions"}}
+
+    result = walk(schema, frozenset())
+    if not isinstance(result, dict):
+        raise ValueError("Dereferenced JSON schema must be an object")
+    return result
+
+
+def result_schema(kind: str) -> dict[str, Any]:
+    return dereference_json_schema(result_model(kind).model_json_schema())

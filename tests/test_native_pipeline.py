@@ -395,3 +395,20 @@ def test_audit_quote_and_candidate_must_match_frozen_evidence(system):
     ):
         with pytest.raises(ValueError):
             validate_result(system, job, output)
+
+
+def test_result_schemas_inline_local_refs_for_all_native_task_kinds():
+    from lab.native.results import dereference_json_schema, result_schema
+
+    for kind in ("idea", "critique", "synthesis", "developer", "audit", "review", "data"):
+        schema = result_schema(kind)
+        encoded = json.dumps(schema)
+        assert '"$defs"' not in encoded
+        assert '"$ref"' not in encoded
+        assert schema["type"] == "object"
+    assert "properties" in result_schema("idea")["properties"]["card"]["anyOf"][0]
+    assert "properties" in result_schema("data")["properties"]["source"]["anyOf"][0]
+    with pytest.raises(ValueError, match="Cyclic"):
+        dereference_json_schema({"$defs": {"A": {"$ref": "#/$defs/A"}}, "$ref": "#/$defs/A"})
+    with pytest.raises(ValueError, match="local JSON pointer"):
+        dereference_json_schema({"$ref": "https://example.com/schema.json"})

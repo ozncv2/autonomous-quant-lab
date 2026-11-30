@@ -202,6 +202,50 @@ def _existing_terminal(root, relative, task):
     return receipt["terminal_state"]
 
 
+def _inline_schema(schema):
+    def has_refs(node):
+        if isinstance(node, list):
+            return any(has_refs(item) for item in node)
+        if not isinstance(node, dict):
+            return False
+        return any(key in {"$ref", "$defs", "definitions"} or has_refs(value) for key, value in node.items())
+
+    if not has_refs(schema):
+        return schema
+
+    def resolve_pointer(reference):
+        if not isinstance(reference, str) or not reference.startswith("#/"):
+            raise ValueError("unsupported_schema_ref")
+        target = schema
+        for part in reference[2:].split("/"):
+            key = part.replace("~1", "/").replace("~0", "~")
+            if isinstance(target, dict) and key in target:
+                target = target[key]
+            elif isinstance(target, list) and key.isdigit() and int(key) < len(target):
+                target = target[int(key)]
+            else:
+                raise ValueError("missing_schema_ref")
+        return target
+
+    def walk(node, seen):
+        if isinstance(node, list):
+            return [walk(item, seen) for item in node]
+        if not isinstance(node, dict):
+            return node
+        if "$ref" in node:
+            reference = node["$ref"]
+            if reference in seen:
+                raise ValueError("cyclic_schema_ref")
+            resolved = walk(resolve_pointer(reference), seen | {reference})
+            extras = {key: walk(value, seen) for key, value in node.items() if key != "$ref"}
+            if isinstance(resolved, dict) and extras:
+                return {**resolved, **extras}
+            return resolved
+        return {key: walk(value, seen) for key, value in node.items() if key not in {"$defs", "definitions"}}
+
+    return walk(schema, frozenset())
+
+
 async def _run_native_task():
     workflow_args = globals().get("args", {})
     root, canonical = _execution_context(workflow_args)
@@ -242,7 +286,7 @@ async def _run_native_task():
         worker_started = True
         output = await agent(
             task["payload"]["prompt"],
-            schema=task["payload"]["output_schema"],
+            schema=_inline_schema(task["payload"]["output_schema"]),
             role="Native " + task["task_id"],
             type_name=worker_type,
             workspace="inherit",

@@ -171,14 +171,21 @@ def execute(root: Path, args) -> dict:
     raise ValueError("Unknown native command")
 
 
+def _emit(payload: dict, *, indent: int | None = None) -> None:
+    try:
+        print(json.dumps(payload, ensure_ascii=False, indent=indent, default=str))
+    except UnicodeEncodeError:
+        print(json.dumps(payload, ensure_ascii=True, indent=indent, default=str))
+
+
 def main(argv: list[str] | None = None) -> int:
     args = parser().parse_args(argv)
     try:
         result = execute(args.root or repo_root(), args)
     except (ValueError, OSError, RuntimeError) as error:
-        print(json.dumps({"ok": False, "error": f"{type(error).__name__}: {error}"}, ensure_ascii=False))
+        _emit({"ok": False, "error": f"{type(error).__name__}: {error}"})
         return 2
-    print(json.dumps(result, ensure_ascii=False, indent=2, default=str))
+    _emit(result, indent=2)
     if result.get("ready") is False or str(result.get("state", "")).startswith("blocked"):
         return 2
     return 0
