@@ -4,7 +4,7 @@ Bu klasör projeyi ilk kez okuyan birine (insan ya da ajan) sistemi baştan sona
 `README.md` (kök) ve kaynak dosyalar, günlük durum için `STATUS.md` esastır; buradaki belgeler "neden" ve
 "nasıl" sorularını cevaplar.
 
-Son güncelleme: 2026-11-29
+Son güncelleme: 2026-11-30
 
 | Sıra | Belge | Ne anlatır |
 |---|---|---|
@@ -17,7 +17,7 @@ Son güncelleme: 2026-11-29
 | 7 | [07-iyilestirmeler-ve-yol-haritasi.md](07-iyilestirmeler-ve-yol-haritasi.md) | Yapılan iyileştirmeler, öneriler ve sıradaki adımlar |
 | 8 | [08-isletim.md](08-isletim.md) | Turları başlatma, durdurma, durum okuma, kota ölçümü |
 | 9 | [09-sozluk.md](09-sozluk.md) | Belgelerde ve kayıtlarda geçen kavramların tek adları |
-| 10 | [10-antigravity-native-tasarim.md](10-antigravity-native-tasarim.md) | Ayrı branch'te, custom agent ve Claude/Codex çağrısı olmadan çalışan alternatif sistemin final tasarımı; henüz runtime uygulaması değildir |
+| 10 | [10-antigravity-native-tasarim.md](10-antigravity-native-tasarim.md) | Sabit Hyblock arşivi, ücretsiz ek veri, sürekli native araştırma ve üç dönemde net karlılık esaslı revize plan; henüz runtime uygulaması değildir |
 
 ## Bu belgeleri güncel tutmak
 
