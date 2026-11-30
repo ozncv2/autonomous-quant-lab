@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0027",
+  "spec_version": 1,
+  "created": "2026-11-30T19:15:20Z",
+  "files": [
+    "research/H-0027/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "strategy_contract geregi klines_1m ve mark_1m verileri harness tarafindan her zaman ctx.close ve ctx.mark_close uzerinden saglandigi icin DATASETS listesine yalnizca istege bagli Hyblock kaynaklari olan hb_bid_ask_ratio@binance_spot ve hb_bid_ask_ratio@binance_perp_stable yazildi; harness'in ayni temel Hyblock veri seti icin birden fazla dataset@exchange girdisini birlestirerek yukledigi varsayildi.",
+    "p01..p06 profillerinde ctx.hyblock(\"hb_bid_ask_ratio\") satirlari salt okunur olarak variant, symbol, exchange ve sonlu bid_ask_ratio kosullarina gore filtrelenip on_bars(ctx, rows, \"bid_ask_ratio\", \"mean\") ve \"count\" ile tum aktif semboller icin tek geciste 4 saatlik barlara indirgenir; on_bars sembol bazli gruplama yaptigi icin sembol dongusu ici cagriyla matematiksel olarak ozdestir.",
+    "p07 ve p08 terfi disi Hyblock'suz teshis profillerinde ctx.hyblock cagrilmaz; yalnizca ctx.close ve ctx.mark_close kullanilir.",
+    "ctx.index veya aktif sembol listesi bos oldugunda target_weights ayni indeks ve aktif sembol sutunlariyla bos float64 DataFrame dondurur."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
