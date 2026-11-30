@@ -93,3 +93,44 @@ def test_related_evidence_limits_results_and_both_lesson_sources_with_exact_hypo
     assert sum(item["origin"] == "native" for item in evidence["lessons"]) == 10
     assert sum(item["origin"] == "legacy" for item in evidence["lessons"]) == 10
     assert not any(item.get("key") == "wrong-scope" or item.get("lesson_id") in {"L-20000", "L-20001"} for item in evidence["lessons"])
+
+
+def test_render_task_keeps_proposals_and_critiques_first_and_within_budget():
+    from lab.native.context import MAX_PROMPT_BYTES, render_task
+
+    bulky_inventory = [
+        {"dataset": f"hb_ds_{i}", "symbol": "BTCUSDT", "zone": "data",
+         "months": [f"2024-{m:02d}" for m in range(1, 13)] * 3, "rows": 1000,
+         "first_ts": 1, "last_ts": 2, "missing_days": 0}
+        for i in range(60)
+    ]
+    bulky_recent = [
+        {"id": f"H-{i:04d}", "title": f"Idea {i}", "status": "killed", "family": "liquidation",
+         "direction": "both", "data_inputs": ["hb_liquidation"], "timeframes": ["1h"],
+         "signal_components": ["x"], "mechanism": "m" * 2000}
+        for i in range(40)
+    ]
+    bulky_lessons = [
+        {"lesson_id": f"L-{i:04d}", "scope": ["general"], "text": "t" * 400,
+         "evidence_strength": "single_run", "evidence_refs": ["x" * 200]}
+        for i in range(100)
+    ]
+    context = {
+        "evidence": {
+            "archive_inventory": bulky_inventory,
+            "recent_hypotheses": bulky_recent,
+            "lessons_as_historical_evidence_not_policy": bulky_lessons,
+            "split": {"window_start": "2023-11-01", "window_end": "2026-11-15"},
+            "catalog": "c" * 16000,
+        },
+        "proposals": [{"outcome": "candidate", "rationale": "PROPOSAL_SENTINEL_" + "p" * 8000}],
+        "independent_critiques": [{"summary": "CRITIQUE_SENTINEL_" + "q" * 4000}],
+        "related_history": [],
+    }
+    prompt = render_task("synthesis", context, "Synthesize.", "Skill.")
+    assert len(prompt.encode("utf-8")) <= MAX_PROMPT_BYTES
+    assert "PROPOSAL_SENTINEL_" in prompt
+    assert "CRITIQUE_SENTINEL_" in prompt
+    assert prompt.index("PROPOSAL_SENTINEL_") < prompt.index('"evidence":')
+    assert prompt.index("CRITIQUE_SENTINEL_") < prompt.index('"evidence":')
+    assert '"recent_hypotheses"' not in prompt

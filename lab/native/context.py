@@ -35,18 +35,33 @@ def archive_inventory(root: Path) -> list[dict]:
     from lab.data.manifest import read_latest
     groups = {}
     for entry in read_latest(paths_for(root).data_dir / "manifest.jsonl").values():
-        key = (entry.dataset, entry.symbol, entry.zone_dir)
-        item = groups.setdefault(key, {"dataset": entry.dataset, "symbol": entry.symbol, "zone": entry.zone_dir,
-                                       "months": [], "rows": 0, "first_ts": None, "last_ts": None,
-                                       "missing_days": 0})
-        item["months"].append(entry.month)
+        key = (entry.dataset, entry.zone_dir)
+        item = groups.setdefault(key, {"dataset": entry.dataset, "zone": entry.zone_dir,
+                                       "symbols": set(), "months": set(), "rows": 0,
+                                       "first_ts": None, "last_ts": None, "missing_days": 0})
+        item["symbols"].add(entry.symbol)
+        item["months"].add(entry.month)
         item["rows"] += entry.rows
         item["missing_days"] += len(entry.missing_days)
         if entry.first_ts is not None:
             item["first_ts"] = entry.first_ts if item["first_ts"] is None else min(item["first_ts"], entry.first_ts)
         if entry.last_ts is not None:
             item["last_ts"] = entry.last_ts if item["last_ts"] is None else max(item["last_ts"], entry.last_ts)
-    return [groups[key] for key in sorted(groups)]
+    result = []
+    for key in sorted(groups):
+        item = groups[key]
+        months = sorted(item["months"])
+        symbols = sorted(item["symbols"])
+        result.append({
+            "dataset": item["dataset"], "zone": item["zone"],
+            "symbols": symbols, "symbol_count": len(symbols),
+            "first_month": months[0] if months else None,
+            "last_month": months[-1] if months else None,
+            "month_count": len(months), "rows": item["rows"],
+            "first_ts": item["first_ts"], "last_ts": item["last_ts"],
+            "missing_days": item["missing_days"],
+        })
+    return result
 
 
 def related_evidence(root: Path, proposals: list[dict]) -> list[dict]:
@@ -178,6 +193,146 @@ def context_hash(value: dict) -> str:
     return digest(value)
 
 
+MAX_PROMPT_BYTES = 120_000
+PRIMARY_CONTEXT_KEYS = (
+    "proposals", "independent_critiques", "related_history", "card", "spec", "source",
+    "implementation", "results", "audit", "leakcheck", "questions", "previous_audits",
+    "strategy_contract", "context_api", "request", "origin", "candidate_id",
+    "candidate_binding", "previous_task_failure", "round_id", "split", "trading",
+    "implementation_limits", "policy", "policy_id", "user_guidance", "free_sources",
+    "catalog", "coverage", "archive_inventory", "native_lessons", "test_exposure_count",
+    "history_total_count", "history_index_scope", "history_index_limit",
+    "history_index_omitted_count", "history_index", "lessons_as_historical_evidence_not_policy",
+    "recent_hypotheses", "evidence",
+)
+
+
+def _compact_inventory(items: list) -> list:
+    if not items or all(isinstance(item, dict) and "months" not in item for item in items):
+        return items
+    groups = {}
+    for item in items:
+        if not isinstance(item, dict):
+            return items
+        key = (item.get("dataset"), item.get("zone"))
+        bucket = groups.setdefault(key, {"dataset": item.get("dataset"), "zone": item.get("zone"),
+                                         "symbols": set(), "months": set(), "rows": 0,
+                                         "first_ts": None, "last_ts": None, "missing_days": 0})
+        if item.get("symbol"):
+            bucket["symbols"].add(item["symbol"])
+        for symbol in item.get("symbols", []):
+            bucket["symbols"].add(symbol)
+        for month in item.get("months", []):
+            bucket["months"].add(month)
+        bucket["rows"] += int(item.get("rows") or 0)
+        bucket["missing_days"] += int(item.get("missing_days") or 0)
+        first_ts = item.get("first_ts")
+        last_ts = item.get("last_ts")
+        if first_ts is not None:
+            bucket["first_ts"] = first_ts if bucket["first_ts"] is None else min(bucket["first_ts"], first_ts)
+        if last_ts is not None:
+            bucket["last_ts"] = last_ts if bucket["last_ts"] is None else max(bucket["last_ts"], last_ts)
+    result = []
+    for key in sorted(groups, key=lambda pair: (str(pair[0]), str(pair[1]))):
+        bucket = groups[key]
+        months = sorted(bucket["months"])
+        symbols = sorted(bucket["symbols"])
+        result.append({
+            "dataset": bucket["dataset"], "zone": bucket["zone"],
+            "symbols": symbols, "symbol_count": len(symbols),
+            "first_month": months[0] if months else None,
+            "last_month": months[-1] if months else None,
+            "month_count": len(months), "rows": bucket["rows"],
+            "first_ts": bucket["first_ts"], "last_ts": bucket["last_ts"],
+            "missing_days": bucket["missing_days"],
+        })
+    return result
+
+
+def _compact_lessons(items: list, limit: int) -> list:
+    if limit <= 0:
+        return []
+    result = []
+    for item in items[:limit]:
+        if isinstance(item, dict):
+            result.append({
+                "lesson_id": item.get("lesson_id"),
+                "scope": item.get("scope"),
+                "text": item.get("text"),
+                "evidence_strength": item.get("evidence_strength"),
+            })
+        else:
+            result.append(item)
+    return result
+
+
+def _compact_hypotheses(items: list, limit: int) -> list:
+    if limit <= 0:
+        return []
+    result = []
+    for item in items[-limit:]:
+        if isinstance(item, dict):
+            mechanism = item.get("mechanism") or ""
+            result.append({
+                "id": item.get("id"), "title": item.get("title"),
+                "status": item.get("status"), "family": item.get("family"),
+                "direction": item.get("direction"), "data_inputs": item.get("data_inputs"),
+                "timeframes": item.get("timeframes"), "signal_components": item.get("signal_components"),
+                "mechanism": mechanism[:320],
+            })
+        else:
+            result.append(item)
+    return result
+
+
+def _ordered_dict(mapping: dict) -> dict:
+    ordered = {}
+    for key in PRIMARY_CONTEXT_KEYS:
+        if key in mapping:
+            ordered[key] = mapping[key]
+    for key in sorted(mapping):
+        if key not in ordered:
+            ordered[key] = mapping[key]
+    return ordered
+
+
+def _prepare_block(block: dict, *, include_recent: bool, recent_limit: int,
+                   lesson_limit: int, history_limit: int) -> dict:
+    prepared = dict(block)
+    if isinstance(prepared.get("archive_inventory"), list):
+        prepared["archive_inventory"] = _compact_inventory(prepared["archive_inventory"])
+    if isinstance(prepared.get("lessons_as_historical_evidence_not_policy"), list):
+        prepared["lessons_as_historical_evidence_not_policy"] = _compact_lessons(
+            prepared["lessons_as_historical_evidence_not_policy"], lesson_limit
+        )
+    if isinstance(prepared.get("history_index"), list):
+        prepared["history_index"] = prepared["history_index"][-history_limit:] if history_limit > 0 else []
+    if isinstance(prepared.get("recent_hypotheses"), list):
+        if include_recent:
+            prepared["recent_hypotheses"] = _compact_hypotheses(prepared["recent_hypotheses"], recent_limit)
+        else:
+            prepared.pop("recent_hypotheses", None)
+    if isinstance(prepared.get("native_lessons"), list) and len(prepared["native_lessons"]) > 40:
+        prepared["native_lessons"] = prepared["native_lessons"][-40:]
+    return _ordered_dict(prepared)
+
+
 def render_task(kind: str, context: dict, instruction: str, skill_text: str) -> str:
-    return (POLICY_TEXT + "\n\n" + skill_text + "\n\nTask: " + kind + "\n" + instruction
-            + "\n\nFrozen evidence packet:\n" + json.dumps(context, ensure_ascii=False, sort_keys=True))
+    prefix = POLICY_TEXT + "\n\n" + skill_text + "\n\nTask: " + kind + "\n" + instruction + "\n\nFrozen evidence packet:\n"
+    schedules = ((20, 60, 300), (12, 40, 200), (6, 25, 120), (0, 15, 60), (0, 0, 30))
+    rendered = ""
+    for recent_limit, lesson_limit, history_limit in schedules:
+        prepared = _prepare_block(
+            context, include_recent=kind not in {"critique", "synthesis"},
+            recent_limit=recent_limit, lesson_limit=lesson_limit, history_limit=history_limit,
+        )
+        if isinstance(prepared.get("evidence"), dict):
+            prepared["evidence"] = _prepare_block(
+                prepared["evidence"], include_recent=False,
+                recent_limit=0, lesson_limit=lesson_limit, history_limit=history_limit,
+            )
+            prepared = _ordered_dict(prepared)
+        rendered = prefix + json.dumps(prepared, ensure_ascii=False, separators=(",", ":"))
+        if len(rendered.encode("utf-8")) <= MAX_PROMPT_BYTES:
+            return rendered
+    return rendered

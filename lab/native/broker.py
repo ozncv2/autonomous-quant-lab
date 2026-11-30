@@ -11,7 +11,7 @@ from lab.native.contracts import TerminalEvidence
 from lab.native.planner import plan
 from lab.native.processes import WorkerPool
 from lab.native.queue import ConflictError, QueueError, StaleAttemptError
-from lab.native.settings import assert_branch, controller_enabled, file_hash, lane_dir, runtime_dir, settings
+from lab.native.settings import assert_branch, controller_enabled, file_hash, lane_dir, runtime_dir, settings, source_identity
 from lab.native.tasks import queue_for, remember
 from lab.native_host import native_process_environment
 from lab.paths import paths_for
@@ -201,6 +201,9 @@ class Broker:
                     raise ValueError("Pinned lane workflow cannot traverse symlinks")
                 if file_hash(workflow) != job.payload["hashes"]["workflow_sha256"]:
                     raise ValueError("Pinned lane workflow must be refreshed before dispatch")
+                expected_source = job.payload["hashes"].get("source_hash")
+                if expected_source and expected_source != source_identity(self.root)["source_hash"]:
+                    raise ValueError("Framework source changed before dispatch; a fresh task is required")
             except (OSError, ValueError, KeyError) as error:
                 self.queue.defer(job.task_id, "FAILED", "Lane workflow is unavailable before native dispatch: " + str(error))
                 events.append({"task_id": job.task_id, "lane": job.lane,
