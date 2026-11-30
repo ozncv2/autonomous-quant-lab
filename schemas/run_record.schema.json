@@ -41,6 +41,19 @@
           "title": "Max Drawdown",
           "type": "number"
         },
+        "max_gross_exposure": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "number"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Max Gross Exposure"
+        },
         "trades": {
           "minimum": 0,
           "title": "Trades",
@@ -301,7 +314,7 @@
   "additionalProperties": false,
   "properties": {
     "run_id": {
-      "pattern": "^R-\\d{6}$",
+      "pattern": "^R-\\d{6,}$",
       "title": "Run Id",
       "type": "string"
     },
@@ -424,6 +437,73 @@
       "default": null,
       "title": "Market Release Id"
     },
+    "evaluation_mode": {
+      "anyOf": [
+        {
+          "enum": [
+            "prospective",
+            "retrospective_archive"
+          ],
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Evaluation Mode"
+    },
+    "gate_policy": {
+      "anyOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Gate Policy"
+    },
+    "policy_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Policy Id"
+    },
+    "protocol_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Protocol Id"
+    },
+    "split_id": {
+      "anyOf": [
+        {
+          "pattern": "^[0-9a-f]{64}$",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "default": null,
+      "title": "Split Id"
+    },
     "datasets": {
       "items": {
         "type": "string"
@@ -470,6 +550,20 @@
         }
       ],
       "default": null
+    },
+    "evaluation_metrics": {
+      "additionalProperties": {
+        "$ref": "#/$defs/Metrics"
+      },
+      "propertyNames": {
+        "enum": [
+          "research",
+          "validation",
+          "combined"
+        ]
+      },
+      "title": "Evaluation Metrics",
+      "type": "object"
     },
     "stress": {
       "anyOf": [

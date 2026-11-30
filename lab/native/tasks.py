@@ -1,0 +1,133 @@
+import hashlib
+from pathlib import Path
+
+from lab.config import load_data_config, load_system_config
+from lab.native.context import focus, history, render_task
+from lab.native.queue import NativeQueue, QueueError
+from lab.native.results import result_model
+from lab.native.settings import digest, file_hash, runtime_dir, settings, source_identity
+from lab.paths import paths_for
+from lab.policy import load_evaluation_policy
+from lab.registry import load_card
+from lab.store import append_jsonl, atomic_write_json, read_json, read_jsonl
+from lab.timeutil import to_iso, utcnow
+
+
+SKILLS = {"idea": "analysis", "critique": "analysis", "synthesis": "synthesis",
+          "developer": "develop", "audit": "audit", "review": "synthesis", "data": "data"}
+INSTRUCTIONS = {
+    "idea": "Independently propose one specific executable Hyblock-centered hypothesis. Use the full card and spec schema. Register an evidence_protocol with explicit eligible variants before measurements. Choose an underexplored mechanism from coverage. State sourced facts versus assumptions. Past tests are historical feedback. Do not inspect another worker's proposal.",
+    "critique": "Independently challenge the supplied anonymous proposals against the frozen evidence. Identify real implementability, timing and risk defects and propose concrete repairs. Statistical uncertainty is a warning. Do not see another critic's output.",
+    "synthesis": "Synthesize the independently generated proposals and critiques into one executable card and full spec. Resolve concrete defects. Require at least one actually used hb_ input, an evidence_protocol and leverage <=1. Choose no_candidate only when the current proposals cannot be repaired; the next round continues. Choose needs_data only for a concrete free auxiliary source need.",
+    "developer": "Implement exactly the frozen spec as strategy source in the structured output, with an implementation note. The controller writes the files. Use TIMEFRAME, DATASETS, SYMBOLS and target_weights(ctx, params). Do not read files, execute commands, edit framework code or view test data. If the spec is ambiguous, ask one concrete blocking question with options. Include no comments or emojis in generated source.",
+    "audit": "Independently audit the frozen candidate, code, spec, leak evidence and train/validation results. Echo its exact candidate_id. Return specific findings with literal source/spec quotes and correct source lines when applicable. Critical/major findings must identify an actual correctness, timing, spec or risk defect. Treat Sharpe, statistical confidence, sample size and stress as warnings. Do not see the other auditor's report.",
+    "review": "Review this candidate's current evidence. Revise with a full next spec, answer a blocking question, retire the candidate for a concrete reason, or promote an audit_passed candidate to its historical test. Do not veto solely for low significance, small sample, Sharpe or stress. Do not optimize against the same candidate's test result. A retired candidate never stops the research campaign.",
+    "data": "Find a relevant zero-cost public source for the supplied request. Use native web search if available. Return a declarative FreeSource descriptor with documented license, historical availability and revision semantics, or an honest unavailable result. No authentication, purchase, Hyblock API calls, generated adapter code or model/provider calls. Never guess an availability timestamp for revised data.",
+}
+
+
+def queue_for(root: Path) -> NativeQueue:
+    return NativeQueue(runtime_dir(root) / "queue.sqlite3",
+                       max_active=int(settings(root)["runtime"].get("max_active", 2)))
+
+
+def remember(root: Path, key: str, text: str, *, hid: str | None = None, category: str = "observation",
+             evidence: list[str] | None = None) -> None:
+    path = paths_for(root).state / "native_lessons.jsonl"
+    if any(row.get("key") == key for row in read_jsonl(path)):
+        return
+    append_jsonl(path, {"key": key, "ts": to_iso(utcnow()), "hypothesis_id": hid,
+                        "category": category, "text": text, "evidence": evidence or []})
+
+
+def owned(root: Path) -> dict:
+    path = paths_for(root).state / "native_ownership.json"
+    return read_json(path) if path.is_file() else {"system_id": "antigravity-native", "hypotheses": []}
+
+
+def own(root: Path, hid: str) -> None:
+    value = owned(root)
+    if hid not in value["hypotheses"]:
+        value["hypotheses"].append(hid)
+        atomic_write_json(paths_for(root).state / "native_ownership.json", value)
+
+
+def _task_id(key: str) -> str:
+    return "task-" + hashlib.sha256(key.encode()).hexdigest()[:32]
+
+
+def lookup(queue: NativeQueue, key: str):
+    try:
+        return queue.get(_task_id(key))
+    except QueueError:
+        return None
+
+
+def enqueue(root: Path, queue: NativeQueue, *, kind: str, lane: str, key: str, context: dict,
+            hid: str | None = None, round_id: str | None = None, instruction: str = ""):
+    existing = lookup(queue, key)
+    if existing is not None:
+        return existing
+    skill_root = root / ".agents" / "skills"
+    skill = (skill_root / f"ag-native-{SKILLS[kind]}" / "SKILL.md").read_text(encoding="utf-8")
+    protocol = (skill_root / "ag-native-protocol" / "SKILL.md").read_text(encoding="utf-8")
+    identity = source_identity(root)
+    hashes = {"source_hash": identity["source_hash"], "policy_id": load_evaluation_policy(root).policy_id,
+              "context_sha256": digest(context), "workflow_sha256": file_hash(root / "workflows/native_task.py")}
+    if context.get("candidate_id"):
+        hashes["candidate_id"] = context["candidate_id"]
+    payload = {"kind": kind, "role": SKILLS[kind], "prompt": render_task(
+        kind, context, INSTRUCTIONS[kind] + "\n" + instruction, protocol + "\n" + skill),
+        "output_schema": result_model(kind).model_json_schema(), "hashes": hashes,
+        "context": context, "hid": hid, "round_id": round_id, "node_key": key,
+        "source_commit": identity["source_commit"]}
+    return queue.enqueue(kind, payload, lane, key)
+
+
+def node(root: Path, queue: NativeQueue, *, key: str, **kwargs):
+    count = int(settings(root)["runtime"].get("max_task_attempts", 3))
+    previous = None
+    for generation in range(count):
+        current_key = key if generation == 0 else f"{key}:repair:{generation}"
+        current = lookup(queue, current_key)
+        if current is None:
+            context = dict(kwargs.pop("context"))
+            if previous is not None:
+                context["previous_task_failure"] = {"task_id": previous.task_id, "reason": previous.reason}
+            return enqueue(root, queue, key=current_key, context=context, **kwargs)
+        if current.state != "FAILED":
+            return current
+        previous = current
+    return previous
+
+
+def schedule_data(root: Path, queue: NativeQueue, requests: list[str], origin: str) -> None:
+    for index, request in enumerate(requests):
+        enqueue(root, queue, kind="data", lane="data-neon", key=f"data:{origin}:{index}",
+                context={"request": request, "origin": origin, "catalog": history(root)["catalog"],
+                         "free_sources": history(root).get("free_sources", [])})
+
+
+def hypothesis_context(root: Path, hid: str, kind: str) -> dict:
+    context = focus(root, hid, auditor=kind == "audit", developer=kind == "developer")
+    context["native_lessons"] = [row for row in read_jsonl(paths_for(root).state / "native_lessons.jsonl")
+                                  if row.get("hypothesis_id") == hid][-20:]
+    if kind == "audit":
+        from lab.harness.holdout import candidate_for_audit
+        binding = candidate_for_audit(root, hid, load_card(root, hid).current_spec_version)
+        context["candidate_id"] = binding["candidate_id"]
+        context["candidate_binding"] = binding
+    return context
+
+
+def round_context(root: Path, round_id: str) -> dict:
+    config = load_system_config(root)
+    data = load_data_config(root)
+    result = history(root)
+    result.update(round_id=round_id, trading={"initial_capital_usdt": config.trading.initial_capital_usdt,
+                  "taker_fee": config.trading.taker_fee, "slippage_bps": config.trading.slippage_bps},
+                  split={key: str(getattr(data, key)) for key in
+                         ("window_start", "research_end", "validation_end", "holdout_start", "window_end")},
+                  implementation_limits={"max_param_combinations": config.loop.max_param_combos_per_spec,
+                                         "timeframes": list(config.harness.timeframes)})
+    return result

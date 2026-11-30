@@ -91,6 +91,8 @@ def run_claude(
     call: AgentCall, *, claude_exe: str | Path | Sequence[str] | None = None,
 ) -> AgentResult:
     """The executable override accepts a command prefix for offline process tests."""
+    from lab.native.settings import refuse_external_provider
+    refuse_external_provider(call.cwd)
     config = load_system_config(call.cwd)
     if claude_exe is None:
         claude_exe = shutil.which(config.agents.claude_command)

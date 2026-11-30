@@ -156,6 +156,9 @@ def _list_folder(folder_id: str) -> list[DriveEntry]:
 
 
 def fetch_hyblock(root: Path) -> dict[str, int]:
+    from lab.native.settings import native_enabled
+    if native_enabled(root):
+        raise PermissionError("Native research uses the fixed Hyblock archive; additional Hyblock API calls are disabled")
     config = load_data_config(root)
     if not config.hyblock_drive_folder_id:
         raise ValueError("Hyblock fetch requires [hyblock] drive_folder_id")

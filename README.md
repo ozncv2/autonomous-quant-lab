@@ -1,6 +1,39 @@
 # Algoritmic Hyblock
 
+## Bu branch: Antigravity native B sistemi
+
+`antigravity-native`, eski Fable/Astra + Opus araştırmasından bağımsız ikinci sistemdir. Bütün model işleri Antigravity App'in normal varsayılan Gemini konuşmalarında yürür; custom agent, Claude/Codex CLI veya dış model API'si kullanılmaz. Altı lane, sabit native Dynamic Workflow, kalıcı görev kuyruğu ve deterministik Python kontrol katmanı birlikte çalışır.
+
+A'nın çalıştığı checkout'ta branch değiştirme. B için ayrı tam clone oluştur:
+
+```bash
+git clone --branch antigravity-native --single-branch https://github.com/ozncv2/algoritmic_hyblock.git algoritmic_hyblock_antigravity
+cd algoritmic_hyblock_antigravity
+```
+
+Bu clone'u Antigravity App'te açıp normal varsayılan Gemini konuşmasına şu mesajı ver:
+
+> AGENTS.md ve ag-native-bootstrap skill'ini uygula. Native araştırma sistemini kur, gerçek model ve izin kontrollerini tamamla ve başlat; kurulumda doğrulanamayan adımı tamamlanmış gösterme.
+
+Kısa giriş [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md), ayrıntılı kurulum ve gerçek kabul adımları [docs/11-antigravity-baslatma.md](docs/11-antigravity-baslatma.md) içindedir. Python ortamını Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` hazırlar. Runtime bağımlılıkları `requirements-native.txt`, test bağımlılıkları `requirements-native-dev.txt` ile sabitlenir. Mevcut sanal ortamda temel işletim komutları şunlardır:
+
+```bash
+python -m lab native status
+python -m lab native stop
+python -m lab native resume
+```
+
+İlk kurulum, arşivin fiziksel ve hash doğrulamalı B kopyasını oluşturur. B'nin varsayılan veri yolları `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir; başka makinede gerçek kaynak/hedef yolları açıkça verilir. Paylaşılan Git worktree, hardlink veri veya A'nın yeni kayıtlarını sürekli eşitleme kullanılmaz.
+
+Aktif başarı profili, aynı adayın train, validation ve tarihsel test dönemlerinin **her birinde** maliyet sonrası net pozitifliktir. Başlangıç risk sınırları %25 düşüş ve 1x brüt maruziyettir. Hesap/sızıntı/spec kusurları engeldir; p değeri, Sharpe, düşük örneklem ve stres sonuçları tek başına ret nedeni değildir. Başarısız adaydan sonra başka araştırma açılır; başarılı paket sonrası da kullanıcı durdurana kadar devam edilir. Yeni ücretli Hyblock verisi veya yeni ileri pencere beklenmez. Araştırma gerçek para işlemi açmaz.
+
+Yerel testlerin geçmesi, kullanıcının App'inde altı konuşmanın açıldığı veya gerçek model/efor/izin kabulünün yapıldığı anlamına gelmez. `preflight --strict` bu kanıtları ister. Kurulu native konuşma yönetimi yeteneğinin sağlayamadığı adım açıkça engel olarak raporlanır; sahte conversation ID veya model beyanıyla tamamlanmış gösterilmez. İlk izinler hazır olduktan sonra normal araştırma turları arasında insan mesaj taşımaz. App/host kapalıyken veya terminal durumu doğrulanamayan iş varken kesintisiz çalışma iddiası kurulmaz.
+
+## Ortak çekirdek ve eski sistem referansı
+
 Binance USDT-M vadeli işlemleri için sürekli strateji araştırmasının temel sözleşme katmanı. Phase 0; hipotez ve spesifikasyon kayıtlarını, dosya güvenliğini, benzerlik denetimini, yaşam döngüsünü ve deterministik kabul kapısını sağlar. Phase 1a piyasa verilerini indirme, doğrulama ve yükleme katmanını ekler. Phase 1b sızıntı kontrollerini ve backtest motorunu sağlar. Phase 2 orkestratörü, ajan rollerini, görev metinlerini ve brifingleri ekler.
+
+Aşağıdaki çekirdek açıklamaları ve eski belgeler tarihsel referans olarak korunur. Bu branch'te etkin araştırma akışı [native tasarımın ikinci sürümü](docs/10-antigravity-native-tasarim.md) ve native başlatıcıdır. `config/system.toml` içindeki eski `[models]`, `[agents]` ve `[codex]` sağlayıcı ayarları B'de model başlatmaz; ortak veri, trading ve harness sözleşmeleri için dosya korunur. Native model/lane ayarları `config/native.toml` dosyasındadır.
 
 Projenin amacı, mimarisi, geçmişi, sonuçları, riskleri ve yol haritası için [docs/](docs/README.md) klasörüne bakın.
 
@@ -9,13 +42,15 @@ Projenin amacı, mimarisi, geçmişi, sonuçları, riskleri ve yol haritası iç
 | `docs/` | Projenin amacı, mimarisi, verisi, sonuçları, riskleri, yol haritası, işletimi ve sözlüğü |
 | `config/` | Sistem ayarları, evren, veri ayarları, veri kataloğu ve insanın belirlediği kabul eşikleri |
 | `lab/` | Orkestratör, veri katmanı, backtest harness'i, kapı, kayıt işlemleri ve komut satırı |
-| `.claude/agents/` | Analist, geliştirici ve denetçi rollerinin tanımları |
+| `.agents/skills/` | Native bootstrap, task, analiz, protokol, sentez, geliştirme, audit ve veri yönergeleri |
+| `workflows/` | Native üst düzey await içeren sabit task ve smoke script'leri |
+| `.claude/agents/` | Eski A sistemi rol tanımları; native branch'in başlatıcısı değildir |
 | `prompts/` | Her adımın görev metni (yeni hipotez, inceleme, uygulama, denetim, terfi, derleme) |
 | `schemas/` | `lab export-schemas` ile üretilen JSON Schema dosyaları |
 | `templates/` | Doğrulanabilir örnek kayıtlar ve örnek strateji |
 | `research/` | Hipotez kartları, sürümlü spec'ler, strateji kodları, sonuç kartları ve denetimler |
 | `state/` | Eklemeli günlükler (olay, karar, ders, mezarlık, karne, defter), analist özeti, veri raporları |
-| `scripts/` | Windows'ta turları ve durum raporunu başlatan betikler |
+| `scripts/` | Native bootstrap/App sidecar başlatıcıları ve eski A betikleri |
 | `reports/`, `research_notes/` | Tasarım aşamasındaki derin araştırma raporları ve notları |
 | `scratch/` | Ajanların geçici taslakları ve eski keşif betikleri (bkz. `scratch/README.md`) |
 | `tests/` | Test paketi |
@@ -25,9 +60,9 @@ Projenin amacı, mimarisi, geçmişi, sonuçları, riskleri ve yol haritası iç
 | `STOP` | Varsa çalışma bir sonraki adımdan önce durur; yeniden başlatmadan önce silinir |
 
 `config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md` ve `NOTLAR.md` insana aittir;
-ajanlar değiştirmez. Piyasa verileri depo dışında `H:/algoritmic_hyblock_data` dizininde tutulur. Kilitli veri yolu `H:/algoritmic_hyblock_locked` olarak ayarlıdır.
+ajanlar değiştirmez. Eski A veri yolları `H:/algoritmic_hyblock_data` ve `H:/algoritmic_hyblock_locked` dizinleridir. B, `config/native.toml` ve kendi `state/native_installation.json` kaydıyla ayrı veri kopyasını kullanır.
 
-Komutları depo kökünde mevcut sanal ortamın Python'u ile çalıştırın; paket kurulumu gerekmez:
+Aşağıdaki komutlar ortak kayıt katmanının insan tarafından kullanılabilen yardımcı araçlarıdır. Native model işçileri canonical kayıtları bu komutlarla değiştirmez; işlemleri broker uygular. Native ortamı kurmak için yukarıdaki başlatıcı ve sabit bağımlılık dosyalarını kullanın:
 
 ```powershell
 # JSON Schema dosyalarını üretir.
@@ -52,22 +87,15 @@ Komutları depo kökünde mevcut sanal ortamın Python'u ile çalıştırın; pa
 .\.venv\Scripts\python -m pytest
 ```
 
-## Turlar
+## Eski A turları bu branch'te devre dışıdır
 
-```powershell
-# Araştırma turlarını görünmez bir pencerede başlatır; günlük H:\algoritmic_hyblock_data\logs\run.log.
-scripts\run_tours.cmd 5
-# Aynı işi ön planda yapar.
-.\.venv\Scripts\python -m lab run --tours 5
-# Yalnızca sıradaki tek adımı çalıştırır.
-.\.venv\Scripts\python -m lab cycle
-```
-
-Kökte `STOP` dosyası oluşturmak çalışmayı bir sonraki adımdan önce bitirir. Ayrıntılar `docs/08-isletim.md` içindedir.
+`scripts/run_tours.cmd`, `lab run --tours` ve `lab cycle`, eski A orkestratörünün girişleridir. Native modda dış sağlayıcı başlamadan reddedilir. B'yi bunlarla başlatmayın; `lab native` komutlarını ve App sidecar'ını kullanın. `docs/08-isletim.md` eski A işletim referansıdır. B'nin STOP ve toparlanma davranışı `docs/11-antigravity-baslatma.md` içinde açıklanır.
 
 Zamanlar UTC ve `Z` son ekiyle saklanır. Durum raporu İstanbul saatini de gösterir. Çıkış kodları: `0` başarı, `1` doğrulama/kullanım hatası, `2` kural nedeniyle ret.
 
 ## Veri
+
+Bu bölüm ortak veri katmanının tarihsel çalışma biçimini anlatır. Native B ilk arşivi bootstrap ile dondurur; çalışma sırasında ücretli Hyblock yenilemesi yapmaz. `hyblock-fetch` native modda engellenir. Yeni ücretsiz yardımcı kaynaklar `FreeSource` sözleşmesiyle ayrı release olarak alınır; var olan arşiv veya eski veri kimliği üzerine yazılmaz.
 
 Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `config/data.toml` içindedir. Binance arşivleri SHA-256 ile doğrulanır; aylık dosya yoksa mumlar günlük arşivlerden, fonlama REST API'den alınır. Veriler veri seti/sembol/ay başına Parquet olarak `H:/algoritmic_hyblock_data/parquet/` altında tutulur. Manifest, metadata ve tam kalite raporu aynı veri dizinindedir; kısa rapor `state/data_quality.md` dosyasına yazılır.
 
@@ -107,5 +135,5 @@ def long_liquidations(ctx):
 
 `leakcheck` statik ve kesilmiş veri kontrollerini yapar; araştırma kayıtlarını değiştirmez.
 `backtest`, araştırma ve doğrulama bölgelerinde ücret, kayma, funding ve likidasyonu
-hesaplar; maliyet/gecikme streslerini kapıya uygular ve sonuçları kaydeder.
+hesaplar ve sonuçları kaydeder. Eski A profili kendi kabul kurallarını kullanır; native pratik profilde maliyet/gecikme stresleri uyarıdır. Native üretim akışı, bu hesapları korunan deterministik worker üzerinden yürütür.
 `backtest` kilitli holdout verisini hiçbir zaman okumaz.

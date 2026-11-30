@@ -226,7 +226,9 @@ def test_run_stops_at_cycle_cap(tmp_root, capsys, tours, limit, expected):
 
 
 def test_resting_statuses_share_the_cycle_definition():
-    assert {status for status in NEXT_ACTOR if is_resting(status)} == {"parked", "killed", "rejected", "accepted"}
+    assert {status for status in NEXT_ACTOR if is_resting(status)} == {
+        "parked", "killed", "rejected", "accepted", "qualified_historical",
+    }
 
 
 def test_console_events_that_end_the_run_are_named():

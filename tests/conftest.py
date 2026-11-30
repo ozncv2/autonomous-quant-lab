@@ -35,9 +35,20 @@ def tmp_path() -> Iterator[Path]:
 @pytest.fixture
 def tmp_root(tmp_path: Path) -> Path:
     shutil.copytree(PROJECT_ROOT / "config", tmp_path / "config")
+    (tmp_path / "config" / "native.toml").unlink(missing_ok=True)
     (tmp_path / "research").mkdir()
     (tmp_path / "state").mkdir()
     return tmp_path
+
+
+@pytest.fixture
+def native_root(tmp_root: Path) -> Path:
+    (tmp_root / "config" / "native.toml").write_text(
+        '[evaluation]\nmode = "retrospective_archive"\n'
+        'gate_policy = "practical_historical_v1"\n'
+        'max_drawdown = 0.25\nmax_gross_exposure = 1.0\n', encoding="utf-8",
+    )
+    return tmp_root
 
 
 @pytest.fixture

@@ -2,12 +2,14 @@
 
 import ast
 from copy import deepcopy
+from pathlib import Path
 from types import ModuleType
 
 import numpy as np
 import pandas as pd
 
 from lab.data.catalog import HYBLOCK_DATASETS, split_dataset
+from lab.data.external import is_external
 from lab.harness.api import StrategyContext
 from lab.harness.bars import TIMEFRAMES
 from lab.harness.simulate import InvalidWeights, align_weights
@@ -15,7 +17,11 @@ from lab.harness.simulate import InvalidWeights, align_weights
 
 ALLOWED = {"numpy", "pandas", "math", "statistics", "typing", "dataclasses", "functools",
            "itertools", "collections", "lab.harness.api"}
-FORBIDDEN = {"open", "exec", "eval", "compile", "__import__", "globals", "locals", "input", "breakpoint"}
+FORBIDDEN = {"open", "exec", "eval", "compile", "__import__", "globals", "locals", "input", "breakpoint",
+             "getattr", "setattr", "delattr", "vars", "dir"}
+FORBIDDEN_ATTRIBUTES = {"sys", "os", "subprocess", "socket", "ctypes", "threading", "_thread",
+                        "multiprocessing", "builtins", "importlib", "modules", "f_globals", "f_locals",
+                        "f_builtins", "gi_frame", "cr_frame", "query"}
 
 
 def _negative(node):
@@ -26,7 +32,7 @@ def _negative(node):
         return False
 
 
-def static_check(source: str, timeframes=TIMEFRAMES) -> list[str]:
+def static_check(source: str, timeframes=TIMEFRAMES, *, root: Path | None = None) -> list[str]:
     try:
         tree = ast.parse(source)
     except SyntaxError as error:
@@ -45,9 +51,15 @@ def static_check(source: str, timeframes=TIMEFRAMES) -> list[str]:
         accessors = []
         if isinstance(node, ast.Attribute):
             accessors = [node.attr]
+            if node.attr.startswith("__") or node.attr in FORBIDDEN_ATTRIBUTES:
+                report(node, f"Unsafe attribute is not allowed: {node.attr}")
         elif isinstance(node, ast.ImportFrom):
             accessors = [alias.name for alias in node.names]
+        if isinstance(node, ast.Name) and node.id.startswith("__"):
+            report(node, "Dunder names are not allowed")
         for accessor in accessors:
+            if accessor.startswith("__") or accessor in FORBIDDEN:
+                report(node, f"Unsafe accessor is not allowed: {accessor}")
             if accessor.startswith("read_") or accessor in file_methods:
                 report(node, f"File I/O is not allowed: {accessor}")
         if isinstance(node, (ast.Import, ast.ImportFrom)):
@@ -117,7 +129,8 @@ def static_check(source: str, timeframes=TIMEFRAMES) -> list[str]:
         elif name == "DATASETS":
             try:
                 valid = isinstance(value, list) and all(
-                    isinstance(v, str) and split_dataset(v)[0] in {"funding", "metrics_5m", *HYBLOCK_DATASETS}
+                    isinstance(v, str) and (split_dataset(v)[0] in {"funding", "metrics_5m", *HYBLOCK_DATASETS}
+                    or root is not None and is_external(root, split_dataset(v)[0]))
                     for v in value
                 )
             except ValueError:

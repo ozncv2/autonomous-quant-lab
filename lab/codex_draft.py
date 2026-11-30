@@ -75,6 +75,8 @@ def build_task(root: Path) -> str:
 
 def make_draft(root: Path, *, run: Callable = subprocess.run) -> str | None:
     """Write the draft files into scratch/. Returns a note for the event log, or None if not tried."""
+    from lab.native.settings import refuse_external_provider
+    refuse_external_provider(root)
     config = load_system_config(root).codex
     scratch = root / "scratch"
     if not config.draft_new_hypothesis or (scratch / FILES["card"]).is_file():

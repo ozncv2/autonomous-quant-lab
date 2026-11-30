@@ -10,7 +10,7 @@ def print_schedule(root: Path) -> None:
     root = root.resolve()
     scripts = root / "scripts"
     scripts.mkdir(parents=True, exist_ok=True)
-    log_dir = paths_for(root).data_dir / "logs"
+    log_dir = str(paths_for(root).data_dir) + "\\logs"
     for name, minutes in (("cycle", 5), ("status", 60)):
         script = scripts / f"run_{name}.cmd"
         batch_root = str(root).replace("%", "%%")

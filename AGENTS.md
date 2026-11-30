@@ -1,0 +1,33 @@
+# Antigravity native araştırma sistemi
+
+Bu branch, `docs/10-antigravity-native-tasarim.md` belgesinin 30 Kasım 2026 tarihli ikinci sürümünü uygular. Eski Fable/Astra + Opus sistemi ayrı clone, veri, ortam ve state ile çalışır. Bu çalışma alanından eski sisteme yazma, otomatik merge/pull yapma veya onun yeni sonuçlarını alma.
+
+Kullanıcı “başlat”, “native sistemi kur” veya “devam et” dediğinde `ag-native-bootstrap` skill'ini kullan. İlk kurulumdan sonra normal araştırma turları arasında kullanıcıdan mesaj taşımasını veya karar vermesini isteme. Platform yetkisi, gerçek oturum erişimi veya doğrulanamayan runtime özelliği engelse hangi adımın eksik olduğunu açıkla; kurulumu tamamlanmış gösterme. STOP isteğini hemen uygula.
+
+## Native çalışma sözleşmesi
+
+Bütün model işleri Antigravity'nin normal varsayılan konuşmalarında ve native Dynamic Workflow ile çalışır. Custom agent, `.agents/agents`, plugin agent, `define_subagent`, harici model API/SDK, Claude/Codex CLI ve headless model wrapper kullanma. Rolü skill ve görev paketi belirler. `self` ajanı normal varsayılan parent'tan başlat; `type_name="self"`, `model="inherit"`, `workspace="inherit"` değerlerini koru.
+
+Kayıtlı lane'ler `analysis-carbon`, `analysis-neon`, `developer-neon`, `audit-carbon`, `audit-neon`, `data-neon` adlarını taşır. Carbon lane'leri Carbon High, Neon lane'leri Neon Extra kullanır. Model ve efor kimliğini modelin kendi beyanından çıkarma; native metadata veya gerçekten yapılmış operatör doğrulaması gerekir. Kaynak yetersizliğinde başka sağlayıcıya geçme.
+
+Görev başına yeni native bağlam kullan. Parent geçmişini, `trajectory()` çıktısını, başka konuşma kayıtlarını veya ilgisiz görevleri çocuğa verme. İki bağımsız analiz veya audit ilk tesliminden önce birbirinin çıktısını görmez. Ayrı konuşma ve bu talimatlar erişim kontrolü değildir; erişim gerçek proje/terminal izinleri ve kabul kontrolleriyle sınırlandırılır.
+
+Parent dispatcher, kayıtlı `workflows/native_task.py` script'ini değiştirmeden çalıştırır. Worker yalnız sabit paketteki `prompt`, `output_schema` ve izinli girdilerle çalışır. Worker çıktısını native `finish` ile döndürür; `result.json`, `receipt.json`, lock, queue, registry, canonical source veya state yazmaz. Developer kaynak kodunu şemadaki metin alanlarında, data worker desteklenen bildirimli kaynak tanımını verir; deterministik kontrol katmanı bunları doğrulayıp uygular. Data worker serbest Python adaptörü üretmez veya çalıştırmaz. `NOTLAR.md` yalnız kullanıcı tarafından düzenlenir.
+
+Kota veya timeout karsız aday demek değildir. Lease süresinin dolması worker'ın bittiğinin kanıtı değildir. Terminal kanıtı olmayan slotu yeniden kullanma, başarı receipt'i üretme veya aynı attempt'i tekrar çalıştırma. Sabit workflow'un hash'i, görev kimliği, lease, veri/politika/kod kimlikleri uyumlu olmalıdır.
+
+## Araştırma ve karar politikası
+
+Mevcut Hyblock arşivini değişmez kullan. Yeni ücretli veri, abonelik veya ücretli model API'si açma. Her hedef stratejide en az bir Hyblock girdisi işlem kararını gerçekten etkilesin. BTCUSDT/ETHUSDT ve her tablonun gerçek tarih/sütun kapsamını paket kataloğundan doğrula; bütün arşivlerin aynı kapsamda olduğunu varsayma. Ücretsiz ek kaynaklar ayrı sürümlenir; canlı Hyblock akışının yokluğu tarihsel araştırmayı durdurmaz.
+
+Aktif değerlendirme `retrospective_archive` ve `practical_historical_v1` politikasıdır. Aynı dondurulmuş adayın train, validation ve test net getirileri ayrı ayrı pozitif olmalıdır. Başlangıç riski her dönemde ve birleşik izlemede en fazla %25 düşüş ve en fazla 1x brüt maruziyettir. Sonuç gördükten sonra sınır, split veya politika değiştirme. Sızıntı, yanlış zamanlama, eksik maliyet, hesap hatası, spec ihlali veya kimlik uyuşmazlığı geçişi engeller.
+
+Sharpe, p değeri, örneklem/işlem sayısı, çoklu deneme ve stres sonuçları görünür uyarı ve sıralama bilgisi verir. Bunlardan yeni katı ret koşulu üretme. Eski notlardaki istatistik vetolarını veya yeni ileri veri bekleme şartlarını aktif karar olarak taşıma. Geçerli ölçüm eksikse başarı uydurma. Tekrarlanan tarihsel testleri yeni bağımsız sınav gibi sunma; uygun sonucu `qualified_historical`, güncel beslemesi olmayan ürünü ayrıca `historical_only` olarak bildir.
+
+Analist kod yazmaz, betik çalıştırmaz, ham veri analizi veya backtest yapmaz. Ölçüm ihtiyaçlarını geliştirici ve deterministik harness için tarif eder. Developer ve audit ham tarihsel test dosyalarını okuyamaz. Bu dosyalara yalnız deterministik test çalışanı erişir.
+
+Başarısız aday, `NO_CANDIDATE`, `NEEDS_EVIDENCE` veya veri bekleyen iş kampanyayı bitirmez. Görev düzeyindeki gerekçeyi kaydet, sonraki hazır iş için kontrol katmanına dön. Aynı fikri isim değiştirerek yeniden açma; anlamlı değişiklik veya yeni kanıtı belirt. Başarılı ürün tesliminden sonra araştırma, kullanıcı STOP diyene kadar sürer. Gerçek para işlemi başlatma.
+
+## Göreve göre skill
+
+Kurulum ve toparlanma için `ag-native-bootstrap`, dispatcher işi için `ag-native-task`, bağımsız hipotez veya çürütme için `ag-native-analysis`, deney sözleşmesi için `ag-native-protocol`, dondurulmuş raporların seçimi için `ag-native-synthesis`, strateji kodu için `ag-native-develop`, bağımsız inceleme için `ag-native-audit`, ücretsiz veri kaynağı/adaptörü için `ag-native-data` kullan. Yalnız görevle ilgili skill ve izinli referansları oku. Paketin çıktı şemasına uymak için gerçek dışı alan doldurma; ölçülmemiş şeyi ölçülmüş gösterme.

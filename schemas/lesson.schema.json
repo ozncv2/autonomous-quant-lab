@@ -2,7 +2,7 @@
   "additionalProperties": false,
   "properties": {
     "lesson_id": {
-      "pattern": "^L-\\d{4}$",
+      "pattern": "^L-\\d{4,}$",
       "title": "Lesson Id",
       "type": "string"
     },
@@ -67,7 +67,7 @@
     },
     "supersedes": {
       "items": {
-        "pattern": "^L-\\d{4}$",
+        "pattern": "^L-\\d{4,}$",
         "type": "string"
       },
       "title": "Supersedes",
@@ -76,7 +76,7 @@
     "retired_by": {
       "anyOf": [
         {
-          "pattern": "^L-\\d{4}$",
+          "pattern": "^L-\\d{4,}$",
           "type": "string"
         },
         {

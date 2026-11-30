@@ -13,6 +13,7 @@ import pandas as pd
 from lab.config import load_data_config, load_universe
 from lab.data.catalog import HYBLOCK_DATASETS, KNOWN_DATASETS, split_dataset
 from lab.data.convert import empty_frame, midnight_ms, month_starts
+from lab.data.external import external_empty, is_external
 from lab.paths import paths_for
 
 
@@ -47,7 +48,8 @@ def load(
     A column projection can include the synthetic symbol column.
     """
     dataset, selector = split_dataset(dataset)
-    if dataset not in KNOWN_DATASETS:
+    external = dataset not in KNOWN_DATASETS and is_external(root, dataset)
+    if dataset not in KNOWN_DATASETS and not external:
         raise ValueError(f"Unknown dataset: {dataset}")
     if exchange is not None and (dataset not in HYBLOCK_DATASETS or selector not in (None, exchange)):
         raise ValueError(f"Invalid exchange filter for {dataset}")
@@ -66,14 +68,15 @@ def load(
     start = datetime.fromtimestamp(start_ms / 1000, UTC).date()
     end = datetime.fromtimestamp(end_ms / 1000, UTC).date()
     frames = []
-    empty = empty_frame(dataset)
+    time_column = "available_ts" if external else "ts"
+    empty = external_empty(root, dataset) if external else empty_frame(dataset)
     empty["symbol"] = pd.Series(dtype="string")
     projection = list(columns) if columns is not None else None
     parquet_columns = None
     if projection is not None:
-        parquet_columns = list(dict.fromkeys(["ts", *(c for c in projection if c != "symbol")]))
+        parquet_columns = list(dict.fromkeys(["ts", time_column, *(c for c in projection if c != "symbol")]))
         empty = empty.loc[:, [*parquet_columns, "symbol"]]
-    filters = [("ts", ">=", start_ms), ("ts", "<=", end_ms)]
+    filters = [(time_column, ">=", start_ms), (time_column, "<=", end_ms)]
     if exchange is not None:
         filters.append(("exchange", "==", exchange))
     schema = empty.dtypes
@@ -93,7 +96,7 @@ def load(
                 if ordered:
                     ordered = frame.columns.identical(empty.columns) and frame.dtypes.equals(schema)
                 if ordered and not frame.empty:
-                    times = frame["ts"]
+                    times = frame[time_column]
                     ordered = times.is_monotonic_increasing and (
                         last_ts is None or last_ts <= times.iat[0])
                     last_ts = times.iat[-1]
@@ -104,5 +107,5 @@ def load(
         frames.sort(key=lambda item: item[0])
     combined = pd.concat([frame for _, frame in frames], ignore_index=True)
     if not ordered:
-        combined = combined.sort_values(["symbol", "ts"], kind="stable", ignore_index=True)
+        combined = combined.sort_values(["symbol", time_column], kind="stable", ignore_index=True)
     return combined if projection is None else combined.loc[:, projection]

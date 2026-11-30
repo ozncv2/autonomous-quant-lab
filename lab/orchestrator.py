@@ -241,7 +241,7 @@ def _commit_message(root: Path, situation: str, hid: str | None, ok: bool, messa
     changes = list(dict.fromkeys(changes))
     ids = set()
     for event in events:
-        ids.update(re.findall(r"\b(?:H-\d{4}|D-\d{6}|Q-\d{4}|L-\d{4}|RC-\d{4})\b",
+        ids.update(re.findall(r"\b(?:H-\d{4,}|D-\d{6,}|Q-\d{4,}|L-\d{4,}|RC-\d{4,})\b",
                               f"{event.ref or ''} {event.hypothesis_id or ''} {event.message}"))
     lines = ["Status changes: " + ("; ".join(changes) or "none"),
              "New ids: " + (", ".join(sorted(ids & (_existing_ids(root) - previous_ids))) or "none")]
@@ -406,6 +406,8 @@ def _run_locked(root: Path, *, runner: Callable, git: Callable, now: Callable,
 def run_cycle(root: Path, *, runner: Callable = run_claude, git: Callable = git_commit_push,
               now: Callable = utcnow, dry_run: bool = False,
               drafter: Callable | None = None) -> CycleResult:
+    from lab.native.settings import refuse_external_provider
+    refuse_external_provider(root)
     paths = paths_for(root)
     if paths.stop.exists():
         if not dry_run:

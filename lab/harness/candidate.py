@@ -17,6 +17,7 @@ from lab.data.catalog import split_dataset
 from lab.data.convert import month_starts
 from lab.data.manifest import file_digest, read_latest
 from lab.paths import paths_for
+from lab.policy import evaluation_context, load_evaluation_policy
 from lab.schemas import ResultCard, RunRecord, Spec
 from lab.store import atomic_write_json, read_json
 
@@ -29,10 +30,13 @@ def digest(value) -> str:
 def _engine_id() -> str:
     lab = Path(__file__).resolve().parents[1]
     sources = [*lab.glob("harness/*.py"), *lab.glob("data/*.py"),
-               *(lab / name for name in ("config.py", "schemas.py", "gate.py", "paths.py", "timeutil.py"))]
+               *(lab / name for name in ("config.py", "schemas.py", "gate.py", "paths.py", "timeutil.py", "policy.py"))]
     evidence = lab / "evidence.py"
     if evidence.is_file():
         sources.append(evidence)
+    worker = lab / "native" / "worker.py"
+    if worker.is_file():
+        sources.append(worker)
     return digest({p.relative_to(lab).as_posix(): file_digest(p) for p in sources})
 
 
@@ -127,6 +131,8 @@ def freeze(root: Path, spec: Spec, source: str, symbols, datasets, timeframe: st
                 files[path] = (locked, entry.parquet_sha256)
     if frozen_locked is None:
         frozen_locked = closed
+    if load_evaluation_policy(root).historical and frozen_locked != closed:
+        raise ValueError("Tarihsel adayın dondurulmuş veri sürümü değişti.")
     for key, expected in frozen_locked.items():
         if closed.get(key) != expected:
             raise ValueError(f"Adayın kilitli veri bölümü değişti: {key}")
@@ -143,6 +149,7 @@ def freeze(root: Path, spec: Spec, source: str, symbols, datasets, timeframe: st
         "brackets": file_digest(paths.data_dir / system.trading.brackets_file),
         "symbols": list(symbols), "datasets": list(datasets), "timeframe": timeframe,
         "open": opened, "locked_at_validation": frozen_locked,
+        "evaluation": evaluation_context(root, spec),
     })
     return Package(identity, files, closed, digest([opened, closed]))
 
@@ -155,8 +162,17 @@ def validation_run(result: ResultCard, ledger: list[RunRecord]) -> RunRecord:
         raise ValueError(f"{result.result_id} için tekil doğrulama koşusu bulunamadı.")
     row = rows[0]
     if (not result.candidate_id or result.candidate_id != row.candidate_id or not row.datasets
-            or result.validation != row.metrics or result.stress != row.stress):
+            or result.validation != row.metrics or result.stress != row.stress
+            or any(getattr(result, name) != getattr(row, name) for name in (
+                "evaluation_mode", "gate_policy", "policy_id", "protocol_id", "split_id",
+            ))):
         raise ValueError(f"{result.result_id} doğrulama kaydı adayla uyuşmuyor. Yeni doğrulama gerekli.")
+    if result.evaluation_mode == "retrospective_archive":
+        research = [item for item in ledger if item.run_id in result.run_ids and item.zone == "research"
+                    and item.status == "ok" and item.candidate_id == row.candidate_id]
+        if (len(research) != 1 or research[0].metrics != result.research
+                or result.combined is None or result.combined != row.evaluation_metrics.get("combined")):
+            raise ValueError(f"{result.result_id} araştırma veya birleşik risk kaydı adayla uyuşmuyor.")
     return row
 
 

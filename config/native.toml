@@ -1,0 +1,53 @@
+[runtime]
+enabled = true
+system_id = "antigravity-native"
+branch = "antigravity-native"
+directory = ".native-runtime"
+max_active = 2
+max_pending_hypotheses = 2
+history_index_limit = 300
+poll_seconds = 10
+lease_seconds = 7200
+quota_backoff_seconds = 1800
+max_task_attempts = 3
+max_implementation_repairs = 3
+harness_timeout_seconds = 43200
+publish = true
+
+[evaluation]
+mode = "retrospective_archive"
+gate_policy = "practical_historical_v1"
+max_drawdown = 0.25
+max_gross_exposure = 1.0
+
+[paths]
+data_dir = "H:/algoritmic_hyblock_agy_data"
+locked_dir = "H:/algoritmic_hyblock_agy_locked"
+
+[bootstrap]
+source_data_dir = "H:/algoritmic_hyblock_data"
+source_locked_dir = "H:/algoritmic_hyblock_locked"
+
+[lanes.analysis-carbon]
+model = "gemini-4-carbon"
+effort = "high"
+
+[lanes.analysis-neon]
+model = "gemini-4-neon"
+effort = "xhigh"
+
+[lanes.developer-neon]
+model = "gemini-4-neon"
+effort = "xhigh"
+
+[lanes.audit-carbon]
+model = "gemini-4-carbon"
+effort = "high"
+
+[lanes.audit-neon]
+model = "gemini-4-neon"
+effort = "xhigh"
+
+[lanes.data-neon]
+model = "gemini-4-neon"
+effort = "xhigh"

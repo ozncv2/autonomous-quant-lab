@@ -83,7 +83,7 @@ class MemorySnapshot:
             return "state/summary.md is missing"
         if self.words > 2000:
             return f"summary has {self.words} words (maximum 2000)"
-        missing = set(re.findall(r"L-\d{4}(?!\d)", self.summary)) - self.active_ids
+        missing = set(re.findall(r"L-\d{4,}(?!\d)", self.summary)) - self.active_ids
         if missing:
             return "summary cites unknown or retired lessons: " + ", ".join(sorted(missing))
         if len(self.active_ids) > len(before.active_ids):

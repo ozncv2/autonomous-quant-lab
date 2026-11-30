@@ -3,29 +3,33 @@
 from copy import deepcopy
 from datetime import UTC, datetime
 import json
+from math import isfinite
 from pathlib import Path
 import sys
 from typing import Literal
 
+import numpy as np
+
 from lab.briefing_parts import load_results
 from lab.config import (
     HoldoutThresholds, SystemConfig, TradingConfig, load_data_config, load_holdout_thresholds,
-    load_system_config,
+    load_system_config, load_gate_profile,
 )
 from lab.data.catalog import split_dataset
 from lab.data.convert import month_starts
 from lab.data.load import zone_range
 from lab.data.manifest import read_latest
-from lab.evidence import check_holdout_window, selection_trials
+from lab.evidence import check_holdout_window, historical_test_count, historical_test_identity, record_test_exposure, selection_trials
 from lab.fingerprint import fingerprint, similarity_tokens
-from lab.gate import eligible_result
+from lab.gate import eligible_result, evaluate
 from lab.harness import candidate, runner
 from lab.harness.leak import static_check, truncation_check
 from lab.harness.evidence import measure_sample
 from lab.harness.metrics import daily_returns, zone_metrics
-from lab.harness.simulate import load_brackets, simulate
+from lab.harness.simulate import align_weights, load_brackets, simulate
 from lab.ids import next_id
 from lab.paths import paths_for
+from lab.policy import EvaluationPolicy, evaluation_context, load_evaluation_policy
 from lab.registry import _transition_locked, load_card
 from lab.schemas import (
     Contract, Event, EvidenceProtocol, GraveyardEntry, HypothesisCard, Metrics, ResultCard, RunRecord, Spec,
@@ -49,9 +53,24 @@ class HoldoutResult(RunRecord):
     zone_days: dict[str, int]
     variants_tested: int
     variants_passed: int
+    warnings: list[str] = []
+    test_exposure_id: str | None = None
+    test_exposure_count: int = 0
 
 
-def _passes(metrics: Metrics, thresholds: HoldoutThresholds, protocol: EvidenceProtocol | None = None) -> bool:
+def _passes(metrics: Metrics, thresholds: HoldoutThresholds, protocol: EvidenceProtocol | None = None,
+            *, policy: EvaluationPolicy | None = None, research: Metrics | None = None,
+            validation: Metrics | None = None, combined: Metrics | None = None) -> bool:
+    if policy is not None and policy.historical:
+        for part in (research, validation, metrics, combined):
+            if part is None or not all(isfinite(value) for value in (part.net_return, part.max_drawdown)):
+                return False
+            if part.net_return <= 0 or part.max_drawdown > policy.max_drawdown:
+                return False
+            if (part.max_gross_exposure is None or not isfinite(part.max_gross_exposure)
+                    or part.max_gross_exposure > policy.max_gross_exposure + 1e-9):
+                return False
+        return True
     if not (metrics.net_return > thresholds.net_return_min and metrics.max_drawdown <= thresholds.max_drawdown_max):
         return False
     if protocol is None:
@@ -71,6 +90,15 @@ def _select_variant(results: list[ResultCard], spec: Spec) -> ResultCard:
 
 
 def _check_selection(root: Path, spec: Spec, result: ResultCard, ledger: list[RunRecord]) -> None:
+    policy = load_evaluation_policy(root)
+    if policy.historical:
+        if any(getattr(result, key) != value for key, value in evaluation_context(root, spec).items()):
+            raise ValueError("Adayın tarihsel değerlendirme kimliği değişti.")
+        gate = evaluate(result.research, result.validation, result.stress, load_gate_profile(root, spec.gate_profile),
+                        spec.gate_profile, spec.evidence_protocol, policy=policy, combined=result.combined)
+        if not gate.passed:
+            raise ValueError("Aday tarihsel pratik doğrulama koşullarını karşılamıyor.")
+        return
     protocol = spec.evidence_protocol
     sample = result.validation.sample_evidence
     if (sample is None or sample.p_value is None
@@ -108,6 +136,8 @@ def _check_open(root: Path, config: SystemConfig, spec: Spec, strategy, params: 
     errors = runner._runtime_check(strategy, bars.ctx, params, spec.leverage)
     if not errors:
         errors = truncation_check(strategy, bars.ctx, params, config.harness.leak_cut_fractions)
+    if not errors and load_evaluation_policy(root).historical and runner.strategy_validator is not None:
+        errors = runner.strategy_validator(root, spec, strategy, bars.ctx, [("selected", params)])
     if errors:
         raise ValueError(f"İkinci sınav sızıntı kontrolü: {errors[0]}")
 
@@ -129,10 +159,11 @@ def candidate_for_audit(root: Path, hid: str, version: int) -> dict[str, str]:
 
 def _measure(root: Path, hid: str, config: SystemConfig, validation: RunRecord) -> tuple[RunRecord, list[str]]:
     spec, path, source = runner._inputs(root, hid, allowed=("holdout_test",))
-    errors = static_check(source, config.harness.timeframes)
+    errors = static_check(source, config.harness.timeframes, root=root)
     if errors:
         raise ValueError(f"İkinci sınav statik kontrolü: {errors[0]}")
     strategy = runner._import_strategy(path, source)
+    policy = load_evaluation_policy(root)
     try:
         symbols, datasets, _ = runner._market_inputs(root, spec, strategy)
         _check_coverage(root, set(datasets) | set(_spec_datasets(spec)), set(symbols) | set(spec.symbols or []))
@@ -148,12 +179,26 @@ def _measure(root: Path, hid: str, config: SystemConfig, validation: RunRecord) 
         start, end = zone_range(root, "holdout")
         try:
             bars, _ = runner._context(root, spec, strategy, allow_holdout=True)
-            weights = strategy.target_weights(bars.ctx.copy(), deepcopy(params))
+            weights, _ = align_weights(strategy.target_weights(bars.ctx.copy(), deepcopy(params)),
+                                       bars.ctx.index, bars.ctx.symbols)
+            if policy.historical:
+                for zone in ("research", "validation"):
+                    stop = bars.ctx.index.searchsorted(zone_range(root, zone)[1], side="right")
+                    prior_ctx = bars.ctx.copy(stop)
+                    prior, _ = align_weights(strategy.target_weights(prior_ctx, deepcopy(params)),
+                                             prior_ctx.index, prior_ctx.symbols)
+                    if not np.allclose(weights.iloc[:stop], prior, rtol=0, atol=1e-12):
+                        raise ValueError("Sonraki bölüm geçmiş sinyal ağırlıklarını değiştirdi.")
             base = simulate(bars, weights, brackets, config.trading, spec.leverage)
             metrics = zone_metrics(base, start, end)
             metrics.sample_evidence = measure_sample(
                 base, daily_returns(base, start, end), (start, end), spec.evidence_protocol, 1,
             )
+            evaluation_metrics = {}
+            if policy.historical:
+                evaluation_metrics = {zone: zone_metrics(base, *zone_range(root, zone))
+                                      for zone in ("research", "validation")}
+                evaluation_metrics["combined"] = zone_metrics(base, zone_range(root, "research")[0], end)
         except Exception as error:
             # Errors enter shared logs. A strategy exception can include values from its context.
             raise RuntimeError(f"Kilitli veri hesabı tamamlanamadı ({type(error).__name__}).") from None
@@ -172,6 +217,7 @@ def _measure(root: Path, hid: str, config: SystemConfig, validation: RunRecord) 
             code_commit=runner._code_commit(root), harness_hash=runner.harness_hash(), data_snapshot=snapshot,
             candidate_id=validation.candidate_id, locked_manifest_id=validation.locked_manifest_id,
             market_release_id=package.release_id, datasets=datasets,
+            **evaluation_context(root, spec), evaluation_metrics=evaluation_metrics,
             status="ok", metrics=metrics, trial_number=validation.trial_number,
         ), datasets
     finally:
@@ -184,11 +230,20 @@ def _freeze(root: Path, config: SystemConfig, thresholds: HoldoutThresholds, row
         raise ValueError(f"Geçersiz ikinci sınav kaydı {row.run_id}.")
     bounds = {zone: zone_range(root, zone) for zone in ("research", "validation", "holdout")}
     days = {zone: (end - start + 1) // 86_400_000 for zone, (start, end) in bounds.items()}
+    policy = load_evaluation_policy(root)
+    warnings = list(result.gate.warnings)
+    if policy.historical:
+        sample = row.metrics.sample_evidence
+        if sample is None or sample.observations < spec.evidence_protocol.holdout_min:
+            warnings.append("test_observations")
+        if sample is None or sample.p_value is None or sample.p_value > spec.evidence_protocol.family_alpha:
+            warnings.append("test_block_p_value")
     return HoldoutResult(
         **row.model_dump(exclude={"datasets"}), result_id=result.result_id,
-        verdict="pass" if _passes(row.metrics, thresholds, spec.evidence_protocol) else "fail",
+        verdict="pass" if _passes(row.metrics, thresholds, spec.evidence_protocol, policy=policy,
+                                 **row.evaluation_metrics) else "fail",
         datasets=datasets, trading=config.trading, zone_days=days,
-        variants_tested=tested, variants_passed=passed,
+        variants_tested=tested, variants_passed=passed, warnings=warnings,
     )
 
 
@@ -200,8 +255,10 @@ def _demo_ready(card: HypothesisCard, spec: Spec, result: ResultCard, exam: Hold
     if exam.variants_tested > 1:
         selection = (f"{exam.variants_tested} sürümden {exam.variants_passed} tanesi geçti. "
                      "Sınava önceden kaydedilen sıradaki ilk geçen aday girdi.")
+    historical = exam.evaluation_mode == "retrospective_archive"
+    title = "Üç tarihsel dönemde net pozitif aday" if historical else "Demoya hazır"
     lines = [
-        f"# Demoya hazır · {card.title}", "",
+        f"# {title} · {card.title}", "",
         f"- Hipotez `{card.id}` · {to_istanbul(exam.ts):%Y-%m-%d}",
         f"- Sabitlenen varyant `spec v{spec.version}` · `{exam.variant_id}` · {params} · `{result.result_id}`",
         f"- Kod [{strategy}]({strategy}) · commit `{exam.code_commit or 'bilinmiyor'}`",
@@ -217,7 +274,8 @@ def _demo_ready(card: HypothesisCard, spec: Spec, result: ResultCard, exam: Hold
         "| Bölge | Net getiri | Sharpe | En büyük düşüş | İşlem |",
         "|---|---|---|---|---|",
     ]
-    for name, metrics in (("Araştırma", result.research), ("Doğrulama", result.validation),
+    for name, metrics in (("Araştırma", exam.evaluation_metrics.get("research", result.research)),
+                          ("Doğrulama", exam.evaluation_metrics.get("validation", result.validation)),
                           ("Kilitli veri", exam.metrics)):
         lines.append((f"| {name} | %{metrics.net_return * 100:.2f} | {metrics.sharpe:.2f} | "
                       f"%{metrics.max_drawdown * 100:.2f} | {metrics.trades} |").replace(".", ","))
@@ -227,6 +285,16 @@ def _demo_ready(card: HypothesisCard, spec: Spec, result: ResultCard, exam: Hold
         f"Araştırma {days['research']}, doğrulama {days['validation']}, kilitli veri {days['holdout']} gün. "
         "İleri test yapılmadı.", "",
     ])
+    if historical:
+        combined = exam.evaluation_metrics["combined"]
+        lines.extend([
+            f"Politika: {exam.gate_policy}; split: {exam.split_id}; veri: {exam.market_release_id}.",
+            f"Birleşik net getiri: {combined.net_return:.6g}; birleşik azami düşüş: {combined.max_drawdown:.6g}.",
+            f"Kaydedilmiş farklı test adayları: {exam.test_exposure_count}; maruziyet: {exam.test_exposure_id}.",
+            "Tarihsel test tekrar kullanılır; bağımsız ileri sınav veya canlı başarı kanıtı değildir.",
+            "Canlı veri beslemesi doğrulanmadı: historical_only.",
+            "Uyarılar: " + (", ".join(exam.warnings) if exam.warnings else "yok"),
+        ])
     return "\n".join(lines)
 
 
@@ -237,10 +305,12 @@ def _append_record(path: Path, record: Contract) -> None:
 def run_holdout(root: Path, hid: str) -> str:
     paths = paths_for(root)
     config = load_system_config(root)
+    policy = load_evaluation_policy(root)
     with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
         card = load_card(root, hid)
         version = card.current_spec_version
-        if card.status != "holdout_test" or version is None:
+        permitted = {"holdout_test", "qualified_historical", "rejected"} if policy.historical else {"holdout_test"}
+        if card.status not in permitted or version is None:
             raise ValueError(f"{hid} ikinci sınava hazır değil ({card.status}).")
         ledger = [RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)]
         looks = [row for row in ledger if row.hypothesis_id == hid and row.zone == "holdout"]
@@ -251,6 +321,8 @@ def run_holdout(root: Path, hid: str) -> str:
         spec = Spec.model_validate(read_json(paths.spec_path(hid, version)))
         target = paths.hypothesis_dir(hid) / f"holdout_v{version}.json"
         saved = target.is_file()
+        if card.status != "holdout_test" and not saved:
+            raise ValueError("Tamamlanmış adayın tarihsel test sonucu bulunamadı.")
         selected = _select_variant(results, spec)
         validation = candidate.validation_run(selected, ledger)
         audit_path = paths.hypothesis_dir(hid) / f"audit_v{version}.json"
@@ -270,7 +342,14 @@ def run_holdout(root: Path, hid: str) -> str:
                 _check_selection(root, spec, result, ledger)
                 approved_at = datetime.fromisoformat(audit["created"])
                 check_holdout_window(root, max(approved_at, card.updated), ledger)
-                row, datasets = _measure(root, hid, config, validation)
+                if policy.historical:
+                    record_test_exposure(root, validation, "started")
+                try:
+                    row, datasets = _measure(root, hid, config, validation)
+                except BaseException as error:
+                    if policy.historical:
+                        record_test_exposure(root, validation, "failed", error_type=type(error).__name__)
+                    raise
             else:
                 row, datasets = stored, stored.datasets
             tested = {item.variant_id for item in results}
@@ -283,12 +362,14 @@ def run_holdout(root: Path, hid: str) -> str:
                 or exam.locked_manifest_id != validation.locked_manifest_id or not exam.market_release_id):
             raise ValueError("İkinci sınav kaydı onaylanan adayla uyuşmuyor.")
         if saved or stored is not None:
-            spec, _, source = runner._inputs(root, hid, allowed=("holdout_test",))
+            spec, _, source = runner._inputs(root, hid, allowed=tuple(permitted))
             package = candidate.freeze(root, spec, source, validation.symbols, validation.datasets,
                                        validation.timeframe, frozen_locked=candidate.locked_commitment(root, validation))
             candidate.require_variant(package, validation)
             if package.release_id != exam.market_release_id:
                 raise ValueError("İkinci sınav kaydındaki veri sürümü değişti.")
+            if policy.historical:
+                package.verify_files(locked=True)
         if stored is None and any(row.run_id == exam.run_id for row in ledger):
             exam = exam.model_copy(update={"run_id": next_id(root, "R")})
             saved = False
@@ -296,13 +377,20 @@ def run_holdout(root: Path, hid: str) -> str:
         if stored is not None and row != stored:
             raise ValueError(f"{hid} için ledger ve ikinci sınav sonucu uyuşmuyor.")
 
+        if policy.historical:
+            identity = historical_test_identity(row)
+            if not saved:
+                exam = exam.model_copy(update={"test_exposure_id": identity,
+                                              "test_exposure_count": historical_test_count(root)})
+            elif exam.test_exposure_id != identity:
+                raise ValueError("Kayıtlı test maruziyeti adayla eşleşmiyor.")
         passed = exam.verdict == "pass"
-        status = "accepted" if passed else "rejected"
+        status = ("qualified_historical" if policy.historical else "accepted") if passed else "rejected"
         demo = _demo_ready(card, spec, result, exam) if passed else None
         grave = None if passed else GraveyardEntry(
             hypothesis_id=hid, ts=exam.ts, fingerprint=card.fingerprint or fingerprint(card),
             tokens=similarity_tokens(card), title=card.title, cause_of_death="İkinci sınavı geçemedi.",
-            reopen_condition="never",
+            reopen_condition="new evidence or materially different mechanism" if policy.historical else "never",
         )
         reason = f"{result.result_id} ikinci sınavı {'geçti' if passed else 'geçemedi'}."
         event = Event(ts=utcnow(), type="gate_run", actor="gate", hypothesis_id=hid,
@@ -311,14 +399,19 @@ def run_holdout(root: Path, hid: str) -> str:
         # The result is the recovery record, so retries can finish every later write without data.
         if not saved:
             atomic_write_json(target, exam)
+        if policy.historical:
+            record_test_exposure(root, row, "completed")
         if stored is None:
             _append_record(paths.ledger, row)
         if demo is not None:
-            atomic_write_text(target.with_name("demoya_hazir.md"), demo)
+            atomic_write_text(target.with_name("qualified_historical.md" if policy.historical else "demoya_hazir.md"), demo)
         if grave is not None and not any(item["hypothesis_id"] == hid for item in read_jsonl(paths.graveyard)):
             _append_record(paths.graveyard, grave)
         if not any(item.get("type") == "gate_run" and item.get("ref") == row.run_id
                    for item in read_jsonl(paths.events)):
             _append_record(paths.events, event)
-        _transition_locked(root, hid, status, reason, "gate")
+        if card.status == "holdout_test":
+            _transition_locked(root, hid, status, reason, "gate")
+        elif card.status != status:
+            raise ValueError("Tamamlanmış adayın durumu kayıtlı test sonucuyla uyuşmuyor.")
         return status

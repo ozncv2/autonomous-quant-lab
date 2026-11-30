@@ -155,7 +155,7 @@ def _related_lessons(paths: Paths, hid: str, card: HypothesisCard, lessons: list
     evidence = {hid, *(path.stem for path in paths.results_dir(hid).glob("RC-*.json"))}
     # Evidence may be an id or a repository path to the record.
     return [item for item in lessons if not scope.isdisjoint(item.scope) or any(
-        not evidence.isdisjoint(re.findall(r"\b(?:H|RC)-\d{4}\b", ref)) for ref in item.evidence_refs
+        not evidence.isdisjoint(re.findall(r"\b(?:H|RC)-\d{4,}\b", ref)) for ref in item.evidence_refs
     )]
 
 

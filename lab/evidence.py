@@ -2,6 +2,8 @@
 
 from collections.abc import Iterable
 from datetime import date, datetime
+import hashlib
+import json
 from pathlib import Path
 from typing import Self
 
@@ -9,6 +11,7 @@ from pydantic import Field, model_validator
 
 from lab.config import load_data_config, load_system_config, load_universe
 from lab.paths import paths_for
+from lab.policy import load_evaluation_policy
 from lab.schemas import Contract, RunRecord, Spec
 from lab.store import FileLock, append_jsonl, read_jsonl
 from lab.timeutil import utcnow
@@ -75,6 +78,12 @@ def check_holdout_window(
     config = load_data_config(root)
     start = config.evaluation_start or config.holdout_start
     end = config.window_end
+    if load_evaluation_policy(root).historical:
+        if frozen_at > utcnow():
+            raise ValueError("Adayın onay zamanı gelecekte olamaz.")
+        if require_complete and utcnow().date() <= end:
+            raise ValueError("Tarihsel arşivin test dönemi henüz tamamlanmadı.")
+        return
     if load_universe(root).selected_on >= start:
         raise ValueError("İşlem evreni sınav başlamadan önce sabitlenmiş olmalı.")
     if frozen_at.date() >= start:
@@ -86,3 +95,47 @@ def check_holdout_window(
         raise ValueError("Sınav dönemi kayıtlı bir keşif taramasıyla çakışıyor.")
     if require_complete and utcnow().date() <= end:
         raise ValueError("İleri sınav dönemi henüz tamamlanmadı.")
+
+
+def historical_test_identity(row: RunRecord) -> str:
+    values = [row.candidate_id, row.protocol_id, row.split_id, row.market_release_id]
+    if not all(values):
+        raise ValueError("Tarihsel test maruziyeti için aday, protokol, split ve veri kimliği gerekli.")
+    return hashlib.sha256(json.dumps(values, separators=(",", ":")).encode()).hexdigest()
+
+
+def historical_test_count(root: Path) -> int:
+    paths = paths_for(root)
+    identities = {item["exposure_id"] for item in read_jsonl(paths.state / "test_exposures.jsonl")}
+    for data in read_jsonl(paths.ledger):
+        row = RunRecord.model_validate(data)
+        if row.zone == "holdout":
+            key = historical_test_identity(row) if all((row.candidate_id, row.protocol_id, row.split_id, row.market_release_id)) else f"legacy:{row.run_id}"
+            identities.add(key)
+    return len(identities)
+
+
+def record_test_exposure(root: Path, row: RunRecord, status: str, *, error_type: str | None = None) -> tuple[str, int]:
+    if status not in {"started", "completed", "failed"}:
+        raise ValueError("Invalid test exposure status")
+    identity = historical_test_identity(row)
+    path = paths_for(root).state / "test_exposures.jsonl"
+    records = read_jsonl(path)
+    previous = [item for item in records if item["exposure_id"] == identity]
+    attempt = max((item["attempt"] for item in previous), default=0)
+    if status == "started":
+        if previous and previous[-1]["status"] == "completed":
+            raise ValueError("Tamamlanmış tarihsel aday yeniden ölçülemez.")
+        attempt += 1
+    elif not previous:
+        raise ValueError("Tarihsel test başlangıç kaydı bulunamadı.")
+    elif previous[-1]["status"] == status:
+        return identity, historical_test_count(root)
+    append_jsonl(path, {
+        "exposure_id": identity, "status": status, "attempt": attempt, "ts": utcnow().isoformat(),
+        "candidate_id": row.candidate_id, "protocol_id": row.protocol_id,
+        "split_id": row.split_id, "market_release_id": row.market_release_id,
+        "hypothesis_id": row.hypothesis_id, "spec_version": row.spec_version,
+        "run_id": row.run_id if status == "completed" else None, "error_type": error_type,
+    })
+    return identity, historical_test_count(root)

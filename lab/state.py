@@ -17,9 +17,10 @@ TRANSITIONS: dict[HypothesisStatus, tuple[HypothesisStatus, ...]] = {
     "gate_passed": ("audit_passed", "audit_failed", "parked"),
     "audit_failed": ("spec_ready", "killed"),
     "audit_passed": ("holdout_test", "killed", "parked"),
-    "holdout_test": ("accepted", "rejected"),
+    "holdout_test": ("accepted", "rejected", "qualified_historical"),
     "parked": ("spec_ready", "killed"),
     "accepted": (),
+    "qualified_historical": (),
     "rejected": (),
     "killed": (),
 }
@@ -36,6 +37,7 @@ NEXT_ACTOR: dict[HypothesisStatus, str | None] = {
     "holdout_test": "holdout",
     "parked": None,
     "accepted": None,
+    "qualified_historical": None,
     "rejected": None,
     "killed": None,
 }

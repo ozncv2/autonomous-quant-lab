@@ -55,10 +55,15 @@ def _closed_pnls_and_entries(sim: SimResult, start_ms: int, end_ms: int) -> tupl
 
 def zone_metrics(sim: SimResult, start_ms: int, end_ms: int) -> Metrics:
     if sim.liquidated_at is not None and sim.liquidated_at < start_ms:
-        return Metrics(net_return=-1.0, sharpe=0.0, max_drawdown=1.0, trades=0, closed_trades=0, liquidations=1)
+        return Metrics(net_return=-1.0, sharpe=0.0, max_drawdown=1.0, max_gross_exposure=0.0,
+                       trades=0, closed_trades=0, liquidations=1)
     mask = (sim.index >= start_ms) & (sim.index <= end_ms)
     r = sim.r.loc[mask].to_numpy()
+    if not np.isfinite(r).all():
+        raise ValueError("Nonfinite simulated returns cannot be measured")
     e = np.r_[1.0, np.cumprod(1 + r)]
+    if not np.isfinite(e).all():
+        raise ValueError("Nonfinite simulated equity cannot be measured")
     net = float(e[-1] - 1)
     d = daily_returns(sim, start_ms, end_ms)
     days = len(d)
@@ -92,6 +97,7 @@ def zone_metrics(sim: SimResult, start_ms: int, end_ms: int) -> Metrics:
         net_return=net, cagr=cagr, sharpe=float(sharpe),
         sortino=float(mean / downside * np.sqrt(365)) if downside > 0 else None,
         max_drawdown=float(np.max(1 - e / np.maximum.accumulate(e))), trades=entries, closed_trades=len(pnls),
+        max_gross_exposure=float(sim.X.loc[mask].abs().sum(axis=1).max()) if len(r) else 0.0,
         win_rate=float((pnls > 0).mean()) if len(pnls) else None,
         profit_factor=float(pnls[pnls > 0].sum() / -losers) if losers < 0 else None,
         exposure=float((sim.X.loc[mask].abs().sum(axis=1) > 0).mean()) if len(r) else 0.0,

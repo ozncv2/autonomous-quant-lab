@@ -38,6 +38,7 @@ class StrategyContext:
     _funding_interval_hours: pd.DataFrame | None = None
     _metrics: dict[str, pd.DataFrame] | None = None
     _hyblock: dict[str, pd.DataFrame] | None = None
+    _external: dict[str, pd.DataFrame] | None = None
 
     @property
     def funding_rate(self) -> pd.DataFrame:
@@ -66,6 +67,11 @@ class StrategyContext:
             raise AttributeError(f'hyblock("{dataset}") requires DATASETS = ["{dataset}"]')
         return _available_rows(self._hyblock[dataset], self.bar_close_ts)
 
+    def extra(self, dataset: str) -> pd.DataFrame:
+        if self._external is None or dataset not in self._external:
+            raise AttributeError(f'extra("{dataset}") requires a registered DATASETS entry')
+        return _available_rows(self._external[dataset], self.bar_close_ts)
+
     def copy(self, stop: int | None = None) -> "StrategyContext":
         """Copy all frames, optionally keeping only bars before stop (exclusive)."""
         values = {}
@@ -75,9 +81,10 @@ class StrategyContext:
                 value = value.iloc[:stop].copy(deep=True)
             elif isinstance(value, pd.Index):
                 value = value[:stop].copy(deep=True)
-            elif field.name == "_hyblock" and value is not None:
+            elif field.name in {"_hyblock", "_external"} and value is not None:
                 closes = self.bar_close_ts.iloc[:stop]
-                value = {name: _available_rows(frame, closes) for name, frame in value.items()}
+                value = {name: _available_rows(frame, closes).copy(deep=field.name == "_external")
+                         for name, frame in value.items()}
             elif isinstance(value, dict):
                 value = {name: frame.iloc[:stop].copy(deep=True) for name, frame in value.items()}
             values[field.name] = value

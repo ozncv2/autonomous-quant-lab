@@ -6,6 +6,7 @@ from lab.config import load_gate_profile, load_system_config
 from lab.fingerprint import find_similar, fingerprint, similarity_tokens
 from lab.ids import next_hypothesis_id
 from lab.paths import paths_for
+from lab.policy import load_evaluation_policy
 from lab.schemas import Actor, Contract, Event, GraveyardEntry, HypothesisCard, HypothesisStatus, Spec
 from lab.state import assert_transition
 from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl, repair_jsonl_tail
@@ -21,10 +22,11 @@ class SpecRejected(ValueError):
 
 
 def load_cards(root: Path) -> list[HypothesisCard]:
-    return [
+    cards = [
         HypothesisCard.model_validate(read_json(path))
-        for path in sorted(paths_for(root).research.glob("H-*/card.json"))
+        for path in paths_for(root).research.glob("H-*/card.json")
     ]
+    return sorted(cards, key=lambda card: int(card.id[2:]) if card.id is not None else -1)
 
 
 def load_card(root: Path, hid: str) -> HypothesisCard:
@@ -98,6 +100,12 @@ def _check_spec(root: Path, spec: Spec, card: HypothesisCard, config) -> None:
         raise SpecRejected(f"revision limit reached for {spec.hypothesis_id}")
     if spec.leverage > config.trading.max_leverage:
         raise SpecRejected("Leverage exceeds limit")
+    policy = load_evaluation_policy(root)
+    if policy.historical:
+        if spec.evidence_protocol is None:
+            raise SpecRejected("Historical evaluation requires a registered evidence protocol")
+        if spec.leverage > policy.max_gross_exposure:
+            raise SpecRejected("Leverage exceeds historical policy gross exposure limit")
     if spec.param_combinations() > config.loop.max_param_combos_per_spec:
         raise SpecRejected("Parameter combinations exceed limit")
     try:
@@ -209,6 +217,9 @@ def _transition_locked(
     paths = paths_for(root)
     card = load_card(root, hid)
     old_status = card.status
+    historical = load_evaluation_policy(root).historical
+    if (new_status == "qualified_historical" and not historical) or (new_status == "accepted" and historical):
+        raise ValueError("Final status does not match the evaluation policy")
     assert_transition(old_status, new_status)
     now = utcnow()
     card = card.model_copy(update={"status": new_status, "updated": now})

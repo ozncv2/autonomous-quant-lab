@@ -1,8 +1,10 @@
 """Resolve repository paths without depending on the working directory."""
 
 from dataclasses import dataclass, replace
+import json
 import os
 from pathlib import Path
+import tomllib
 
 from lab.config import PathConfig, load_system_config
 
@@ -117,9 +119,31 @@ class Paths:
 def paths_for(root: Path) -> Paths:
     """Resolve paths; LAB_DATA_DIR and LAB_LOCKED_DIR override the TOML values."""
     config = load_system_config(root).paths
+    native_file = root / "config" / "native.toml"
+    native = {}
+    if native_file.is_file():
+        with native_file.open("rb") as handle:
+            native = tomllib.load(handle)
+        if native.get("runtime", {}).get("enabled", True) is not True:
+            native = {}
+    if native:
+        values = native.get("paths", {})
+        config = replace(config, **{field: values[field] for field in ("data_dir", "locked_dir") if field in values})
     overrides = {
         field: os.environ[variable]
         for field, variable in (("data_dir", "LAB_DATA_DIR"), ("locked_dir", "LAB_LOCKED_DIR"))
         if variable in os.environ
     }
+    installation = root / "state" / "native_installation.json"
+    if native and installation.is_file():
+        receipt = json.loads(installation.read_text(encoding="utf-8"))
+        if not isinstance(receipt, dict):
+            raise ValueError("Native installation must be a JSON object")
+        if "root" in receipt and receipt["root"] != str(root.resolve()):
+            raise ValueError("Native installation path overrides belong to another checkout")
+        for field in ("data_dir", "locked_dir"):
+            if field in receipt:
+                if not isinstance(receipt[field], str) or not receipt[field]:
+                    raise ValueError("Invalid native installation path override")
+                overrides[field] = receipt[field]
     return Paths(root.resolve(), replace(config, **overrides))

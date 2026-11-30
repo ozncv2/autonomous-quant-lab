@@ -1,7 +1,7 @@
 """Version-zero data contracts shared by all future research actors."""
 
 from datetime import datetime
-from math import prod
+from math import isfinite, prod
 import re
 from typing import Annotated, Any, Literal, Self
 
@@ -18,15 +18,15 @@ Family = Literal[
 HypothesisStatus = Literal[
     "draft", "spec_ready", "needs_clarification", "implemented", "gate_failed",
     "gate_passed", "audit_passed", "audit_failed", "holdout_test", "accepted",
-    "rejected", "killed", "parked",
+    "rejected", "killed", "parked", "qualified_historical",
 ]
 Zone = Literal["research", "validation", "holdout", "forward"]
 Mode = Literal["explore", "exploit"]
 Direction = Literal["long", "short", "both"]
 Actor = Literal["orchestrator", "analyst", "developer", "auditor", "harness", "gate", "human", "cli"]
 Timeframe = Annotated[str, Field(pattern=r"^\d+(m|h|d)$")]
-HypothesisId = Annotated[str, Field(pattern=r"^H-\d{4}$")]
-LessonId = Annotated[str, Field(pattern=r"^L-\d{4}$")]
+HypothesisId = Annotated[str, Field(pattern=r"^H-\d{4,}$")]
+LessonId = Annotated[str, Field(pattern=r"^L-\d{4,}$")]
 ParameterValue = float | int | str | bool
 
 
@@ -205,7 +205,7 @@ class ImplementationNote(Contract):
 
 class Question(Contract):
     type: Literal["question"] = "question"
-    question_id: str = Field(pattern=r"^Q-\d{4}$")
+    question_id: str = Field(pattern=r"^Q-\d{4,}$")
     ts: datetime
     hypothesis_id: str
     spec_version: int
@@ -236,6 +236,7 @@ class Metrics(Contract):
     sharpe: float
     sortino: float | None = None
     max_drawdown: float = Field(ge=0, le=1)
+    max_gross_exposure: float | None = Field(default=None, ge=0, allow_inf_nan=False)
     trades: int = Field(ge=0)
     closed_trades: int | None = Field(default=None, ge=0)
     sample_evidence: SampleEvidence | None = None
@@ -261,7 +262,7 @@ class StressMetrics(Contract):
 
 
 class RunRecord(Contract):
-    run_id: str = Field(pattern=r"^R-\d{6}$")
+    run_id: str = Field(pattern=r"^R-\d{6,}$")
     ts: datetime
     hypothesis_id: str
     spec_version: int
@@ -276,12 +277,18 @@ class RunRecord(Contract):
     candidate_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     locked_manifest_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     market_release_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    evaluation_mode: Literal["prospective", "retrospective_archive"] | None = None
+    gate_policy: str | None = None
+    policy_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    protocol_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    split_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     datasets: list[str] = Field(default_factory=list)
     harness_hash: str
     data_snapshot: str
     status: Literal["ok", "crash", "invalid"]
     error: str | None = None
     metrics: Metrics | None = None
+    evaluation_metrics: dict[Literal["research", "validation", "combined"], Metrics] = Field(default_factory=dict)
     stress: StressMetrics | None = None
     returns_path: str | None = None
     trial_number: int = Field(ge=1)
@@ -290,6 +297,12 @@ class RunRecord(Contract):
     def successful_run_has_metrics(self) -> Self:
         if self.status == "ok" and self.metrics is None:
             raise ValueError("metrics are required when status is ok")
+        if self.evaluation_mode == "retrospective_archive" and self.status == "ok":
+            parts = [self.metrics, *self.evaluation_metrics.values()]
+            if any(part.max_gross_exposure is None or not all(isfinite(value) for value in (
+                part.net_return, part.max_drawdown, part.max_gross_exposure,
+            )) for part in parts):
+                raise ValueError("Historical measurements require finite profit, drawdown and gross exposure")
         return self
 
 
@@ -299,6 +312,7 @@ class GateCheck(Contract):
     threshold: float
     op: Literal[">", ">=", "<="]
     passed: bool | None
+    severity: Literal["required", "warning"] = "required"
 
 
 class GateVerdict(Contract):
@@ -306,18 +320,25 @@ class GateVerdict(Contract):
     passed: bool
     checks: list[GateCheck]
     failed: list[str]
+    warnings: list[str] = Field(default_factory=list)
 
 
 class ResultCard(Contract):
-    result_id: str = Field(pattern=r"^RC-\d{4}$")
+    result_id: str = Field(pattern=r"^RC-\d{4,}$")
     created: datetime
     hypothesis_id: str
     spec_version: int
     variant_id: str
     candidate_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    evaluation_mode: Literal["prospective", "retrospective_archive"] | None = None
+    gate_policy: str | None = None
+    policy_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    protocol_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
+    split_id: str | None = Field(default=None, pattern=r"^[0-9a-f]{64}$")
     run_ids: list[str] = Field(min_length=1)
     research: Metrics
     validation: Metrics | None = None
+    combined: Metrics | None = None
     stress: StressMetrics | None = None
     gate: GateVerdict
     deflated_sharpe: float | None = None
@@ -330,7 +351,7 @@ class Alternative(Contract):
 
 
 class Decision(Contract):
-    decision_id: str = Field(pattern=r"^D-\d{6}$")
+    decision_id: str = Field(pattern=r"^D-\d{6,}$")
     ts: datetime
     hypothesis_id: str | None = None
     kind: Literal[

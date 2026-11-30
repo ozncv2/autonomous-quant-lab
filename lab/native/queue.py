@@ -1,0 +1,456 @@
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
+import hashlib
+import hmac
+import json
+import math
+from pathlib import Path
+import sqlite3
+import time
+from typing import Any
+from uuid import uuid4
+
+from pydantic import TypeAdapter
+
+from lab.native.contracts import (
+    ApplyReceipt, Attempt, Job, LaneName, LaneReceipt, ResultEnvelope, SafeId,
+    STATES, TaskPayload, TaskState, TerminalEvidence, canonical_json, json_hash,
+)
+
+
+class QueueError(RuntimeError):
+    pass
+
+
+class ConflictError(QueueError):
+    pass
+
+
+class NotReadyError(QueueError):
+    pass
+
+
+class StaleAttemptError(QueueError):
+    pass
+
+
+class UnverifiedLaneError(QueueError):
+    pass
+
+
+class NativeQueue:
+    def __init__(self, path: Path, *, max_active: int = 2, clock: Callable[[], float] = time.time):
+        if max_active < 1:
+            raise ValueError("max_active must be positive")
+        self.path = Path(path)
+        self.max_active = max_active
+        self.clock = clock
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        with self._connection() as db:
+            db.execute("PRAGMA journal_mode=WAL")
+            db.executescript("""
+                CREATE TABLE IF NOT EXISTS lanes (
+                    name TEXT PRIMARY KEY, conversation_id TEXT NOT NULL UNIQUE,
+                    receipt TEXT NOT NULL, verified INTEGER NOT NULL, updated_at REAL NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS jobs (
+                    task_id TEXT PRIMARY KEY, kind TEXT NOT NULL, lane TEXT NOT NULL,
+                    dedupe_key TEXT NOT NULL UNIQUE, payload TEXT NOT NULL,
+                    payload_hash TEXT NOT NULL, state TEXT NOT NULL, created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL, retry_after REAL, reason TEXT, attempt_id TEXT,
+                    resume_state TEXT
+                );
+                CREATE TABLE IF NOT EXISTS attempts (
+                    attempt_id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES jobs(task_id),
+                    lane TEXT NOT NULL, number INTEGER NOT NULL, lease_token TEXT NOT NULL,
+                    lease_until REAL NOT NULL, payload_hash TEXT NOT NULL, lane_receipt TEXT NOT NULL,
+                    state TEXT NOT NULL, active INTEGER NOT NULL, invalidated INTEGER NOT NULL DEFAULT 0,
+                    result TEXT, result_hash TEXT, terminal_evidence TEXT, terminal_state TEXT,
+                    created_at REAL NOT NULL, updated_at REAL NOT NULL,
+                    UNIQUE(task_id, number)
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS active_lane ON attempts(lane) WHERE active = 1;
+                CREATE UNIQUE INDEX IF NOT EXISTS active_task ON attempts(task_id) WHERE active = 1;
+                CREATE TABLE IF NOT EXISTS apply_journal (
+                    task_id TEXT PRIMARY KEY REFERENCES jobs(task_id), result_hash TEXT NOT NULL,
+                    state TEXT NOT NULL, started_at REAL NOT NULL, updated_at REAL NOT NULL,
+                    steps TEXT NOT NULL DEFAULT '{}', receipt TEXT
+                );
+            """)
+
+    @contextmanager
+    def _connection(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
+        db = sqlite3.connect(self.path, timeout=30, isolation_level=None)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        db.execute("PRAGMA synchronous=FULL")
+        try:
+            if write:
+                db.execute("BEGIN IMMEDIATE")
+            yield db
+            if write:
+                db.commit()
+        except BaseException:
+            if write:
+                db.rollback()
+            raise
+        finally:
+            db.close()
+
+    def _now(self) -> float:
+        value = float(self.clock())
+        if not math.isfinite(value):
+            raise ValueError("Clock must return a finite Unix timestamp")
+        return value
+
+    @staticmethod
+    def _job(row: sqlite3.Row) -> Job:
+        return Job(**{**{key: row[key] for key in Job.model_fields if key != "payload"},
+                      "payload": json.loads(row["payload"])})
+
+    @staticmethod
+    def _attempt(row: sqlite3.Row) -> Attempt:
+        data = {key: row[key] for key in Attempt.model_fields}
+        data.update(active=bool(row["active"]), invalidated=bool(row["invalidated"]),
+                    lane_receipt=json.loads(row["lane_receipt"]),
+                    terminal_evidence=json.loads(row["terminal_evidence"]) if row["terminal_evidence"] else None)
+        return Attempt.model_validate(data)
+
+    @staticmethod
+    def _apply(row: sqlite3.Row) -> ApplyReceipt:
+        return ApplyReceipt(**{**dict(row), "steps": json.loads(row["steps"]),
+                               "receipt": json.loads(row["receipt"]) if row["receipt"] else None})
+
+    @staticmethod
+    def _row(db: sqlite3.Connection, task_id: str) -> sqlite3.Row:
+        TypeAdapter(SafeId).validate_python(task_id)
+        row = db.execute("SELECT * FROM jobs WHERE task_id = ?", (task_id,)).fetchone()
+        if row is None:
+            raise QueueError(f"Unknown task: {task_id}")
+        return row
+
+    def register_lane(self, lane: str, receipt: LaneReceipt | dict[str, Any]) -> LaneReceipt:
+        TypeAdapter(LaneName).validate_python(lane)
+        receipt = LaneReceipt.model_validate(receipt)
+        encoded = canonical_json(receipt.model_dump())
+        with self._connection(write=True) as db:
+            old = db.execute("SELECT receipt FROM lanes WHERE name = ?", (lane,)).fetchone()
+            if old and old["receipt"] == encoded:
+                return receipt
+            if db.execute("SELECT 1 FROM attempts WHERE lane = ? AND active = 1", (lane,)).fetchone():
+                raise ConflictError("Cannot replace an active lane registration")
+            occupied = db.execute("SELECT name FROM lanes WHERE conversation_id = ? AND name != ?",
+                                  (receipt.conversation_id, lane)).fetchone()
+            if occupied:
+                raise ConflictError("A native conversation can belong to only one lane")
+            db.execute("""INSERT INTO lanes VALUES (?, ?, ?, ?, ?)
+                          ON CONFLICT(name) DO UPDATE SET conversation_id=excluded.conversation_id,
+                          receipt=excluded.receipt, verified=excluded.verified, updated_at=excluded.updated_at""",
+                       (lane, receipt.conversation_id, encoded, int(receipt.source != "self_reported"), self._now()))
+        return receipt
+
+    def read_lane(self, lane: str) -> LaneReceipt | None:
+        TypeAdapter(LaneName).validate_python(lane)
+        with self._connection() as db:
+            row = db.execute("SELECT receipt FROM lanes WHERE name = ?", (lane,)).fetchone()
+        return LaneReceipt.model_validate_json(row["receipt"]) if row else None
+
+    def list_lanes(self) -> dict[str, LaneReceipt]:
+        with self._connection() as db:
+            return {row["name"]: LaneReceipt.model_validate_json(row["receipt"])
+                    for row in db.execute("SELECT name, receipt FROM lanes ORDER BY name")}
+
+    def enqueue(self, kind: str, payload: dict[str, Any], lane: str, dedupe_key: str,
+                *, task_id: str | None = None) -> Job:
+        if not kind or not dedupe_key:
+            raise ValueError("kind and dedupe_key are required")
+        TypeAdapter(LaneName).validate_python(lane)
+        payload = TaskPayload.model_validate(payload).model_dump()
+        encoded = canonical_json(payload)
+        digest = json_hash(payload)
+        requested_id = task_id
+        task_id = task_id if task_id is not None else f"task-{hashlib.sha256(dedupe_key.encode()).hexdigest()[:32]}"
+        TypeAdapter(SafeId).validate_python(task_id)
+        now = self._now()
+        with self._connection(write=True) as db:
+            row = db.execute("SELECT * FROM jobs WHERE dedupe_key = ?", (dedupe_key,)).fetchone()
+            if row:
+                if ((row["kind"], row["lane"], row["payload_hash"]) != (kind, lane, digest)
+                        or requested_id is not None and row["task_id"] != requested_id):
+                    raise ConflictError("Dedupe key already identifies a different immutable task")
+                return self._job(row)
+            if db.execute("SELECT 1 FROM jobs WHERE task_id = ?", (task_id,)).fetchone():
+                raise ConflictError("Task identity already exists")
+            db.execute("""INSERT INTO jobs (task_id, kind, lane, dedupe_key, payload, payload_hash,
+                          state, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, 'READY', ?, ?)""",
+                       (task_id, kind, lane, dedupe_key, encoded, digest, now, now))
+            return self._job(self._row(db, task_id))
+
+    def get(self, task_id: str) -> Job:
+        with self._connection() as db:
+            return self._job(self._row(db, task_id))
+
+    def list_jobs(self, *, states: list[str] | None = None, limit: int = 100) -> list[Job]:
+        states = states or list(STATES)
+        for state in states:
+            TypeAdapter(TaskState).validate_python(state)
+        with self._connection() as db:
+            rows = db.execute(f"SELECT * FROM jobs WHERE state IN ({','.join('?' for _ in states)}) "
+                              "ORDER BY created_at, rowid LIMIT ?", (*states, limit)).fetchall()
+        return [self._job(row) for row in rows]
+
+    def ready(self, limit: int = 100) -> list[Job]:
+        self.reap_expired()
+        with self._connection() as db:
+            if db.execute("SELECT count(*) FROM attempts WHERE active = 1").fetchone()[0] >= self.max_active:
+                return []
+            rows = db.execute("""SELECT j.* FROM jobs j JOIN lanes l ON j.lane = l.name
+                WHERE j.state IN ('READY', 'WAITING_QUOTA') AND l.verified = 1
+                AND (j.retry_after IS NULL OR j.retry_after <= ?)
+                AND NOT EXISTS (SELECT 1 FROM attempts a WHERE a.lane = j.lane AND a.active = 1)
+                ORDER BY j.created_at, j.rowid LIMIT ?""", (self._now(), limit)).fetchall()
+        return [self._job(row) for row in rows]
+
+    def claim(self, task_id: str, *, lease_seconds: float = 300) -> Attempt:
+        if not math.isfinite(lease_seconds) or lease_seconds <= 0:
+            raise ValueError("Lease duration must be positive and finite")
+        self.reap_expired()
+        now = self._now()
+        with self._connection(write=True) as db:
+            row = self._row(db, task_id)
+            if row["state"] not in ("READY", "WAITING_QUOTA") or (row["retry_after"] is not None and row["retry_after"] > now):
+                raise NotReadyError("Task is not ready")
+            lane = db.execute("SELECT * FROM lanes WHERE name = ?", (row["lane"],)).fetchone()
+            if not lane or not lane["verified"]:
+                raise UnverifiedLaneError("Native registration requires operator or native metadata verification")
+            if db.execute("SELECT 1 FROM attempts WHERE lane = ? AND active = 1", (row["lane"],)).fetchone():
+                raise NotReadyError("Native lane is still occupied")
+            if db.execute("SELECT count(*) FROM attempts WHERE active = 1").fetchone()[0] >= self.max_active:
+                raise NotReadyError("Native concurrency limit reached")
+            number = db.execute("SELECT count(*) FROM attempts WHERE task_id = ?", (task_id,)).fetchone()[0] + 1
+            attempt_id, token = f"attempt-{uuid4().hex}", uuid4().hex
+            db.execute("""INSERT INTO attempts (attempt_id, task_id, lane, number, lease_token,
+                          lease_until, payload_hash, lane_receipt, state, active, created_at, updated_at)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'DISPATCHED', 1, ?, ?)""",
+                       (attempt_id, task_id, row["lane"], number, token, now + lease_seconds,
+                        row["payload_hash"], lane["receipt"], now, now))
+            db.execute("""UPDATE jobs SET state='DISPATCHED', attempt_id=?, updated_at=?,
+                          retry_after=NULL, resume_state=NULL, reason=NULL WHERE task_id=?""", (attempt_id, now, task_id))
+            return self._attempt(db.execute("SELECT * FROM attempts WHERE attempt_id=?", (attempt_id,)).fetchone())
+
+    def get_attempt(self, attempt_id: str) -> Attempt:
+        TypeAdapter(SafeId).validate_python(attempt_id)
+        with self._connection() as db:
+            row = db.execute("SELECT * FROM attempts WHERE attempt_id=?", (attempt_id,)).fetchone()
+            if row is None:
+                raise QueueError("Unknown attempt")
+            return self._attempt(row)
+
+    def _authenticated(self, db: sqlite3.Connection, task_id: str, attempt_id: str,
+                       lease_token: str) -> tuple[sqlite3.Row, sqlite3.Row]:
+        job = self._row(db, task_id)
+        attempt = db.execute("SELECT * FROM attempts WHERE attempt_id=? AND task_id=?", (attempt_id, task_id)).fetchone()
+        if (attempt is None or job["attempt_id"] != attempt_id or attempt["invalidated"]
+                or not hmac.compare_digest(attempt["lease_token"], lease_token)):
+            raise StaleAttemptError("Unknown, superseded, cancelled or unauthenticated attempt")
+        return job, attempt
+
+    def heartbeat(self, task_id: str, attempt_id: str, lease_token: str,
+                  *, lease_seconds: float = 300) -> Attempt:
+        if not math.isfinite(lease_seconds) or lease_seconds <= 0:
+            raise ValueError("Lease duration must be positive and finite")
+        self.reap_expired()
+        now = self._now()
+        with self._connection(write=True) as db:
+            job, attempt = self._authenticated(db, task_id, attempt_id, lease_token)
+            if not attempt["active"] or attempt["lease_until"] <= now or attempt["result_hash"]:
+                raise StaleAttemptError("Attempt is no longer executing within its lease")
+            db.execute("UPDATE attempts SET lease_until=?, updated_at=? WHERE attempt_id=?",
+                       (now + lease_seconds, now, attempt_id))
+            return self._attempt(db.execute("SELECT * FROM attempts WHERE attempt_id=?", (attempt_id,)).fetchone())
+
+    def mark_running(self, task_id: str, attempt_id: str, lease_token: str) -> Job:
+        self.reap_expired()
+        with self._connection(write=True) as db:
+            job, attempt = self._authenticated(db, task_id, attempt_id, lease_token)
+            if not attempt["active"] or attempt["lease_until"] <= self._now() or attempt["result_hash"]:
+                raise StaleAttemptError("Attempt cannot start running")
+            db.execute("UPDATE attempts SET state='RUNNING', updated_at=? WHERE attempt_id=?", (self._now(), attempt_id))
+            db.execute("UPDATE jobs SET state='RUNNING', updated_at=? WHERE task_id=?", (self._now(), task_id))
+            return self._job(self._row(db, task_id))
+
+    def submit_result(self, task_id: str, attempt_id: str, lease_token: str,
+                      result: ResultEnvelope | dict[str, Any]) -> Job:
+        result = ResultEnvelope.model_validate(result)
+        encoded = canonical_json(result.model_dump())
+        digest = json_hash(result.model_dump())
+        self.reap_expired()
+        with self._connection(write=True) as db:
+            job, attempt = self._authenticated(db, task_id, attempt_id, lease_token)
+            if (result.task_id != task_id or result.attempt_id != attempt_id
+                    or result.payload_hash != job["payload_hash"]
+                    or result.hashes != json.loads(job["payload"])["hashes"]):
+                raise ConflictError("Result does not match the immutable task envelope")
+            if attempt["result_hash"]:
+                if attempt["result_hash"] != digest:
+                    raise ConflictError("Attempt already delivered a different result")
+                return self._job(job)
+            completed = attempt["terminal_state"] == "completed"
+            if not completed and (not attempt["active"] or attempt["lease_until"] <= self._now()):
+                raise StaleAttemptError("Late attempt result")
+            db.execute("UPDATE attempts SET result=?, result_hash=?, state='RESULT_READY', updated_at=? WHERE attempt_id=?",
+                       (encoded, digest, self._now(), attempt_id))
+            db.execute("UPDATE jobs SET state='RESULT_READY', updated_at=? WHERE task_id=?", (self._now(), task_id))
+            return self._job(self._row(db, task_id))
+
+    def confirm_terminal(self, task_id: str, attempt_id: str,
+                         evidence: TerminalEvidence | dict[str, Any]) -> Job:
+        evidence = TerminalEvidence.model_validate(evidence)
+        encoded = canonical_json(evidence.model_dump())
+        self.reap_expired()
+        with self._connection(write=True) as db:
+            job = self._row(db, task_id)
+            attempt = db.execute("SELECT * FROM attempts WHERE attempt_id=? AND task_id=?", (attempt_id, task_id)).fetchone()
+            if (attempt is None or evidence.task_id != task_id or evidence.attempt_id != attempt_id
+                    or evidence.payload_hash != attempt["payload_hash"]):
+                raise ConflictError("Terminal evidence does not identify this attempt")
+            expected_workflow = json.loads(job["payload"])["hashes"].get("workflow_sha256")
+            if expected_workflow and evidence.workflow_sha256 != expected_workflow:
+                raise ConflictError("Terminal evidence has a different workflow identity")
+            if attempt["terminal_evidence"]:
+                if attempt["terminal_evidence"] != encoded:
+                    raise ConflictError("Conflicting terminal evidence")
+                return self._job(job)
+            if job["attempt_id"] != attempt_id:
+                raise StaleAttemptError("Terminal evidence is for a superseded attempt")
+            invalidated = bool(attempt["invalidated"]) or evidence.terminal_state != "completed"
+            db.execute("""UPDATE attempts SET active=0, invalidated=?, terminal_evidence=?,
+                          terminal_state=?, state='TERMINATED', updated_at=? WHERE attempt_id=?""",
+                       (int(invalidated), encoded, evidence.terminal_state, self._now(), attempt_id))
+            if invalidated:
+                target = job["resume_state"] or "READY"
+                db.execute("UPDATE jobs SET state=?, resume_state=NULL, updated_at=? WHERE task_id=?",
+                           (target, self._now(), task_id))
+            return self._job(self._row(db, task_id))
+
+    def reap_expired(self) -> list[Job]:
+        now = self._now()
+        with self._connection(write=True) as db:
+            rows = db.execute("""SELECT a.*, j.state AS job_state FROM attempts a JOIN jobs j ON a.task_id=j.task_id
+                WHERE a.active=1 AND a.lease_until<=? AND a.state!='WAITING_NATIVE_TERMINATION'""", (now,)).fetchall()
+            for row in rows:
+                db.execute("""UPDATE attempts SET state='WAITING_NATIVE_TERMINATION',
+                              invalidated=?, updated_at=? WHERE attempt_id=?""",
+                           (int(row["invalidated"] or not row["result_hash"]), now, row["attempt_id"]))
+                if not row["result_hash"] or row["invalidated"]:
+                    db.execute("""UPDATE jobs SET state='WAITING_NATIVE_TERMINATION', updated_at=?,
+                                  resume_state=coalesce(resume_state, 'READY'),
+                                  reason='Native lease expired; explicit terminal evidence required' WHERE task_id=?""",
+                               (now, row["task_id"]))
+            return [self._job(self._row(db, row["task_id"])) for row in rows]
+
+    def defer(self, task_id: str, state: str, reason: str,
+              retry_after: float | None = None) -> Job:
+        if state not in ("READY", "WAITING_QUOTA", "WAITING_NATIVE_TERMINATION", "FAILED"):
+            raise ValueError("Unsupported deferred state")
+        if retry_after is not None and not math.isfinite(retry_after):
+            raise ValueError("retry_after must be a finite Unix timestamp")
+        with self._connection(write=True) as db:
+            job = self._row(db, task_id)
+            if job["state"] in ("APPLYING", "DONE") or job["state"] == "RESULT_READY" and state != "FAILED":
+                raise ConflictError("A durable result must be applied or explicitly rejected before application")
+            attempt = db.execute("SELECT * FROM attempts WHERE attempt_id=?", (job["attempt_id"],)).fetchone()
+            active = attempt is not None and bool(attempt["active"])
+            if state == "WAITING_NATIVE_TERMINATION" and not active:
+                raise NotReadyError("No live attempt requires native termination")
+            if attempt:
+                db.execute("UPDATE attempts SET invalidated=1, updated_at=? WHERE attempt_id=?", (self._now(), attempt["attempt_id"]))
+            target = "WAITING_NATIVE_TERMINATION" if active else state
+            resume = ("READY" if state == "WAITING_NATIVE_TERMINATION" else state) if active else None
+            db.execute("UPDATE jobs SET state=?, reason=?, retry_after=?, resume_state=?, updated_at=? WHERE task_id=?",
+                       (target, reason, retry_after, resume, self._now(), task_id))
+            return self._job(self._row(db, task_id))
+
+    def cancel(self, task_id: str, reason: str = "Cancelled") -> Job:
+        return self.defer(task_id, "FAILED", reason)
+
+    def reject_result(self, task_id: str, reason: str) -> Job:
+        return self.defer(task_id, "FAILED", reason)
+
+    def get_result(self, task_id: str) -> dict[str, Any]:
+        with self._connection() as db:
+            job = self._row(db, task_id)
+            row = db.execute("SELECT result, invalidated FROM attempts WHERE attempt_id=?", (job["attempt_id"],)).fetchone()
+            if row is None or row["result"] is None or row["invalidated"]:
+                raise NotReadyError("Task has no valid submitted result")
+            return json.loads(row["result"])
+
+    def next_result(self) -> Job | None:
+        with self._connection() as db:
+            row = db.execute("""SELECT j.* FROM jobs j JOIN attempts a ON j.attempt_id=a.attempt_id
+                WHERE j.state IN ('RESULT_READY', 'APPLYING') AND a.invalidated=0
+                AND a.terminal_state='completed' AND a.result IS NOT NULL
+                ORDER BY j.created_at, j.rowid LIMIT 1""").fetchone()
+            return self._job(row) if row else None
+
+    def get_apply(self, task_id: str) -> ApplyReceipt | None:
+        with self._connection() as db:
+            row = db.execute("SELECT * FROM apply_journal WHERE task_id=?", (task_id,)).fetchone()
+            return self._apply(row) if row else None
+
+    def begin_apply(self, task_id: str) -> ApplyReceipt:
+        with self._connection(write=True) as db:
+            job = self._row(db, task_id)
+            attempt = db.execute("SELECT * FROM attempts WHERE attempt_id=?", (job["attempt_id"],)).fetchone()
+            if (job["state"] not in ("RESULT_READY", "APPLYING", "DONE") or attempt is None
+                    or not attempt["result_hash"] or attempt["invalidated"] or attempt["terminal_state"] != "completed"):
+                raise NotReadyError("A valid result and confirmed native completion are required")
+            row = db.execute("SELECT * FROM apply_journal WHERE task_id=?", (task_id,)).fetchone()
+            if row:
+                if row["result_hash"] != attempt["result_hash"]:
+                    raise ConflictError("Apply journal belongs to a different result")
+                return self._apply(row)
+            now = self._now()
+            db.execute("""INSERT INTO apply_journal (task_id, result_hash, state, started_at, updated_at)
+                          VALUES (?, ?, 'APPLYING', ?, ?)""", (task_id, attempt["result_hash"], now, now))
+            db.execute("UPDATE jobs SET state='APPLYING', updated_at=? WHERE task_id=?", (now, task_id))
+            return self._apply(db.execute("SELECT * FROM apply_journal WHERE task_id=?", (task_id,)).fetchone())
+
+    def record_apply_step(self, task_id: str, step: str, receipt: dict[str, Any]) -> ApplyReceipt:
+        if not step:
+            raise ValueError("Apply step requires a name")
+        canonical_json(receipt)
+        self.begin_apply(task_id)
+        with self._connection(write=True) as db:
+            row = db.execute("SELECT * FROM apply_journal WHERE task_id=?", (task_id,)).fetchone()
+            steps = json.loads(row["steps"])
+            if step in steps:
+                if canonical_json(steps[step]) != canonical_json(receipt):
+                    raise ConflictError("Apply step already has a different receipt")
+                return self._apply(row)
+            if row["state"] == "DONE":
+                raise ConflictError("Cannot add steps to a completed apply journal")
+            steps[step] = receipt
+            db.execute("UPDATE apply_journal SET steps=?, updated_at=? WHERE task_id=?", (canonical_json(steps), self._now(), task_id))
+            return self._apply(db.execute("SELECT * FROM apply_journal WHERE task_id=?", (task_id,)).fetchone())
+
+    def mark_applied(self, task_id: str, receipt: dict[str, Any]) -> Job:
+        encoded = canonical_json(receipt)
+        self.begin_apply(task_id)
+        with self._connection(write=True) as db:
+            row = db.execute("SELECT * FROM apply_journal WHERE task_id=?", (task_id,)).fetchone()
+            if row["state"] == "DONE":
+                if row["receipt"] != encoded:
+                    raise ConflictError("Task already has a different application receipt")
+                return self._job(self._row(db, task_id))
+            now = self._now()
+            db.execute("UPDATE apply_journal SET state='DONE', receipt=?, updated_at=? WHERE task_id=?", (encoded, now, task_id))
+            db.execute("UPDATE jobs SET state='DONE', updated_at=? WHERE task_id=?", (now, task_id))
+            return self._job(self._row(db, task_id))
+
+    def status(self) -> dict[str, Any]:
+        with self._connection() as db:
+            counts = dict.fromkeys(STATES, 0)
+            counts.update({row["state"]: row["n"] for row in db.execute("SELECT state, count(*) AS n FROM jobs GROUP BY state")})
+            active = {row["lane"]: row["attempt_id"] for row in db.execute("SELECT lane, attempt_id FROM attempts WHERE active=1")}
+            return {"counts": counts, "active_lanes": active, "max_active": self.max_active, "total": sum(counts.values())}

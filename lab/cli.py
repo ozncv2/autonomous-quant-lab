@@ -283,12 +283,19 @@ def _data_command(root: Path, args: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    arguments = list(sys.argv[1:] if argv is None else argv)
+    if arguments and arguments[0] == "native":
+        from lab.native.cli import main as native_main
+        return native_main(arguments[1:])
     try:
         if hasattr(sys.stdout, "reconfigure"):
             sys.stdout.reconfigure(encoding="utf-8")
         args = _parser().parse_args(argv)
         root = repo_root()
-        if args.command == "transition" and args.status in {"accepted", "rejected"}:
+        if args.command in {"run", "cycle", "schedule"}:
+            from lab.native.settings import refuse_external_provider
+            refuse_external_provider(root)
+        if args.command == "transition" and args.status in {"accepted", "qualified_historical", "rejected"}:
             raise IllegalTransition("İkinci sınav durumunu yalnızca kapı belirler.")
 
         from os import environ

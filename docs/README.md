@@ -6,6 +6,8 @@ Bu klasör projeyi ilk kez okuyan birine (insan ya da ajan) sistemi baştan sona
 
 Son güncelleme: 2026-11-30
 
+`antigravity-native` branch'ini çalıştırmak için önce [native başlatma kılavuzunu](11-antigravity-baslatma.md) ve [kısa başlangıç dosyasını](../ANTIGRAVITY_START.md) okuyun. Belgeler 1–9 ortak çekirdeği ve eski A sisteminin geçmişini anlatır; eski model/CLI/tur ve ileri sınav hükümleri B'nin etkin işletim politikası değildir. B'nin bağlayıcı araştırma kararı belge 10'un ikinci sürümü, uygulanmış başlatma ve kabul sözleşmesi belge 11'dir.
+
 | Sıra | Belge | Ne anlatır |
 |---|---|---|
 | 1 | [01-amac-ve-kapsam.md](01-amac-ve-kapsam.md) | Projenin amacı, başarı ölçütü, kapsam dışı olanlar, sahibinin kararları |
@@ -17,7 +19,9 @@ Son güncelleme: 2026-11-30
 | 7 | [07-iyilestirmeler-ve-yol-haritasi.md](07-iyilestirmeler-ve-yol-haritasi.md) | Yapılan iyileştirmeler, öneriler ve sıradaki adımlar |
 | 8 | [08-isletim.md](08-isletim.md) | Turları başlatma, durdurma, durum okuma, kota ölçümü |
 | 9 | [09-sozluk.md](09-sozluk.md) | Belgelerde ve kayıtlarda geçen kavramların tek adları |
-| 10 | [10-antigravity-native-tasarim.md](10-antigravity-native-tasarim.md) | Sabit Hyblock arşivi, ücretsiz ek veri, sürekli native araştırma ve üç dönemde net karlılık esaslı revize plan; henüz runtime uygulaması değildir |
+| 10 | [10-antigravity-native-tasarim.md](10-antigravity-native-tasarim.md) | Sabit Hyblock arşivi, ücretsiz ek veri, sürekli native araştırma ve üç dönemde net karlılık esaslı bağlayıcı revize plan |
+| 11 | [11-antigravity-baslatma.md](11-antigravity-baslatma.md) | Ayrı B clone'u, veri kopyası, altı normal native lane, sabit workflow, gerçek izin/model kabulü, App sidecar ve toparlanma |
+| 12 | [12-antigravity-dogrulama.md](12-antigravity-dogrulama.md) | Uygulama tesliminin tam test sonucu, doğrulanan davranışlar ve gerçek App kabulünün sınırı |
 
 ## Bu belgeleri güncel tutmak
 

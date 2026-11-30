@@ -1,12 +1,15 @@
 """Run strategy grids, publish evidence, and apply the existing acceptance gate."""
 
 from copy import deepcopy
+from contextlib import nullcontext
+import ast
 from dataclasses import dataclass, field, replace
 from datetime import UTC, datetime
 import hashlib
 import importlib.util
 from itertools import product
 from pathlib import Path
+from types import SimpleNamespace
 import subprocess
 import sys
 from uuid import uuid4
@@ -17,6 +20,7 @@ import pandas as pd
 from lab.config import load_data_config, load_gate_profile, load_system_config, load_universe
 from lab.data.catalog import HYBLOCK_DATASETS, KNOWN_DATASETS, split_dataset
 from lab.data.convert import SCHEMAS, month_starts, write_parquet
+from lab.data.external import is_external
 from lab.data.load import load, zone_range
 from lab.data.manifest import read_latest
 from lab.evidence import selection_trials
@@ -31,11 +35,142 @@ from lab.harness.metrics import daily_returns, zone_metrics
 from lab.harness.simulate import InvalidWeights, align_weights, load_brackets, simulate
 from lab.ids import next_id
 from lab.paths import paths_for
+from lab.policy import evaluation_context, load_evaluation_policy
 from lab.registry import load_card, transition
 from lab.schemas import Event, ImplementationNote, ResultCard, RunRecord, Spec, StressMetrics
 from lab.status import write_status
 from lab.store import FileLock, append_jsonl, atomic_write_json, read_json, read_jsonl
 from lab.timeutil import utcnow
+
+
+strategy_scope = nullcontext
+strategy_validator = None
+
+
+def _apply_measurement_journal(root, path):
+    payload = read_json(path)
+    operation = {key: payload[key] for key in ("rows", "result")}
+    if payload.get("sha256") != candidate.digest(operation):
+        raise ValueError("Native measurement journal content changed")
+    rows = [RunRecord.model_validate(item) for item in operation["rows"]]
+    if not rows or len(rows) > 2:
+        raise ValueError("Invalid native measurement journal")
+    first = rows[0]
+    paths = paths_for(root)
+    expected = paths.hypothesis_dir(first.hypothesis_id) / f".native-measurement-{first.candidate_id}.pending.json"
+    if path != expected or any(
+        (row.hypothesis_id, row.spec_version, row.variant_id, row.candidate_id, row.trial_number)
+        != (first.hypothesis_id, first.spec_version, first.variant_id, first.candidate_id, first.trial_number)
+        or row.evaluation_mode != "retrospective_archive" for row in rows
+    ) or len({row.run_id for row in rows}) != len(rows):
+        raise ValueError("Native measurement journal identity mismatch")
+    result = ResultCard.model_validate(operation["result"]) if operation["result"] else None
+    if result is not None:
+        if result.run_ids != [row.run_id for row in rows] or result.candidate_id != first.candidate_id:
+            raise ValueError("Native result and journal runs disagree")
+        if result.validation is not None:
+            candidate.validation_run(result, rows)
+        elif len(rows) != 1 or rows[0].metrics != result.research or result.research.net_return > 0:
+            raise ValueError("Invalid cached research screen")
+    existing = {item["run_id"]: RunRecord.model_validate(item) for item in read_jsonl(paths.ledger)}
+    for row in rows:
+        if row.run_id in existing and existing[row.run_id] != row:
+            raise ValueError("Reserved native run ID was used by another measurement")
+        if row.run_id not in existing:
+            append_jsonl(paths.ledger, row)
+    if result is not None:
+        target = paths.results_dir(first.hypothesis_id) / f"{result.result_id}.json"
+        if target.is_file() and ResultCard.model_validate(read_json(target)) != result:
+            raise ValueError("Reserved native result ID was used by another measurement")
+        if not target.is_file():
+            atomic_write_json(target, result)
+    path.unlink()
+
+
+def _recover_measurements_locked(root):
+    for path in sorted(paths_for(root).research.glob("H-*/.native-measurement-*.pending.json")):
+        _apply_measurement_journal(root, path)
+
+
+def recover_measurement_writes(root: Path) -> None:
+    paths = paths_for(root)
+    with FileLock(paths.lock, stale_seconds=load_system_config(root).loop.lock_stale_seconds):
+        _recover_measurements_locked(root)
+
+
+def _publish_native_measurement(root, rows, result):
+    payload = {"rows": [row.model_dump(mode="json") for row in rows],
+               "result": result.model_dump(mode="json") if result else None}
+    path = paths_for(root).hypothesis_dir(rows[0].hypothesis_id) / f".native-measurement-{rows[0].candidate_id}.pending.json"
+    atomic_write_json(path, {**payload, "sha256": candidate.digest(payload)})
+    _apply_measurement_journal(root, path)
+
+
+def _cached_native_measurements(root, spec, package):
+    from lab.briefing_parts import load_results
+
+    paths = paths_for(root)
+    ledger = [RunRecord.model_validate(item) for item in read_jsonl(paths.ledger)]
+    variants = dict(_variants(spec))
+    expected = evaluation_context(root, spec)
+    results, errors = {}, {}
+    for result in load_results(paths, spec.hypothesis_id, spec.version):
+        if result.variant_id not in variants or result.candidate_id != package.variant(result.variant_id, variants[result.variant_id]):
+            raise ValueError("Cached measurement belongs to a different candidate")
+        if any(getattr(result, name) != value for name, value in expected.items()):
+            raise ValueError("Cached measurement policy or split changed")
+        if result.validation is not None:
+            candidate.validation_run(result, ledger)
+        else:
+            rows = [row for row in ledger if row.run_id in result.run_ids and row.zone == "research"
+                    and row.status == "ok" and row.candidate_id == result.candidate_id]
+            if len(rows) != 1 or rows[0].metrics != result.research or result.research.net_return > 0:
+                raise ValueError("Cached research screen is not supported by its ledger")
+        if result.variant_id in results:
+            raise ValueError("Duplicate cached scientific candidate")
+        results[result.variant_id] = result
+    for variant, params in variants.items():
+        if variant in results:
+            continue
+        rows = [row for row in ledger if row.hypothesis_id == spec.hypothesis_id and row.spec_version == spec.version
+                and row.variant_id == variant and row.candidate_id == package.variant(variant, params)]
+        failures = [row for row in rows if row.status in {"crash", "invalid"}]
+        if failures and {row.zone for row in failures} == {"research", "validation"}:
+            errors[variant] = failures[-1].error or "Recorded failed measurement"
+    return results, errors
+
+
+def recover_backtest(root: Path, hid: str) -> "BacktestOutcome | None":
+    if not load_evaluation_policy(root).historical:
+        return None
+    recover_measurement_writes(root)
+    card = load_card(root, hid)
+    spec, _, source = _inputs(root, hid, allowed=("implemented", "gate_passed", "gate_failed"))
+    if static_check(source, load_system_config(root).harness.timeframes, root=root):
+        return None
+    declarations = {}
+    for node in ast.parse(source).body:
+        if isinstance(node, (ast.Assign, ast.AnnAssign)):
+            targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+            for target in targets:
+                if isinstance(target, ast.Name) and target.id in {"TIMEFRAME", "DATASETS", "SYMBOLS"}:
+                    declarations[target.id] = ast.literal_eval(node.value)
+    strategy = SimpleNamespace(**declarations)
+    symbols, datasets, _ = _market_inputs(root, spec, strategy)
+    package = candidate.freeze(root, spec, source, symbols, datasets, strategy.TIMEFRAME)
+    package.verify_files(locked=False)
+    cached, errors = _cached_native_measurements(root, spec, package)
+    if set(cached) | set(errors) != {variant for variant, _ in _variants(spec)}:
+        if card.status != "implemented":
+            raise ValueError("Completed backtest is missing immutable measurement records")
+        return None
+    results = list(cached.values())
+    status = "gate_passed" if eligible_result(results, spec.evidence_protocol) is not None else "gate_failed"
+    if card.status == "implemented":
+        transition(root, hid, status, "Recovered immutable backtest results", "harness")
+    elif card.status != status:
+        raise ValueError("Cached backtest verdict does not match the hypothesis status")
+    return BacktestOutcome(0, results=results, errors=errors)
 
 
 @dataclass(frozen=True)
@@ -77,7 +212,17 @@ def _import_strategy(path, source=None):
         # Compile the same snapshot that passed the static check, even if a .pyc exists.
         if source is None:
             source = path.read_text(encoding="utf-8")
-        exec(compile(source, str(path), "exec", dont_inherit=True), module.__dict__)
+        compiled = compile(source, str(path), "exec", dont_inherit=True)
+        with strategy_scope():
+            exec(compiled, module.__dict__)
+        if strategy_scope is not nullcontext:
+            implementation = module.target_weights
+
+            def guarded_weights(ctx, params):
+                with strategy_scope():
+                    return implementation(ctx, params)
+
+            module.target_weights = guarded_weights
     except BaseException:
         sys.modules.pop(name, None)
         raise
@@ -99,7 +244,8 @@ def _market_inputs(root, spec, strategy):
         raise ValueError("Strategy must select a nonempty, unique symbol list")
     declared = list(getattr(strategy, "DATASETS", []))
     for entry in declared:
-        if split_dataset(entry)[0] not in KNOWN_DATASETS:
+        dataset = split_dataset(entry)[0]
+        if dataset not in KNOWN_DATASETS and not is_external(root, dataset):
             raise ValueError(f"Unknown dataset: {entry}")
     # Funding settlements are charged in every simulation, whether or not the signal uses funding.
     datasets = list(dict.fromkeys(["klines_1m", "mark_1m", "funding", *declared]))
@@ -144,10 +290,13 @@ def _context(root, spec, strategy, *, allow_holdout=False):
     start, end = _data_range(root, allow_holdout)
     market_datasets = []
     hyblock_selections = {}
+    external_datasets = []
     for entry in datasets:
         dataset, exchange = split_dataset(entry)
         if dataset in HYBLOCK_DATASETS:
             hyblock_selections.setdefault(dataset, []).append(exchange)
+        elif dataset not in KNOWN_DATASETS and is_external(root, dataset):
+            external_datasets.append(dataset)
         else:
             market_datasets.append(dataset)
 
@@ -161,7 +310,12 @@ def _context(root, spec, strategy, *, allow_holdout=False):
     else:
         bars = cached_bars(root, paths_for(root).data_dir / "cache" / "bars", market_datasets, symbols,
                            strategy.TIMEFRAME, start, end, signal, build)
-    return _attach_hyblock(root, bars, hyblock_selections, start, end, allow_holdout), datasets
+    bars = _attach_hyblock(root, bars, hyblock_selections, start, end, allow_holdout)
+    if external_datasets:
+        raw = {dataset: load(root, dataset, symbols, start, end, allow_holdout=allow_holdout)
+               .sort_values("available_ts", kind="stable", ignore_index=True) for dataset in external_datasets}
+        bars = replace(bars, ctx=replace(bars.ctx, _external=raw))
+    return bars, datasets
 
 
 def _runtime_check(strategy, ctx, params, leverage) -> list[str]:
@@ -185,8 +339,13 @@ def _runtime_check(strategy, ctx, params, leverage) -> list[str]:
 def _checks(root, hid, allowed=("implemented",), *, freeze_candidate=False):
     spec, path, source = _inputs(root, hid, allowed)
     config = load_system_config(root)
-    violations = {"static": static_check(source, config.harness.timeframes),
+    violations = {"static": static_check(source, config.harness.timeframes, root=root),
                   "runtime": [], "truncation": []}
+    policy = load_evaluation_policy(root)
+    if policy.historical and spec.leverage > policy.max_gross_exposure:
+        violations["static"].append("Spec leverage exceeds historical gross exposure limit")
+    if policy.historical and spec.evidence_protocol is None:
+        violations["static"].append("Historical candidate requires an evidence protocol")
     if violations["static"]:
         return spec, None, None, [], violations, None
     strategy = _import_strategy(path, source)
@@ -207,6 +366,10 @@ def _checks(root, hid, allowed=("implemented",), *, freeze_candidate=False):
             )
         if violations["runtime"]:
             return spec, strategy, bars, datasets, violations, package
+        if policy.historical and strategy_validator is not None:
+            violations["runtime"].extend(strategy_validator(root, spec, strategy, bars.ctx, variants))
+            if violations["runtime"]:
+                return spec, strategy, bars, datasets, violations, package
         for variant_id, params in variants:
             violations["truncation"].extend(
                 f"{variant_id}: {message}" for message in truncation_check(
@@ -235,7 +398,7 @@ def leakcheck(root: Path, hid: str) -> BacktestOutcome:
 
 def harness_hash() -> str:
     lab_dir = Path(__file__).resolve().parents[1]
-    files = [*lab_dir.glob("harness/*.py"), *lab_dir.glob("data/*.py"), lab_dir / "gate.py"]
+    files = [*lab_dir.glob("harness/*.py"), *lab_dir.glob("data/*.py"), lab_dir / "gate.py", lab_dir / "policy.py"]
     digest = hashlib.sha256()
     for path in sorted(files, key=lambda p: p.relative_to(lab_dir).as_posix()):
         digest.update(path.read_bytes())
@@ -284,6 +447,9 @@ def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, str
     config = load_system_config(root)
     paths = paths_for(root)
     with FileLock(paths.lock, stale_seconds=config.loop.lock_stale_seconds):
+        historical = load_evaluation_policy(root).historical
+        if historical:
+            _recover_measurements_locked(root)
         ledger = [RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)]
         trial = max((row.trial_number for row in ledger), default=0) + 1
         first_id = next_id(root, "R")
@@ -291,6 +457,7 @@ def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, str
         screened_out = status == "ok" and validation is None
         zones = ("research",) if screened_out else ("research", "validation")
         run_ids = []
+        planned = []
         returns_path = None
         if status == "ok":
             target = paths.data_dir / config.harness.runs_dir / f"{first_id}.parquet"
@@ -308,28 +475,42 @@ def _record_variant(root, spec, variant_id, params, bars, metadata, metrics, str
                 period_start=datetime.fromtimestamp(start / 1000, UTC),
                 period_end=datetime.fromtimestamp(end / 1000, UTC), **metadata,
                 status=status, error=error, metrics=metrics.get(zone),
+                evaluation_metrics={"combined": metrics["combined"]}
+                    if zone == "validation" and metrics.get("combined") is not None else {},
                 # Stress runs measure the validation zone only.
                 stress=stress if zone == "validation" else None,
                 returns_path=returns_path, trial_number=trial,
             )
-            append_jsonl(paths.ledger, row)
+            if historical:
+                planned.append(row)
+            else:
+                append_jsonl(paths.ledger, row)
             ledger.append(row)
             run_ids.append(run_id)
         if status != "ok":
+            if historical:
+                _publish_native_measurement(root, planned, None)
             # ResultCard requires actual metrics; invalid/crashed trials stay in the ledger.
             return None
-        verdict = evaluate(metrics["research"], validation, stress, profile, spec.gate_profile, spec.evidence_protocol)
+        verdict = evaluate(metrics["research"], validation, stress, profile, spec.gate_profile, spec.evidence_protocol,
+                           policy=load_evaluation_policy(root), combined=metrics.get("combined"))
         result = ResultCard(
             result_id=next_id(root, "RC"), created=utcnow(), hypothesis_id=spec.hypothesis_id,
             spec_version=spec.version, variant_id=variant_id, run_ids=run_ids,
             candidate_id=metadata["candidate_id"],
-            research=metrics["research"], validation=validation, stress=stress,
+            **{name: metadata.get(name) for name in (
+                "evaluation_mode", "gate_policy", "policy_id", "protocol_id", "split_id",
+            )},
+            research=metrics["research"], validation=validation, combined=metrics.get("combined"), stress=stress,
             gate=verdict, deflated_sharpe=deflated_sharpe(daily.get("validation"), ledger),
             trials_at_time=len({row.trial_number for row in ledger}),
         )
         excluded = {"validation", "stress", "deflated_sharpe"} if screened_out else None
-        atomic_write_json(paths.results_dir(spec.hypothesis_id) / f"{result.result_id}.json",
-                          result.model_dump(mode="json", exclude=excluded))
+        if historical:
+            _publish_native_measurement(root, planned, result)
+        else:
+            atomic_write_json(paths.results_dir(spec.hypothesis_id) / f"{result.result_id}.json",
+                              result.model_dump(mode="json", exclude=excluded))
         return result
 
 
@@ -349,6 +530,8 @@ def _print_table(rows):
 
 
 def run_backtest(root: Path, hid: str) -> BacktestOutcome:
+    if load_evaluation_policy(root).historical:
+        recover_measurement_writes(root)
     spec, strategy, bars, datasets, violations, package = _checks(root, hid, freeze_candidate=True)
     try:
         if any(violations.values()):
@@ -364,6 +547,7 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
             return BacktestOutcome(2, violations=violations)
         config = load_system_config(root)
         profile = load_gate_profile(root, spec.gate_profile)
+        policy = load_evaluation_policy(root)
         brackets = load_brackets(paths_for(root).data_dir / config.trading.brackets_file, bars.ctx.symbols)
         current_spec, _, current_source = _inputs(root, hid)
         if package.identity != candidate.freeze(
@@ -373,6 +557,7 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
         metadata = {"code_commit": _code_commit(root), "harness_hash": harness_hash(),
                     "data_snapshot": data_snapshot(root, datasets, bars.ctx.symbols), "datasets": datasets,
                     "market_release_id": package.release_id,
+                    **evaluation_context(root, spec),
                     "locked_manifest_id": candidate.save_locked_commitment(root, hid, package.locked_partitions)}
         research_bounds = zone_range(root, "research")
         research_stop = bars.ctx.index.searchsorted(research_bounds[1], side="right")
@@ -389,7 +574,16 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
             RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)
         )) if protocol is not None else 1
         results, errors, rows = [], {}, []
+        cached, previous_errors = _cached_native_measurements(root, spec, package) if policy.historical else ({}, {})
         for variant_id, params in _variants(spec):
+            if variant_id in cached:
+                results.append(cached[variant_id])
+                rows.append((variant_id, params, cached[variant_id], None))
+                continue
+            if variant_id in previous_errors:
+                errors[variant_id] = previous_errors[variant_id]
+                rows.append((variant_id, params, None, previous_errors[variant_id]))
+                continue
             metrics, daily, stress, status, error = {}, {}, None, "ok", None
             try:
                 research_ctx = bars.ctx.copy(research_stop)
@@ -403,7 +597,7 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
                     metrics["research"].sample_evidence = measure_sample(
                         research_sim, daily["research"], research_bounds, protocol, trials,
                     )
-                screened_out = metrics["research"].net_return <= profile.research_net_return_min
+                screened_out = metrics["research"].net_return <= (0.0 if policy.historical else profile.research_net_return_min)
                 if not screened_out:
                     weights, _ = align_weights(
                         strategy.target_weights(bars.ctx.copy(), deepcopy(params)), bars.ctx.index, bars.ctx.symbols,
@@ -416,6 +610,8 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
                                      extra_delay=profile.delay_bars)
                     bounds = zone_range(root, "validation")
                     metrics["validation"] = zone_metrics(base, *bounds)
+                    if policy.historical:
+                        metrics["combined"] = zone_metrics(base, research_bounds[0], bounds[1])
                     daily["validation"] = daily_returns(base, *bounds)
                     if protocol is not None:
                         metrics["validation"].sample_evidence = measure_sample(
