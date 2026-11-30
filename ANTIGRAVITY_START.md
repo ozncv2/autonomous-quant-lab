@@ -1,8 +1,12 @@
 # Antigravity'de başlat
 
-Antigravity App'te bu branch'in B için ayrılmış clone'unu gerçek yerel yoluyla aç. Windows örneği `H:\algoritmic_hyblock_antigravity` yoludur; `\\H:\algoritmic_hyblock_antigravity` geçerli yerel drive yolu değildir. Normal varsayılan bir Gemini konuşmasında şu mesajı gönder:
+Yeni proje açarken bu branch'in B için ayrılmış clone'unu gerçek yerel yoluyla aç. Windows örneği `H:\algoritmic_hyblock_antigravity` yoludur; `\\H:\algoritmic_hyblock_antigravity` geçerli yerel drive yolu değildir. Mevcut oturumda CWD bozuk ama açık Cwd destekleyen workflow çalışıyorsa aşağıdaki prompt yerel kurulumu o oturumdan sürdürür; önce yeniden açma şartı koymaz. Normal varsayılan bir Gemini konuşmasında şu mesajı gönder:
 
-> AGENTS.md ve ag-native-bootstrap skill'ini uygula. Önce gerçek çalışma dizinini ve native doctor çıktısını kontrol et, sonra yerel kurulumu, veri kopyasını, native konuşmaları ve sidecar'ı kurup başlat. Kurulumu yapman için yetki veriyorum; yalnız eksik listesi çıkarıp tekrar izin isteme. Gerçek araç veya platform engeli varsa yapabildiğin adımları tamamla, engelin tam adımını bildir ve doğrulanmayan şeyi tamamlanmış gösterme.
+> H:\algoritmic_hyblock_antigravity içindeki B clone'unda AGENTS.md ve ag-native-bootstrap skill'ini uygula. antigravity-native branch'ini kontrol et; yerel değişiklikleri koruyarak yalnız fast-forward güncelle. Kurulumu tamamlayıp başlatman için yetki veriyorum; yeniden izin isteme.
+>
+> Windows User/Machine PATH veya LAB_* ayarlarını değiştirme, G sürücüsüne erişme. İlk Git güncellemesi dahil miras alınan G PATH girdilerini yalnız B süreçlerinde ayıkla; bu süreç kapsamındaki ayıklama yetkilidir. run_command bozuk CWD yüzünden başlamıyorsa bu oturumda çalıştığı doğrulanan run_workflow aracını açık Cwd="H:\algoritmic_hyblock_antigravity" ile kullan. Daha önce doğrulanan C:\Users\Oznc\AppData\Local\Programs\Python\Python313\python.exe yoluyla -E -S -B scripts/native_doctor.py, ardından -E -S -B scripts/native_setup.py çalıştır. .venv, bağımlılıklar, fiziksel B veri kopyaları, lane dizinleri ve offline preflight tamamlanana kadar devam et. Eksik konuşma API ortamı nedeniyle bu yerel işleri yarım bırakma.
+>
+> Ardından gerçek native API veya arayüzle altı normal Gemini lane'ini, model/efor ve izin kabulünü, smoke testlerini ve sidecar'ı tamamla. Custom agent, dış model CLI/API veya uydurma doğrulama kullanma. Native proje bağlamı halen erişilemiyorsa yerel işi bitirip yalnız doğru H: yoluyla projeyi yeniden açmam gereken adımı belirt; mevcut kopyaları ve kayıtları koru. Son raporda local_ready, native_ready ve running_observed değerlerini gerçek kanıtlarıyla ayrı bildir.
 
 ## İlk clone'da beklenen durum
 
@@ -16,7 +20,17 @@ py -3 -E -S -B scripts/native_doctor.py
 
 Linux/macOS'ta `python3 -E -S -B scripts/native_doctor.py` kullanılır. Doctor yalnız okur; eksik dosyaları oluşturup kurulmuş izlenimi vermez. Yerel hazırlık, native kabul, sidecar kaydı ve canlı servis gözlemini ayrı bildirir. `-E -S -B`, Python'ın `PYTHON*` ortam ayarlarını ve `site` yüklemesini kapatır, bytecode yazmasını önler; doctor ortam kayıtlarını yine salt okunur olarak denetler.
 
-B veri yollarını kendi config/kurulum kaydından alır. Miras alınmış süreç `LAB_DATA_DIR`/`LAB_LOCKED_DIR` değerleri uyarıyla yok sayılır; kalıcı User/Machine kaydı veya okunamayan registry denetimi `host_policy_required` olarak kurulumu durdurur. Başlatıcılar kalıcı `LAB_*` değişkeni yazmaz; venv/pip öncesi ortak kurulum kontrolünü çalıştırır ve alt süreçlerin temp/cache alanını B içinde tutar. `G:` sürücüsünde okuma/yazma veya test yapılmaz; A'nın G worktree'sine dokunulmaz. Bunlar uygulama kontrolleridir; gerçek Windows/App izin kabulü ayrıca gerekir.
+PATH içinde G girdisi varsa ilk interpreter aramasını da önle: bu makinede raporlanan izinli mutlak Python yolunu kullan. CWD destekli workflow içindeki doğrudan kurulum komutu şöyledir:
+
+```powershell
+& "C:\Users\Oznc\AppData\Local\Programs\Python\Python313\python.exe" -E -S -B scripts/native_setup.py --root "H:\algoritmic_hyblock_antigravity"
+```
+
+B veri yollarını kendi config/kurulum kaydından alır. Miras alınmış süreç `LAB_DATA_DIR`/`LAB_LOCKED_DIR` değerleri uyarıyla yok sayılır; bu iki değişkenin kalıcı User/Machine kaydı veya okunamayan registry denetimi `host_policy_required` olarak kurulumu durdurur. Başlatıcılar kalıcı `LAB_*` değişkeni yazmaz; venv/pip öncesi ortak kurulum kontrolünü çalıştırır ve alt süreçlerin temp/cache alanını B içinde tutar. `G:` sürücüsünde okuma/yazma veya test yapılmaz; A'nın G worktree'sine dokunulmaz. Bunlar uygulama kontrolleridir; gerçek Windows/App izin kabulü ayrıca gerekir.
+
+Kullanıcı PATH'inde ilgisiz G girdilerinin bulunması kurulum engeli değildir. Başlatıcı bunları hedeflerine erişmeden yalnız B sürecinin etkin PATH'inden çıkarır; ortak Windows PATH'i değiştirilmez. Sidecar her başlangıçta App'ten aldığı güncel PATH'i aynı şekilde ayıklar ve izinli native `agentapi` yolunu korur. Açık G veri/interpreter yolları ise reddedilir.
+
+`run_command` bozuk proje CWD'siyle başlayamıyor, ancak `run_workflow` açık `Cwd` ile çalışıyorsa yerel kurulumu bu araçtan tamamla. Workflow'da `ANTIGRAVITY_*` bağlantı değişkenlerinin olmaması Python, arşiv kopyası ve lane dizinlerinin hazırlanmasına engel değildir. Gerçek konuşma API'si için gerekli proje bağlamı ayrıca kurulur; yerel hazırlık bununla karıştırılmaz.
 
 Kurulum skill'i yerel çalışma alanlarını hazırlar, kurulu Antigravity'nin gerçek konuşma yönetimi yeteneğini kullanır, altı normal lane'i kaydeder ve sabit workflow ile App sidecar'ını bağlar. Worker workspace'leri repo dışındaki `<clone_adı>_lanes` kardeş klasöründe tutulur. Custom agent veya dış model API'si gerekmez. Antigravity ilk script/araç izni, model doğrulaması ya da native oturum erişimi için kullanıcı işlemi istiyorsa bunun somut adımı bildirilir. Bu platform adımlarının her kurulumda tamamen otomatik yapılabildiği henüz doğrulanmış değildir. Sonraki olağan araştırma turları arasında mesaj taşıman gerekmez.
 

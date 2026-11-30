@@ -1,6 +1,7 @@
 from datetime import UTC, datetime
 from importlib import import_module
 import json
+import os
 from pathlib import Path
 import subprocess
 
@@ -101,6 +102,26 @@ def test_publication_rejects_local_git_redirection_before_starting_git(git_root,
     assert result["status"] == "error"
     assert result["committed"] is False
     assert (root / ".git/refs/heads/antigravity-native").read_bytes() == before
+
+
+def test_publication_succeeds_with_unrelated_g_entries_in_parent_path(git_root, monkeypatch):
+    root, remote = git_root
+    write(root, "state/native_rounds.jsonl", '{"round": 1}\n')
+    inherited = os.pathsep.join([r"G:\OneDrive - Istanbul Universitesi\Belgeler\IDM Computer Solutions\UltraEdit",
+                                os.environ["PATH"], r"G:\Masaüstü\Software\Koplayama dosyalra"])
+    monkeypatch.setenv("PATH", inherited)
+    before = dict(os.environ)
+    original = os.access
+
+    def guarded(path, *args, **kwargs):
+        assert "g:" not in os.fsdecode(path).casefold(), "Git discovery must not inspect excluded G entries"
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "access", guarded)
+    result = publish(root)
+    assert result["status"] == "pushed"
+    assert (remote / "refs/heads/antigravity-native").read_text().strip() == result["commit"]
+    assert dict(os.environ) == before
 
 
 def test_unrelated_staged_work_is_preserved_and_deferred(git_root):

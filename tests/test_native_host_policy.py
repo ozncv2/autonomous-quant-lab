@@ -82,6 +82,30 @@ def test_process_lab_overrides_are_ignored_without_changing_parent_environment(b
     assert dict(os.environ) == before
 
 
+def test_inherited_g_path_does_not_block_physical_bootstrap_or_inspect_g(bootstrap_root, monkeypatch):
+    excluded = [r"G:\OneDrive - Istanbul Universitesi\Belgeler\IDM Computer Solutions\UltraEdit",
+                r"G:\Masaüstü\Software\Koplayama dosyalra"]
+    monkeypatch.setenv("PATH", os.pathsep.join([excluded[0], os.environ.get("PATH", ""), excluded[1]]))
+    before = dict(os.environ)
+    original = Path.lstat
+
+    def guarded(path, *args, **kwargs):
+        if "g:" in str(path).casefold():
+            raise AssertionError("An inherited excluded PATH entry must not be inspected")
+        return original(path, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "lstat", guarded)
+    result = native.bootstrap(bootstrap_root["root"])
+    assert result["local_ready"] is True
+    assert result["copy_complete"] is True
+    assert result["host_policy"]["ready"] is True
+    warnings = [row for row in result["host_policy"]["warnings"] if row["code"] == "inherited_path_entry_excluded"]
+    assert len(warnings) == 2
+    assert dict(os.environ) == before
+    assert native.preflight(bootstrap_root["root"])["ready"] is True
+    assert native.preflight(bootstrap_root["root"], strict=True)["ready"] is False
+
+
 @pytest.mark.parametrize("argument", ["source_data", "source_locked", "data_dir", "locked_dir"])
 def test_explicit_g_archive_path_is_rejected_before_filesystem_or_lock(bootstrap_root, monkeypatch, argument):
     root = bootstrap_root["root"]

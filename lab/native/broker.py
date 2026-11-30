@@ -12,6 +12,7 @@ from lab.native.processes import WorkerPool
 from lab.native.queue import ConflictError, QueueError, StaleAttemptError
 from lab.native.settings import assert_branch, file_hash, lane_dir, runtime_dir, settings
 from lab.native.tasks import queue_for, remember
+from lab.native_host import native_process_environment
 from lab.paths import paths_for
 from lab.store import FileLock, atomic_write_json, read_json
 
@@ -47,11 +48,12 @@ class Broker:
         self.last_publish = 0.0
 
     def _send(self, conversation_id: str, prompt: str) -> dict:
-        executable = shutil.which("agentapi")
+        environment = native_process_environment()
+        executable = shutil.which("agentapi", path=environment["PATH"])
         if executable is None:
             raise FileNotFoundError("agentapi is available only inside the native Antigravity App sidecar")
         result = subprocess.run([executable, "send-message", conversation_id, prompt], cwd=self.root,
-                                capture_output=True, text=True, timeout=30, shell=False)
+                                env=environment, capture_output=True, text=True, timeout=30, shell=False)
         if result.returncode:
             raise RuntimeError("Native delivery returned an ambiguous error: " + result.stderr[-2000:])
         return {"delivered": True, "returncode": result.returncode}
@@ -243,7 +245,7 @@ def run(root: Path, *, once: bool = False) -> dict:
     checks = preflight(root, strict=True)
     if not checks["ready"]:
         return {"state": "blocked_bootstrap", "preflight": checks}
-    if shutil.which("agentapi") is None:
+    if shutil.which("agentapi", path=native_process_environment()["PATH"]) is None:
         return {"state": "blocked_native_transport", "error": "Run the installed App sidecar; agentapi is absent"}
     broker = Broker(root)
     lock = FileLock(runtime_dir(root) / "broker.lock", stale_seconds=300, timeout=0)

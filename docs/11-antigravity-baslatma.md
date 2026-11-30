@@ -21,9 +21,11 @@ Taze clone'da `.venv`, SQLite kuyruğu, `native_installation.json`, B veri kopya
 
 ### Windows çalışma dizini hatası
 
-`run_command` daha başlamadan `\\H:\algoritmic_hyblock_antigravity\: no such directory` diyorsa problem terminal aracının CWD'sidir. Gerçek araç şeması destekliyorsa `H:\algoritmic_hyblock_antigravity` mutlak yolunu CWD olarak ver. Windows başlatıcısı repo kökünü `$PSScriptRoot` üzerinden belirler; ortak setup alt süreçleri `cwd=root` ile açar. Terminal süreci hiç başlayamıyorsa bu adımlara ulaşılmaz. Bu durumda komut içindeki `cd` veya başka bir Python paketi kurulması çözüm değildir. Native araçla proje yolu düzeltilemiyorsa App'teki projeyi normal yerel drive yoluyla yeniden aç. Geçerli UNC ağ yollarını ve `\\?\` önekini bu hatayla karıştırma.
+`run_command` daha başlamadan `\\H:\algoritmic_hyblock_antigravity\: no such directory` diyorsa problem terminal aracının CWD'sidir. Gerçek araç şeması destekliyorsa `H:\algoritmic_hyblock_antigravity` mutlak yolunu CWD olarak ver. CWD alanı yoksa aynı çağrıyı tekrarlama. Windows başlatıcısı repo kökünü `$PSScriptRoot` üzerinden belirler; ortak setup alt süreçleri `cwd=root` ile açar. Terminal süreci hiç başlayamıyorsa komut içindeki `cd` bu sorunu çözmez. Geçerli UNC ağ yollarını ve `\\?\` önekini bu hatayla karıştırma.
 
-Çalışma dizini düzeldikten sonra ilk kontrol bağımlılıksızdır:
+Bu oturumda `run_workflow` aracı açık `Cwd="H:\algoritmic_hyblock_antigravity"` ile komut çalıştırabiliyorsa yerel kurulum için onu kullan. Gerçek araç şemasına uy; aynı adlı her aracın aynı parametreleri sunduğunu varsayma. Kullanıcının raporunda bu yol Git ve Python çağrılarını çalıştırmıştır. Bu yüzden `.venv`, paketler, fiziksel B veri kopyası, lane dizinleri ve offline preflight tamamlanmadan yalnız bozuk `run_command` gerekçesiyle durma.
+
+Çalışan araç ve doğru CWD ile ilk kontrol bağımlılıksızdır:
 
 ```powershell
 py -3 -E -S -B scripts/native_doctor.py
@@ -31,9 +33,13 @@ py -3 -E -S -B scripts/native_doctor.py
 
 Linux/macOS'ta `python3 -E -S -B scripts/native_doctor.py` kullan. Kurulu `py` launcher yoksa mevcut Python'un gerçek yolunu seç. Bu kontrol dosya/kuyruk oluşturmaz ve `.venv` yoksa bunu açıkça bildirir. Eksik Python ortamını yerel başlatıcı hazırlar; Python 3.13 veya üstünün makinede bulunması gerekir.
 
+Workflow ortamında `ANTIGRAVITY_LS_ADDRESS`, `ANTIGRAVITY_CSRF_TOKEN` veya `ANTIGRAVITY_PROJECT_ID` yoksa bu yalnız o ortamdan native konuşma servisine erişimin doğrulanmadığı anlamına gelir. Değerleri başka süreçten/oturumdan toplama, credential veya transcript tarama; loga token yazma. Yerel bootstrap bunlara ihtiyaç duymaz. Yerel işler bittikten sonra konuşma oluşturma için mevcut gerçek native API veya arayüzü kullan. Terminal/proje bağlamı halen bozuk ve sunulan araçla düzeltilemiyorsa kullanıcının projeyi `H:\algoritmic_hyblock_antigravity` yoluyla yeniden açması gereken tek adımı bildir. Yeniden açılışta arşivi ve ortamı sıfırlama; doctor ile kayıtlı aşamadan devam et.
+
 ### Kalıcı ortam değişkenleri ve G sınırı
 
 Doctor `-E -S -B` ile başlatılır: Python'ın `PYTHON*` ortam ayarları ve `site` yüklemesi kapatılır, bytecode yazımı önlenir; ardından mevcut süreç ve Windows User/Machine kayıtları salt okunur denetlenir. Kalıcı kapsamlara `LAB_*` yazılmaz. `LAB_DATA_DIR`/`LAB_LOCKED_DIR` yalnız mevcut süreçte bulunuyorsa B tarafından yok sayılır ve uyarı üretilir. İki değişkenden biri User/Machine kaydında varsa veya registry denetimi tamamlanamıyorsa `host_policy_required` döner; kurulum/copy adımları başlamaz. Rapor hangi kapsamın sorunlu olduğunu gösterir, erişim reddini “kayıt yok” diye yorumlamaz ve kalıcı ayarı değiştirmez.
+
+Miras alınan PATH içindeki G girdileri farklı ele alınır: başlatıcı hedefi açmadan veya varlığını sorgulamadan bu girdileri yalnız B sürecinin etkin arama yolundan çıkarır. Doctor bu ayıklamayı uyarı olarak raporlar; kullanıcı/makine PATH'ini değiştirmeyi veya sırf bu girdiler için App'i yeniden başlatmayı istemez. Kalıcı LAB denetimi ve açık G kaynak/hedef/interpreter reddi devam eder. Geçici B süreç ortamının hazırlanması bu politikanın normal uygulamasıdır.
 
 `G:` üzerinde dosya okuma, yazma, tarama ve erişim testi yapılmaz. Kontrol kaynak/hedef yollarını, manifest/receipt referanslarını, interpreter, sidecar, temp/cache konumlarını ve tanınan yol alias'larını kapsar. Arşiv taraması symlink/junction içine inmez. A'nın G worktree'sini düzeltme, taşıma, silme veya prune etme bu kurulumun işi değildir. Bu kod kontrolleri bir işletim sistemi sandbox'ı değildir; gerçek Windows ve App izinleri ayrıca doğrulanır.
 
@@ -60,7 +66,7 @@ Doctor'un aşamaları ve doğru yorumu şöyledir:
 
 | Aşama | Anlamı ve sonraki iş |
 |---|---|
-| `host_policy_required` | Kalıcı ortam kaydı, okunamayan denetim veya yasak launch yolu var; rapordaki kapsam çözülmeden setup başlamaz. |
+| `host_policy_required` | Kalıcı LAB kaydı, okunamayan denetim veya açık yasak launch yolu var; yalnız ayıklanmış PATH girdileri bu aşamayı üretmez. |
 | `python_environment_required` / `python_dependencies_required` | Yerel Python ortamını başlatıcıyla hazırla. |
 | `local_setup_required` / `local_setup_incomplete` | Fiziksel veri kopyasını ve yerel bootstrap kontrollerini tamamla. |
 | `native_setup_required` | Gerçek normal konuşma, model, izin ve smoke kanıtlarını tamamla. |
@@ -165,7 +171,7 @@ python -m lab native status
 
 Installer strict preflight tamamlanmadan sidecar'ı etkinleştirmez. Var olan global App konfigürasyonunu birleştirir; başka sidecar'ları silmez. Sonuçtaki `app_runtime_verified=false`, dosya kurulumunun App'te canlı çalışmanın kanıtı olmadığını belirtir. Bootstrap agent'ı gerçek App aktivasyonunu ve status kaydını ayrıca kontrol eder. `python -m lab native run` foreground çalıştırma içindir; aktif sidecar yanında ikinci broker başlatılmaz.
 
-Sidecar, venv interpreter'ını `-E -s -B` ile başlatır; kullanıcı site paketleri ve `PYTHON*` başlangıç ayarları devre dışı kalırken venv bağımlılıkları yüklenebilir. Temp/cache dizinleri B runtime alanında hazırlanır. App'in `agentapi` için verdiği PATH devralınır; eski B sidecar kaydındaki `LAB_*` ve PATH override'ları taşınmaz. Eski bayraksız kayıt doctor tarafından yeniden kurulum gerektiren kayıt sayılır.
+Sidecar, venv interpreter'ını `-E -s -B` ile başlatır; kullanıcı site paketleri ve `PYTHON*` başlangıç ayarları devre dışı kalırken venv bağımlılıkları yüklenebilir. Temp/cache dizinleri B runtime alanında hazırlanır. App'in o başlangıçta verdiği güncel PATH ve native bağlantı ortamı devralınır; broker kendi sürecinde yasak PATH girdilerini hedeflerine erişmeden ayıklar ve izinli `agentapi` yolunu korur. Kurulum anındaki PATH sidecar dosyasına sabitlenmez; eski B sidecar kaydındaki `LAB_*` ve PATH override'ları taşınmaz. Bu işlem App parent'ının veya User/Machine ortamının değişmesi değildir. Eski bayraksız kayıt doctor tarafından yeniden kurulum gerektiren kayıt sayılır.
 
 Sidecar deterministic Python broker'ını çalıştırır; broker muhakeme yapmaz, model SDK'sı başlatmaz. Kayıtlı native konuşmaya `agentapi send-message` ile sabit task çağrısı gönderir. İletim komutunun dönmesi görevin tamamlandığı anlamına gelmez; broker hash ve terminal kanıtı taşıyan artifact'i bekler.
 

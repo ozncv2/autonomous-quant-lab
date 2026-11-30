@@ -342,7 +342,7 @@ def test_rebootstrap_does_not_overwrite_legitimate_manifest_append(bootstrap_roo
     assert path.read_bytes() == before
 
 
-def test_sidecar_merges_configuration_and_preserves_venv_interpreter(bootstrap_root):
+def test_sidecar_merges_configuration_and_preserves_venv_interpreter(bootstrap_root, monkeypatch):
     _bootstrap(bootstrap_root)
     root = bootstrap_root["root"]
     _ready_lanes(root)
@@ -350,6 +350,7 @@ def test_sidecar_merges_configuration_and_preserves_venv_interpreter(bootstrap_r
     atomic_write_json(home / "config.json", {"theme": "dark", "sidecars": {"unrelated": {"enabled": True}}})
     _, existing_sidecar, _ = native._sidecar_locations(root, home)
     atomic_write_json(existing_sidecar, {"env": {"LAB_DATA_DIR": "G:/system-a-data", "Path": "stale-path", "EXTRA_SETTING": "keep"}})
+    monkeypatch.setenv("PATH", os.pathsep.join(["G:/unrelated-user-tools", os.environ.get("PATH", ""), str(root / "app-agentapi")]))
     before_environment = dict(os.environ)
     result = native.install_sidecar(root, config_home=home)
     assert dict(os.environ) == before_environment
@@ -445,7 +446,8 @@ def test_bootstrap_cli_reports_failed_local_preflight_as_failure(bootstrap_root,
     assert report["native_runtime_verified"] is False
 
 
-def test_doctor_distinguishes_setup_from_verified_running_service(bootstrap_root, monkeypatch):
+@pytest.mark.parametrize("inherited_g_path", [False, True])
+def test_doctor_distinguishes_setup_from_verified_running_service(bootstrap_root, monkeypatch, inherited_g_path):
     root = bootstrap_root["root"]
     home = root / "test-app-config"
     native_python = root / ".venv" / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
@@ -453,6 +455,8 @@ def test_doctor_distinguishes_setup_from_verified_running_service(bootstrap_root
     native_python.write_text("fixture")
     monkeypatch.setattr(sys, "prefix", str(root / ".venv"))
     monkeypatch.setattr(sys, "executable", str(native_python))
+    if inherited_g_path:
+        monkeypatch.setenv("PATH", os.pathsep.join(["G:/unrelated-user-tools", os.environ.get("PATH", "")]))
     assert native.doctor(root, config_home=home)["phase"] == "local_setup_required"
     assert not runtime_dir(root).exists()
     result = _bootstrap(bootstrap_root)

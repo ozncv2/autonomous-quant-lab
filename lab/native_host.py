@@ -1,5 +1,6 @@
 from collections.abc import Mapping
 import os
+from pathlib import PurePosixPath, PureWindowsPath
 from typing import Any
 
 
@@ -17,6 +18,41 @@ GIT_CONTEXT_VARIABLES = frozenset({
     "GIT_INDEX_FILE", "GIT_CONFIG", "GIT_CONFIG_GLOBAL", "GIT_CONFIG_SYSTEM", "GIT_CONFIG_PARAMETERS",
     "GIT_CONFIG_COUNT", "GIT_EXEC_PATH", "GIT_CEILING_DIRECTORIES", "GIT_DISCOVERY_ACROSS_FILESYSTEM",
 })
+
+
+def sanitize_native_path(value: str, *, windows: bool | None = None) -> tuple[str, list[dict[str, str]]]:
+    from lab.native_disk import assert_allowed_path, path_entries
+
+    if not isinstance(value, str):
+        raise ValueError("Native PATH must be text")
+    is_windows = windows if windows is not None else os.name == "nt"
+    entries = value.split(";") if is_windows else path_entries(value)
+    retained, excluded = [], []
+    for entry in entries:
+        candidate = entry.strip().strip('"') if is_windows else entry
+        try:
+            if not candidate:
+                raise ValueError("Empty PATH entries would enable implicit current-directory lookup")
+            assert_allowed_path(candidate, "inherited PATH entry")
+            path = PureWindowsPath(candidate) if is_windows else PurePosixPath(candidate)
+            if not path.is_absolute() or ".." in path.parts:
+                raise ValueError("Native PATH entries must be absolute and must not contain parent traversal")
+        except ValueError as error:
+            excluded.append({"code": "inherited_path_entry_excluded", "variable": "PATH", "value": entry,
+                             "source": "os.environ", "scope": "native_process_only", "reason": str(error)})
+        else:
+            retained.append(candidate)
+    return (";" if is_windows else ":").join(retained), excluded
+
+
+def native_process_environment(*, environ: Mapping[str, str] | None = None,
+                               windows: bool | None = None) -> dict[str, str]:
+    values = os.environ if environ is None else environ
+    path = values.get("PATH", next((value for name, value in values.items() if name.upper() == "PATH"), ""))
+    result = {name: value for name, value in values.items()
+              if name.upper() != "PATH" and not name.upper().startswith("LAB_")}
+    result["PATH"] = sanitize_native_path(path, windows=windows)[0]
+    return result
 
 
 def _scope(source: str, status: str = "ok") -> dict[str, Any]:
@@ -115,7 +151,9 @@ def audit_launch_environment(*, environ: Mapping[str, str] | None = None,
 
     values = os.environ if environ is None else environ
     data = audit_data_environment(environ=values, windows=windows, registry=registry)
-    path_findings, path_errors, checked, git_overrides = [], [], [], []
+    path_findings, path_errors, checked, git_overrides, path_warnings = [], [], [], [], []
+    path_sanitization = {"scope": "native_process_only", "source": "os.environ", "changed": False,
+                         "kept_entries": 0, "excluded_entries": [], "parent_environment_modified": False}
     for name, value in values.items():
         upper = name.upper()
         if upper in GIT_CONTEXT_VARIABLES:
@@ -125,6 +163,14 @@ def audit_launch_environment(*, environ: Mapping[str, str] | None = None,
         checked.append(name)
         if not isinstance(value, str):
             path_errors.append({"code": "invalid_environment_value", "variable": name, "source": "os.environ"})
+            continue
+        if upper == "PATH":
+            effective, excluded = sanitize_native_path(value, windows=windows)
+            separator = ";" if (windows if windows is not None else os.name == "nt") else ":"
+            path_warnings.extend(excluded)
+            path_sanitization.update(changed=effective != value,
+                                     kept_entries=len(effective.split(separator)) if effective else 0,
+                                     excluded_entries=excluded)
             continue
         for entry in path_entries(value) if upper in SEARCH_ENVIRONMENT_VARIABLES else [value]:
             if not entry:
@@ -143,8 +189,9 @@ def audit_launch_environment(*, environ: Mapping[str, str] | None = None,
     blocking.extend(git_overrides)
     warnings = [{"code": "inherited_lab_override_ignored", **finding} for finding in data["findings"]
                 if finding["scope"] == "process"]
+    warnings.extend(path_warnings)
     return {"ready": not blocking, "complete": data["complete"] and not path_errors,
             "data_environment": data, "path_environment": {"checked_variables": sorted(checked),
-                "findings": path_findings, "errors": path_errors},
+                "findings": path_findings, "errors": path_errors, "path_sanitization": path_sanitization},
             "git_environment": {"overrides": git_overrides}, "blocking_reasons": blocking,
             "warnings": warnings, "persistent_environment_modified": False}

@@ -1,8 +1,22 @@
 # Antigravity native uygulama doğrulaması
 
-Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimine, ilk kurulum ve ortam/disk düzeltmelerine aittir. Gerçek piyasa karlılığı veya canlı Antigravity kabulü sonucu değildir.
+Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimine, ilk kurulum, ortam/disk ve PATH üzerinden devam düzeltmelerine aittir. Gerçek piyasa karlılığı veya canlı Antigravity kabulü sonucu değildir.
 
-## Ortam ve disk sınırının doğrulaması
+## Windows PATH kaynaklı gereksiz engelin düzeltilmesi
+
+Kullanıcının gerçek kurulum raporu, önceki `adf13f9` sürümünün ilgisiz iki G PATH girdisi yüzünden bütün bootstrap'ı durdurduğunu gösterdi. Bu yanlış bir politika uygulamasıydı: PATH içinde bir adresin bulunması, o adrese erişilmesini gerektirmez. Önceki testler bu aşırı ret davranışını doğruladığı için testlerin geçmesi gerçek kurulum sorununu yakalamadı.
+
+Yeni ortak `native_process_environment` yardımcısı, G girdilerini dosya sisteminde aramadan yalnız B süreçlerinin PATH kopyasından çıkarır. Doctor bunu `inherited_path_entry_excluded` uyarısıyla bildirir; User/Machine PATH değişmez. Açık G kaynak/hedef/interpreter yolları ile kalıcı User/Machine LAB kayıtları halen reddedilir. PowerShell başlatıcısı işlem sırasında değiştirdiği PATH'i `finally` ile geri yükler; Bash başlatıcısı yalnız kendi süreç ortamını hazırlar. Doctor, setup, sayısal worker ve yayın alt süreçleri aynı seçimi kullanır. Git ve native agentapi, ayıklanmış arama yolundan bulunan açık executable yoluyla başlatılır.
+
+Sidecar dosyasına kurulum anındaki PATH yazılmaz. Broker her başlangıçta App'in güncel PATH'ini ayıklar; izinli `agentapi` dizini ve native `ANTIGRAVITY_*` bağlantı ortamı korunur. Doğrudan `lab native run` da aynı temiz ortamı kullanır. Gerçek native transport yoksa bu ayrı bir capability durumu olarak raporlanır; yerel veri kurulumunun başarısı diye gösterilmez.
+
+Başlatma skill'i ve devam prompt'u, kullanıcı raporunda çalıştığı gözlenen açık `Cwd` destekli `run_workflow` üzerinden bütün yerel kurulumu tamamlar. Terminalin bozuk `\\H:\...` CWD'si veya workflow'da konuşma API ortamının bulunmaması venv, paket, fiziksel veri kopyası, lane dizinleri ve offline preflight'ı bekletmez. Gerçek native API/arayüz erişimi bundan sonra doğrulanır. Erişim sağlanamazsa mevcut checkpoint'ler korunarak yalnız doğru proje yoluyla yeniden açma adımı bildirilir; kimlik veya izin receipt'i uydurulmaz.
+
+Python **3.13.5**, Linux ortamında tam paket: **1000 test geçti**, **415 native test**, sıfır başarısızlık, hata veya atlama; süre **165.29 saniye**. Önceki sürüme **22 vaka** eklendi. İki gerçek G PATH metniyle fiziksel arşiv kopyasının `local_ready=true` sonucuna ulaştığı, gerçek Bash başlatıcısının interpreter aramasından önce ayıkladığı, gerçek POSIX broker alt sürecinin örnek agentapi ile native bağlamı koruduğu ve kapsamı sınırlı Git yayınının çalıştığı doğrulandı. Parent ortamı korunur; G hedeflerine erişilmez. Native izin/model kabul koşulları azaltılmadı.
+
+Doğrulanan kaynak kimliği: `dbf208c1a73ef839c9533b9f119e1f4ed9e474a7a93ddd5638fd43b369791bf7`. Bootstrap skill doğrulaması, Bash syntax, değişen Python dosyalarının parse kontrolü ve `git diff --check` temizdir. PowerShell script'i veya gerçek Windows/Antigravity App bu ortamda çalıştırılmadı; Windows PATH ayıklama mantığı kontrollü testlerle sınandı. Bu kayıt gerçek konuşma oluşturma, model/efor, App izni veya canlı heartbeat kabulü yerine geçmez.
+
+## Önceki ortam ve disk düzeltmesi — adf13f9
 
 B, ilk bootstrap öncesinde de `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` süreç değerlerini kullanmaz; veri yolu seçimi kendi config ve değişmez kurulum kaydından yapılır. Eski A/ortak çekirdeğin environment önceliği korunmuştur. Yalnız bu iki değişkenin process ve Windows User/Machine kapsamları salt okunur denetlenir. Kalıcı tanım veya tamamlanamayan registry okuması `host_policy_required` üretir; hiçbir User/Machine değişkeni oluşturulmaz, silinmez veya değiştirilmez.
 

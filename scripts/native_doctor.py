@@ -11,7 +11,7 @@ import subprocess
 sys.path.insert(0, str(Path(__file__).absolute().parents[1]))
 
 from lab.native_disk import assert_allowed_path, resolve_allowed_executable, resolve_allowed_path
-from lab.native_host import audit_launch_environment
+from lab.native_host import audit_launch_environment, native_process_environment
 
 
 def inspect_paths(root, args):
@@ -128,8 +128,8 @@ for line in Path(sys.argv[1]).read_text(encoding="utf-8").splitlines():
 print(json.dumps({"version": list(sys.version_info[:3]), "prefix": str(Path(sys.prefix).resolve()),
                   "base_prefix": str(Path(sys.base_prefix).resolve()), "dependencies": issues}))
 """
-    child_env = {key: value for key, value in os.environ.items()
-                 if key.upper() not in {"LAB_DATA_DIR", "LAB_LOCKED_DIR", "PYTHONPATH", "PYTHONHOME"}}
+    child_env = {key: value for key, value in native_process_environment().items()
+                 if key.upper() not in {"PYTHONPATH", "PYTHONHOME"}}
     child_env["PYTHONDONTWRITEBYTECODE"] = "1"
     try:
         requirements = resolve_allowed_path(root / "requirements-native.txt", label="native dependencies")

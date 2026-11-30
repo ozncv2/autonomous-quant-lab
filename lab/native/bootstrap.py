@@ -515,7 +515,7 @@ def bootstrap(root: Path, source_data=None, source_locked=None, data_dir=None, l
             "state": "local_setup_complete" if offline["ready"] else "blocked_local_setup",
             "local_ready": offline["ready"], "native_runtime_verified": False,
             "next_action": {"kind": "inspect_native_setup", "cwd": str(root),
-                            "argv": [sys.executable, "-B", "-m", "lab", "native", "--root", str(root), "doctor"]}}
+                            "argv": [sys.executable, "-E", "-s", "-B", "-m", "lab", "native", "--root", str(root), "doctor"]}}
 
 
 def _coverage(root: Path, data: Path, locked: Path) -> dict:
@@ -757,7 +757,7 @@ def doctor(root: Path, config_home: Path | None = None) -> dict:
     local_ready = environment_ready and offline["ready"]
     native_ready = local_ready and strict["ready"]
     ready = native_ready and configured and status["service_verified_running"] and not status["errors"]
-    cli = [str(native_python), "-B", "-m", "lab", "native", "--root", str(root)]
+    cli = [str(native_python), "-E", "-s", "-B", "-m", "lab", "native", "--root", str(root)]
     actions = []
     if not environment_ready:
         phase = "python_environment_required"

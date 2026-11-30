@@ -8,15 +8,17 @@ sys.path.insert(0, str(Path(__file__).absolute().parent))
 
 import native_doctor
 from lab.native_disk import assert_allowed_environment, path_entries, resolve_allowed_executable, resolve_allowed_path
+from lab.native_host import native_process_environment
 
 
 def setup_environment(root, paths):
     allowed = {"PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
                "LANG", "LC_ALL", "HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "NO_PROXY",
                "SSL_CERT_FILE", "SSL_CERT_DIR", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"}
-    env = {key: value for key, value in os.environ.items() if key.upper() in allowed}
+    effective = native_process_environment()
+    env = {key: value for key, value in effective.items() if key.upper() in allowed}
     safe_path = []
-    for entry in path_entries(os.environ.get("PATH", "")):
+    for entry in path_entries(effective["PATH"]):
         if entry:
             try:
                 safe_path.append(str(resolve_allowed_path(entry.strip('"'), base=root, label="setup PATH")))

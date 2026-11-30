@@ -6,7 +6,7 @@ import sys
 import pytest
 
 from lab.config import load_system_config
-from lab.native_host import DATA_ENVIRONMENT_VARIABLES, MACHINE_ENVIRONMENT_KEY, USER_ENVIRONMENT_KEY, audit_data_environment, audit_launch_environment
+from lab.native_host import DATA_ENVIRONMENT_VARIABLES, MACHINE_ENVIRONMENT_KEY, USER_ENVIRONMENT_KEY, audit_data_environment, audit_launch_environment, native_process_environment, sanitize_native_path
 from lab.paths import paths_for
 from lab.store import atomic_write_json
 
@@ -227,8 +227,6 @@ def test_launch_policy_blocks_unknown_registry_without_treating_it_as_an_empty_s
 
 
 @pytest.mark.parametrize("variable,value", [
-    ("PATH", "C:/Python;G:/old-tools;H:/tools"),
-    ("PATH", "/usr/bin:G:/old-tools:/bin"),
     ("TEMP", r"G:\temporary"),
     ("PIP_CACHE_DIR", "G:/pip-cache"),
     ("PIP_CONFIG_FILE", "G:/pip.ini"),
@@ -250,10 +248,73 @@ def test_launch_policy_detects_forbidden_environment_paths_without_filesystem_ac
     assert report["ready"] is False
     assert report["path_environment"]["findings"][0]["variable"] == variable
     assert "invisible" not in json.dumps(report)
-    if variable == "PATH":
-        assert "C:/Python" not in json.dumps(report)
-        assert "H:/tools" not in json.dumps(report)
-        assert "/usr/bin" not in json.dumps(report)
+
+
+def test_reported_windows_path_entries_are_excluded_locally_without_global_changes(monkeypatch):
+    forbidden = [r"G:\OneDrive - Istanbul Universitesi\Belgeler\IDM Computer Solutions\UltraEdit",
+                 r"G:\Masaüstü\Software\Koplayama dosyalra"]
+    allowed = [r"C:\Users\Oznc\AppData\Local\Antigravity\agentapi", r"C:\Windows\System32",
+               r"C:\Users\Oznc\AppData\Local\Programs\Python\Python313", r"H:\tools"]
+    values = {"PATH": ";".join([allowed[0], forbidden[0], *allowed[1:3], forbidden[1], allowed[3]]),
+              "LAB_DATA_DIR": "G:/inherited-unused", "LAB_LOCKED_DIR": "H:/inherited-unused",
+              "ANTIGRAVITY_LS_ADDRESS": "localhost:1234", "ANTIGRAVITY_CSRF_TOKEN": "private-csrf-token",
+              "ANTIGRAVITY_PROJECT_ID": "private-project-id"}
+    original = dict(values)
+
+    def no_filesystem(*args, **kwargs):
+        raise AssertionError("PATH filtering must not probe any filesystem path")
+
+    monkeypatch.setattr(Path, "lstat", no_filesystem)
+    monkeypatch.setattr(Path, "stat", no_filesystem)
+    monkeypatch.setattr(Path, "resolve", no_filesystem)
+    effective = native_process_environment(environ=values, windows=True)
+    report = audit_launch_environment(environ=values, windows=True, registry=ReadOnlyRegistry())
+    assert values == original
+    assert effective["PATH"] == ";".join(allowed)
+    assert all(name not in effective for name in DATA_ENVIRONMENT_VARIABLES)
+    assert all(effective[name] == values[name] for name in values if name.startswith("ANTIGRAVITY_"))
+    assert report["ready"] is True and report["blocking_reasons"] == []
+    excluded = report["path_environment"]["path_sanitization"]
+    assert excluded["changed"] is True and excluded["kept_entries"] == 4
+    assert excluded["parent_environment_modified"] is False
+    assert [item["value"] for item in excluded["excluded_entries"]] == forbidden
+    assert all(item in report["warnings"] for item in excluded["excluded_entries"])
+    assert "private-csrf-token" not in json.dumps(report)
+    assert "private-project-id" not in json.dumps(report)
+    assert all(path not in json.dumps(report) for path in allowed)
+
+
+@pytest.mark.parametrize("entry", [
+    "G:/tools", "g:relative-tools", r"\\?\G:\tools", r"\\.\G:\tools", "file:///G:/tools",
+    "file:///G%3A/tools", r"\\localhost\G$\tools", "", ".", "tools", "H:relative-tools", "H:/tools/../other",
+])
+def test_native_path_excludes_unsafe_entries_lexically_and_preserves_safe_order(monkeypatch, entry):
+    def no_filesystem(*args, **kwargs):
+        raise AssertionError("An excluded inherited PATH entry must never be probed")
+
+    monkeypatch.setattr(Path, "lstat", no_filesystem)
+    monkeypatch.setattr(Path, "stat", no_filesystem)
+    monkeypatch.setattr(Path, "resolve", no_filesystem)
+    effective, findings = sanitize_native_path("C:/App/agentapi;" + entry + ";H:/tools", windows=True)
+    assert effective == "C:/App/agentapi;H:/tools"
+    assert len(findings) == 1 and findings[0]["value"] == entry
+    assert findings[0]["code"] == "inherited_path_entry_excluded"
+
+
+def test_posix_native_environment_filters_drive_entries_and_empty_lookup_paths():
+    original = {"PATH": "/app/agentapi:G:/old-tools:/usr/bin::.:relative:/opt/tools",
+                "ANTIGRAVITY_CSRF_TOKEN": "secret", "LAB_CUSTOM": "legacy-value"}
+    effective = native_process_environment(environ=original, windows=False)
+    assert effective == {"PATH": "/app/agentapi:/usr/bin:/opt/tools", "ANTIGRAVITY_CSRF_TOKEN": "secret"}
+    assert original["PATH"] == "/app/agentapi:G:/old-tools:/usr/bin::.:relative:/opt/tools"
+
+
+def test_windows_native_environment_accepts_case_insensitive_path_name_without_copying_duplicates():
+    original = {"Path": '"C:\\Program Files\\Antigravity\\bin";G:\\old-tools;H:\\tools',
+                "lab_data_dir": "G:/unused", "ANTIGRAVITY_PROJECT_ID": "project"}
+    effective = native_process_environment(environ=original, windows=True)
+    assert effective == {"PATH": r"C:\Program Files\Antigravity\bin;H:\tools", "ANTIGRAVITY_PROJECT_ID": "project"}
+    assert "Path" in original and "lab_data_dir" in original
 
 
 @pytest.mark.parametrize("name", ["GIT_DIR", "GIT_WORK_TREE", "GIT_COMMON_DIR", "GIT_OBJECT_DIRECTORY", "GIT_ALTERNATE_OBJECT_DIRECTORIES"])

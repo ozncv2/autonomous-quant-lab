@@ -2,13 +2,14 @@ import importlib.util
 import json
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
 import pytest
 
 from lab.native import cli as native_cli
-from lab.native_host import audit_launch_environment
+from lab.native_host import audit_launch_environment, native_process_environment
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -205,3 +206,45 @@ def test_setup_child_environment_is_local_without_mutating_parent_environment(na
     assert "OPENAI_API_KEY" not in environment
     assert all(Path(environment[name]).is_relative_to(native_root) for name in
                ("TEMP", "TMP", "TMPDIR", "PIP_CACHE_DIR", "PYTHONPYCACHEPREFIX", "PYTHONUSERBASE"))
+
+
+@pytest.mark.parametrize("policy_only", [False, True])
+def test_reported_inherited_path_entries_do_not_block_local_doctor(native_root, policy_only):
+    parent = dict(os.environ)
+    inherited = os.pathsep.join([r"G:\OneDrive - Istanbul Universitesi\Belgeler\IDM Computer Solutions\UltraEdit",
+                                native_process_environment(environ=parent)["PATH"], r"G:\Masaüstü\Software\Koplayama dosyalra"])
+    env = {**parent, "PATH": inherited}
+    command = [sys.executable, "-E", "-S", "-B", str(DOCTOR_SCRIPT), "--root", str(native_root)]
+    if policy_only:
+        command.append("--policy-only")
+    result = subprocess.run(command, cwd=native_root.parent, env=env, capture_output=True, text=True)
+    report = json.loads(result.stdout)
+    assert result.returncode == (0 if policy_only else 2), result.stderr + result.stdout
+    assert report["phase"] == ("host_policy_clear" if policy_only else "python_environment_required")
+    assert report["host_policy"]["ready"] is True
+    exclusions = report["host_policy"]["path_environment"]["path_sanitization"]["excluded_entries"]
+    assert sum("G:" in entry["value"] for entry in exclusions) == 2
+    assert dict(os.environ) == parent
+    assert not (native_root / ".venv").exists()
+    assert not (native_root / ".native-runtime").exists()
+
+
+@pytest.mark.skipif(os.name == "nt", reason="The Bash launcher is for Linux/macOS")
+def test_real_bash_launcher_sanitizes_path_before_python_lookup(native_root):
+    parent = dict(os.environ)
+    bash = shutil.which("bash")
+    assert bash
+    inherited = os.pathsep.join([r"G:\OneDrive - Istanbul Universitesi\Belgeler\IDM Computer Solutions\UltraEdit",
+                                native_process_environment(environ=parent)["PATH"], r"G:\Masaüstü\Software\Koplayama dosyalra"])
+    result = subprocess.run([bash, str(PROJECT_ROOT / "scripts/native_bootstrap.sh"),
+                             "--root", str(native_root), "--policy-only"], cwd=native_root.parent,
+                            env={**parent, "PATH": inherited, "NATIVE_PYTHON": sys.executable},
+                            capture_output=True, text=True)
+    assert result.returncode == 0, result.stdout + result.stderr
+    report = json.loads(result.stdout)
+    assert report["phase"] == "host_policy_clear"
+    assert report["host_policy"]["path_environment"]["path_sanitization"]["excluded_entries"] == []
+    assert report["checked_paths"]["data_dir"] == str(native_root / "market")
+    assert dict(os.environ) == parent
+    assert not (native_root / ".venv").exists()
+    assert not (native_root / ".native-runtime").exists()

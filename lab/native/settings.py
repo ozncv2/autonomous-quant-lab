@@ -7,6 +7,7 @@ import tomllib
 
 from lab.native.contracts import LANES
 from lab.native_disk import assert_allowed_environment, assert_allowed_path, path_entries, resolve_allowed_path, walk_allowed_files
+from lab.native_host import native_process_environment
 
 
 def native_enabled(root: Path) -> bool:
@@ -161,9 +162,10 @@ def child_environment(root: Path) -> dict[str, str]:
     allowed = {"PATHEXT", "SystemRoot", "SYSTEMROOT", "WINDIR",
                "LANG", "LC_ALL", "HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA",
                "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"}
-    env = {key: value for key, value in os.environ.items() if key in allowed}
+    effective = native_process_environment()
+    env = {key: value for key, value in effective.items() if key in allowed}
     safe_path = []
-    for entry in path_entries(os.environ.get("PATH", "")):
+    for entry in path_entries(effective["PATH"]):
         if not entry:
             continue
         try:

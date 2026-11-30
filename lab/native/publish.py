@@ -28,7 +28,8 @@ from lab.harness.simulate import align_weights, load_brackets, simulate
 from lab.native.contracts import SafeId, canonical_json
 from lab.native.results import AuditResult
 from lab.native.settings import assert_branch, runtime_dir
-from lab.native_disk import resolve_allowed_path
+from lab.native_disk import resolve_allowed_executable, resolve_allowed_path
+from lab.native_host import native_process_environment
 from lab.paths import paths_for, repo_root
 from lab.registry import load_card
 from lab.schemas import HypothesisId, RunRecord, Spec
@@ -344,9 +345,13 @@ def _git(root: Path, *args: str, input: str | None = None) -> subprocess.Complet
     root = resolve_allowed_path(root, label="native publication repository")
     _require_host_policy(host_policy())
     _independent_clone(root)
-    env = {key: value for key, value in os.environ.items() if key.upper() not in {"LAB_DATA_DIR", "LAB_LOCKED_DIR"}}
+    env = native_process_environment()
+    executable = shutil.which("git", path=env["PATH"]) if env["PATH"] else None
+    if executable is None:
+        raise FileNotFoundError("Git is unavailable in the native process PATH")
+    resolve_allowed_executable(executable, label="native publication Git")
     env.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GIT_LITERAL_PATHSPECS="1")
-    return subprocess.run(["git", *args], cwd=root, env=env, input=input, capture_output=True,
+    return subprocess.run([executable, *args], cwd=root, env=env, input=input, capture_output=True,
                           text=True, encoding="utf-8", errors="replace", timeout=60)
 
 
