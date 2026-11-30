@@ -1,0 +1,37 @@
+{
+  "task_id": "task-36f86411a4bbeadf1cb08c380cf2b843",
+  "kind": "critique",
+  "lane": "analysis-carbon",
+  "payload_hash": "6c395f145dd490c04c6e2f4c64486992d79d28c0d818663b1381fec298e63799",
+  "hashes": {
+    "context_sha256": "7dcc973ee4ebcd8d785a2e6eca45e09ac92eac5113470dae4c97ddab5d4ac836",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "cb53230ebf8550a713697ae5b866569aa6a82a87a5c7d3617458d850ff928358",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "5915e7704ff14822f9e2442c1c4be857168437c9d0e52c5f7cee94bb1525d612"
+  },
+  "output": {
+    "summary": "Bu görevde bağımsız kör çürütme yapılamadığı için görev düzeyinde eksiklik sonucu (no_candidate) verilmiştir: Frozen evidence packet JSON verisi H-0011 kaydının ortasında kesilmiş (<truncated 89111 bytes>) ve değerlendirilecek anonim önerilerin tamamı paketten düşmüştür. Bu sonuç, görülemeyen önerilerin ekonomik reddi veya kampanyanın durdurulması değil, paket kesintisine bağlı zorunlu bir denetim blokajıdır. İç denetçiye bloke edici soru: Anonim öneriler paketin başına alınarak ve archive_inventory/recent_hypotheses sıkıştırılarak kesintisiz çürütme paketi yeniden iletilebilir mi? Kampanyanın sonraki yönleri açısından paketteki coverage ve history_index kanıtları, H-0001–H-0026 dönemindeki tüm Hyblock denemelerinin yalnızca tasfiye ve açık pozisyon tablolarında (hb_liquidation, hb_liquidation_levels, hb_liquidation_heatmap, hb_open_interest*) yoğunlaştığını göstermektedir; BTCUSDT ve ETHUSDT için henüz hiç denenmemiş emir defteri derinliği ve makas (hb_bid_ask*, hb_bid_ask_spread), spot-vadeli büyüklük dilimli akış (hb_buy_volume, hb_sell_volume, hb_volume_delta; binance_spot 2023-12-19 sonrası), borsa arası/gösterge fonlama (hb_funding_rate) ve balina-perakende ayrışması (hb_whale_retail_delta, hb_top_trader_positions) aileleri tam geçmişli borsalar ve düşük devirli nedensel kurallarla araştırılmaya açıktır.",
+    "concerns": [
+      {
+        "category": "data",
+        "issue": "Görev paketi 89.111 bayt kesildiği için eleştirilecek anonim öneriler pakette yer almamaktadır.",
+        "evidence": "Frozen evidence packet JSON verisi evidence.recent_hypotheses içindeki H-0011 mekanizma metninin ortasında ('...hareketin yeni bilgiden') kesilmiş ve '<truncated 89111 bytes>' ile sonlanmıştır. H-0012–H-0026 ayrıntıları, olası split_id/sözleşme alanları ve incelenecek anonim önerilerin tamamı paketten düşmüştür.",
+        "remedy": "Kontrolcü/iç denetçi, anonim önerileri paketin en başına (evidence blokundan önce) yerleştirmeli; archive_inventory içindeki her satırda tekrarlanan 32 aylık listeleri özetlemeli ve history_index ile ders listesi tarafından zaten kapsanan uzun recent_hypotheses metinlerini çıkararak paketi kesintisiz yeniden oluşturup kör çürütme adımını tekrarlamalıdır."
+      },
+      {
+        "category": "correctness",
+        "issue": "İç denetçiye bloke edici soru: Anonim öneriler pakette olmadığı için zorunlu hb_ kullanımı, ileriye bakış (look-ahead) yokluğu, yürütüm zamanlaması, risk sınırları ve geçmiş hipotezlerden ayrışma doğrulanamamaktadır.",
+        "evidence": "Katalog ve politika kurallarına göre üretim adayları gerçekten en az bir hb_ girdisi kullanmalı (yalnız BTCUSDT ve ETHUSDT için mevcut), available_ts gecikmelerine (1m hb_ tabloları için ts+1m, hb_liquidation_levels ve hb_liquidation_heatmap için snapshot+1h, metrics_5m için ts+5m) uymalı, yalnızca tamamlanmış bar kararı ve sonraki bar açılışı hedef ağırlıklarıyla (bar içi emir olmadan) çalışmalı, brüt maruziyeti en fazla 1x, azami düşüşü %25 ve parametre kombinasyonunu en fazla 30 ile sınırlamalı ve H-0001–H-0026 geçmişinden anlamlı biçimde ayrışmalıdır. Öneri metinleri pakette bulunmadığı için bu koşulların hiçbiri denetlenememektedir.",
+        "remedy": "İç denetçi, her anonim önerinin kesin veri setlerini, exchange/variant/sütun filtrelerini, sinyal-emir zamanlamasını, çıkış kuralını ve parametre ızgarasını içeren kesintisiz paketi sağlamadan bu turdaki adaylar protokol veya uygulama aşamasına geçirilmemelidir."
+      },
+      {
+        "category": "risk",
+        "issue": "Yeniden iletilecek önerilerin çürütme denetiminde doğrulanması gereken somut arşiv veri ve maliyet tuzakları mevcuttur.",
+        "evidence": "Katalog ve arşiv envanterine göre okx_perp_stable/okx_spot (2025-09), bybit_perp_stable/bybit_spot (2025-10) ve hyperliquid_* (2025-05 ila 2026-04) serileri doğrulama penceresi (2025-09-01 sonrası) içinde başlamakta; Hyblock borsalar arası birimleri (USD, coin, kontrat) normalleştirmemekte; hb_ tablolarında 1–5 eksik gün ve toplam ~692 milyon boş (null) değer bulunmakta; hb_volume_delta bucket_all_anchor_*, derinlik, makas, fonlama ve konum serileri seviye (toplanamaz) iken dilimli hacim/tasfiye akış niteliğindedir; ayrıca hb_liq_levels_* ve hb_liquidation_levels/heatmap sonradan hesaplanmış satıcı modeli tahminleridir. Gidiş-dönüş maliyeti bacak başına yaklaşık 14 bps (taraf başına %0,05 taker + 2 bps kayma) artı fonlamadır.",
+        "remedy": "Kesintisiz yeniden gönderimde her önerinin (1) yalnızca tüm eğitim ve doğrulama penceresinde mevcut borsaları sabitlediği ve birimleri karıştırmadığı, (2) seviye/akış ayrımına uygun on_bars indirgemesi ve eksik gün/boş değer davranışı tanımladığı, (3) sonradan hesaplanan tasfiye tahmini kullanıyorsa bunu açıkça belirttiği ve (4) tek bacakta 14 bps / çift bacakta 28 bps üzeri net maliyet dayanımını nedensel mekanizmayla açıkladığı kontrol edilmelidir."
+      }
+    ],
+    "recommendation": "no_candidate"
+  }
+}
