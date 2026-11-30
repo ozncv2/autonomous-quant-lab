@@ -1,0 +1,227 @@
+{
+  "task_id": "task-8ac98cd4fc5a94a4391af2a20d70e553",
+  "kind": "idea",
+  "lane": "analysis-neon",
+  "payload_hash": "d64969efc5d320a45a927cc0a899ca701f60406017588e45a10db7dd380a1f41",
+  "hashes": {
+    "context_sha256": "e0c715e2e07cdb88ec6be3da3015ee4e7644497df44ba1aec2343c5d02642b86",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "cdfa0d8f24021a31f865f6db27baca077db39a5f9f4b8a42dff2a51b6e1693a9",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "outcome": "candidate",
+    "rationale": "Arsiv kapsami incelendiginde mevcut 26 hipotezin (H-0001..H-0026) tamaminda Hyblock kullanan 10 adayın (H-0017..H-0026) yalnizca tasfiye ve acik pozisyon tablolarini denedigi, buna karsin hb_whale_retail_delta ve hb_funding_rate (ozellikle uzlasma oncesi indicative_funding_rate) tablolarinin sifir kez test edildigi gorulmektedir. Ayrica her iki tablo da geriye donuk tasfiye modeli tahmini degil borsa kayitli veridir, secilen sabit borsalarda 2023-11-27'den beri kesintisizdir (2025/2026 baslangicli borsalar dislanmistir) ve kilitli holdout bolgesinde sifir eksik gune sahiptir. Bu aday, Tur-1 derslerindeki spot-perp hacim deltasi odakli yonden ve onceki basarisiz denemedeki emir defteri derinlik kurgusundan bagimsiz olarak, cok borsali gosterge fonlama baskisi ile balina-perakende konum degisimi arasindaki ayrisimi (S = c_wrd - c_fund) 4 saatlik barlarda, tamamen yon-simetrik, kirpilmamis nedensel siralama, 0,50 medyan histerezisi ve giriste kilitlenen 20 gunluk oynaklik sinirli agirliklarla (sembol basi en fazla 0,50, toplam brut en fazla 1,0x) sunar. Boylece H-0001'deki statik perakende seviyesi hatasi, H-0009'daki gerceklesmis fonlama-OI momentumu hatasi, L-0005/L-0011'deki kor fonlama tasimasi riski, L-0007/L-0008'deki boga karisikligi ve L-0049/L-0056/L-0058'deki kirpilmis esik tuzagi ayni anda giderilir. Olculmus sonuc icat edilmemistir; uretim adaylari p01..p04 ile Hyblock'suz Binance yerli teshis kontrolu p05 ve yalniz-fonlama teshis kontrolu p06 acikca ayrilmistir.",
+    "card": {
+      "id": null,
+      "title": "BTC ve ETH'de cok borsali gosterge fonlama baskisina karsi balina-perakende konum ayrisimi (4s, yon-simetrik)",
+      "created": "2026-11-30T18:51:06Z",
+      "updated": "2026-11-30T18:51:06Z",
+      "status": "draft",
+      "family": "positioning",
+      "mechanism": "Surekli vadeli piyasalarda fonlama orani yonlu kaldiracin anlik bedelidir, ancak ham fonlama seviyesi tek basina iki karsit rejimi ayiramaz (L-0005, L-0011): buyuk sermayeli bilgili hesaplarin yonlu birikimi ile kalabalik perakende kaldiracinin asiri odeme yapmasi ayni pozitif fonlamayi uretebilir. Benzer sekilde yalnizca perakende hesap orani seviyesi de guclu trendlerde isaret degistirir (H-0001, L-0003). Bu hipotez, arsivde henuz hic denenmemis iki kaydedilmis Hyblock akisinin (hb_whale_retail_delta ve hb_funding_rate.indicative_funding_rate) farkini kullanir. Normal fiyat hareketlerinde yukselis hem gosterge fonlamayi hem de perakendenin kar almasi nedeniyle balina-perakende farkini (WRD) ayni yonde yukari ceker; dususte ikisi birlikte iner. Dolayisiyla borsa bazinda nedensel yuzdelik siraya cevrilen cok gunluk WRD degisimi (c_wrd) ile cok borsali 24 saatlik gosterge fonlama baskisinin (c_fund) farki S = c_wrd - c_fund alindiginda mekanik fiyat es-hareketi buyuk olcude sadelesir ve yalnizca iki ayrisma rejimi one cikar: (1) S guclu pozitifken buyuk pozisyonlu hesaplar perakendeye karsi uzun biriktirirken gosterge fonlama gorece ucuz veya negatiftir; strateji uzun acar, tasima maliyeti dusuk veya lehinedir ve perakende kisa sikismasiyla yukari yeniden fiyatlama hedefler. (2) S guclu negatifken buyuk hesaplar perakende uzunlarina karsi dagitim veya kisa gecis yaparken cok borsali gosterge fonlama pahali ve yuksektir; strateji kisa acar, hem olasi perakende cozulmesinden hem de 8 saatlik uzlasmalarda pozitif fonlama tahsilatindan faydalanir. Kaybeden taraf, fonlama primi odeyerek buyuk sermayenin karsi bacaginda kalabaliklasan kaldiracli perakende hesaplardir. Kazancin tek bacakta yaklasik 14 bps gidis-donus ucret+kayma maliyetini asma gerekcesi, 48-96 saatlik konum degisimi, 4 saatlik barlar, 0,50 medyan histerezisi ve giriste kilitlenen agirlik sayesinde devrin dusuk kalmasi ve fonlama akisinin pozisyon lehine hizalanmasidir. Basarisizlik kosullari ve karsi ornekler: buyuk hesaplarin erken kar aldigi sert boga kopmalarinda (S negatif iken fiyat yukselmeye devam edebilir) kisa bacak sikisabilir; veya BTC/ETH fiyatlamasi tamamen spot ETF akisiyla surulup vadeli konumlanma ve fonlama gecikmeli kalirsa ayrisma yon bilgisi uretmeyebilir. Kullanilan Hyblock serileri geriye donuk tasfiye modeli tahmini degil, borsa kayitli akislardir; yine de katalog geregi tedarikcinin sonradan duzeltme olasiligi acik kisit olarak kaydedilir. Olculmus hicbir getiri veya devir sonucu varsayilmamistir; gercek etki M-01..M-09 olcumleriyle ve Hyblock'suz p05 ile yalniz-fonlama p06 teshis kontrolleriyle sinanacaktir.",
+      "data_inputs": [
+        "funding",
+        "hb_funding_rate",
+        "hb_whale_retail_delta",
+        "klines_1m",
+        "metrics_5m"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "universe": "Islem evreni yalnizca Binance USDT-M BTCUSDT ve ETHUSDT surekli vadeli sozlesmeleridir. Sinyal girdileri 2023-11-27'den beri kesintisiz tam kapsama sahip sabit borsalardan alinir: hb_whale_retail_delta icin binance_perp_stable ve okx_perp_coin; hb_funding_rate icin binance_perp_stable, bybit_perp_coin, okx_perp_coin ve deribit_perp_stable (2023-12, 2025 ve 2026 baslangicli borsalar haric).",
+      "direction": "both",
+      "signal_components": [
+        "binance_perp_stable_ve_okx_perp_coin_4s_bar_ortalama_whale_retail_delta_cok_gunluk_degisimi_(48s_veya_96s)",
+        "borsa_ici_30_gunluk_nedensel_yuzdelik_siralama_ile_birim_ve_uc_degerden_bagimsiz_c_wrd_ve_c_fund_bilesenleri",
+        "dort_tam_kapsamli_borsada_(binance_perp_stable,_bybit_perp_coin,_okx_perp_coin,_deribit_perp_stable)_24_saatlik_ortalama_indicative_funding_rate",
+        "giriste_kilitlenen_20_gunluk_oynaklik_tabanli_risk_esitlemeli_agirlik_(sembol_basi_en_fazla_0,50,_toplam_brut_en_fazla_1,0)",
+        "kirpilmamis_bilesik_ayrisma_puani_s=c_wrd_c_fund_ve_60_gunluk_nedensel_yuzdelik_sira_r_s(k)"
+      ],
+      "entry_logic": [
+        "duzken_(pos_state=0):_r_s(k)>=q_entry_ise_uzun_(+1),_r_s(k)<=1_q_entry_ise_kisa_(_1)_hedefi_verilir;_emir_sonraki_4s_barin_acilisinda_dolar.",
+        "her_4_saatlik_tamamlanmis_bar_kapanisinda_her_sembol_(btcusdt,_ethusdt)_icin_nedensel_yuzdelik_sira_r_s(k)_hesaplanir.",
+        "pozisyon_buyuklugu_yalnizca_giris_veya_yon_donusu_aninda_tamamlanmis_20_gunluk_oynakliga_gore_kilitlenir_(sembol_basina_en_fazla_0,50,_toplam_brut_en_fazla_1,0).",
+        "uzunken_r_s(k)<=1_q_entry_ise_dogrudan_kisaya_donulur;_kisayken_r_s(k)>=q_entry_ise_dogrudan_uzuna_donulur."
+      ],
+      "exit_logic": [
+        "acik_pozisyonda_ilgili_sembolun_klines_1m_kapanisi_gecersizlesirse_ilk_kapanista_sifirla;_hyblock_sinyali_ardisik_3_bar_(12_saat)_gecersiz_kalirsa_ilk_kapanista_duzles.",
+        "bar_ici_stop_veya_kar_al_emri_yoktur;_tum_cikislar_tamamlanmis_4s_bar_kapanisinda_kararlastirilir_ve_sonraki_bar_acilisinda_uygulanir.",
+        "uzun_pozisyonda_r_s(k)<0,50_oldugunda,_kisa_pozisyonda_r_s(k)>0,50_oldugunda_hedef_sifirlanir_(medyan_histerezisi;_ara_bantta_pozisyon_korunur)."
+      ],
+      "mode": "explore",
+      "parent_id": null,
+      "fingerprint": null,
+      "similar_to": [],
+      "novelty_note": "Kapsamdaki 26 kayitli hipotezin tamami icinde hb_whale_retail_delta ve hb_funding_rate (indicative_funding_rate) hic kullanilmamistir (0/26); H-0017..H-0026'nin tamami yalniz tasfiye ve acik pozisyon tablolarini denemistir. H-0001 (L-0003) 20 sembolde yalniz Binance global_account_ls_ratio seviyesini kesitsel olarak tersledi; burada seviye degil, BTC/ETH'de Binance ve OKX uzerinde balina-perakende farkinin 48-96 saatlik degisimi kullanilir ve gercek zamanli 4 borsali gosterge fonlama ile kosullanir. H-0009 (L-0029, L-0030) gerceklesmis Binance fonlama degisimi ile OI artisini devam yonunde isledi; burada gerceklesmis degil uzlasma oncesi gosterge fonlama, tasima maliyetini lehe cevirecek bicimde balina-perakende ayrisimina karsi konumlanir. H-0015 (L-0041) 60 dakikalik fonlama odemesi sonrasi taker satisi aradi; burada cok gunluk dusuk devirli konumlanma-fonlama uyumu incelenir. Tur-1 derslerindeki spot-perp hacim deltasi yonunden de tamamen bagimsiz bir Hyblock etkilesimidir.",
+      "revision_count": 0,
+      "current_spec_version": null,
+      "tags": [
+        "btcusdt_ethusdt",
+        "dusuk_devir",
+        "histerezis",
+        "hyblock",
+        "indicative_funding",
+        "whale_retail_delta",
+        "yon_simetrik"
+      ]
+    },
+    "spec": {
+      "hypothesis_id": "H-0000",
+      "version": 1,
+      "created": "2026-11-30T18:51:06Z",
+      "author_model": "native",
+      "summary": "BTCUSDT ve ETHUSDT uzerinde 4 saatlik barlarda cok borsali uzlasma oncesi gosterge fonlama baskisi (hb_funding_rate.indicative_funding_rate) ile balina-perakende konum degisimi (hb_whale_retail_delta) ayrisimini (S = c_wrd - c_fund) kirpilmamis nedensel siralama, 0,50 medyan histerezisi ve giriste kilitlenen 20 gunluk oynaklik sinirli agirliklarla (<=1,0x brut maruziyet) isleyen yon-simetrik strateji sozlesmesi.",
+      "universe": "Binance USDT-M BTCUSDT ve ETHUSDT; sabit 2023-11-27 baslangicli Hyblock borsalari (hb_whale_retail_delta: binance_perp_stable, okx_perp_coin; hb_funding_rate: binance_perp_stable, bybit_perp_coin, okx_perp_coin, deribit_perp_stable; 2023-12, 2025 ve 2026 baslangicli borsalar haric).",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "4h",
+      "extra_timeframes": [],
+      "data_inputs": [
+        "funding",
+        "hb_funding_rate",
+        "hb_whale_retail_delta",
+        "klines_1m",
+        "metrics_5m"
+      ],
+      "signal": "Her tamamlanmis 4s bar k ve her sembol s in {BTCUSDT, ETHUSDT} icin: (1) Uretim varyantlarinda (p01..p04) hb_whale_retail_delta (variant='native', available_ts=ts+1dk, yalniz binance_perp_stable ve okx_perp_coin) bar-ortalama WRD_{s,v}(k) hesaplanir (asla toplanmaz; tek barlik eksiklerde max_ffill=1, >=2 ardisik eksik barda NaN). L barlik (p01/p03: L=12 bar=48s; p02/p04: L=24 bar=96s) degisim dWRD_{s,v}(k) = WRD_{s,v}(k) - WRD_{s,v}(k-L) her borsa icinde 180 barlik (30 gun, min_obs=60) nedensel orta-sira yuzdelik sirasina u_wrd_{s,v}(k) cevrilir, c_wrd_{s,v}(k) = 2*u_wrd_{s,v}(k) - 1 donusumuyle gecerli borsalarin ortalamasi c_wrd_s(k) alinir (en az 1 gecerli borsa). (2) hb_funding_rate (variant='native', available_ts=ts+1dk, yalniz binance_perp_stable, bybit_perp_coin, okx_perp_coin, deribit_perp_stable) icin bar-ortalama indicative_funding_rate serisinin (max_ffill=1) 6 barlik (24 saat, min_obs=4) hareketli ortalamasi F_{s,v}(k) alinir; borsa ici 180 barlik (30 gun, min_obs=60) nedensel orta-sira yuzdelik degerinden c_fund_{s,v}(k) = 2*u_fund_{s,v}(k) - 1 hesaplanip gecerli borsalarin ortalamasi c_fund_s(k) alinir (en az 2 gecerli borsa; borsa ici siralama Deribit/Binance/OKX/Bybit olcek farklarini sifirlar). (3) Kirpilmamis surekli bilesik puan S_s(k) = c_wrd_s(k) - c_fund_s(k) uzerinde 360 barlik (60 gun, min_obs=180) nedensel orta-sira yuzdelik sirasi R_s(k) in (0, 1) hesaplanir. (4) Parametre ailesi (6 profil <= 30 sinir): p01 (L=12, q=0.80, hb_full), p02 (L=24, q=0.80, hb_full), p03 (L=12, q=0.85, hb_full), p04 (L=24, q=0.85, hb_full), teshis kontrolu p05 (L=12, q=0.80, Hyblock'suz yalniz Binance metrics_5m top_position/global_account uzun yuzde farki ve settled funding 24s ortalamasi), teshis kontrolu p06 (L=12, q=0.80, yalniz -c_fund). Terfi sirasi yalnizca uretim varyantlaridir: p01 -> p02 -> p03 -> p04.",
+      "pseudocode": "PROFILES = {\n    \"p01\": {\"wrd_diff\": 12, \"q\": 0.80, \"mode\": \"hb_full\"},\n    \"p02\": {\"wrd_diff\": 24, \"q\": 0.80, \"mode\": \"hb_full\"},\n    \"p03\": {\"wrd_diff\": 12, \"q\": 0.85, \"mode\": \"hb_full\"},\n    \"p04\": {\"wrd_diff\": 24, \"q\": 0.85, \"mode\": \"hb_full\"},\n    \"p05\": {\"wrd_diff\": 12, \"q\": 0.80, \"mode\": \"diag_no_hb\"},\n    \"p06\": {\"wrd_diff\": 12, \"q\": 0.80, \"mode\": \"diag_fund_only\"}\n}\nWRD_VENUES = [\"binance_perp_stable\", \"okx_perp_coin\"]\nFUND_VENUES = [\"binance_perp_stable\", \"bybit_perp_coin\", \"okx_perp_coin\", \"deribit_perp_stable\"]\nSYMBOLS = [\"BTCUSDT\", \"ETHUSDT\"]\n\ndef mid_pct_rank(series, idx, win, min_obs):\n    x = series[idx]\n    if not is_finite(x):\n        return NaN\n    vals = [v for v in series[max(0, idx - win + 1):idx + 1] if is_finite(v)]\n    if len(vals) < min_obs:\n        return NaN\n    less = sum(1 for v in vals if v < x)\n    equal = sum(1 for v in vals if v == x)\n    return (less + 0.5 * equal) / len(vals)\n\ndef compute_weights(ctx, profile_id):\n    cfg = PROFILES[profile_id]\n    L = cfg[\"wrd_diff\"]\n    q = cfg[\"q\"]\n    mode = cfg[\"mode\"]\n    out = {}\n    for s in SYMBOLS:\n        close_4h = ctx.bars_4h(s, \"close\")\n        n = len(close_4h)\n        if mode == \"diag_no_hb\":\n            tp = ctx.metric_4h_mean(s, \"top_position_ls_ratio\")\n            ga = ctx.metric_4h_mean(s, \"global_account_ls_ratio\")\n            wrd_map = {\"binance_native\": [100.0 * (tp[i] / (1.0 + tp[i])) - 100.0 * (ga[i] / (1.0 + ga[i])) if is_finite(tp[i]) and is_finite(ga[i]) else NaN for i in range(n)]}\n            fr_bin = ctx.settled_funding_4h_last(s)\n            fund_map = {\"binance_native\": rolling_mean(fr_bin, 6, min_obs=4)}\n            min_wrd_v, min_fund_v = 1, 1\n        else:\n            wrd_map = {}\n            for v in WRD_VENUES:\n                raw = on_bars(ctx, filter_hb(ctx.hyblock(\"hb_whale_retail_delta\"), s, v, \"native\"), \"whale_retail_delta\", \"mean\")\n                wrd_map[v] = ffill_limit(raw, limit=1)\n            fund_map = {}\n            for v in FUND_VENUES:\n                raw = on_bars(ctx, filter_hb(ctx.hyblock(\"hb_funding_rate\"), s, v, \"native\"), \"indicative_funding_rate\", \"mean\")\n                fund_map[v] = rolling_mean(ffill_limit(raw, limit=1), 6, min_obs=4)\n            min_wrd_v, min_fund_v = 1, 2\n        dw_map = {}\n        for v, wser in wrd_map.items():\n            dw_map[v] = [wser[i] - wser[i - L] if i >= L and is_finite(wser[i]) and is_finite(wser[i - L]) else NaN for i in range(n)]\n        S = [NaN] * n\n        for k in range(n):\n            c_fund_vals = []\n            for v, fser in fund_map.items():\n                u = mid_pct_rank(fser, k, 180, 60)\n                if is_finite(u):\n                    c_fund_vals.append(2.0 * u - 1.0)\n            if len(c_fund_vals) < min_fund_v:\n                continue\n            c_fund = mean(c_fund_vals)\n            if mode == \"diag_fund_only\":\n                S[k] = -c_fund\n                continue\n            c_wrd_vals = []\n            for v, dw in dw_map.items():\n                u = mid_pct_rank(dw, k, 180, 60)\n                if is_finite(u):\n                    c_wrd_vals.append(2.0 * u - 1.0)\n            if len(c_wrd_vals) < min_wrd_v:\n                continue\n            c_wrd = mean(c_wrd_vals)\n            S[k] = c_wrd - c_fund\n        pos = 0\n        locked_mag = 0.0\n        nan_streak = 0\n        w = [0.0] * n\n        for k in range(n):\n            if not is_finite(close_4h[k]):\n                pos, locked_mag, nan_streak = 0, 0.0, 0\n                w[k] = 0.0\n                continue\n            r = mid_pct_rank(S, k, 360, 180)\n            if not is_finite(r):\n                nan_streak += 1\n                if pos != 0 and nan_streak >= 3:\n                    pos, locked_mag = 0, 0.0\n                w[k] = pos * locked_mag\n                continue\n            nan_streak = 0\n            new_pos = pos\n            if pos == 0:\n                if r >= q:\n                    new_pos = 1\n                elif r <= 1.0 - q:\n                    new_pos = -1\n            elif pos == 1:\n                if r <= 1.0 - q:\n                    new_pos = -1\n                elif r < 0.50:\n                    new_pos = 0\n            elif pos == -1:\n                if r >= q:\n                    new_pos = 1\n                elif r > 0.50:\n                    new_pos = 0\n            if new_pos != pos:\n                if new_pos == 0:\n                    locked_mag = 0.0\n                else:\n                    vol_20d = realized_ann_vol_4h(close_4h, k, 120)\n                    locked_mag = min(0.50, 0.15 / max(vol_20d, 0.15)) if is_finite(vol_20d) else 0.0\n                    if locked_mag == 0.0:\n                        new_pos = 0\n                pos = new_pos\n            w[k] = pos * locked_mag\n        out[s] = w\n    return out",
+      "entry_rules": [
+        "Her tamamlanmis 4 saatlik bar k kapanisinda (UTC 00:00, 04:00, 08:00, 12:00, 16:00, 20:00) yalnizca available_ts <= bar_close(k) kosulunu saglayan verilerle her sembol s in {BTCUSDT, ETHUSDT} icin nedensel yuzdelik sira R_s(k) hesaplanir; hedef agirliklar daima bar k+1 acilisinda uygulanir, bar ici emir yoktur.",
+        "Isinma (warm-up) kosulu: borsa ici 30 gunluk (180 bar) yuzdelik sira icin en az 60 gecerli 4s bar ve bilesik puanin 60 gunluk (360 bar) sirasi R_s(k) icin en az 180 gecerli 4s bar dolana kadar (2023-11-27 veri baslangicindan yaklasik 42-44 gun, yani Ocak 2024 basina kadar) yeni islem acilmaz (hedef 0,0). Validation ve holdout surekli simülasyon icinde isinmis olarak baslar.",
+        "Duzken (pos_state_s == 0): R_s(k) >= q_entry ise pos_state_s = +1 (uzun), R_s(k) <= 1.0 - q_entry ise pos_state_s = -1 (kisa); diger durumlarda 0 kalir.",
+        "Acik pozisyonda ters uc sinyal: pos_state_s == +1 iken R_s(k) <= 1.0 - q_entry ise dogrudan -1'e donulur; pos_state_s == -1 iken R_s(k) >= q_entry ise dogrudan +1'e donulur."
+      ],
+      "exit_rules": [
+        "Medyan histerezis cikisi: pos_state_s == +1 iken R_s(k) < 0.50 ise pos_state_s = 0; pos_state_s == -1 iken R_s(k) > 0.50 ise pos_state_s = 0. Ara bantta ([0.50, q_entry) veya (1-q_entry, 0.50]) mevcut pozisyon ve kilitli agirlik korunur.",
+        "Bar ici fiyat stopu, kar alma emri veya sabit kisa zamanlayici yoktur; tum cikislar tamamlanmis bar kapanisinda uretilir ve bar k+1 acilisinda uygulanir.",
+        "Eksik veri cikis kurallari: ilgili sembolun 4s klines_1m kapanisi eksik veya sonlu degilse ilk kapanista o sembol sifirlanir. Acik pozisyonda R_s(k) 1 veya 2 ardil 4s bar (<=8 saat) NaN olursa pozisyon korunur; ardisik >=3 bar (>=12 saat) NaN surerse bar k kapanisinda hedef 0,0 yapilarak bar k+1 acilisinda duzlesilir."
+      ],
+      "position_sizing": "Hesap 10.000 USDT capraz teminat, taraf basi %0,05 taker ucreti + 2 bps kayma (tek bacak gidis-donus ~14 bps) ve gerceklesen 8 saatlik Binance fonlama uzlasmalariyla simule edilir. Yalnizca yeni giris veya yon donusu aninda (pos_state_s 0'dan +-1'e veya ters isarete gectiginde) ilgili sembolun tamamlanmis son 120 adet 4s barinin (20 gun) log getirilerinden yilliklandirilmis oynaklik vol_20d_s(k) = std(r_4h, ddof=1) * sqrt(6 * 365) hesaplanir; agirlik buyuklugu w_mag_s = min(0.50, 0.15 / max(vol_20d_s(k), 0.15)) olarak kilitlenir ve w_s = pos_state_s * w_mag_s atanir. Pozisyon acikken agirlik yeniden dengelenmez (devir sisirmesi yok). Her sembol en fazla 0,50 ve toplam brut maruziyet |w_BTC| + |w_ETH| <= 1,0x sinirinda sabitlenir.",
+      "leverage": 1.0,
+      "stop_loss": null,
+      "take_profit": null,
+      "parameters": [
+        {
+          "name": "profile",
+          "values": [
+            "p01",
+            "p02",
+            "p03",
+            "p04",
+            "p05",
+            "p06"
+          ]
+        }
+      ],
+      "prediction": [
+        {
+          "metric": "research_net_return",
+          "low": -0.15,
+          "high": 0.45,
+          "note": ""
+        },
+        {
+          "metric": "validation_net_return",
+          "low": -0.15,
+          "high": 0.3,
+          "note": ""
+        },
+        {
+          "metric": "research_sharpe",
+          "low": -0.5,
+          "high": 1.4,
+          "note": ""
+        },
+        {
+          "metric": "validation_sharpe",
+          "low": -1.0,
+          "high": 1.5,
+          "note": ""
+        },
+        {
+          "metric": "max_drawdown",
+          "low": 0.04,
+          "high": 0.25,
+          "note": ""
+        }
+      ],
+      "kill_criteria": [
+        "Uygun uretim varyantlarinin (p01..p04) hicbirinin research (2023-11-01..2025-08-31), validation (2025-09-01..2026-06-30) ve holdout (2026-07-01..2026-11-15) donemlerinin ucunde birden ucret, fonlama ve kayma sonrasi net pozitif getiri (>0) uretememesi.",
+        "Aday varyantta herhangi bir degerlendirilen donemde veya surekli simülasyonda maksimum dususun %25'i (0,25) asmasi ya da hesap tasfiyesinin gerceklesmesi.",
+        "Herhangi bir barda toplam brut maruziyetin 1,0x sinirini asmasi, bar ici emir uygulanmasi veya available_ts <= bar_close ile next-bar-open zamanlama kurallarinin ihlal edilmesi.",
+        "Gercek ileriye bakma hatasi, yanlis ucret/kayma/fonlama/matematik hesabi, spec sapmasi veya uretim varyantlarinda hb_whale_retail_delta ve hb_funding_rate girdilerinin karar uzerinde gercek etkisinin olmadiginin tespit edilmesi."
+      ],
+      "gate_profile": "default",
+      "evidence_protocol": {
+        "eligible_variants": [
+          "p01",
+          "p02",
+          "p03",
+          "p04"
+        ],
+        "observation": "episode",
+        "block_days": 4,
+        "research_min": 20,
+        "validation_min": 10,
+        "holdout_min": 5,
+        "family_alpha": 0.05,
+        "rationale": "Sabit policy practical_historical_v1 (policy_id=f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32), sabit split_id=fixed_2023-11-01_2025-08-31_2026-06-30_2026-11-15 (research 2023-11-01..2025-08-31, validation 2025-09-01..2026-06-30, holdout 2026-07-01..2026-11-15) ve test_exposure_count=2 kaydi korunur; tekrarli tarihsel test dokunulmamis bagimsiz kanit olarak etiketlenmez. Kabul yalnizca her uc tarihsel donemde ayri ayri maliyet+fonlama sonrasi net pozitif getiri, <=%25 max dusus, <=1,0x brut maruziyet ve hatasiz/ileriye bakmasiz uygulamadir. Bu protokoldeki family_alpha, block_days ve *_min (20/10/5) degerleri ile Sharpe, p-degeri, 1,5x maliyet ve +1 bar gecikme stresi yalnizca teshis uyarisi icindir, asla veto kapisi degildir. Uygun uretim varyantlari yalnizca p01..p04'tur (terfi sirasi p01 -> p02 -> p03 -> p04, spec revizyon siniri <=10, toplam 6 <= 30 kombinasyon); p05 (Hyblock'suz Binance yerli metrics_5m+funding) ve p06 (hb_whale_retail_delta olmadan yalniz -c_fund) teshis kontrolleridir ve terfi listesine dahil edilmez. Teknik retry (kod/sema/yukleme arizasi) ayni adayda kalir; sinyal/mekanizma degisimi yeni aday sayilir. Olcum kimlikleri: M-01 research net, M-02 validation net, M-03 holdout net, M-04 max DD ve tasfiye denetimi, M-05 brut maruziyet ve zamanlama denetimi, M-06 teshis Sharpe/p/epizot, M-07 teshis 1,5x maliyet ve +1 bar gecikme, M-08 p05/p06 ablasyon farki, M-09 uzun/kisa, BTC/ETH ve fonlama PnL ayrisimi."
+      },
+      "notes_for_developer": []
+    },
+    "evidence": [
+      {
+        "claim": "hb_whale_retail_delta ve hb_funding_rate tablolari arsivde BTCUSDT ve ETHUSDT icin 2023-11..2026-11 araliginda mevcuttur ve kilitli holdout bolgesinde (2026-07..2026-11) sifir eksik gune sahiptir.",
+        "kind": "repository",
+        "reference": "archive_inventory:hb_whale_retail_delta,hb_funding_rate"
+      },
+      {
+        "claim": "Kapsam kayitlarindaki 26 hipotezin hicbiri (H-0001..H-0026) hb_whale_retail_delta veya hb_funding_rate tablosunu kullanmamistir; onceki 10 Hyblock adayi (H-0017..H-0026) yalniz tasfiye ve acik pozisyon verilerini denemistir.",
+        "kind": "repository",
+        "reference": "coverage;history_index:H-0001..H-0026"
+      },
+      {
+        "claim": "hb_whale_retail_delta icin binance_perp_stable ve okx_perp_coin, hb_funding_rate icin binance_perp_stable, bybit_perp_coin, okx_perp_coin ve deribit_perp_stable borsalari 2023-11-27'de baslar, available_ts = ts + 1 dk kuralina uyar ve geriye donuk tasfiye modeli tahmini degildir.",
+        "kind": "repository",
+        "reference": "catalog:Hyblock data table and exchange start dates"
+      },
+      {
+        "claim": "Binance funding tablosu yalniz uzlasmis orani icerirken hb_funding_rate.indicative_funding_rate devam eden donemin tahmin edilen fonlama oranini 1 dakikalik izgarada sunar; borsa birimleri borsaya ozgu oldugu icin ham toplam yerine borsa ici olcekleme gerekir.",
+        "kind": "repository",
+        "reference": "catalog:Datasets,hb_funding_rate,Notes on volume/depth/funding/positioning sets"
+      },
+      {
+        "claim": "Yalniz-uzun kurallar arastirma bolgesinin boga egilimiyle karisir (L-0007, L-0008, L-0012); mutlak esik yigmak veya puani sifira kirpmak islem sikligini bozar (L-0049, L-0056, L-0058); kisa tutmada 14-28 bps maliyet kenari tuketir (L-0042) ve dusuk devir tek basina yon kenari uretmez (L-0053).",
+        "kind": "repository",
+        "reference": "lessons_as_historical_evidence_not_policy:L-0002,L-0007,L-0008,L-0012,L-0042,L-0049,L-0053,L-0056,L-0058"
+      },
+      {
+        "claim": "H-0001 (yalniz global_account_ls_ratio seviyesi, L-0003), H-0009 (gerceklesmis fonlama degisimi x OI devam, L-0029, L-0030) ve ham fonlama tasimasi (L-0005, L-0011) basarisiz oldu; c_wrd - c_fund farki normal fiyat es-hareketini sadelestirerek fonlama baskisinin balina birikimiyle mi yoksa perakende kalabaligiyla mi olustugunu ayirmayi hedefler.",
+        "kind": "inference",
+        "reference": "lessons_as_historical_evidence_not_policy:L-0003,L-0005,L-0011,L-0029,L-0030"
+      },
+      {
+        "claim": "Borsa bazinda 30 gunluk nedensel yuzdelik siralamaya dayali c_wrd - c_fund ayrisiminin 4 saatlik barlarda ve medyan histerezisiyle her uc tarihsel donemde ucret, kayma ve fonlama sonrasi net pozitif getiri uretip uretmeyecegi ile Hyblock'suz p05 ve yalniz-fonlama p06 kontrollerini asip asmayacagi henuz olculmemis bir varsayimdir.",
+        "kind": "assumption",
+        "reference": "spec:evidence_protocol:M-01..M-09"
+      },
+      {
+        "claim": "Onceki gorev hatasi (task-c64febfcfe05df3f00ede7dc02d15050), terfi sirasinin benzersiz ve mevcut varyant kimliklerinden olusmasi zorunlulugunun ihlalinden kaynaklanmistir; bu sozlesmede parametre kombinasyonlari ve uygun varyant listesi bire bir p01..p06 kimlikleriyle tutarli tanimlanmistir.",
+        "kind": "repository",
+        "reference": "previous_task_failure:task-c64febfcfe05df3f00ede7dc02d15050;native_lessons:task-decd691d85ac9ea5762b16c5e3b6b224:3"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "Arsivde 26 hipotez boyunca hic denenmemis hb_whale_retail_delta ve hb_funding_rate (indicative_funding_rate) tablolari, 2023-11-27 baslangicli sabit borsalarla secildiginde hem arastirma/dogrulama/test donemlerinde rejim kirilmasi yaratmaz hem de kilitli test bolgesinde sifir eksik gune sahiptir.",
+      "Borsalar arasi birim ve olcek farkliliklarini (ornegin Deribit ile Binance/OKX/Bybit fonlama olcegi) sifirlamak icin ham deger toplamak yerine her borsa icinde 30 gunluk nedensel yuzdelik sira (c = 2*u - 1) hesaplanip ortalanmalidir.",
+      "c_wrd - c_fund farki, normal yukselis ve dususlerde fiyatla birlikte ayni yone giden balina-perakende degisimi ile fonlama baskisini sadelestirir ve tasima maliyetini pozisyon lehine hizalayan gercek ayrisma rejimlerini ayirir.",
+      "Spec sozlesmesinde teshis kontrolleri (Hyblock'suz p05 ve yalniz-fonlama p06) terfi listesi ve eligible_variants disinda tutulmalidir."
+    ]
+  }
+}
