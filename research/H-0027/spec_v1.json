@@ -1,0 +1,113 @@
+{
+  "hypothesis_id": "H-0027",
+  "version": 1,
+  "created": "2026-11-30T19:09:21Z",
+  "author_model": "analysis-carbon",
+  "summary": "BTCUSDT ve ETHUSDT'de binance_spot ile binance_perp_stable yakin kademe pasif emir defteri derinlik orani farkini (hb_bid_ask_ratio, depth_1 ve depth_2) 4 saatlik barlarda (>=120 dk kapsama), 24-48 saat nedensel hareketli ortalama, 60 gunluk kirpilmamis yuzdelik sira histerezisi ve giriste kilitlenen %12 hedef oynaklikli agirliklandirma (<=0.70x toplam brut maruziyet) ile yon-simetrik isleyen strateji sozlesmesi.",
+  "universe": "Binance USDT-M BTCUSDT ve ETHUSDT surekli vadeli sozlesmeleri; emir yurutme Binance USDT-M uzerinde, pasif derinlik sinyali binance_spot ve binance_perp_stable (2023-11-25+) hb_bid_ask_ratio verisinden, Hyblock'suz teshis kontrolleri ise klines_1m ve mark_1m verisinden uretilir.",
+  "symbols": [
+    "BTCUSDT",
+    "ETHUSDT"
+  ],
+  "timeframe": "4h",
+  "extra_timeframes": [],
+  "data_inputs": [
+    "hb_bid_ask_ratio",
+    "klines_1m",
+    "mark_1m"
+  ],
+  "signal": "Her sembol s in {BTCUSDT, ETHUSDT} icin 1 dakikalik hb_bid_ask_ratio satirlari (available_ts = ts + 1 dakika) once sonlu bid_ask_ratio degerlerine, sembole, borsaya (binance_spot veya binance_perp_stable) ve derinlik bandina (depth_1 [%0-1] veya depth_2 [%0-2]) gore filtrelenir; ardindan tek geciste lab.harness.api.on_bars(ctx, rows, 'bid_ask_ratio', 'mean') ve 'count' ile tamamlanmis 4 saatlik UTC barlarina indirgenir (seviye serisi oldugu icin asla toplanmaz). Her 4s barin gecerli sayilmasi icin ilgili her borsada en az 120 sonlu 1 dakikalik satir (240 dakikanin >=%50'si) aranir; kosul saglanmazsa x(k) = NaN olur. Uretim kollarinda (p01..p04) ham puan x(k) = R_spot(k) - R_perp(k) tanimlanir (p01: depth_1 L=6 [24s], p02: depth_1 L=12 [48s], p03: depth_2 L=6 [24s], p04: depth_2 L=12 [48s]). Terfi disi teshis kollarinda ayni L=6 boru hatti kullanilir: p05 (+R_spot, depth_1), p06 (-R_perp, depth_1, isaret uyumlu), p07 (Hyblock'suz Binance yerli trade-mark bazi x = (mark_close - close) / mark_close, klines_1m ve mark_1m standart ctx bar erisimiyle), p08 (Hyblock'suz 4s log getiri x = log(close[k]/close[k-1]), klines_1m). x(k) sonluysa z(k), [k-L+1..k] penceresindeki sonlu x degerlerinin ortalamasi olarak hesaplanir (en az ceil(L/2) gozlem sartiyla; boylece ne EMA dondurmasi ne hayalet bosluk olusur). Ardindan [k-359..k] 60 gunluk takvim penceresindeki sonlu z degerleri (en az 180 gozlem) uzerinde kirpilmamis orta-sira yuzdelik sirasi u(k) = (count(v < z[k]) + 0.5*count(v == z[k])) / N_valid hesaplanir. Terfi havuzu yalnizca p01 -> p02 -> p03 -> p04 uretim adaylaridir; p05..p08 terfi disi teshistir.",
+  "pseudocode": "DATASETS = [\"klines_1m\", \"mark_1m\", \"hb_bid_ask_ratio@binance_spot\", \"hb_bid_ask_ratio@binance_perp_stable\"]\nSYMBOLS = [\"BTCUSDT\", \"ETHUSDT\"]\nPROFILES = {\n    \"p01\": {\"mode\": \"hb_spot_perp_diff\", \"band\": \"depth_1\", \"L\": 6},\n    \"p02\": {\"mode\": \"hb_spot_perp_diff\", \"band\": \"depth_1\", \"L\": 12},\n    \"p03\": {\"mode\": \"hb_spot_perp_diff\", \"band\": \"depth_2\", \"L\": 6},\n    \"p04\": {\"mode\": \"hb_spot_perp_diff\", \"band\": \"depth_2\", \"L\": 12},\n    \"p05\": {\"mode\": \"diag_hb_spot_only\", \"band\": \"depth_1\", \"L\": 6},\n    \"p06\": {\"mode\": \"diag_hb_neg_perp_only\", \"band\": \"depth_1\", \"L\": 6},\n    \"p07\": {\"mode\": \"diag_no_hb_basis\", \"band\": \"none\", \"L\": 6},\n    \"p08\": {\"mode\": \"diag_no_hb_return\", \"band\": \"none\", \"L\": 6},\n}\nMIN_BAR_MINUTES = 120\nRANK_WINDOW = 360\nMIN_RANK_OBS = 180\nVOL_WINDOW = 120\nMIN_VOL_OBS = 60\nTARGET_VOL = 0.12\nVOL_FLOOR = 0.15\nMAX_SYM_WEIGHT = 0.35\nVOL_TRIM_MULT = 2.0\nQ_HIGH = 0.80\nQ_LOW = 0.20\nQ_EXIT = 0.50\nMAX_MISSING_HOLD = 2\n\ndef realized_ann_vol_4h(close_arr, k):\n    rets = []\n    start = max(1, k - VOL_WINDOW + 1)\n    for j in range(start, k + 1):\n        c0 = close_arr[j - 1]\n        c1 = close_arr[j]\n        if is_finite(c0) and is_finite(c1) and c0 > 0.0 and c1 > 0.0:\n            rets.append(log(c1 / c0))\n    if len(rets) < MIN_VOL_OBS:\n        return NaN\n    mu = sum(rets) / len(rets)\n    var = sum((r - mu) ** 2 for r in rets) / (len(rets) - 1)\n    if var <= 0.0:\n        return NaN\n    return sqrt(var) * sqrt(6.0 * 365.0)\n\ndef compute_weights(ctx, params):\n    cfg = PROFILES[params[\"profile\"]]\n    mode = cfg[\"mode\"]\n    band = cfg[\"band\"]\n    L = cfg[\"L\"]\n    min_smooth = (L + 1) // 2\n    rows = ctx.hyblock(\"hb_bid_ask_ratio\") if mode != \"diag_no_hb_basis\" and mode != \"diag_no_hb_return\" else None\n    out = {}\n    for sym in SYMBOLS:\n        close_arr = get_bar_close(ctx, \"klines_1m\", sym)\n        n = len(close_arr)\n        x = [NaN] * n\n        if mode == \"hb_spot_perp_diff\":\n            s_rows = filter_finite(filter_rows(rows, sym, \"binance_spot\", band), \"bid_ask_ratio\")\n            p_rows = filter_finite(filter_rows(rows, sym, \"binance_perp_stable\", band), \"bid_ask_ratio\")\n            r_spot = on_bars(ctx, s_rows, \"bid_ask_ratio\", \"mean\")\n            c_spot = on_bars(ctx, s_rows, \"bid_ask_ratio\", \"count\")\n            r_perp = on_bars(ctx, p_rows, \"bid_ask_ratio\", \"mean\")\n            c_perp = on_bars(ctx, p_rows, \"bid_ask_ratio\", \"count\")\n            for k in range(n):\n                if is_finite(r_spot[k]) and is_finite(r_perp[k]) and is_finite(c_spot[k]) and is_finite(c_perp[k]) and c_spot[k] >= MIN_BAR_MINUTES and c_perp[k] >= MIN_BAR_MINUTES:\n                    x[k] = r_spot[k] - r_perp[k]\n        elif mode == \"diag_hb_spot_only\":\n            s_rows = filter_finite(filter_rows(rows, sym, \"binance_spot\", band), \"bid_ask_ratio\")\n            r_spot = on_bars(ctx, s_rows, \"bid_ask_ratio\", \"mean\")\n            c_spot = on_bars(ctx, s_rows, \"bid_ask_ratio\", \"count\")\n            for k in range(n):\n                if is_finite(r_spot[k]) and is_finite(c_spot[k]) and c_spot[k] >= MIN_BAR_MINUTES:\n                    x[k] = r_spot[k]\n        elif mode == \"diag_hb_neg_perp_only\":\n            p_rows = filter_finite(filter_rows(rows, sym, \"binance_perp_stable\", band), \"bid_ask_ratio\")\n            r_perp = on_bars(ctx, p_rows, \"bid_ask_ratio\", \"mean\")\n            c_perp = on_bars(ctx, p_rows, \"bid_ask_ratio\", \"count\")\n            for k in range(n):\n                if is_finite(r_perp[k]) and is_finite(c_perp[k]) and c_perp[k] >= MIN_BAR_MINUTES:\n                    x[k] = -r_perp[k]\n        elif mode == \"diag_no_hb_basis\":\n            mark_arr = get_bar_close(ctx, \"mark_1m\", sym)\n            for k in range(n):\n                if is_finite(close_arr[k]) and is_finite(mark_arr[k]) and close_arr[k] > 0.0 and mark_arr[k] > 0.0:\n                    x[k] = (mark_arr[k] - close_arr[k]) / mark_arr[k]\n        elif mode == \"diag_no_hb_return\":\n            for k in range(1, n):\n                if is_finite(close_arr[k]) and is_finite(close_arr[k - 1]) and close_arr[k] > 0.0 and close_arr[k - 1] > 0.0:\n                    x[k] = log(close_arr[k] / close_arr[k - 1])\n        z = [NaN] * n\n        w = [0.0] * n\n        pos = 0\n        locked_mag = 0.0\n        entry_vol = NaN\n        nan_streak = 0\n        for k in range(n):\n            if not is_finite(close_arr[k]) or close_arr[k] <= 0.0:\n                pos = 0\n                locked_mag = 0.0\n                entry_vol = NaN\n                nan_streak = 0\n                w[k] = 0.0\n                continue\n            if not is_finite(x[k]):\n                nan_streak += 1\n                if pos != 0 and nan_streak > MAX_MISSING_HOLD:\n                    pos = 0\n                    locked_mag = 0.0\n                    entry_vol = NaN\n                elif pos != 0:\n                    vol_now = realized_ann_vol_4h(close_arr, k)\n                    if is_finite(vol_now) and is_finite(entry_vol) and vol_now >= VOL_TRIM_MULT * entry_vol:\n                        trimmed = min(locked_mag, TARGET_VOL / max(vol_now, VOL_FLOOR))\n                        if trimmed < locked_mag:\n                            locked_mag = trimmed\n                            entry_vol = vol_now\n                w[k] = pos * locked_mag\n                continue\n            nan_streak = 0\n            smooth_vals = [x[j] for j in range(max(0, k - L + 1), k + 1) if is_finite(x[j])]\n            if len(smooth_vals) >= min_smooth:\n                z[k] = sum(smooth_vals) / len(smooth_vals)\n            if not is_finite(z[k]):\n                pos = 0\n                locked_mag = 0.0\n                entry_vol = NaN\n                w[k] = 0.0\n                continue\n            rank_vals = [z[j] for j in range(max(0, k - RANK_WINDOW + 1), k + 1) if is_finite(z[j])]\n            if len(rank_vals) < MIN_RANK_OBS:\n                pos = 0\n                locked_mag = 0.0\n                entry_vol = NaN\n                w[k] = 0.0\n                continue\n            zk = z[k]\n            less = sum(1 for v in rank_vals if v < zk)\n            equal = sum(1 for v in rank_vals if v == zk)\n            u = (less + 0.5 * equal) / len(rank_vals)\n            new_pos = pos\n            if pos == 0:\n                if u >= Q_HIGH:\n                    new_pos = 1\n                elif u <= Q_LOW:\n                    new_pos = -1\n            elif pos == 1:\n                if u <= Q_LOW:\n                    new_pos = -1\n                elif u < Q_EXIT:\n                    new_pos = 0\n            elif pos == -1:\n                if u >= Q_HIGH:\n                    new_pos = 1\n                elif u > Q_EXIT:\n                    new_pos = 0\n            if new_pos != pos:\n                if new_pos == 0:\n                    locked_mag = 0.0\n                    entry_vol = NaN\n                else:\n                    vol_now = realized_ann_vol_4h(close_arr, k)\n                    if is_finite(vol_now) and vol_now > 0.0:\n                        locked_mag = min(MAX_SYM_WEIGHT, TARGET_VOL / max(vol_now, VOL_FLOOR))\n                        entry_vol = vol_now\n                    else:\n                        new_pos = 0\n                        locked_mag = 0.0\n                        entry_vol = NaN\n                pos = new_pos\n            elif pos != 0:\n                vol_now = realized_ann_vol_4h(close_arr, k)\n                if is_finite(vol_now) and is_finite(entry_vol) and vol_now >= VOL_TRIM_MULT * entry_vol:\n                    trimmed = min(locked_mag, TARGET_VOL / max(vol_now, VOL_FLOOR))\n                    if trimmed < locked_mag:\n                        locked_mag = trimmed\n                        entry_vol = vol_now\n            w[k] = pos * locked_mag\n        out[sym] = w\n    return out",
+  "entry_rules": [
+    "Karar tamamlanmis her 4 saatlik UTC bar kapanisinda (00:00, 04:00, 08:00, 12:00, 16:00, 20:00) yalnizca available_ts <= bar_close(k) kosulunu saglayan verilerle verilir; hedef agirliklar daima bar k+1 acilisinda uygulanir ve bar ici emir yoktur.",
+    "Isinma kosulu: sembol basina son L barda en az ceil(L/2) sonlu ham puan ve son 360 takvim 4s barda en az 180 gecerli hareketli ortalama gozlemi dolana kadar (2023-11-25 baslangicindan yaklasik 32 gun) hedef agirlik 0.0 olarak kalir; validation ve holdout surekli simulasyon icinde isinmis baslar.",
+    "Karar barinda klines_1m kapanisi sonlu ve pozitif, u(k) ve 20 gunluk oynaklik (min_obs=60) sonlu iken: onceki durum duz (pos = 0) ise u(k) >= 0.80 durumunda uzun (+1), u(k) <= 0.20 durumunda kisa (-1) hedefi verilir.",
+    "Acik uzun pozisyondayken (pos = +1) u(k) <= 0.20 olursa dogrudan kisaya (-1), acik kisa pozisyondayken (pos = -1) u(k) >= 0.80 olursa dogrudan uzuna (+1) donulur. Yeni giris veya yon donusu aninda agirlik buyuklugu w_mag = min(0.35, 0.12 / max(vol_20d, 0.15)) olarak kilitlenir ve giris oynakligi entry_vol = vol_20d kaydedilir."
+  ],
+  "exit_rules": [
+    "Medyan histerezisi cikisi: acik uzun pozisyondayken (pos = +1) 0.20 < u(k) < 0.50 olursa bir sonraki bar acilisi icin hedef agirligi 0.0 yap (u(k) >= 0.50 ise uzun pozisyonu koru); acik kisa pozisyondayken (pos = -1) 0.50 < u(k) < 0.80 olursa hedef agirligi 0.0 yap (u(k) <= 0.50 ise kisa pozisyonu koru).",
+    "Acik pozisyonda klines_1m kapanisi gecersiz veya <=0 olursa ilk tamamlanmis bar kapanisinda o sembolu 0.0 yap. klines_1m gecerliyken aktif kolun ham puani x(k) eksikse (or. bir borsada <120 sonlu dakika) ardisik 1 veya 2 eksik 4s barda (<=8 saat) mevcut pozisyon ve kilitli agirlik korunur; ardisik >=3 eksik barda (>=12 saat) hedef 0.0 yapilir. z(k) veya 60 gunluk sira u(k) hesaplanamiyorsa hedef 0.0 yapilir.",
+    "Tek yonlu asagi oynaklik kirpmasi (bar kapanisinda): acik pozisyonda guncel 20 gunluk oynaklik vol_20d(k) >= 2.0 * entry_vol olursa locked_mag yalnizca asagi yonde min(locked_mag, 0.12 / max(vol_20d(k), 0.15)) degerine dusurulur ve entry_vol = vol_20d(k) guncellenir; acik pozisyonda agirlik asla yukari artirilmaz ve bar ici stop-loss veya kar-al emri yoktur."
+  ],
+  "position_sizing": "Hesap 10.000 USDT capraz marj, tek yonde %0.05 taker ucreti + 2 bps kayma (tek bacak gidis-donus ~14 bps) ve gercek 8 saatlik Binance fonlama uzlasmalariyla simule edilir. BTCUSDT ve ETHUSDT bagimsiz sinyal uretir. Yalnizca yeni giris veya yon donusu aninda, ilgili sembolun tamamlanmis son 120 adet 4s barindaki (20 gun) sonlu 4s log getirilerinden (en az 60 gecerli getiri sartiyla) yilliklandirilmis oynaklik vol_20d = std(r_4h, ddof=1) * sqrt(6 * 365) hesaplanir ve agirlik buyuklugu w_mag = min(0.35, 0.12 / max(vol_20d, 0.15)) olarak kilitlenir. Pozisyon acikken rutin yeniden dengeleme yapilmaz; yalnizca bar kapanisinda vol_20d >= 2.0 * entry_vol olursa tek yonlu asagi kirpma uygulanir. Her sembol en fazla 0.35 agirlik tasir; toplam portfoy brut maruziyeti her kosulda |w_BTC| + |w_ETH| <= 0.70x <= 1.0x ve kaldirac tavani 1.0 ile sinirlidir.",
+  "leverage": 1.0,
+  "stop_loss": null,
+  "take_profit": null,
+  "parameters": [
+    {
+      "name": "profile",
+      "values": [
+        "p01",
+        "p02",
+        "p03",
+        "p04",
+        "p05",
+        "p06",
+        "p07",
+        "p08"
+      ]
+    }
+  ],
+  "prediction": [
+    {
+      "metric": "research_net_return",
+      "low": -0.12,
+      "high": 0.35,
+      "note": ""
+    },
+    {
+      "metric": "validation_net_return",
+      "low": -0.12,
+      "high": 0.25,
+      "note": ""
+    },
+    {
+      "metric": "research_sharpe",
+      "low": -0.6,
+      "high": 1.2,
+      "note": ""
+    },
+    {
+      "metric": "validation_sharpe",
+      "low": -1.2,
+      "high": 1.5,
+      "note": ""
+    },
+    {
+      "metric": "research_max_drawdown",
+      "low": 0.04,
+      "high": 0.22,
+      "note": ""
+    },
+    {
+      "metric": "validation_max_drawdown",
+      "low": 0.03,
+      "high": 0.22,
+      "note": ""
+    }
+  ],
+  "kill_criteria": [
+    "Ileriye bakma sizintisi (look-ahead), available_ts = ts + 1 dakika zamanlama ihlali, bar ici emir/dolum uygulanmasi veya kararlarin bir sonraki 4s bar acilisi disinda gerceklestirilmesi.",
+    "Taker ucreti (%0.05/taraf), kayma (2 bps/taraf), fonlama tahsilati, marj/tasfiye veya getiri hesabinda matematiksel hata bulunmasi, hesap tasfiyesi ya da herhangi bir barda toplam brut maruziyetin 1.0x sinirini asmasi.",
+    "Spec sapmasi veya uygun uretim varyantlarinin (p01..p04) karar mekanizmasinda hb_bid_ask_ratio girdisini fiilen kullanmamasi.",
+    "Uygun uretim varyantlarinin (p01..p04) hicbirinin train/research (2023-11-01..2025-08-31), validation (2025-09-01..2026-06-30) ve dondurulmus tarihsel test (2026-07-01..2026-11-15) donemlerinin ucunde birden ucret, fonlama ve kayma sonrasi net pozitif getiri (>0) uretememesi.",
+    "Aday uretim varyantinin (p01..p04) train/research, validation veya dondurulmus tarihsel test donemlerinin herhangi birinde (veya surekli simulasyonda) %25 (0.25) maksimum dusus sinirini asmasi."
+  ],
+  "gate_profile": "default",
+  "evidence_protocol": {
+    "eligible_variants": [
+      "p01",
+      "p02",
+      "p03",
+      "p04"
+    ],
+    "observation": "exposure_block",
+    "block_days": 5,
+    "research_min": 20,
+    "validation_min": 10,
+    "holdout_min": 5,
+    "family_alpha": 0.05,
+    "rationale": "Sabit politika practical_historical_v1 (policy_id=f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32), sabit tarihsel bolunme split_id=fixed_2023-11-01_2025-08-31_2026-06-30_2026-11-15 (train/research 2023-11-01..2025-08-31, validation 2025-09-01..2026-06-30, dondurulmus tarihsel test 2026-07-01..2026-11-15) ve test_exposure_count=2 kaydi aynen korunur; tekrarli tarihsel test asla dokunulmamis bagimsiz kanit olarak etiketlenmez. Kabul kosulu yalnizca her uc tarihsel donemde ayri ayri ucret (%0.05/taraf), kayma (2 bps/taraf) ve fonlama sonrasi net pozitif getiri (>0), her donemde ve surekli simulasyonda maksimum dusus <=%25, toplam brut maruziyet <=1.0x ve hatasiz/ileriye bakmasiz uygulamadir. block_days=5, research_min=20, validation_min=10, holdout_min=5, family_alpha=0.05, Sharpe, p-degeri, orneklem sayisi ve 1.5x maliyet / +1 bar gecikme stresi yalnizca raporlanacak teshis uyarilaridir, veto veya gizli kabul kapisi degildir. Gozlem birimi 5 gunluk takvim maruziyet bloklaridir (exposure_block): BTCUSDT ve ETHUSDT arasindaki yuksek es-hareket ve 24-48 saatlik ortusen tutma sureleri nedeniyle serisel ve semboller arasi bagimlilik 5 gunluk bloklarda gruplanir. Parametre ailesi 8 profille sinirlidir (<=30 sinir), aday spec revizyon limiti <=10 olup kampanya geneli tur/hipotez siniri yoktur. On-kayitli terfi sirasi yalnizca hb_bid_ask_ratio spot-perp farkini kullanan p01 -> p02 -> p03 -> p04 uretim adaylaridir (eligible_variants); p05 (+R_spot), p06 (-R_perp), p07 (Hyblock'suz trade-mark bazi) ve p08 (Hyblock'suz 24s fiyat getirisi) terfi disi teshis kontrolleridir. Teknik yeniden deneme (kod, yukleyici, sema veya API duzeltmesi) ayni aday kimliginde kalir; sinyal formulu, bant, esik, boyutlandirma veya mekanizma degisikligi yeni bilimsel aday ve protokol kimligi gerektirir. Olcum kimlikleri: M-01 research net getiri, M-02 validation net getiri, M-03 dondurulmus test net getiri, M-04 donem bazli/surekli max dusus ve tasfiye denetimi, M-05 brut maruziyet (<=1.0x), available_ts <= bar_close, sonraki bar acilis dolumu ve bar basina >=120 dakika kapsama/bosluk denetimi, M-06 teshis Sharpe, p-degeri, 5 gunluk blok sayisi, tur sayisi, ortalama tutma suresi ve yillik devir, M-07 teshis 1.5x maliyet ve +1 bar gecikme stresi, M-08 p01..p04 ile p05..p08 ablasyon karsilastirmasi, M-09 uzun/kisa, BTCUSDT/ETHUSDT ve fiyat/fonlama/maliyet PnL ayrisimi, M-10 tek yonlu oynaklik kirpma tetik sayisi ve eksik veri duzlesme istatistikleri. Harness herhangi bir olcumu uretemezse eksiklik raporda acikca kayda gecirilir."
+  },
+  "notes_for_developer": []
+}

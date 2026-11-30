@@ -1,0 +1,50 @@
+{
+  "id": "H-0027",
+  "title": "BTC ve ETH'de yakin kademe spot-perp emir defteri derinlik ayrismasiyla oynaklik olcekli strateji",
+  "created": "2026-11-30T19:09:21Z",
+  "updated": "2026-11-30T19:09:21Z",
+  "status": "spec_ready",
+  "family": "order_flow",
+  "mechanism": "BTCUSDT ve ETHUSDT piyasalarinda Binance Spot emir defterinde fiyat etrafindaki yakin kademelerde (%0-1 depth_1 ve %0-2 depth_2) pasif alis/satis likiditesi tutmak gercek nakit veya coin tahsisi ve dogrudan dolum riski gerektirir; surekli vadeli (binance_perp_stable) defterinde ise kaldiracli spekulatorlerin ve piyasa yapicilarin konumlari hizla degisir. 4 saatlik bar ortalamasi (en az 120 gecerli 1 dakikalik gozlemle) saniye-dakika olcegindeki iptal edilebilir sahte kotasyonlari buyuk olcude filtrelerken, yakin %0-1 ve %0-2 bantlari 4-48 saatlik dalgalarda gercek dolum riskine acik oldugu icin kurumsal veya buyuk sermayeli parcali pasif birikim/dagitim izini uzak bantlara (%0-5) gore daha temiz yakalar. Ayni varlik ve ayni yuzdesel bantta binance_spot ile binance_perp_stable arasindaki boyutsuz oran farkini (R_spot - R_perp) almak, fiyat hareketinin emir merdiveninde yarattigi ortak mekanik kaymayi ve genel boga/ayi egilimini buyuk olcude sadelestirerek kaldiracsiz spot pasif talebi ile kaldiracli perp pasif konumu arasindaki yapisal ayrismayi izole eder. R_spot - R_perp 24-48 saat boyunca ust yuzdelikte kaldiginda (spot alis baskisi perp defterini asarken), satis dalgalari gercek spot talebiyle emilir ve ince kalan perp satis kademesiyle fiyat yukari suruklenebilir; alt yuzdelikte ise spot satis duvari endeksi baskilayarak kaldiracli perp uzun pozisyonlarinin cozulmesini tetikleyebilir. Kaybeden taraf, kalici spot pasif arz/talep duvarina karsi perp defterinde ters yonde kalabaliklasan veya gec kalan kaldiracli katilimcilar; kazanan taraf, 24-48 saatlik kalici ayrismayi dusuk devirle izleyen taraftir. Maliyet sonrasi hayatta kalma gerekcesi: tek bacakta gidis-donus maliyeti 14 bps (2 x (5 bps taker ucreti + 2 bps kayma)) olup, 4 saatlik bar + 24-48 saat nedensel hareketli ortalama + [0.20, 0.50, 0.80] medyan histerezisi + giriste kilitlenen oynaklik olceklemesi sayesinde yillik devir sinirli tutulur ve cok gunluk ortalama BTC/ETH fiyat hareketi 14 bps esiginin cok uzerindedir (L-0042). Yon-simetrik kurulum, tek yonlu fonlama ve boga orneklemi karisikligini (L-0007, L-0008) sinirlar; sembol basina 0.35 tavanli ve %12 hedef oynaklikli kilitli agirlik ile tek yonlu oynaklik-patlamasi kirpmasi %25 azami dusus sinirini korur. Basarisiz olmasi gereken somut kosullar: (1) dusus trendlerinde spot pasif alis duvarlari bilgili satis akisi karsisinda ezilen edilgen dip alicilarini (\"dusen bicak\") temsil ediyorsa sinyal ters isaret verip brut zarar yazar; (2) yuksek pozitif baz/fonlama rejiminde cash-and-carry arbitrajcilari spot alis / perp satis kotasyonuyla R_spot - R_perp degerini yukselterek uzun bacakta yuksek fonlama odettirirse net getiri erir; (3) Binance Portfolio Margin ve piyasa yapicilar spot-perp oran farkini anlik kapatirsa veya kurumsal spot fiyat kesfi 2025-2026 doneminde Binance Spot disina (ABD ETF, Coinbase) kayarsa fark bilgi degerini kaybedip 14 bps maliyet altinda kalir; (4) sahte kotasyon (spoofing) 24-48 saatlik ortalamaya sizarsa veya yatay testere rejiminde devir artarsa maliyet kenari tuketir. Katalog uyarinca hb_bid_ask_ratio geriye donuk tasfiye modeli tahmini degil, 1 dakikalik emir defteri ozetidir; ancak tedarikci arsivi geriye donuk cekmis ve sonradan duzeltme yapmis olabilir, bu nedenle olumlu sonuc canli veri denetimine tabidir. Tum getiri, devir ve tutma suresi beklentileri henuz olculmemis varsayimlardir ve harness tarafindan sinanacaktir.",
+  "data_inputs": [
+    "hb_bid_ask_ratio",
+    "klines_1m",
+    "mark_1m"
+  ],
+  "timeframes": [
+    "4h"
+  ],
+  "universe": "Islem evreni Binance USDT-M BTCUSDT ve ETHUSDT surekli vadeli sozlesmeleridir; sinyal her sembol icin 2023-11-25 tarihinden arsiv sonuna kadar kesintisiz bulunan kendi binance_spot ve binance_perp_stable hb_bid_ask_ratio serisinden bagimsiz uretilir.",
+  "direction": "both",
+  "signal_components": [
+    "0.80_/_0.20_giris_ve_0.50_medyan_cikis_histerezisi_ile_giriste_kilitlenen_20_gunluk_oynaklik_olcekli_agirlik_(sembol_basina_en_fazla_0.35,_toplam_brut_en_fazla_0.70x)_ve_oynaklik_2_katina_ciktiginda_tek_yonlu_asagi_kirpma",
+    "24_saatlik_(6_bar,_min_3)_ve_48_saatlik_(12_bar,_min_6)_nedensel_hareketli_ortalama_yumusatmasi_(hayalet_bosluk_ve_ema_sifirlama_dondurmasi_olmadan)",
+    "binance_spot_ve_binance_perp_stable_icin_4_saatlik_bar_ortalama_hb_bid_ask_ratio_farki_(r_spot_r_perp),_depth_1_(%0_1)_ve_depth_2_(%0_2)_bantlarinda,_bar_basina_en_az_120_sonlu_1_dakikalik_gozlem_kosuluyla",
+    "son_360_takvim_4s_bar_(60_gun,_en_az_180_gecerli_gozlem)_uzerinde_kirpilmamis,_esitlik_guvenli_nedensel_orta_sira_yuzdelik_sirasi_(u_in_(0,_1))"
+  ],
+  "entry_logic": [
+    "acik_uzun_pozisyondayken_u_<=_0.20_olursa_dogrudan_kisaya_(_1),_acik_kisa_pozisyondayken_u_>=_0.80_olursa_dogrudan_uzuna_(+1)_cevir;_agirlik_yalnizca_giris_veya_yon_donusu_aninda_tamamlanmis_20_gunluk_gerceklesmis_oynakliga_gore_kilitlenir_(sembol_basina_en_fazla_0.35,_toplam_brut_en_fazla_0.70x).",
+    "duz_pozisyondayken_(pos_=_0)_u_>=_0.80_ise_uzun_(+1),_u_<=_0.20_ise_kisa_(_1)_yon_hedefi_ver;_hedef_agirlik_yalnizca_bir_sonraki_4_saatlik_barin_acilisinda_uygulanir.",
+    "tamamlanmis_her_4_saatlik_utc_bar_kapanisinda_btcusdt_ve_ethusdt_icin_ayri_ayri_binance_spot_ve_binance_perp_stable_ortalama_bid_ask_ratio_farkinin_(r_spot_r_perp)_nedensel_24s_veya_48s_hareketli_ortalamasini_ve_son_360_takvim_4s_bar_(en_az_180_gecerli_gozlem)_icindeki_kirpilmamis_orta_sira_yuzdelik_sirasini_(u)_hesapla."
+  ],
+  "exit_logic": [
+    "acik_uzun_pozisyondayken_0.20_<_u_<_0.50_oldugunda,_acik_kisa_pozisyondayken_0.50_<_u_<_0.80_oldugunda_hedef_agirligi_bir_sonraki_4s_bar_acilisi_icin_0.0_yap_(medyan_histerezisi).",
+    "bar_ici_stop_loss,_kar_al_veya_sabit_zaman_cikisi_yoktur;_yalnizca_acik_pozisyonda_tamamlanmis_bar_kapanisinda_20_gunluk_oynaklik_giris_oynakliginin_2_katina_ulastiginda_agirlik_tek_yonlu_asagi_kirpilir.",
+    "karar_barinda_sembolun_klines_1m_kapanis_fiyati_gecersizse_ilk_kapanista_hedefi_0.0_yap;_klines_1m_gecerliyken_hb_bid_ask_ratio_sinyali_1_2_ardisik_4s_bar_(<=8_saat)_eksik_kalirsa_mevcut_pozisyonu_koru,_ardisik_>=3_eksik_barda_(>=12_saat)_veya_gecerli_ortalama/sira_kosulu_bozuldugunda_hedefi_0.0_yap."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "c8bc27229cf7cad8",
+  "similar_to": [],
+  "novelty_note": "Kayitli 26 hipotezin (H-0001..H-0026) tamaminda Hyblock kullanan 10 aday yalnizca tasfiye ve acik pozisyon tablolarini denemistir; hb_bid_ask_ratio dahil hicbir emir defteri derinlik tablosu denenmemistir (0/26). Ayrica Binance yerli verilerinde (klines_1m, mark_1m, funding, metrics_5m) ne spot verisi ne de emir defteri derinligi bulundugundan bu strateji %100 Hyblock'a ozgu, yedeksiz yeni bilgi kullanir. Sentezde iki bagimsiz elestirinin somut bulgulari giderilerek uzak depth_5 ve yavas 96s EMA yerine yakin depth_1 (%0-1) ve depth_2 (%0-2) bantlari ile 24s/48s nedensel hareketli ortalama, 120 dakika/bar kapsama denetimi, 2 barlik eksik veri tamponu, 20 gunluk oynaklik tabanli kilitli boyutlandirma, tek yonlu oynaklik kirpmasi ve eksiksiz tek-bilesen/Hyblock'suz teshis kontrolleri (p05..p08) yerlestirilmistir.",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "dusuk_devir",
+    "emir_defteri",
+    "hyblock",
+    "oynaklik_olcekli",
+    "spot_perp_ayrismasi",
+    "yon_simetrik"
+  ]
+}
