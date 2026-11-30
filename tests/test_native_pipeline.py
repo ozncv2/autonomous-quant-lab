@@ -412,3 +412,48 @@ def test_result_schemas_inline_local_refs_for_all_native_task_kinds():
         dereference_json_schema({"$defs": {"A": {"$ref": "#/$defs/A"}}, "$ref": "#/$defs/A"})
     with pytest.raises(ValueError, match="local JSON pointer"):
         dereference_json_schema({"$ref": "https://example.com/schema.json"})
+
+
+def test_node_does_not_burn_attempt_budget_on_pre_dispatch_source_refresh(system):
+    queue = queue_for(system)
+    first = node(system, queue, key="round-000009:idea:analysis-carbon", kind="idea",
+                 lane="analysis-carbon", context={"round_id": "round-000009"})
+    queue.defer(first.task_id, "FAILED",
+                "Lane workflow is unavailable before native dispatch: Framework source changed before dispatch; a fresh task is required")
+    second = node(system, queue, key="round-000009:idea:analysis-carbon", kind="idea",
+                  lane="analysis-carbon", context={"round_id": "round-000009"})
+    assert second.task_id != first.task_id
+    assert second.dedupe_key == "round-000009:idea:analysis-carbon:repair:1"
+    assert "previous_task_failure" not in second.payload["context"]
+    queue.defer(second.task_id, "FAILED",
+                "Lane workflow is unavailable before native dispatch: Pinned lane workflow must be refreshed before dispatch")
+    third = node(system, queue, key="round-000009:idea:analysis-carbon", kind="idea",
+                 lane="analysis-carbon", context={"round_id": "round-000009"})
+    assert third.dedupe_key == "round-000009:idea:analysis-carbon:repair:2"
+    queue.defer(third.task_id, "FAILED", "Invalid native result: validation error")
+    fourth = node(system, queue, key="round-000009:idea:analysis-carbon", kind="idea",
+                  lane="analysis-carbon", context={"round_id": "round-000009"})
+    assert fourth.dedupe_key == "round-000009:idea:analysis-carbon:repair:3"
+    assert fourth.payload["context"]["previous_task_failure"]["task_id"] == third.task_id
+
+
+def test_enqueue_emits_multi_turn_payload_for_oversized_context(system):
+    queue = queue_for(system)
+    big_context = {
+        "evidence": {
+            "recent_hypotheses": [{"id": f"H-{i:04d}", "blob": f"ITEM_{i}_" + "a" * 3500} for i in range(45)],
+            "catalog": "c" * 16000,
+        },
+        "proposals": [{"rationale": "PROP_SENTINEL_" + "p" * 20000}],
+        "independent_critiques": [{"summary": "CRIT_SENTINEL_" + "q" * 10000}],
+    }
+    job = enqueue(system, queue, kind="synthesis", lane="analysis-carbon",
+                  key="round-000010:synthesis", context=big_context, round_id="round-000010")
+    assert "prompt_turns" in job.payload
+    turns = job.payload["prompt_turns"]["turns"]
+    assert len(turns) >= 2
+    assert "PROP_SENTINEL_" in turns[-1]
+    assert "CRIT_SENTINEL_" in turns[-1]
+    joined = "\n".join(turns)
+    for i in range(45):
+        assert f"ITEM_{i}_" in joined

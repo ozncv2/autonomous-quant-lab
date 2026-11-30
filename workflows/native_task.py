@@ -117,6 +117,32 @@ def _atomic_json(root, relative, value):
     return _digest(encoded)
 
 
+MAX_SINGLE_TURN_BYTES = 175_000
+
+
+def _validate_prompt_budget(payload):
+    prompt_turns = payload.get("prompt_turns")
+    if prompt_turns is None:
+        if len(payload["prompt"].encode("utf-8")) > MAX_SINGLE_TURN_BYTES:
+            raise ValueError("prompt_exceeds_native_limit")
+        return None
+    if not isinstance(prompt_turns, dict) or set(prompt_turns) != {"standing", "turns"}:
+        raise ValueError("invalid_prompt_turns")
+    standing = prompt_turns["standing"]
+    turns = prompt_turns["turns"]
+    if not isinstance(standing, str) or not standing.strip():
+        raise ValueError("missing_standing_prompt")
+    if not isinstance(turns, list) or len(turns) < 2 or any(not isinstance(item, str) or not item.strip() for item in turns):
+        raise ValueError("invalid_turn_sequence")
+    standing_bytes = len(standing.encode("utf-8"))
+    for index, chunk in enumerate(turns, start=1):
+        chunk_bytes = len(chunk.encode("utf-8"))
+        effective = standing_bytes + 2 + chunk_bytes if index == 1 else chunk_bytes
+        if effective > MAX_SINGLE_TURN_BYTES:
+            raise ValueError("prompt_turn_exceeds_native_limit")
+    return prompt_turns
+
+
 def _packet(root, workflow_args):
     if not isinstance(workflow_args, dict):
         raise ValueError("invalid_workflow_args")
@@ -159,6 +185,7 @@ def _packet(root, workflow_args):
         raise ValueError("missing_artifact_hashes")
     if not isinstance(payload.get("role"), str) or not payload["role"].strip():
         raise ValueError("missing_task_role")
+    _validate_prompt_budget(payload)
     return task
 
 
@@ -284,14 +311,43 @@ async def _run_native_task():
         phase("Native task")
         log("native_task_started", task["task_id"], task["attempt_id"], task["payload_hash"])
         worker_started = True
-        output = await agent(
-            task["payload"]["prompt"],
-            schema=_inline_schema(task["payload"]["output_schema"]),
-            role="Native " + task["task_id"],
-            type_name=worker_type,
-            workspace="inherit",
-            model="inherit",
-        )
+        schema = _inline_schema(task["payload"]["output_schema"])
+        prompt_turns = task["payload"].get("prompt_turns")
+        if prompt_turns is None:
+            output = await agent(
+                task["payload"]["prompt"],
+                schema=schema,
+                role="Native " + task["task_id"],
+                type_name=worker_type,
+                workspace="inherit",
+                model="inherit",
+            )
+        else:
+            turns = prompt_turns["turns"]
+            worker = agent(
+                prompt_turns["standing"],
+                role="Native " + task["task_id"],
+                type_name=worker_type,
+                workspace="inherit",
+                model="inherit",
+            )
+            try:
+                for index, chunk in enumerate(turns[:-1], start=1):
+                    ack_schema = {
+                        "type": "object",
+                        "properties": {
+                            "received_part": {"type": "integer", "const": index},
+                            "ready": {"type": "boolean", "const": True},
+                        },
+                        "required": ["received_part", "ready"],
+                        "additionalProperties": False,
+                    }
+                    ack = await worker(chunk, ack_schema)
+                    if ack != {"received_part": index, "ready": True}:
+                        raise ValueError("native_turn_ack_mismatch")
+                output = await worker(turns[-1], schema)
+            finally:
+                del worker
         worker_returned = True
         if not isinstance(output, dict):
             raise ValueError("native_output_must_be_object")

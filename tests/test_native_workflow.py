@@ -363,3 +363,115 @@ def test_native_cli_emit_falls_back_to_ascii_json_on_restricted_console(monkeypa
     monkeypatch.setattr(cli.sys, "stdout", fake)
     cli._emit({"text": "minus \u2212 sign"})
     assert json.loads(fake.buffer.getvalue()) == {"text": "minus \u2212 sign"}
+
+
+def test_native_task_executes_multi_turn_persistent_worker_and_records_receipt(native_lane):
+    lane, relative, packet = native_lane
+    packet["payload"]["prompt"] = "STANDING_PRIVATE"
+    packet["payload"]["prompt_turns"] = {
+        "standing": "STANDING_PRIVATE",
+        "turns": [
+            "PART_1_PRIVATE_PAYLOAD",
+            "PART_2_PRIVATE_PAYLOAD",
+            "FINAL_PART_3_PRIVATE_PAYLOAD",
+        ],
+    }
+    packet["payload_hash"] = _hash(packet["payload"])
+    _write(lane / relative, packet)
+
+    init_calls = []
+    turn_calls = []
+
+    class PersistentAgent:
+        def __call__(self, standing, **kwargs):
+            init_calls.append((standing, kwargs))
+
+            async def run_turn(prompt, schema):
+                turn_calls.append((prompt, schema))
+                if len(turn_calls) < 3:
+                    return {"received_part": len(turn_calls), "ready": True}
+                return {"answer": "MULTI_TURN_PRIVATE_OUTPUT"}
+
+            return run_turn
+
+    logs, phases = _execute(lane, PersistentAgent(), {"task_file": relative})
+    output_dir = lane / "outbox/task-1/attempt-1"
+    result = _read(output_dir / "result.json")
+    receipt = _read(output_dir / "receipt.json")
+    assert init_calls == [("STANDING_PRIVATE", {
+        "role": "Native task-1",
+        "type_name": "self",
+        "workspace": "inherit",
+        "model": "inherit",
+    })]
+    assert [prompt for prompt, _ in turn_calls] == [
+        "PART_1_PRIVATE_PAYLOAD",
+        "PART_2_PRIVATE_PAYLOAD",
+        "FINAL_PART_3_PRIVATE_PAYLOAD",
+    ]
+    assert turn_calls[0][1]["properties"]["received_part"]["const"] == 1
+    assert turn_calls[1][1]["properties"]["received_part"]["const"] == 2
+    assert turn_calls[2][1] == packet["payload"]["output_schema"]
+    assert result["output"] == {"answer": "MULTI_TURN_PRIVATE_OUTPUT"}
+    assert receipt["terminal_state"] == "completed"
+    assert phases == ["Native task"]
+    assert not (output_dir / "running.lock").exists()
+    assert "PRIVATE" not in repr(logs)
+
+
+def test_native_task_rejects_oversized_prompt_before_worker(native_lane):
+    lane, relative, packet = native_lane
+    packet["payload"]["prompt"] = "x" * 180_000
+    packet["payload_hash"] = _hash(packet["payload"])
+    _write(lane / relative, packet)
+
+    async def worker(*args, **kwargs):
+        pytest.fail("worker must not start")
+
+    with pytest.raises(ValueError, match="prompt_exceeds_native_limit"):
+        _execute(lane, worker, {"task_file": relative})
+    assert not (lane / "outbox").exists()
+
+
+def test_native_task_rejects_oversized_multi_turn_first_turn_before_worker(native_lane):
+    lane, relative, packet = native_lane
+    packet["payload"]["prompt"] = "standing"
+    packet["payload"]["prompt_turns"] = {
+        "standing": "s" * 10_000,
+        "turns": ["a" * 170_000, "b" * 100],
+    }
+    packet["payload_hash"] = _hash(packet["payload"])
+    _write(lane / relative, packet)
+
+    def worker(*args, **kwargs):
+        pytest.fail("worker must not start")
+
+    with pytest.raises(ValueError, match="prompt_turn_exceeds_native_limit"):
+        _execute(lane, worker, {"task_file": relative})
+    assert not (lane / "outbox").exists()
+
+
+def test_native_task_fails_when_multi_turn_ack_mismatches(native_lane):
+    lane, relative, packet = native_lane
+    packet["payload"]["prompt"] = "standing"
+    packet["payload"]["prompt_turns"] = {
+        "standing": "standing",
+        "turns": ["part1", "part2"],
+    }
+    packet["payload_hash"] = _hash(packet["payload"])
+    _write(lane / relative, packet)
+
+    calls = []
+
+    class BadAckAgent:
+        def __call__(self, standing, **kwargs):
+            async def run_turn(prompt, schema):
+                calls.append(prompt)
+                return {"received_part": 99, "ready": False}
+
+            return run_turn
+
+    with pytest.raises(RuntimeError, match="native_task_incomplete"):
+        _execute(lane, BadAckAgent(), {"task_file": relative})
+    assert calls == ["part1"]
+    assert not (lane / "outbox/task-1/attempt-1/receipt.json").exists()

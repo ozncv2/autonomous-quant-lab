@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 
 from lab.config import load_data_config, load_system_config
-from lab.native.context import focus, history, render_task
+from lab.native.context import focus, history, render_task, render_task_turns
 from lab.native.queue import NativeQueue, QueueError
 from lab.native.results import result_schema
 from lab.native.settings import controller_enabled, digest, file_hash, runtime_dir, settings, source_identity
@@ -86,28 +86,62 @@ def enqueue(root: Path, queue: NativeQueue, *, kind: str, lane: str, key: str, c
         instruction = instruction + "\n" + REVIEW_LENSES.get(lane, "")
     if context.get("candidate_id"):
         hashes["candidate_id"] = context["candidate_id"]
-    payload = {"kind": kind, "role": SKILLS[kind], "prompt": render_task(
-        kind, context, INSTRUCTIONS[kind] + "\n" + instruction, protocol + "\n" + skill),
-        "output_schema": result_schema(kind), "hashes": hashes,
-        "context": context, "hid": hid, "round_id": round_id, "node_key": key,
-        "source_commit": identity["source_commit"]}
+    delivery = render_task_turns(
+        kind, context, INSTRUCTIONS[kind] + "\n" + instruction, protocol + "\n" + skill
+    )
+    payload = {"kind": kind, "role": SKILLS[kind], "prompt": delivery["prompt"],
+               "output_schema": result_schema(kind), "hashes": hashes,
+               "context": context, "hid": hid, "round_id": round_id, "node_key": key,
+               "source_commit": identity["source_commit"]}
+    if delivery["mode"] == "multi_turn":
+        payload["prompt_turns"] = {"standing": delivery["standing"], "turns": delivery["turns"]}
     return queue.enqueue(kind, payload, lane, key)
+
+
+PRE_DISPATCH_REFRESH_REASONS = (
+    "Framework source changed before dispatch",
+    "Pinned lane workflow must be refreshed before dispatch",
+)
+POST_DISPATCH_REFRESH_REASONS = (
+    "Framework source changed after dispatch",
+    "Workflow changed after dispatch",
+)
+
+
+def _is_framework_refresh_failure(job) -> bool:
+    if job is None or job.state != "FAILED":
+        return False
+    reason = job.reason or ""
+    if job.attempt_id is None and any(marker in reason for marker in PRE_DISPATCH_REFRESH_REASONS):
+        return True
+    return any(marker in reason for marker in POST_DISPATCH_REFRESH_REASONS)
 
 
 def node(root: Path, queue: NativeQueue, *, key: str, **kwargs):
     count = int(settings(root)["runtime"].get("max_task_attempts", 3))
+    max_refreshes = 3
+    attempt_failures = 0
+    refresh_failures = 0
+    generation = 0
     previous = None
-    for generation in range(count):
+    last_real_failure = None
+    while attempt_failures < count and refresh_failures <= max_refreshes:
         current_key = key if generation == 0 else f"{key}:repair:{generation}"
         current = lookup(queue, current_key)
         if current is None:
             context = dict(kwargs.pop("context"))
-            if previous is not None:
-                context["previous_task_failure"] = {"task_id": previous.task_id, "reason": previous.reason}
+            if last_real_failure is not None:
+                context["previous_task_failure"] = {"task_id": last_real_failure.task_id, "reason": last_real_failure.reason}
             return enqueue(root, queue, key=current_key, context=context, **kwargs)
         if current.state != "FAILED":
             return current
         previous = current
+        if _is_framework_refresh_failure(current):
+            refresh_failures += 1
+        else:
+            attempt_failures += 1
+            last_real_failure = current
+        generation += 1
     return previous
 
 

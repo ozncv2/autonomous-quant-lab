@@ -95,8 +95,9 @@ def test_related_evidence_limits_results_and_both_lesson_sources_with_exact_hypo
     assert not any(item.get("key") == "wrong-scope" or item.get("lesson_id") in {"L-20000", "L-20001"} for item in evidence["lessons"])
 
 
-def test_render_task_keeps_proposals_and_critiques_first_and_within_budget():
-    from lab.native.context import MAX_PROMPT_BYTES, render_task
+def test_render_task_turns_preserves_all_data_losslessly_across_turns():
+    import json
+    from lab.native.context import MAX_TURN_PROMPT_BYTES, render_task_turns
 
     bulky_inventory = [
         {"dataset": f"hb_ds_{i}", "symbol": "BTCUSDT", "zone": "data",
@@ -107,30 +108,92 @@ def test_render_task_keeps_proposals_and_critiques_first_and_within_budget():
     bulky_recent = [
         {"id": f"H-{i:04d}", "title": f"Idea {i}", "status": "killed", "family": "liquidation",
          "direction": "both", "data_inputs": ["hb_liquidation"], "timeframes": ["1h"],
-         "signal_components": ["x"], "mechanism": "m" * 2000}
+         "signal_components": ["x"], "mechanism": f"MECH_{i:04d}_" + "m" * 2000}
         for i in range(40)
     ]
     bulky_lessons = [
-        {"lesson_id": f"L-{i:04d}", "scope": ["general"], "text": "t" * 400,
+        {"lesson_id": f"L-{i:04d}", "scope": ["general"], "text": f"LESSON_{i:04d}_" + "t" * 400,
          "evidence_strength": "single_run", "evidence_refs": ["x" * 200]}
         for i in range(100)
+    ]
+    bulky_native_lessons = [
+        {"key": f"nl-{i:04d}", "text": f"NATIVE_LESSON_{i:04d}_" + "n" * 600}
+        for i in range(40)
+    ]
+    bulky_related = [
+        {"card": {"id": f"H-{9000 + i}", "title": f"Related {i}", "mechanism": f"REL_MECH_{i}_" + "r" * 2500},
+         "similarity": 0.75,
+         "spec": {"data_inputs": ["hb_liquidation"], "rules": f"REL_SPEC_{i}_" + "s" * 7000},
+         "train_validation_results": [{"result_id": f"RC-{i}-{j}", "blob": "v" * 3000} for j in range(3)],
+         "lessons": [{"text": f"REL_L_{i}_{j}_" + "l" * 200} for j in range(10)]}
+        for i in range(12)
     ]
     context = {
         "evidence": {
             "archive_inventory": bulky_inventory,
             "recent_hypotheses": bulky_recent,
             "lessons_as_historical_evidence_not_policy": bulky_lessons,
+            "native_lessons": bulky_native_lessons,
             "split": {"window_start": "2023-11-01", "window_end": "2026-11-15"},
-            "catalog": "c" * 16000,
+            "catalog": "CATALOG_SENTINEL_" + "c" * 16000,
         },
-        "proposals": [{"outcome": "candidate", "rationale": "PROPOSAL_SENTINEL_" + "p" * 8000}],
-        "independent_critiques": [{"summary": "CRITIQUE_SENTINEL_" + "q" * 4000}],
-        "related_history": [],
+        "proposals": [{"outcome": "candidate", "rationale": "PROPOSAL_SENTINEL_" + "p" * 24000}],
+        "independent_critiques": [{"summary": "CRITIQUE_SENTINEL_" + "q" * 12000}],
+        "related_history": bulky_related,
     }
-    prompt = render_task("synthesis", context, "Synthesize.", "Skill.")
-    assert len(prompt.encode("utf-8")) <= MAX_PROMPT_BYTES
-    assert "PROPOSAL_SENTINEL_" in prompt
-    assert "CRITIQUE_SENTINEL_" in prompt
-    assert prompt.index("PROPOSAL_SENTINEL_") < prompt.index('"evidence":')
-    assert prompt.index("CRITIQUE_SENTINEL_") < prompt.index('"evidence":')
-    assert '"recent_hypotheses"' not in prompt
+    delivery = render_task_turns("synthesis", context, "Synthesize.", "Skill.")
+    assert delivery["mode"] == "multi_turn"
+    turns = delivery["turns"]
+    assert len(turns) >= 3
+    standing_bytes = len(delivery["standing"].encode("utf-8"))
+    for index, turn in enumerate(turns, start=1):
+        effective = standing_bytes + 2 + len(turn.encode("utf-8")) if index == 1 else len(turn.encode("utf-8"))
+        assert effective <= MAX_TURN_PROMPT_BYTES
+        _, body = turn.split("\n\n", 1)
+        json.loads(body)
+    combined = "\n".join(turns)
+    assert "PROPOSAL_SENTINEL_" in turns[-1]
+    assert "CRITIQUE_SENTINEL_" in turns[-1]
+    assert "CATALOG_SENTINEL_" in combined
+    for i in range(40):
+        assert f"MECH_{i:04d}_" in combined
+        assert f"NATIVE_LESSON_{i:04d}_" in combined
+    for i in range(100):
+        assert f"LESSON_{i:04d}_" in combined
+    for i in range(12):
+        assert f"REL_MECH_{i}_" in combined
+        assert f"REL_SPEC_{i}_" in combined
+        assert f"RC-{i}-2" in combined
+        assert f"REL_L_{i}_9_" in combined
+
+
+def test_render_task_turns_splits_oversized_multibyte_string_losslessly():
+    import json
+    from lab.native.context import MAX_TURN_PROMPT_BYTES, render_task_turns
+
+    original = "".join(f"satir_{i:04d}_ğüşıöçİ_" + ("x" * 180) + "\n" for i in range(1100))
+    assert len(original.encode("utf-8")) > 200_000
+    delivery = render_task_turns("audit", {"card": {"id": "H-0001"}, "source": original}, "Audit.", "Skill.")
+    assert delivery["mode"] == "multi_turn"
+    standing_bytes = len(delivery["standing"].encode("utf-8"))
+    pieces = []
+    for index, turn in enumerate(delivery["turns"], start=1):
+        effective = standing_bytes + 2 + len(turn.encode("utf-8")) if index == 1 else len(turn.encode("utf-8"))
+        assert effective <= MAX_TURN_PROMPT_BYTES
+        _, body = turn.split("\n\n", 1)
+        parsed = json.loads(body)
+        for key, value in parsed.items():
+            if key.startswith("source#part"):
+                pieces.append((value["part"], value["text"]))
+    pieces.sort()
+    reconstructed = "".join(text for _, text in pieces)
+    assert reconstructed == original
+
+
+def test_render_task_turns_uses_single_turn_when_within_budget():
+    from lab.native.context import render_task_turns
+
+    delivery = render_task_turns("idea", {"round_id": "round-000001", "policy_id": "p1"}, "Propose.", "Skill.")
+    assert delivery["mode"] == "single"
+    assert len(delivery["turns"]) == 1
+    assert delivery["prompt"] == delivery["turns"][0]

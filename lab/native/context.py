@@ -193,7 +193,17 @@ def context_hash(value: dict) -> str:
     return digest(value)
 
 
-MAX_PROMPT_BYTES = 120_000
+MAX_TURN_PROMPT_BYTES = 140_000
+MAX_PROMPT_BYTES = MAX_TURN_PROMPT_BYTES
+HARD_TURN_PROMPT_BYTES = 165_000
+TURN_WRAPPER_RESERVE = 768
+PRIMARY_FINAL_KEYS = frozenset({
+    "proposals", "independent_critiques", "card", "spec", "source",
+    "request", "origin", "candidate_id", "candidate_binding",
+    "previous_task_failure", "round_id", "split", "trading",
+    "implementation_limits", "policy", "policy_id", "user_guidance",
+    "test_exposure_count",
+})
 PRIMARY_CONTEXT_KEYS = (
     "proposals", "independent_critiques", "related_history", "card", "spec", "source",
     "implementation", "results", "audit", "leakcheck", "questions", "previous_audits",
@@ -205,6 +215,14 @@ PRIMARY_CONTEXT_KEYS = (
     "history_index_omitted_count", "history_index", "lessons_as_historical_evidence_not_policy",
     "recent_hypotheses", "evidence",
 )
+
+
+def _json_compact(value) -> str:
+    return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
+
+
+def _json_bytes(value) -> int:
+    return len(_json_compact(value).encode("utf-8"))
 
 
 def _compact_inventory(items: list) -> list:
@@ -249,42 +267,6 @@ def _compact_inventory(items: list) -> list:
     return result
 
 
-def _compact_lessons(items: list, limit: int) -> list:
-    if limit <= 0:
-        return []
-    result = []
-    for item in items[:limit]:
-        if isinstance(item, dict):
-            result.append({
-                "lesson_id": item.get("lesson_id"),
-                "scope": item.get("scope"),
-                "text": item.get("text"),
-                "evidence_strength": item.get("evidence_strength"),
-            })
-        else:
-            result.append(item)
-    return result
-
-
-def _compact_hypotheses(items: list, limit: int) -> list:
-    if limit <= 0:
-        return []
-    result = []
-    for item in items[-limit:]:
-        if isinstance(item, dict):
-            mechanism = item.get("mechanism") or ""
-            result.append({
-                "id": item.get("id"), "title": item.get("title"),
-                "status": item.get("status"), "family": item.get("family"),
-                "direction": item.get("direction"), "data_inputs": item.get("data_inputs"),
-                "timeframes": item.get("timeframes"), "signal_components": item.get("signal_components"),
-                "mechanism": mechanism[:320],
-            })
-        else:
-            result.append(item)
-    return result
-
-
 def _ordered_dict(mapping: dict) -> dict:
     ordered = {}
     for key in PRIMARY_CONTEXT_KEYS:
@@ -296,43 +278,240 @@ def _ordered_dict(mapping: dict) -> dict:
     return ordered
 
 
-def _prepare_block(block: dict, *, include_recent: bool, recent_limit: int,
-                   lesson_limit: int, history_limit: int) -> dict:
-    prepared = dict(block)
-    if isinstance(prepared.get("archive_inventory"), list):
-        prepared["archive_inventory"] = _compact_inventory(prepared["archive_inventory"])
-    if isinstance(prepared.get("lessons_as_historical_evidence_not_policy"), list):
-        prepared["lessons_as_historical_evidence_not_policy"] = _compact_lessons(
-            prepared["lessons_as_historical_evidence_not_policy"], lesson_limit
-        )
-    if isinstance(prepared.get("history_index"), list):
-        prepared["history_index"] = prepared["history_index"][-history_limit:] if history_limit > 0 else []
-    if isinstance(prepared.get("recent_hypotheses"), list):
-        if include_recent:
-            prepared["recent_hypotheses"] = _compact_hypotheses(prepared["recent_hypotheses"], recent_limit)
+def clean_context(context: dict) -> dict:
+    cleaned = dict(context)
+    if isinstance(cleaned.get("archive_inventory"), list):
+        cleaned["archive_inventory"] = _compact_inventory(cleaned["archive_inventory"])
+    if isinstance(cleaned.get("evidence"), dict):
+        cleaned["evidence"] = clean_context(cleaned["evidence"])
+    return _ordered_dict(cleaned)
+
+
+def _split_string(key: str, text: str, limit: int) -> list[tuple[str, dict]]:
+    if limit < 1024:
+        raise ValueError("turn_budget_too_small_for_string_split")
+    parts = []
+    lines = text.splitlines(keepends=True)
+    if not lines:
+        return [(key, text)]
+
+    def fits(piece: str) -> bool:
+        sample = {f"{key}#part99999_of_99999": {"part": 99999, "total_parts": 99999, "text": piece}}
+        return _json_bytes(sample) <= limit
+
+    current = []
+    for line in lines:
+        candidate = "".join(current) + line
+        if fits(candidate):
+            current.append(line)
+            continue
+        if current:
+            parts.append("".join(current))
+            current = []
+        if fits(line):
+            current.append(line)
+            continue
+        low = 0
+        length = len(line)
+        while low < length:
+            left = low + 1
+            right = length
+            best = low + 1
+            while left <= right:
+                mid = (left + right) // 2
+                if fits(line[low:mid]):
+                    best = mid
+                    left = mid + 1
+                else:
+                    right = mid - 1
+            parts.append(line[low:best])
+            low = best
+    if current:
+        parts.append("".join(current))
+    total = len(parts)
+    if total == 1:
+        return [(key, parts[0])]
+    return [
+        (f"{key}#part{index}_of_{total}", {"part": index, "total_parts": total, "text": piece})
+        for index, piece in enumerate(parts, start=1)
+    ]
+
+
+def _split_units(key: str, value, limit: int) -> list[tuple[str, object]]:
+    if _json_bytes({key: value}) <= limit:
+        return [(key, value)]
+    if isinstance(value, dict):
+        ordered = _ordered_dict(value)
+        units = []
+        bucket = {}
+        part_index = 1
+        for subkey, subval in ordered.items():
+            if _json_bytes({f"{key}#part{part_index}": {subkey: subval}}) > limit:
+                if bucket:
+                    units.append((f"{key}#part{part_index}", bucket))
+                    part_index += 1
+                    bucket = {}
+                units.extend(_split_units(f"{key}.{subkey}", subval, limit))
+                continue
+            candidate = {**bucket, subkey: subval}
+            if bucket and _json_bytes({f"{key}#part{part_index}": candidate}) > limit:
+                units.append((f"{key}#part{part_index}", bucket))
+                part_index += 1
+                bucket = {subkey: subval}
+            else:
+                bucket = candidate
+        if bucket:
+            label = key if part_index == 1 and not units else f"{key}#part{part_index}"
+            units.append((label, bucket))
+        return units
+    if isinstance(value, list):
+        units = []
+        chunk = []
+        start = 0
+        for index, item in enumerate(value):
+            if _json_bytes({f"{key}[{index}:{index + 1}]": [item]}) > limit:
+                if chunk:
+                    units.append((f"{key}[{start}:{index}]", chunk))
+                    chunk = []
+                units.extend(_split_units(f"{key}[{index}]", item, limit))
+                start = index + 1
+                continue
+            candidate = [*chunk, item]
+            if chunk and _json_bytes({f"{key}[{start}:{index + 1}]": candidate}) > limit:
+                units.append((f"{key}[{start}:{index}]", chunk))
+                chunk = [item]
+                start = index
+            else:
+                chunk = candidate
+        if chunk:
+            label = key if start == 0 and not units else f"{key}[{start}:{len(value)}]"
+            units.append((label, chunk))
+        return units
+    if isinstance(value, str):
+        return _split_string(key, value, limit)
+    raise ValueError("unsplittable_context_value_exceeds_turn_budget")
+
+
+def _pack_units(bg_units: list[tuple[str, object]], primary_units: list[tuple[str, object]],
+                first_budget: int, later_budget: int) -> list[dict]:
+    chunks = []
+
+    def append_units(units: list[tuple[str, object]], force_new: bool = False) -> None:
+        if not units:
+            return
+        if force_new and chunks:
+            chunks.append({})
+        for key, value in units:
+            if not chunks:
+                chunks.append({})
+            budget = first_budget if len(chunks) == 1 else later_budget
+            current = chunks[-1]
+            if key in current:
+                chunks.append({key: value})
+                if _json_bytes(chunks[-1]) > later_budget:
+                    raise ValueError("packed_unit_exceeds_turn_budget")
+                continue
+            candidate = {**current, key: value}
+            if current and _json_bytes(candidate) > budget:
+                chunks.append({key: value})
+                next_budget = later_budget
+                if _json_bytes(chunks[-1]) > next_budget:
+                    raise ValueError("packed_unit_exceeds_turn_budget")
+            else:
+                if _json_bytes(candidate) > budget:
+                    raise ValueError("packed_unit_exceeds_turn_budget")
+                chunks[-1] = candidate
+
+    append_units(bg_units, force_new=False)
+    if primary_units:
+        primary_map = {}
+        fits_together = True
+        for key, value in primary_units:
+            if key in primary_map:
+                fits_together = False
+                break
+            primary_map[key] = value
+        if fits_together and _json_bytes(primary_map) <= (later_budget if chunks else first_budget):
+            if chunks:
+                budget = first_budget if len(chunks) == 1 else later_budget
+                merged = {**chunks[-1], **primary_map}
+                if len(chunks[-1]) + len(primary_map) == len(merged) and _json_bytes(merged) <= budget:
+                    chunks[-1] = merged
+                else:
+                    chunks.append(primary_map)
+            else:
+                chunks.append(primary_map)
         else:
-            prepared.pop("recent_hypotheses", None)
-    if isinstance(prepared.get("native_lessons"), list) and len(prepared["native_lessons"]) > 40:
-        prepared["native_lessons"] = prepared["native_lessons"][-40:]
-    return _ordered_dict(prepared)
+            append_units(primary_units, force_new=bool(chunks))
+    return chunks
+
+
+def render_task_turns(kind: str, context: dict, instruction: str, skill_text: str,
+                      *, max_turn_bytes: int = MAX_TURN_PROMPT_BYTES) -> dict:
+    if max_turn_bytes < 4096 or max_turn_bytes > HARD_TURN_PROMPT_BYTES:
+        raise ValueError("invalid_max_turn_bytes")
+    cleaned = clean_context(context)
+    standing = POLICY_TEXT + "\n\n" + skill_text + "\n\nTask: " + kind + "\n" + instruction
+    single_prompt = standing + "\n\nFrozen evidence packet:\n" + _json_compact(cleaned)
+    if len(single_prompt.encode("utf-8")) <= max_turn_bytes:
+        return {
+            "mode": "single",
+            "standing": standing,
+            "turns": [single_prompt],
+            "prompt": single_prompt,
+        }
+    standing_bytes = len(standing.encode("utf-8"))
+    first_budget = max_turn_bytes - standing_bytes - TURN_WRAPPER_RESERVE
+    later_budget = max_turn_bytes - TURN_WRAPPER_RESERVE
+    if first_budget < 4096:
+        raise ValueError("standing_prompt_exceeds_turn_budget")
+    unit_limit = min(first_budget, later_budget) - 256
+    bg_units = []
+    primary_units = []
+    for key, value in cleaned.items():
+        target = primary_units if key in PRIMARY_FINAL_KEYS else bg_units
+        target.extend(_split_units(key, value, unit_limit))
+    chunks = _pack_units(bg_units, primary_units, first_budget, later_budget)
+    if len(chunks) == 1:
+        only_prompt = standing + "\n\nFrozen evidence packet:\n" + _json_compact(chunks[0])
+        if len(only_prompt.encode("utf-8")) <= max_turn_bytes:
+            return {
+                "mode": "single",
+                "standing": standing,
+                "turns": [only_prompt],
+                "prompt": only_prompt,
+            }
+    total = len(chunks)
+    turns = []
+    for index, chunk in enumerate(chunks, start=1):
+        encoded_chunk = _json_compact(chunk)
+        if index < total:
+            header = (
+                f"Frozen evidence packet part {index}/{total} (lossless JSON slice). "
+                "Retain all data in context without analyzing or dropping fields; "
+                f"immediately call finish with {{\"received_part\":{index},\"ready\":true}}.\n\n"
+            )
+        else:
+            header = (
+                f"Frozen evidence packet part {index}/{total} (FINAL lossless JSON slice). "
+                f"You now hold the complete frozen evidence packet across parts 1..{total}. "
+                "Complete the task using all parts and return the required structured JSON via finish.\n\n"
+            )
+        turn_text = header + encoded_chunk
+        turn_bytes = len(turn_text.encode("utf-8"))
+        effective_bytes = standing_bytes + 2 + turn_bytes if index == 1 else turn_bytes
+        if effective_bytes > HARD_TURN_PROMPT_BYTES:
+            raise ValueError("prompt_turn_exceeds_hard_byte_limit")
+        turns.append(turn_text)
+    return {
+        "mode": "multi_turn",
+        "standing": standing,
+        "turns": turns,
+        "prompt": standing,
+    }
 
 
 def render_task(kind: str, context: dict, instruction: str, skill_text: str) -> str:
+    cleaned = clean_context(context)
     prefix = POLICY_TEXT + "\n\n" + skill_text + "\n\nTask: " + kind + "\n" + instruction + "\n\nFrozen evidence packet:\n"
-    schedules = ((20, 60, 300), (12, 40, 200), (6, 25, 120), (0, 15, 60), (0, 0, 30))
-    rendered = ""
-    for recent_limit, lesson_limit, history_limit in schedules:
-        prepared = _prepare_block(
-            context, include_recent=kind not in {"critique", "synthesis"},
-            recent_limit=recent_limit, lesson_limit=lesson_limit, history_limit=history_limit,
-        )
-        if isinstance(prepared.get("evidence"), dict):
-            prepared["evidence"] = _prepare_block(
-                prepared["evidence"], include_recent=False,
-                recent_limit=0, lesson_limit=lesson_limit, history_limit=history_limit,
-            )
-            prepared = _ordered_dict(prepared)
-        rendered = prefix + json.dumps(prepared, ensure_ascii=False, separators=(",", ":"))
-        if len(rendered.encode("utf-8")) <= MAX_PROMPT_BYTES:
-            return rendered
-    return rendered
+    return prefix + _json_compact(cleaned)
