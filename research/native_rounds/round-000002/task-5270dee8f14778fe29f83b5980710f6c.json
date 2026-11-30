@@ -1,0 +1,228 @@
+{
+  "task_id": "task-5270dee8f14778fe29f83b5980710f6c",
+  "kind": "idea",
+  "lane": "analysis-carbon",
+  "payload_hash": "2cdf3b455e17c29f9bae9cd538844708c7f715dfd2c6b2df850ec784397f6013",
+  "hashes": {
+    "context_sha256": "462df2c58a9c2ddccee83d7227bee8efb46c6b6a9fd1ef108d2cb4f973374f19",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "cdfa0d8f24021a31f865f6db27baca077db39a5f9f4b8a42dff2a51b6e1693a9",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "outcome": "candidate",
+    "rationale": "Kayitli 26 hipotezin tamami fiyat, fonlama, hesap orani, tasfiye veya acik pozisyon verilerini sinamis; Hyblock arsivindeki gercek zamanli kaydedilmis emir defteri derinlik serileri (hb_bid_ask_ratio) hic arastirilmamistir. Bu aday, BTCUSDT ve ETHUSDT icin 2023-11-25 tarihinden arsiv sonuna kadar kesintisiz bulunan binance_spot ve binance_perp_stable pasif derinlik orani farkini (R_spot - R_perp) 0-2% (depth_2) ve 0-5% (depth_5) bantlarinda 4 saatlik bar ortalamasiyla olcer. Spot defterinde pasif likidite gercek nakit veya coin kilitlemesi gerektirirken perp defteri kaldiracli ve hizli donen emirlerden olusur; ayni derinlik bandinda fark almak mekanik fiyat merdiveni kaymasini ve boga/ayi rejim egilimini sadelestirir. 48 saatlik (12 bar) ve 96 saatlik (24 bar) nedensel EMA yumusatmasi, son 360 gecerli 4s bar uzerinde kirpilmamis nedensel yuzdelik sira ve [0.20, 0.50, 0.80] histerezis bandi ile sembol basina kilitli +/-0.40 agirlik (toplam en fazla 0.80x brut maruziyet <= 1.0x) uygulanir. Dort uretim adayi (p01..p04) uygun aday olarak kaydedilmis, ayni yapiyi Hyblock kullanmadan klines_1m taker dengesizligiyle sinayan p05-p06 ile yalnizca perp derinligini sinayan p07-p08 ise terfi disi teshis kontrolu olarak tanimlanmistir. Kabul yalnizca practical_historical_v1 uyarinca train, validation ve dondurulmus tarihsel test donemlerinin her birinde ayri ayri net pozitif getiri, en fazla %25 dusus, en fazla 1x brut maruziyet ve gecerli nedensel uygulamadir; Sharpe, p-degeri, orneklem ve stres testleri yalnizca teshis olarak raporlanir.",
+    "card": {
+      "id": null,
+      "title": "BTC ve ETH'de spot-perp emir defteri derinlik ayrismasiyla dusuk devirli strateji",
+      "created": "2026-11-30T18:28:10Z",
+      "updated": "2026-11-30T18:28:10Z",
+      "status": "draft",
+      "family": "order_flow",
+      "mechanism": "Kripto piyasalarinda spot emir defterinde (%0-2 veya %0-5 bandinda) pasif alis/satis likiditesi tutmak gercek nakit (USDT) veya fiili coin envanteri gerektirir; surekli vadeli (perp) emir defterindeki pasif emirler ise dusuk teminatla kaldiracli olarak kurulabilir ve piyasa yapici/perakende izgaralariyla hizla yer degistirir. Fiyat hareketi iki defteri ayni yonde kaydirdigindan, ayni derinlik bandinda binance_spot ile binance_perp_stable arasindaki boyutsuz emir defteri orani farki (R_spot - R_perp) hem mekanik fiyat merdiveni kaymasini hem de genel piyasa yon egilimini buyuk olcude sadelestirir ve yalnizca kaldiracsiz spot likidite talebi ile kaldiracli perp konumu arasindaki yapisal ayrismayi izole eder. Spot defterinde alis yigilmasi perp defterini kalici olarak astigi donemlerde (R_spot - R_perp ust yuzdelikte), dususler gercek spot nakit talebiyle emilirken ince kalan perp satis defteri ve endeks-mark yakinsamasi fiyati yukari itebilir; tersi durumda (spot satis duvari agir, perp alicilari kalabalik) spot arzi endeksi baskilayarak kaldiracli perp uzun pozisyonlarinin cozulmesine yol acabilir. Kaybeden taraf, spot arz/talep duvarina karsi kaldiracli perp tarafinda ters envanter tasiyan veya gec kalan spekulatorlerdir; kazanan taraf, 48-96 saatlik kalici spot-perp derinlik ayrismasini dusuk devirle izleyen taraftir. Maliyet sonrasi hayatta kalma gerekcesi: tek bacakta gidis-donus maliyeti 14 bps (2 x (5 bps ucret + 2 bps kayma)), 4 saatlik bar + 48-96 saat EMA + [0.20, 0.50, 0.80] histerezis bandi ile sembol basina yillik tahmini 25-55 tur beklenir (0.40 agirlikla yillik yaklasik %3-5 ozkaynak maliyet varsayimi); 3-7 gunluk tasima ufkunda BTC ve ETH oynakligi maliyetin cok uzerindedir (L-0042) ve simetrik uzun/kisa kural net fonlama yukunu dengeler. Basarisiz olmasi gereken durumlar: (1) spot pasif alis duvarlari toksik bilgi akisi karsisinda ezilen edilgen dip alicilarini temsil ediyorsa sinyal ters isaret verir ve brut zarar yazar; (2) kurumsal spot fiyat kesfi 2025-2026 dogrulama ve test doneminde Binance Spot disina (ABD ETF veya Coinbase) kaydiysa ayrisma bilgi degerini kaybeder; (3) piyasa yapicilar spot ve perp defter oranlarini anlik esitliyorsa fark gurultuye donusur ve 14 bps maliyeti asamaz; (4) testere rejiminde devir artar veya BTC-ETH eszamanli ters hareketinde dusus %25 sinirini zorlar. Kullanilan hb_bid_ask_ratio gercek zamanli kaydedilmis 1 dakikalik emir defteri ozetidir, gecmise donuk model tahmini degildir. Kaynak gercekleri ile olculmemis varsayimlar acikca ayrilmistir: veri araligi (2023-11-25+), boyutsuz oran tanimi ve 14 bps maliyet arsiv gercegidir; tur sayisi, tutma suresi ve net getiri ise harness tarafindan olculecek sinanabilir varsayimlardir.",
+      "data_inputs": [
+        "hb_bid_ask_ratio",
+        "klines_1m"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "universe": "Binance USDT-M BTCUSDT ve ETHUSDT surekli vadeli sozlesmeleri; sinyal her sembol icin kendi binance_spot ve binance_perp_stable hb_bid_ask_ratio serisinden bagimsiz uretilir.",
+      "direction": "both",
+      "signal_components": [
+        "0.80_/_0.20_giris_ve_0.50_medyan_cikis_histerezisi_ile_sembol_basina_+/_0.40_kilitli_hedef_agirlik_(en_fazla_0.80x_toplam_brut_maruziyet)",
+        "48_saatlik_(12_bar)_ve_96_saatlik_(24_bar)_nedensel_ustel_hareketli_ortalama_(ema)_yumusatmasi",
+        "binance_spot_ve_binance_perp_stable_icin_4_saatlik_bar_ortalama_hb_bid_ask_ratio_farki_(r_spot_r_perp),_depth_2_(0_2%)_ve_depth_5_(0_5%)_bantlarinda",
+        "son_360_gecerli_4s_bar_(en_az_180_gozlem)_uzerinde_kirpilmamis,_esitlik_guvenli_nedensel_yuzdelik_sira_(u_in_[0,_1])"
+      ],
+      "entry_logic": [
+        "acik_uzun_pozisyondayken_u_<=_0.20_olursa_dogrudan_0.40_kisaya,_acik_kisa_pozisyondayken_u_>=_0.80_olursa_dogrudan_+0.40_uzuna_cevir;_agirlik_giris_aninda_+/_0.40_olarak_kilitlenir,_gunluk_yeniden_olcekleme_yapilmaz.",
+        "duz_pozisyondayken_(p=0)_u_>=_0.80_ise_+0.40_uzun,_u_<=_0.20_ise_0.40_kisa_hedef_agirlik_ver;_hedef_agirlik_bir_sonraki_4_saatlik_barin_acilisinda_gerceklesir.",
+        "tamamlanmis_her_4_saatlik_bar_kapanisinda_btcusdt_ve_ethusdt_icin_ayri_ayri_binance_spot_ve_binance_perp_stable_ortalama_bid_ask_ratio_farkinin_(r_spot_r_perp)_nedensel_ustel_hareketli_ortalamasini_(ema)_ve_son_360_gecerli_4s_bar_(en_az_180_gozlem)_icindeki_kirpilmamis_yuzdelik_sirasini_(u)_hesapla."
+      ],
+      "exit_logic": [
+        "acik_uzun_pozisyondayken_u_<=_0.50_(ve_u_>_0.20)_oldugunda_hedef_agirligi_0.0_yap;_acik_kisa_pozisyondayken_u_>=_0.50_(ve_u_<_0.80)_oldugunda_hedef_agirligi_0.0_yap.",
+        "karar_barinda_sembolun_klines_1m_kapanis_fiyati_gecersizse,_ilgili_borsalarin_bid_ask_ratio_ortalamasi_eksikse_(nan)_veya_gecerli_sira_gecmisi_180_barin_altindaysa_o_sembolun_hedef_agirligini_0.0_yap;_bar_ici_stop_loss_veya_kar_al_emri_yoktur."
+      ],
+      "mode": "explore",
+      "parent_id": null,
+      "fingerprint": null,
+      "similar_to": [],
+      "novelty_note": "Kayitli 26 hipotez (H-0001..H-0026) icinde Hyblock kullanan 10 adayın tamami yalnizca tasfiye ve acik pozisyon tablolarini (hb_liquidation, hb_liquidation_levels, hb_liquidation_heatmap, hb_open_interest, hb_open_interest_delta) sinamistir; emir defteri derinlik tablolari (hb_bid_ask_ratio) kapsamda hic denenmemistir. Ayrica agresif taker hacmi (H-0005, H-0014, H-0016 ve 1. tur analist notlarindaki spot-perp hacim deltasi) ayni bardaki fiyat getirisiyle yuksek korelasyonlu iken, burada pasif emir defteri oraninin spot-perp farki (R_spot - R_perp) mekanik fiyat kaymasini ve kisa vadeli fiyat trendi karisikligini (L-0035) temizler. L-0007, L-0008, L-0049, L-0056 ve L-0058 derslerine uygun olarak kirpilmamis tek surekli puan uzerinde tamamen yon-simetrik nedensel yuzdelik sira ve kilitli agirlik histerezisi kullanilir.",
+      "revision_count": 0,
+      "current_spec_version": null,
+      "tags": [
+        "dusuk_devir",
+        "emir_defteri",
+        "hyblock",
+        "spot_perp_ayrismasi",
+        "yon_simetrik"
+      ]
+    },
+    "spec": {
+      "hypothesis_id": "H-0000",
+      "version": 1,
+      "created": "2026-11-30T18:28:10Z",
+      "author_model": "native",
+      "summary": "BTCUSDT ve ETHUSDT'de binance_spot ile binance_perp_stable pasif emir defteri derinlik orani farkini (hb_bid_ask_ratio, 0-2% ve 0-5% bantlari) 4 saatlik barlarda 48-96 saat EMA ve kirpilmamis nedensel yuzdelik sira histerezisiyle yon-simetrik ve dusuk devirli (en fazla 0.80x brut maruziyet) isleyen strateji.",
+      "universe": "Binance USDT-M BTCUSDT ve ETHUSDT surekli vadeli sozlesmeleri; emir yurutme Binance USDT-M uzerinde, pasif derinlik sinyali binance_spot ve binance_perp_stable (2023-11-25+) uzerinden uretilir.",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "4h",
+      "extra_timeframes": [],
+      "data_inputs": [
+        "hb_bid_ask_ratio",
+        "klines_1m"
+      ],
+      "signal": "Her sembol (BTCUSDT, ETHUSDT) icin 1 dakikalik hb_bid_ask_ratio satirlari available_ts = ts + 1 dakika kuraliyla lab.harness.api.on_bars(ctx, rows, 'bid_ask_ratio', 'mean') uzerinden tamamlanmis 4 saatlik UTC barlarina indirgenir. Uretim kollarinda ham bar puani ayni derinlik bandinda x_{s,k} = R_spot(s,k) - R_perp(s,k) olarak tanimlanir (p01-p02: depth_2 [0-2%], p03-p04: depth_5 [0-5%]; R_spot = binance_spot, R_perp = binance_perp_stable). Teshis kollarindan p05-p06 (Hyblock girdisiz) yalnizca klines_1m uzerinden x = (2*taker_buy_volume - volume)/volume kullanir; p07-p08 (farksiz perp) yalnizca binance_perp_stable depth_2 R_perp kullanir. Ham puan sonlu gozlemler uzerinde alpha = 2/(L+1) (L in {12, 24} bar = 48s/96s) ile nedensel EMA z_{s,k} haline getirilir (L barlik isinma sonrasi sira havuzuna girer; 6 ardisik eksik bardan uzun kesintide EMA sifirlanir). Ardindan son 360 gecerli EMA gozlemi (en az 180 gozlem isinmasi, toplam ~32-34 gun) uzerinde kirpilmamis esitlik-guvenli nedensel yuzdelik sira u_{s,k} = (count(z_j < z_k) + 0.5*count(z_j == z_k)) / N_valid (j <= k) hesaplanir. Terfi sirasi yalnizca p01, p02, p03, p04 uretim adaylarindan olusur; p05..p08 yalnizca teshis kontroludur.",
+      "pseudocode": "DATASETS = ['hb_bid_ask_ratio@binance_spot', 'hb_bid_ask_ratio@binance_perp_stable']\nSYMBOLS = ['BTCUSDT', 'ETHUSDT']\nWEIGHT = 0.40\nRANK_WINDOW = 360\nMIN_RANK_OBS = 180\nQ_HIGH = 0.80\nQ_LOW = 0.20\nQ_EXIT = 0.50\nMAX_MISSING_STREAK = 6\n\ndef on_bar(ctx, params):\n    arm_mode = params['arm_mode']\n    L = params['lookback_bars']\n    alpha = 2.0 / (L + 1.0)\n    rows = ctx.hyblock('hb_bid_ask_ratio')\n    weights = {}\n    for sym in SYMBOLS:\n        close_px = ctx.close(sym)\n        if not is_finite(close_px):\n            state[sym].pos = 0\n            weights[sym] = 0.0\n            continue\n        if arm_mode == 'hb_spot_perp_d2':\n            r_spot = on_bars(ctx, filter_rows(rows, sym, 'binance_spot', 'depth_2'), 'bid_ask_ratio', 'mean')\n            r_perp = on_bars(ctx, filter_rows(rows, sym, 'binance_perp_stable', 'depth_2'), 'bid_ask_ratio', 'mean')\n            x = r_spot - r_perp\n        elif arm_mode == 'hb_spot_perp_d5':\n            r_spot = on_bars(ctx, filter_rows(rows, sym, 'binance_spot', 'depth_5'), 'bid_ask_ratio', 'mean')\n            r_perp = on_bars(ctx, filter_rows(rows, sym, 'binance_perp_stable', 'depth_5'), 'bid_ask_ratio', 'mean')\n            x = r_spot - r_perp\n        elif arm_mode == 'hb_free_control':\n            vol = ctx.volume(sym)\n            tbv = ctx.taker_buy_volume(sym)\n            x = (2.0 * tbv - vol) / vol if is_finite(vol) and vol > 0 else NaN\n        elif arm_mode == 'hb_perp_only_d2':\n            x = on_bars(ctx, filter_rows(rows, sym, 'binance_perp_stable', 'depth_2'), 'bid_ask_ratio', 'mean')\n        if not is_finite(x):\n            state[sym].missing_streak += 1\n            if state[sym].missing_streak > MAX_MISSING_STREAK:\n                state[sym].ema = NaN\n                state[sym].ema_count = 0\n            state[sym].pos = 0\n            weights[sym] = 0.0\n            continue\n        state[sym].missing_streak = 0\n        if not is_finite(state[sym].ema):\n            state[sym].ema = x\n            state[sym].ema_count = 1\n        else:\n            state[sym].ema = alpha * x + (1.0 - alpha) * state[sym].ema\n            state[sym].ema_count += 1\n        if state[sym].ema_count < L:\n            state[sym].pos = 0\n            weights[sym] = 0.0\n            continue\n        state[sym].hist.append(state[sym].ema)\n        window = state[sym].hist[-RANK_WINDOW:]\n        if len(window) < MIN_RANK_OBS:\n            state[sym].pos = 0\n            weights[sym] = 0.0\n            continue\n        z = state[sym].ema\n        u = (count(v < z for v in window) + 0.5 * count(v == z for v in window)) / len(window)\n        p = state[sym].pos\n        if p == 0:\n            if u >= Q_HIGH:\n                p = 1\n            elif u <= Q_LOW:\n                p = -1\n        elif p == 1:\n            if u <= Q_LOW:\n                p = -1\n            elif u <= Q_EXIT:\n                p = 0\n        elif p == -1:\n            if u >= Q_HIGH:\n                p = 1\n            elif u >= Q_EXIT:\n                p = 0\n        state[sym].pos = p\n        weights[sym] = WEIGHT * p\n    return weights",
+      "entry_rules": [
+        "Karar tamamlanmis her 4 saatlik UTC bar kapanisinda (00:00, 04:00, 08:00, 12:00, 16:00, 20:00) verilir; hedef agirlik harness tarafindan bir sonraki 4 saatlik barin acilisinda uygulanir ve bar ici emir yoktur.",
+        "Sembol basina gecerli EMA sira gecmisi en az 180 gozleme ulastiginda ve karar barinda hem fiyat hem sinyal girdisi sonlu oldugunda, onceki durum duz (p=0) iken u >= 0.80 ise +0.40 uzun, u <= 0.20 ise -0.40 kisa hedef agirlik ver.",
+        "Acik uzun pozisyondayken (p=+1) u <= 0.20 olursa dogrudan -0.40 kisaya cevir; acik kisa pozisyondayken (p=-1) u >= 0.80 olursa dogrudan +0.40 uzuna cevir."
+      ],
+      "exit_rules": [
+        "Acik uzun pozisyondayken (p=+1) 0.20 < u <= 0.50 olursa bir sonraki bar acilisi icin hedef agirligi 0.0 yap; u > 0.50 ise +0.40 agirligi koru.",
+        "Acik kisa pozisyondayken (p=-1) 0.50 <= u < 0.80 olursa bir sonraki bar acilisi icin hedef agirligi 0.0 yap; u < 0.50 ise -0.40 agirligi koru.",
+        "Karar barinda klines_1m kapanis fiyati gecersizse, aktif kolun gerektirdigi bid_ask_ratio ortalamasi veya hacim NaN/sifirsa ya da gecerli sira gecmisi 180 barin altindaysa o sembolun hedef agirligini 0.0 yap; ardisik 6 eksik bardan (24 saat) uzun kesintide sonraki ilk gecerli barda EMA durumunu sifirla.",
+        "Bar ici fiyat stop-loss, kar-al veya sabit zaman cikisi yoktur; risk yalnizca +/-0.40 kilitli sembol agirligi ve 0.80x toplam brut maruziyet tavaniyla sinirlanir."
+      ],
+      "position_sizing": "Her sembol (BTCUSDT, ETHUSDT) bagimsiz sinyal uretir ve giriste kilitli +/-0.40 agirlik tasir; toplam portfoy brut maruziyeti en fazla 0.80x (<= 1.0x siniri) ve kaldirac tavani 1.0'dir. 10,000 USDT capraz marj, tek yonde %0.05 taker ucreti + 2 bps kayma (gidis-donus 14 bps) ve gercek harness fonlama tahsilati uygulanir. Gunluk oynaklik yeniden olceklemesi yapilmaz.",
+      "leverage": 1.0,
+      "stop_loss": null,
+      "take_profit": null,
+      "parameters": [
+        {
+          "name": "arm_mode",
+          "values": [
+            "hb_spot_perp_d2",
+            "hb_spot_perp_d5",
+            "hb_free_control",
+            "hb_perp_only_d2"
+          ]
+        },
+        {
+          "name": "lookback_bars",
+          "values": [
+            12,
+            24
+          ]
+        }
+      ],
+      "prediction": [
+        {
+          "metric": "research_sharpe",
+          "low": -0.6,
+          "high": 1.2,
+          "note": ""
+        },
+        {
+          "metric": "validation_sharpe",
+          "low": -1.2,
+          "high": 1.5,
+          "note": ""
+        },
+        {
+          "metric": "research_net_return",
+          "low": -0.15,
+          "high": 0.45,
+          "note": ""
+        },
+        {
+          "metric": "validation_net_return",
+          "low": -0.15,
+          "high": 0.3,
+          "note": ""
+        },
+        {
+          "metric": "research_max_drawdown",
+          "low": 0.05,
+          "high": 0.25,
+          "note": ""
+        },
+        {
+          "metric": "validation_max_drawdown",
+          "low": 0.04,
+          "high": 0.25,
+          "note": ""
+        }
+      ],
+      "kill_criteria": [
+        "Ileriye bakma sizintisi (look-ahead), available_ts = ts + 1 dakika zamanlama ihlali veya bar ici emir/dolum sapmasi tespit edilmesi.",
+        "Ucret (5 bps/taraf), kayma (2 bps/taraf), fonlama veya marj/tasfiye hesabinda hata bulunmasi, hesap tasfiyesi ya da brut maruziyetin 1.0x sinirini asmasi.",
+        "Spec sapmasi veya uygun uretim adaylarinin (p01..p04) karar mekanizmasinda hb_bid_ask_ratio girdisini fiilen kullanmamasi.",
+        "Train (2023-11-01..2025-08-31), validation (2025-09-01..2026-06-30) veya dondurulmus tarihsel test (2026-07-01..2026-11-15) donemlerinden herhangi birinde ucret, fonlama ve kayma sonrasi net getirinin <= 0 olmasi.",
+        "Train, validation veya dondurulmus tarihsel test donemlerinden herhangi birinde maksimum dususun %25 sinirini asmasi."
+      ],
+      "gate_profile": "default",
+      "evidence_protocol": {
+        "eligible_variants": [
+          "p01",
+          "p02",
+          "p03",
+          "p04"
+        ],
+        "observation": "exposure_block",
+        "block_days": 7,
+        "research_min": 20,
+        "validation_min": 10,
+        "holdout_min": 5,
+        "family_alpha": 0.05,
+        "rationale": "practical_historical_v1 politikasi uyarinca kabul yalnizca sabit bolunmede train (2023-11-01..2025-08-31), validation (2025-09-01..2026-06-30) ve dondurulmus tarihsel test (2026-07-01..2026-11-15) donemlerinin her birinde ayri ayri net getiri > 0, maksimum dusus <= %25, brut maruziyet <= 1.0x ve gecerli nedensel uygulamadir. block_days=7, research_min=20, validation_min=10, holdout_min=5 ve family_alpha=0.05 alanlari yalnizca teshis ve raporlama amacli kaydedilmistir, kabul vetosu degildir. Yalnizca hb_bid_ask_ratio spot-perp farkini kullanan p01..p04 uretim adaylari eligible_variants listesinde ve terfi oncelik sirasindadir (p01 > p02 > p03 > p04); Hyblock girdisiz p05-p06 ve yalnizca perp p07-p08 kontrolleri terfi disi teshis koludur. Dondurulmus test penceresinin onceki maruziyet sayisi 2 olup sonuc dokunulmamis bagimsiz kanit olarak etiketlenmez."
+      },
+      "notes_for_developer": []
+    },
+    "evidence": [
+      {
+        "claim": "hb_bid_ask_ratio tablosu BTCUSDT ve ETHUSDT icin hem binance_spot hem binance_perp_stable borsalarinda 2023-11-25 tarihinden arsiv sonuna kadar kesintisiz mevcuttur; data bolgesinde 6, kilitli bolgede 4 eksik gun vardir ve available_ts = ts + 1 dakikadir.",
+        "kind": "repository",
+        "reference": "catalog & archive_inventory (hb_bid_ask_ratio)"
+      },
+      {
+        "claim": "Kayitli 26 hipotez (H-0001..H-0026) ve kapsam tablosunda hb_bid_ask, hb_bid_ask_delta, hb_bid_ask_ratio, hb_best_bid_ask veya hb_bid_ask_spread kullanan hicbir deney yoktur; emir defteri derinlik ailesi tamamen sinanmamistir.",
+        "kind": "repository",
+        "reference": "coverage & history_index (H-0001..H-0026)"
+      },
+      {
+        "claim": "hb_bid_ask_ratio (bid - ask) / (bid + ask) olarak [-1, +1] araliginda boyutsuz tanimlandigindan borsalar arasi birim donusumu gerektirmez ve kaydedilmis 1 dakikalik emir defteri ozeti oldugundan tasfiye haritalarindaki gecmise donuk model tahmini riskini tasimaz; seviye serisi oldugu icin bar bazinda toplam degil ortalama (mean) ile birlestirilmelidir.",
+        "kind": "repository",
+        "reference": "catalog (Hyblock volume, depth, funding and positioning notes)"
+      },
+      {
+        "claim": "Yalnizca uzun kurulumlar arastirma donemindeki boga egilimiyle karisir (L-0007, L-0008, L-0012); mutlak esik yigmak veya puani sifira kirpmak donemler arasi sikligi ve sira dagilimini bozar (L-0049, L-0056, L-0058).",
+        "kind": "repository",
+        "reference": "lessons L-0007, L-0008, L-0012, L-0049, L-0056, L-0058"
+      },
+      {
+        "claim": "Harness simulasyonunda islem maliyeti tek yonde 5 bps ucret + 2 bps kayma (gidis-donus 14 bps) ve gercek fonlama tahsilatidir; kararlar tamamlanmis bar kapanisinda verilir, hedef agirliklar sonraki bar acilisinda uygulanir. Kisa tutma surelerinde maliyet kenari tuketir (L-0002, L-0042) ve dusuk devir tek basina yon kenari yaratmaz (L-0053).",
+        "kind": "repository",
+        "reference": "catalog (How trades are simulated), trading config & lessons L-0002, L-0042, L-0053"
+      },
+      {
+        "claim": "Emir defterindeki pasif alis-satis derinlik dengesizligi, simetrik gelen piyasa emirleri altinda bile asimetrik fiyat etkisi (Kyle elastikiyeti) ve kisa-orta vadeli orta fiyat suruklenmesi olusturabilir.",
+        "kind": "source",
+        "reference": "Kyle (1985) Continuous Auctions and Insider Trading; Cont, Kukanov & Stoikov (2014) The Price Impact of Order Book Events"
+      },
+      {
+        "claim": "Ayni varlik ve ayni yuzdesel derinlik bandinda (0-2% veya 0-5%) R_spot - R_perp farkini almak, fiyat hareketinin emir merdiveninde yarattigi mekanik kaymayi ve genel piyasa yon egilimini her iki defterde esit vurdugu icin buyuk olcude sadelestirir; 5-10 bps baz kaymasi 200-500 bps bant genisliginin %1-5'i duzeyinde kalir.",
+        "kind": "inference",
+        "reference": "Mikroyapi geometrisi ve katalog derinlik bant tanimlari (depth_2, depth_5)"
+      },
+      {
+        "claim": "48-96 saat EMA ve [0.20, 0.50, 0.80] histerezis ile sembol basina yillik yaklasik 25-55 gidis-donus (0.40 agirlikla yillik ~%3-5 maliyet), 3-7 gunluk ortalama tasima suresi ve islem basina 14 bps maliyeti asan pozitif net getiri beklenmektedir; bunlar henuz olculmemis varsayimlardir ve harness tarafindan sinanacaktir.",
+        "kind": "assumption",
+        "reference": "Olculmemis deneysel hipotez varsayimi (harness tarafindan test edilecek)"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "Kapsam ve envanter incelemesi: hb_bid_ask_ratio 2023-11-25 tarihinden beri binance_spot ve binance_perp_stable icin kesintisiz ve boyutsuz olmasina karsin H-0001..H-0026 icinde hic denenmemistir; yeni borsalarda 2025-2026 veri kirilmasi yaratmamak icin yalnizca tam kapsamli bu iki borsa secildi.",
+      "L-0007, L-0008, L-0049, L-0056 ve L-0058 derslerinin uygulanmasi: sifira kirpilmamis tek surekli puan (R_spot - R_perp) uzerinde nedensel yuzdelik sira ve tamamen yon-simetrik uzun/kisa histerezis kuruldu.",
+      "L-0002, L-0042 ve L-0053 derslerinin uygulanmasi: 14 bps gidis-donus maliyetini sinirlamak icin 4 saatlik bar, 48-96 saat EMA, 0.50 medyan cikis histerezisi ve kilitli +/-0.40 agirlik (en fazla 0.80x brut maruziyet) secildi; ekonomik iddia yalnizca dusuk devire degil spot-perp pasif likidite ayrismasina baglandi.",
+      "Protokol ve teshis disiplini: parameters eksenleri (arm_mode, lookback_bars) 8 kombinasyon (p01..p08) uretir; yalnizca hb_bid_ask_ratio spot-perp farkini kullanan p01..p04 eligible_variants listesine kaydedildi, Hyblock girdisiz p05-p06 ve yalnizca perp p07-p08 teshis kontrolleri terfi havuzu disinda birakildi."
+    ]
+  }
+}
