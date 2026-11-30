@@ -45,6 +45,7 @@ def tmp_root(tmp_path: Path) -> Path:
 @pytest.fixture
 def native_root(tmp_root: Path) -> Path:
     (tmp_root / "config" / "native.toml").write_text(
+        '[paths]\ndata_dir = "market"\nlocked_dir = "locked"\n'
         '[evaluation]\nmode = "retrospective_archive"\n'
         'gate_policy = "practical_historical_v1"\n'
         'max_drawdown = 0.25\nmax_gross_exposure = 1.0\n', encoding="utf-8",

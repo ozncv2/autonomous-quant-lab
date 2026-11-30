@@ -80,6 +80,29 @@ def test_publish_commits_and_pushes_only_scoped_evidence(git_root):
     assert publish(root)["status"] == "no_changes"
 
 
+@pytest.mark.parametrize("configuration", [
+    '[core]\nworktree = G:/other-system\n',
+    '[include]\npath = G:/other-config\n',
+    '[includeIf "gitdir:H:/other-system/"]\npath = H:/other-config\n',
+    '[core]\nhooksPath = G:/other-hooks\n',
+    '[remote "origin"]\nurl = file:///G:/other-repository\n',
+])
+def test_publication_rejects_local_git_redirection_before_starting_git(git_root, monkeypatch, configuration):
+    root, _ = git_root
+    target = root / ".git/config"
+    target.write_text(target.read_text() + configuration)
+    before = (root / ".git/refs/heads/antigravity-native").read_bytes()
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Git must not start with a forbidden local repository context")
+
+    monkeypatch.setattr(subprocess, "run", forbidden)
+    result = publish(root)
+    assert result["status"] == "error"
+    assert result["committed"] is False
+    assert (root / ".git/refs/heads/antigravity-native").read_bytes() == before
+
+
 def test_unrelated_staged_work_is_preserved_and_deferred(git_root):
     root, remote = git_root
     before = git(root, "rev-parse", "HEAD")

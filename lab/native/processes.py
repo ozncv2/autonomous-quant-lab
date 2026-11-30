@@ -6,6 +6,7 @@ import sys
 import time
 
 from lab.native.settings import child_environment, digest, file_hash, runtime_dir, settings, source_identity
+from lab.native_disk import resolve_allowed_executable, resolve_allowed_path
 from lab.paths import paths_for
 from lab.policy import load_evaluation_policy, split_id
 from lab.store import atomic_write_json, process_started, read_json
@@ -129,6 +130,10 @@ class WorkerPool:
         return None
 
     def _launch(self, directory: Path, operation: dict) -> None:
+        env = child_environment(self.root)
+        resolve_allowed_executable(sys.executable, label="native worker Python")
+        for key in ("TEMP", "TMP", "TMPDIR", "PIP_CACHE_DIR", "PYTHONPYCACHEPREFIX", "PYTHONUSERBASE", "XDG_CACHE_HOME"):
+            resolve_allowed_path(env[key], label="native worker " + key).mkdir(parents=True, exist_ok=True)
         operation.update(state="launching", launched_at=time.time(), attempts=operation.get("attempts", 0) + 1)
         operation.pop("pid", None)
         operation.pop("started", None)
@@ -137,9 +142,9 @@ class WorkerPool:
         atomic_write_json(record, operation)
         try:
             with (directory / "worker.log").open("ab") as log:
-                child = subprocess.Popen([sys.executable, "-m", "lab.native.worker", "--root", str(self.root),
+                child = subprocess.Popen([sys.executable, "-E", "-s", "-B", "-m", "lab.native.worker", "--root", str(self.root),
                                           "--action", operation["action"], "--hid", operation["hid"], "--output", str(output)],
-                                         cwd=self.root, env=child_environment(self.root), stdin=subprocess.DEVNULL,
+                                         cwd=self.root, env=env, stdin=subprocess.DEVNULL,
                                          stdout=log, stderr=subprocess.STDOUT, shell=False)
         except OSError as error:
             operation.update(state="finished", error=str(error))

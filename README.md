@@ -15,7 +15,7 @@ Bu clone'u Antigravity App'te açıp normal varsayılan Gemini konuşmasına şu
 
 > AGENTS.md ve ag-native-bootstrap skill'ini uygula. Önce gerçek çalışma dizinini ve native doctor çıktısını kontrol et, sonra yerel kurulumu, veri kopyasını, native konuşmaları ve sidecar'ı kurup başlat. Kurulumu yapman için yetki veriyorum; yalnız eksik listesi çıkarıp tekrar izin isteme. Gerçek araç veya platform engeli varsa yapabildiğin adımları tamamla, engelin tam adımını bildir ve doğrulanmayan şeyi tamamlanmış gösterme.
 
-Kısa giriş [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md), ayrıntılı kurulum ve gerçek kabul adımları [docs/11-antigravity-baslatma.md](docs/11-antigravity-baslatma.md) içindedir. İlk clone'un henüz kurulu olmaması normaldir; `.venv`, arşiv kopyaları ve oturum kayıtları bu makinede oluşturulur. Windows'ta `py -3 -B scripts/native_doctor.py`, Linux/macOS'ta `python3 -B scripts/native_doctor.py` bağımlılıksız ve salt okunur ilk teşhisi verir. Python ortamını Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` hazırlar. Runtime bağımlılıkları `requirements-native.txt`, test bağımlılıkları `requirements-native-dev.txt` ile sabitlenir. Mevcut sanal ortamda temel işletim komutları şunlardır:
+Kısa giriş [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md), ayrıntılı kurulum ve gerçek kabul adımları [docs/11-antigravity-baslatma.md](docs/11-antigravity-baslatma.md) içindedir. İlk clone'un henüz kurulu olmaması normaldir; `.venv`, arşiv kopyaları ve oturum kayıtları bu makinede oluşturulur. Windows'ta `py -3 -E -S -B scripts/native_doctor.py`, Linux/macOS'ta `python3 -E -S -B scripts/native_doctor.py` bağımlılıksız ve salt okunur ilk teşhisi verir. Python ortamını Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` hazırlar. Runtime bağımlılıkları `requirements-native.txt`, test bağımlılıkları `requirements-native-dev.txt` ile sabitlenir. Mevcut sanal ortamda temel işletim komutları şunlardır:
 
 ```bash
 python -B -m lab native doctor
@@ -25,6 +25,8 @@ python -m lab native resume
 ```
 
 İlk kurulum, arşivin fiziksel ve hash doğrulamalı B kopyasını oluşturur. B'nin varsayılan veri yolları `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir; başka makinede gerçek kaynak/hedef yolları açıkça verilir. Lane workspace'leri üst repo yönergelerini miras almamak için `<clone_adı>_lanes/<lane>` kardeş dizinlerinde hazırlanır. Paylaşılan Git worktree, hardlink veri veya A'nın yeni kayıtlarını sürekli eşitleme kullanılmaz.
+
+Native veri yolları B'nin config ve kurulum kaydından gelir; süreçten miras alınmış `LAB_DATA_DIR`/`LAB_LOCKED_DIR` değerleri teşhiste uyarı olur ve B'yi yönlendirmez. Kalıcı User/Machine kaydı veya tamamlanamayan registry denetimi `host_policy_required` engelidir. Başlatıcılar venv/pip öncesinde `scripts/native_setup.py` denetimini yapar, kalıcı `LAB_*` değişkeni yazmaz ve alt süreç temp/cache alanlarını B içinde tutar. `G:` üzerinde okuma, yazma veya erişim testi yapılmaz; A'nın G worktree'si incelenmez, kaldırılmaz veya prune edilmez. B'nin Git bağımsızlığı yalnız yerel metadata ile kontrol edilir.
 
 Aktif başarı profili, aynı adayın train, validation ve tarihsel test dönemlerinin **her birinde** maliyet sonrası net pozitifliktir. Başlangıç risk sınırları %25 düşüş ve 1x brüt maruziyettir. Hesap/sızıntı/spec kusurları engeldir; p değeri, Sharpe, düşük örneklem ve stres sonuçları tek başına ret nedeni değildir. Başarısız adaydan sonra başka araştırma açılır; başarılı paket sonrası da kullanıcı durdurana kadar devam edilir. Yeni ücretli Hyblock verisi veya yeni ileri pencere beklenmez. Araştırma gerçek para işlemi açmaz.
 
@@ -107,7 +109,7 @@ Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `c
 .\.venv\Scripts\python -m lab data summary
 ```
 
-İndirmeyi sınırlamak için `--datasets klines_1m funding`, `--symbols BTCUSDT ETHUSDT`; mevcut ayları yenilemek için `--force` kullanılır. Testlerde `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` ortam değişkenleri sistemdeki veri yollarını geçersiz kılar.
+İndirmeyi sınırlamak için `--datasets klines_1m funding`, `--symbols BTCUSDT ETHUSDT`; mevcut ayları yenilemek için `--force` kullanılır. `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` ile yol değiştirme davranışı yalnız eski A/ortak çekirdek modunda korunur. Native B, testlerde de `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` değerlerini veri yolu seçmek için kullanmaz.
 
 `python -m lab data hyblock-fetch` ortak Drive klasörünü günceller ve ZIP dosyalarını SHA-256 ile doğrular. `python -m lab data hyblock-import` tabloları doğrudan ZIP dosyalarından aylık Parquet'e yazar. Her veri seti bir uç noktaya karşılık gelir ve tüm borsa, varyant ve değer sütunlarını içerir. Ayı aşan kaynak parçalarının satırları zaman damgasının UTC ayına yazılır. Tekrarlanan dakikalarda ve görüntülerde sıralamadaki son kaynak dosya geçerlidir. `python -m lab data hyblock-verify` Parquet satır ve boş hücre sayılarını kaynak kataloglarıyla karşılaştırır ve `state/hyblock_verify.md` raporunu yazar.
 

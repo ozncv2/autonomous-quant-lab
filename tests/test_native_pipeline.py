@@ -34,8 +34,13 @@ def system(tmp_root, monkeypatch):
     api = root / "lab/harness/api.py"
     api.parent.mkdir(parents=True)
     shutil.copy(PROJECT / "lab/harness/api.py", api)
-    monkeypatch.setenv("LAB_DATA_DIR", str(root / "data"))
-    monkeypatch.setenv("LAB_LOCKED_DIR", str(root / "locked"))
+    configuration = root / "config/native.toml"
+    lines = configuration.read_text().splitlines()
+    for index, line in enumerate(lines):
+        name = line.partition("=")[0].strip()
+        if name in {"data_dir", "locked_dir"}:
+            lines[index] = name + " = " + json.dumps(str(root / ("data" if name == "data_dir" else "locked")))
+    configuration.write_text("\n".join(lines) + "\n")
     subprocess.run(["git", "init", "-b", "antigravity-native"], cwd=root, check=True, capture_output=True)
     prepare_workspaces(root)
     queue = queue_for(root)
@@ -310,8 +315,15 @@ def test_model_subprocess_environment_excludes_provider_credentials(system, monk
     monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-test-key")
     monkeypatch.setenv("OPENAI_API_KEY", "not-a-real-test-key")
     monkeypatch.setenv("HYBLOCK_API_KEY", "not-a-real-test-key")
+    monkeypatch.setenv("LAB_DATA_DIR", "inherited-old-data")
+    monkeypatch.setenv("LAB_LOCKED_DIR", "inherited-old-locked")
+    monkeypatch.setenv("GIT_DIR", "inherited-other-repository")
+    monkeypatch.setenv("PYTHONPATH", "inherited-other-python")
     env = child_environment(system)
-    assert "PATH" in env and "LAB_DATA_DIR" in env
+    assert "PATH" in env
+    assert "LAB_DATA_DIR" not in env and "LAB_LOCKED_DIR" not in env
+    assert "GIT_DIR" not in env and "PYTHONPATH" not in env
+    assert all(Path(env[key]) == runtime_dir(system) / "tmp" for key in ("TEMP", "TMP", "TMPDIR"))
     assert not any("KEY" in key for key in env)
 
 

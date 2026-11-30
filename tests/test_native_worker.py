@@ -18,6 +18,55 @@ from test_harness_runner import implemented, ZERO
 ROOT = Path(__file__).resolve().parents[1]
 
 
+@pytest.mark.parametrize("root,output", [
+    ("G:/private", "H:/native/result.json"),
+    ("H:/native", "G:/private/result.json"),
+    ("H:/native", "\\\\?\\G:\\private\\result.json"),
+    ("H:/native", "file:///G:/private/result.json"),
+])
+def test_worker_rejects_forbidden_arguments_before_filesystem_access(root, output, monkeypatch, capsys):
+    from lab.native import worker
+
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Worker touched the filesystem before validating its paths")
+
+    for name in ("resolve", "exists", "stat", "lstat", "open"):
+        monkeypatch.setattr(Path, name, forbidden)
+    monkeypatch.setattr(worker, "FileLock", forbidden)
+    result = worker.main(["--root", root, "--output", output, "--action", "leakcheck", "--hid", "H-0001"])
+    assert result == 4
+    assert "G:" in capsys.readouterr().err
+
+
+def test_worker_rejects_indirect_output_before_creating_lock(tmp_path, monkeypatch, capsys):
+    from lab.native import worker
+
+    link = tmp_path / "operation"
+    link.symlink_to("G:/private", target_is_directory=True)
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Worker created a lock before checking the output path")
+
+    monkeypatch.setattr(worker, "FileLock", forbidden)
+    result = worker.main(["--root", str(tmp_path), "--output", str(link / "result.json"),
+                          "--action", "leakcheck", "--hid", "H-0001"])
+    assert result == 4
+    assert "symlinks or junctions" in capsys.readouterr().err
+
+
+def test_worker_output_cannot_escape_b_checkout(tmp_path, monkeypatch, capsys):
+    from lab.native import worker
+
+    output = tmp_path.parent / "other-system/result.json"
+    def forbidden(*args, **kwargs):
+        raise AssertionError("Worker attempted to lock another system's output")
+
+    monkeypatch.setattr(worker, "FileLock", forbidden)
+    result = worker.main(["--root", str(tmp_path), "--output", str(output),
+                          "--action", "leakcheck", "--hid", "H-0001"])
+    assert result == 4
+    assert "inside the B checkout" in capsys.readouterr().err
+
+
 def invoke(root, hid, output, action="leakcheck"):
     return subprocess.run([sys.executable, "-m", "lab.native.worker", "--root", str(root),
                            "--action", action, "--hid", hid, "--output", str(output)],

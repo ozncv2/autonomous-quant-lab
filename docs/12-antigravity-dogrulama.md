@@ -1,8 +1,20 @@
 # Antigravity native uygulama doğrulaması
 
-Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimine ve aynı günkü ilk kurulum düzeltmesine aittir. Gerçek piyasa karlılığı veya canlı Antigravity kabulü sonucu değildir.
+Bu kayıt `antigravity-native` branch'inin 30 Kasım 2026 tarihli uygulama teslimine, ilk kurulum ve ortam/disk düzeltmelerine aittir. Gerçek piyasa karlılığı veya canlı Antigravity kabulü sonucu değildir.
 
-## İlk kurulum düzeltmesinin doğrulaması
+## Ortam ve disk sınırının doğrulaması
+
+B, ilk bootstrap öncesinde de `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` süreç değerlerini kullanmaz; veri yolu seçimi kendi config ve değişmez kurulum kaydından yapılır. Eski A/ortak çekirdeğin environment önceliği korunmuştur. Yalnız bu iki değişkenin process ve Windows User/Machine kapsamları salt okunur denetlenir. Kalıcı tanım veya tamamlanamayan registry okuması `host_policy_required` üretir; hiçbir User/Machine değişkeni oluşturulmaz, silinmez veya değiştirilmez.
+
+G yolları native kaynak/hedef, runtime, receipt, manifest, interpreter ve ilgili alt süreç girişlerinde erişimden önce reddedilir. Fiziksel dizin denetimi symlink/junction hedefini takip etmez; POSIX venv'in son interpreter symlink'i hedef denetimiyle desteklenir. B'nin clone kontrolü yalnız kendi `.git` metadata'sını okur; dış worktree kaydına gitmez. Yerel Git config yönlendirmeleri yayın alt süreci başlamadan denetlenir. A'nın bildirilen G worktree'si okunmamış, taşınmamış, silinmemiş veya prune edilmemiştir.
+
+İki platform başlatıcısı ortak `scripts/native_setup.py` kullanır. `-E -S -B` ile çalışan ilk politika kontrolü venv, pip ve veri kopyasından öncedir. Worker ve sidecar `-E -s -B` ile başlar; temp/cache dizinleri B runtime alanında hazırlanır. Alt süreç ortamı ayrı sözlüktür; parent environment değiştirilmez. Başlatma skill'i ve işletim belgeleri bu davranışlarla güncellenmiştir.
+
+Python **3.13.5**, Linux ortamında tam paket yeniden çalıştırıldı: **978 test geçti**, **393 native test**, sıfır başarısızlık, hata veya atlama. Süre **193.90 saniye**. Önceki 839 testlik teslimin üzerine **139 regresyon vakası** eklendi. Windows registry erişim hataları, kalıcı kayıtlar, G alias'ları, junction/symlink, venv yönlendirmesi, dış worktree metadata'sı, CLI girdileri, worker çıktıları ve yayın yönlendirmeleri kontrollü fixture/mock ile sınandı. Ortam ve yol testleri gerçek G sürücüsüne erişmez. Normal araştırma/backtest/holdout ve kapsamı sınırlı Git yayın akışı da tam pakette geçmiştir.
+
+Doğrulanan kaynak kimliği: `3c85e19988b18b661f79b98a5f8b64f98940d299c92437fee4750d5f9a737d06`. Bootstrap skill frontmatter doğrulaması, Bash syntax ve `git diff --check` temizdir. Windows PowerShell script'i veya gerçek Antigravity App bu ortamda çalıştırılmadı. Bu uygulama kontrolleri işletim sistemi genelinde bir sandbox garantisi değildir; gerçek model/efor ve dosya/terminal izin kabulü kullanıcı makinesindeki kurulumda doğrulanmalıdır.
+
+## Önceki ilk kurulum düzeltmesi — 037aed1
 
 Kullanıcının gerçek Antigravity raporu, ilk kurulumun başlamadığını ve terminal aracının `\\H:\...` çalışma diziniyle hata verdiğini gösterdi. `.venv`, veri kopyası ve konuşma kayıtlarının henüz olmaması ilk kurulum durumudur. Bunun yanında teslimde bulunan aşağıdaki gerçek kusurlar düzeltildi:
 
@@ -17,7 +29,7 @@ Kullanıcının gerçek Antigravity raporu, ilk kurulumun başlamadığını ve 
 
 Python **3.13.5**, Linux ortamında tam paket yeniden çalıştırıldı: **839 test geçti**, sıfır hata ve sıfır başarısızlık. Bunların **254** tanesi native sistem testidir. Süre **130.94 saniye**. Aynı kaynak için bootstrap skill frontmatter doğrulaması, Bash syntax ve `git diff --check` temizdir.
 
-Doğrulanan güncel kaynak kimliği: `a4c8da4b7fadd719f6d388b5a5b96f4e26aba222bff47203ade304cae3c54713`.
+Bu önceki teslimin kaynak kimliği: `a4c8da4b7fadd719f6d388b5a5b96f4e26aba222bff47203ade304cae3c54713`.
 
 Yeni testler bağımlılıksız tanılamayı gerçekten `-I -S -B` ile, paket eksikliğini gerçek boş venv ile, dış workspace sınırlarını ve native durum ayrımını sınar. Windows junction denetimi testte simüle edilmiştir; Windows PowerShell veya gerçek Antigravity App üzerinde çalıştırılmış sayılmaz. App'in proje izinleri ve model/efor doğrulamasının kullanıcı ortamında tamamlanması halen gerçek kabul adımıdır. `operator_verified` alanıyla eksik metadata gizlenmez.
 

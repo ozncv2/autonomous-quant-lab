@@ -5,37 +5,27 @@ param(
 
 $ErrorActionPreference = "Stop"
 $NativeRepository = Split-Path -Parent $PSScriptRoot
-$NativePython = Join-Path $NativeRepository ".venv\Scripts\python.exe"
-Set-Location -LiteralPath $NativeRepository
-
-if (-not (Test-Path $NativePython)) {
-    if (Get-Command py -ErrorAction SilentlyContinue) {
-        $NativePythonSelector = "-3"
-        & py $NativePythonSelector -c 'import sys; sys.exit(int(sys.version_info < (3, 13)))'
-        if ($LASTEXITCODE -ne 0) {
-            $NativePythonSelector = "-3.13"
-            & py $NativePythonSelector -c 'import sys; sys.exit(int(sys.version_info < (3, 13)))'
-            if ($LASTEXITCODE -ne 0) { throw "Python 3.13 or newer is required" }
-        }
-        & py $NativePythonSelector -m venv (Join-Path $NativeRepository ".venv")
-    } else {
-        & python -c 'import sys; sys.exit(int(sys.version_info < (3, 13)))'
-        if ($LASTEXITCODE -ne 0) { throw "Python 3.13 or newer is required" }
-        & python -m venv (Join-Path $NativeRepository ".venv")
+foreach ($NativeLaunchPath in @($NativeRepository, $env:PATH, $env:PYTHONHOME, $env:PYTHONPATH, $env:PYTHONPYCACHEPREFIX)) {
+    if ($NativeLaunchPath -match '(?i)(^|[\\/;])g[:|]|[\\/]g\$([\\/]|$)') {
+        throw "Native setup refuses G: paths before launching Python"
     }
-    if ($LASTEXITCODE -ne 0) { throw "Native Python environment could not be created" }
 }
-
-& $NativePython -c 'import sys; sys.exit(int(sys.version_info < (3, 13)))'
-if ($LASTEXITCODE -ne 0) { throw "Invalid native Python version" }
-& $NativePython -m pip --version *> $null
-if ($LASTEXITCODE -ne 0) {
-    & $NativePython -m ensurepip --upgrade
-    if ($LASTEXITCODE -ne 0) { throw "pip could not be prepared in the native environment" }
+$NativeLauncher = Get-Command py -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
+$NativePythonArguments = @()
+if ($NativeLauncher) {
+    $NativePythonArguments = @("-3")
+} else {
+    $NativeLauncher = Get-Command python -CommandType Application -ErrorAction Stop | Select-Object -First 1
 }
-& $NativePython -m pip install -r (Join-Path $NativeRepository "requirements-native.txt")
-if ($LASTEXITCODE -ne 0) { throw "Pinned native dependencies could not be installed" }
-& $NativePython -m pip install --no-deps -e $NativeRepository
-if ($LASTEXITCODE -ne 0) { throw "Native dependencies could not be installed" }
-& $NativePython -B -m lab native --root $NativeRepository bootstrap @BootstrapArguments
+if ($NativeLauncher.Source -match '(?i)(^|[\\/])g[:|]|[\\/]g\$([\\/]|$)') {
+    throw "The Python launcher must not be on G:"
+}
+$NativeVersionCheck = 'import sys; sys.exit(int(sys.version_info < (3, 13)))'
+& $NativeLauncher.Source @NativePythonArguments -E -S -B -c $NativeVersionCheck
+if ($LASTEXITCODE -ne 0 -and $NativePythonArguments.Count) {
+    $NativePythonArguments = @("-3.13")
+    & $NativeLauncher.Source @NativePythonArguments -E -S -B -c $NativeVersionCheck
+}
+if ($LASTEXITCODE -ne 0) { throw "Python 3.13 or newer is required" }
+& $NativeLauncher.Source @NativePythonArguments -E -S -B (Join-Path $NativeRepository "scripts\native_setup.py") --root $NativeRepository @BootstrapArguments
 if ($LASTEXITCODE -ne 0) { throw "Native bootstrap did not complete" }

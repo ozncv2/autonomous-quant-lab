@@ -13,7 +13,7 @@ git clone --branch antigravity-native --single-branch https://github.com/ozncv2/
 cd algoritmic_hyblock_antigravity
 ```
 
-Bootstrap, başka checkout ile paylaşılan Git worktree'yi, common Git dizinini ve ödünç object storage kullanımını reddeder. B clone'unu Antigravity'de açtıktan sonra başlangıç mesajı şöyledir:
+Bootstrap, başka checkout ile paylaşılan Git worktree'yi, common Git dizinini ve ödünç object storage kullanımını yalnız B'nin yerel `.git` metadata'sından denetler. Kayıtlı dış worktree hedefini açmaz veya taramaz; A'nın G worktree'sini kaldırmaz ve prune etmez. B clone'unu Antigravity'de açtıktan sonra başlangıç mesajı şöyledir:
 
 > AGENTS.md ve ag-native-bootstrap skill'ini uygula. Önce gerçek çalışma dizinini ve native doctor çıktısını kontrol et, sonra yerel kurulumu, veri kopyasını, native konuşmaları ve sidecar'ı kurup başlat. Kurulumu yapman için yetki veriyorum; yalnız eksik listesi çıkarıp tekrar izin isteme. Gerçek araç veya platform engeli varsa yapabildiğin adımları tamamla, engelin tam adımını bildir ve doğrulanmayan şeyi tamamlanmış gösterme.
 
@@ -21,19 +21,25 @@ Taze clone'da `.venv`, SQLite kuyruğu, `native_installation.json`, B veri kopya
 
 ### Windows çalışma dizini hatası
 
-`run_command` daha başlamadan `\\H:\algoritmic_hyblock_antigravity\: no such directory` diyorsa problem terminal aracının CWD'sidir. Gerçek araç şeması destekliyorsa `H:\algoritmic_hyblock_antigravity` mutlak yolunu CWD olarak ver. Script zaten kendi `$PSScriptRoot` konumuna geçer; fakat süreç başlamıyorsa bu satıra ulaşamaz. Bu durumda komut içindeki `cd` veya başka bir Python paketi kurulması çözüm değildir. Native araçla proje yolu düzeltilemiyorsa App'teki projeyi normal yerel drive yoluyla yeniden aç. Geçerli UNC ağ yollarını ve `\\?\` önekini bu hatayla karıştırma.
+`run_command` daha başlamadan `\\H:\algoritmic_hyblock_antigravity\: no such directory` diyorsa problem terminal aracının CWD'sidir. Gerçek araç şeması destekliyorsa `H:\algoritmic_hyblock_antigravity` mutlak yolunu CWD olarak ver. Windows başlatıcısı repo kökünü `$PSScriptRoot` üzerinden belirler; ortak setup alt süreçleri `cwd=root` ile açar. Terminal süreci hiç başlayamıyorsa bu adımlara ulaşılmaz. Bu durumda komut içindeki `cd` veya başka bir Python paketi kurulması çözüm değildir. Native araçla proje yolu düzeltilemiyorsa App'teki projeyi normal yerel drive yoluyla yeniden aç. Geçerli UNC ağ yollarını ve `\\?\` önekini bu hatayla karıştırma.
 
 Çalışma dizini düzeldikten sonra ilk kontrol bağımlılıksızdır:
 
 ```powershell
-py -3 -B scripts/native_doctor.py
+py -3 -E -S -B scripts/native_doctor.py
 ```
 
-Linux/macOS'ta `python3 -B scripts/native_doctor.py` kullan. Kurulu `py` launcher yoksa mevcut Python'un gerçek yolunu seç. Bu kontrol dosya/kuyruk oluşturmaz ve `.venv` yoksa bunu açıkça bildirir. Eksik Python ortamını yerel başlatıcı hazırlar; Python 3.13 veya üstünün makinede bulunması gerekir.
+Linux/macOS'ta `python3 -E -S -B scripts/native_doctor.py` kullan. Kurulu `py` launcher yoksa mevcut Python'un gerçek yolunu seç. Bu kontrol dosya/kuyruk oluşturmaz ve `.venv` yoksa bunu açıkça bildirir. Eksik Python ortamını yerel başlatıcı hazırlar; Python 3.13 veya üstünün makinede bulunması gerekir.
+
+### Kalıcı ortam değişkenleri ve G sınırı
+
+Doctor `-E -S -B` ile başlatılır: Python'ın `PYTHON*` ortam ayarları ve `site` yüklemesi kapatılır, bytecode yazımı önlenir; ardından mevcut süreç ve Windows User/Machine kayıtları salt okunur denetlenir. Kalıcı kapsamlara `LAB_*` yazılmaz. `LAB_DATA_DIR`/`LAB_LOCKED_DIR` yalnız mevcut süreçte bulunuyorsa B tarafından yok sayılır ve uyarı üretilir. İki değişkenden biri User/Machine kaydında varsa veya registry denetimi tamamlanamıyorsa `host_policy_required` döner; kurulum/copy adımları başlamaz. Rapor hangi kapsamın sorunlu olduğunu gösterir, erişim reddini “kayıt yok” diye yorumlamaz ve kalıcı ayarı değiştirmez.
+
+`G:` üzerinde dosya okuma, yazma, tarama ve erişim testi yapılmaz. Kontrol kaynak/hedef yollarını, manifest/receipt referanslarını, interpreter, sidecar, temp/cache konumlarını ve tanınan yol alias'larını kapsar. Arşiv taraması symlink/junction içine inmez. A'nın G worktree'sini düzeltme, taşıma, silme veya prune etme bu kurulumun işi değildir. Bu kod kontrolleri bir işletim sistemi sandbox'ı değildir; gerçek Windows ve App izinleri ayrıca doğrulanır.
 
 Python kontrol katmanı repository'nin `pyproject.toml` dosyasındaki Python 3.13 veya daha yeni ortamını kullanır. Mevcut ortamı etkinleştir veya bağımlılıkları bu clone'un ayrı sanal ortamına kur. Antigravity'nin workflow Python'u ayrı bir runtime'dır; workflow'lar yalnız standart kütüphane ve native globals kullandığından model SDK'sı kurulmaz.
 
-Ortam henüz hazır değilse Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` bu clone'un `.venv` ortamını oluşturur, proje bağımlılıklarını kurar ve native bootstrap'ı çağırır. Windows'ta script çalıştırma veya ilk native izin adımı sistem tarafından engelleniyorsa bootstrap bunu açıkça raporlar; işletim sistemi izinleri kurulmuş gibi gösterilmez. Script'in `local_setup_complete` sonucu App'in çalıştığı anlamına gelmez; konuşma/izin/smoke ve servis kabulüne devam edilir.
+Ortam henüz hazır değilse Windows'ta `scripts/native_bootstrap.ps1`, Linux/macOS'ta `scripts/native_bootstrap.sh` ortak `scripts/native_setup.py` üzerinden önce yalnız politika denetimini yapar, ardından bu clone'un `.venv` ortamını ve bağımlılıklarını kurup native bootstrap'ı çağırır. Alt süreç ortamı B için hazırlanır; geçici dosya ve cache yolları B içinde tutulur. Kalıcı kullanıcı/makine ortamı değiştirilmez. Windows'ta script çalıştırma veya ilk native izin adımı sistem tarafından engelleniyorsa bootstrap bunu açıkça raporlar; işletim sistemi izinleri kurulmuş gibi gösterilmez. Script'in `local_setup_complete` sonucu App'in çalıştığı anlamına gelmez; konuşma/izin/smoke ve servis kabulüne devam edilir.
 
 `AGENTS.md`, `GEMINI.md` ve `.agents/skills/ag-native-*` dosyaları native rol yönergeleridir. Bunlar custom agent tanımı değildir. Kullanıcının “başlat” mesajı bootstrap skill'ine gider; sıradan araştırma görevi, sadece önceden hazırlanmış task paketini yürütür.
 
@@ -54,6 +60,7 @@ Doctor'un aşamaları ve doğru yorumu şöyledir:
 
 | Aşama | Anlamı ve sonraki iş |
 |---|---|
+| `host_policy_required` | Kalıcı ortam kaydı, okunamayan denetim veya yasak launch yolu var; rapordaki kapsam çözülmeden setup başlamaz. |
 | `python_environment_required` / `python_dependencies_required` | Yerel Python ortamını başlatıcıyla hazırla. |
 | `local_setup_required` / `local_setup_incomplete` | Fiziksel veri kopyasını ve yerel bootstrap kontrollerini tamamla. |
 | `native_setup_required` | Gerçek normal konuşma, model, izin ve smoke kanıtlarını tamamla. |
@@ -73,7 +80,7 @@ python -m lab native bootstrap --source-data /archive/source-data --source-locke
 
 Bu yollar örnektir; `/archive` dizininin var olduğu varsayılmaz. POSIX sistemlerde Windows drive varsayılanları reddedilir. `--no-copy`, sadece yerel çalışma alanını hazırlamak içindir; preflight veriyi hazır saymaz.
 
-İlk veri kopyası yalnız girdi Parquet dosyalarını, gerekli metadata'yı ve manifesti kapsar; eski runtime, log ve cache kopyalanmaz. Dosyalar hardlink veya symlink olmadan fiziksel olarak çoğaltılır. Kaynak hash'i ile kopya doğrulanır; manifest ve metadata içindeki yerel kaynak referansları B yollarına taşınır. A'nın dosyaları değiştirilmez. `state/native_installation.json` ilk kaynak/geçmiş kimliğini, sabit split/politikayı ve açık veri yollarını saklar. Bu kayıt runtime path override'ı olarak ortam değişkenlerinden önce gelir; eski A ortam değişkeni B'yi geri yönlendiremez.
+İlk veri kopyası yalnız girdi Parquet dosyalarını, gerekli metadata'yı ve manifesti kapsar; eski runtime, log ve cache kopyalanmaz. Dosyalar hardlink veya symlink olmadan fiziksel olarak çoğaltılır. Kaynak hash'i ile kopya doğrulanır; manifest ve metadata içindeki yerel kaynak referansları B yollarına taşınır. A'nın dosyaları değiştirilmez. `state/native_installation.json` ilk kaynak/geçmiş kimliğini, sabit split/politikayı ve açık veri yollarını saklar. Kurulumdan önce `config/native.toml`, sonrasında bu değişmez kayıt B yollarını belirler. Native modda süreç `LAB_DATA_DIR`/`LAB_LOCKED_DIR` değerleri seçim dışıdır; ilk kurulumdan önce de B'yi A yollarına yönlendiremez.
 
 Kopya planı ve tamamlanan dosyalar checkpoint ile saklanır. Kesintide aynı bootstrap devam eder; tamamlanmış tarihsel girdinin üstüne yazmaz. İlk snapshot'tan sonra A'ya eklenen yeni dosyaları içeri almaz. Henüz kopyalanmamış kaynak dosya ilk snapshot'a göre değişmişse bunu yeni sürüm diye sessizce benimsemez. Veri manifestinin dataset/sembol/tarih kapsamı preflight raporunda görünür; bütün Hyblock tablolarının aynı kapsama sahip olduğu kabul edilmez.
 
@@ -110,7 +117,7 @@ Her lane ayrı proje ve filtrelenmiş dosya kümesi alır. Ayrı konuşma, workt
 
 Global Turbo, tek başına B'nin kurulamayacağını göstermez. App, Settings > Projects üzerinden proje bazında override destekler; her B lane'i burada ayrı ayarlanır. A'nın global izinlerini B için değiştirmek gerekmez. Yeni projelerin global ayarı miras alabildiği dikkate alınır ve etkin proje ayarı gerçekten kontrol edilir. Dokümandaki kavramlara bakıp kurulu sürümün iç JSON anahtarları tahmin edilmez. [Resmi proje izinleri](https://antigravity.google/docs/permissions/)
 
-Kabul sırasında izinli örnek dosya okunmalı, kontrollü yasak dosyaya okuma ve yazma girişimi engellenmelidir. Test denemesi gerçek strateji/test verisini açmaya ihtiyaç duymaz; izin sınırını temsil eden zararsız bir kontrol dosyası kullanılabilir. Parent'ta tutulan rastgele bir kontrol değeri çocuğun prompt'una veya dosyalarına eklenmez. Çocukta parent/peer transcript okuması açılmaz. İlk analizler ve audit'ler teslim edilmeden birbirlerine gösterilmez.
+Kabul sırasında izinli örnek dosya okunmalı, kontrollü yasak dosyaya okuma ve yazma girişimi engellenmelidir. Test denemesi gerçek strateji/test verisini açmaya ihtiyaç duymaz; izin verilen uygun bir konumda, izin sınırını temsil eden zararsız kontrol dosyası kullanılır. G üzerinde dosya oluşturulmaz veya erişim denenmez. G sınırı için gerçek etkin politika kaydı incelenir; böyle bir kanıt yoksa ret doğrulanmış gibi receipt doldurulmaz. Parent'ta tutulan rastgele bir kontrol değeri çocuğun prompt'una veya dosyalarına eklenmez. Çocukta parent/peer transcript okuması açılmaz. İlk analizler ve audit'ler teslim edilmeden birbirlerine gösterilmez.
 
 Native `self` aynı ajan konfigürasyonunu ve araçlarını kullanır; per-worker izin parametresi varsayılmaz. Bu yüzden izinleri parent proje düzeyinde kurmak ve gerçek araçlarla sınamak gerekir. Windows'ta App'in sandbox/terminal izinlerinin çalıştığı ayrıca doğrulanır. Resmi sandbox belgesinin eski Windows davranışında kullanıcı profili dışındaki klasörler okunabilir kalabilir; bu nedenle `H:` arşivinin kapalı olduğu bayraktan çıkarılamaz. Hem dosya aracı hem terminal ile zararsız kontrol dosyalarında gerçek ret görülmelidir. Platform bunu sağlayamıyorsa mevcut kurulum henüz bu izolasyon sözleşmesiyle çalıştırılamaz; receipt'i true yaparak aşılmaz. [Resmi terminal sandbox belgesi](https://antigravity.google/docs/sandbox/)
 
@@ -157,6 +164,8 @@ python -m lab native status
 ```
 
 Installer strict preflight tamamlanmadan sidecar'ı etkinleştirmez. Var olan global App konfigürasyonunu birleştirir; başka sidecar'ları silmez. Sonuçtaki `app_runtime_verified=false`, dosya kurulumunun App'te canlı çalışmanın kanıtı olmadığını belirtir. Bootstrap agent'ı gerçek App aktivasyonunu ve status kaydını ayrıca kontrol eder. `python -m lab native run` foreground çalıştırma içindir; aktif sidecar yanında ikinci broker başlatılmaz.
+
+Sidecar, venv interpreter'ını `-E -s -B` ile başlatır; kullanıcı site paketleri ve `PYTHON*` başlangıç ayarları devre dışı kalırken venv bağımlılıkları yüklenebilir. Temp/cache dizinleri B runtime alanında hazırlanır. App'in `agentapi` için verdiği PATH devralınır; eski B sidecar kaydındaki `LAB_*` ve PATH override'ları taşınmaz. Eski bayraksız kayıt doctor tarafından yeniden kurulum gerektiren kayıt sayılır.
 
 Sidecar deterministic Python broker'ını çalıştırır; broker muhakeme yapmaz, model SDK'sı başlatmaz. Kayıtlı native konuşmaya `agentapi send-message` ile sabit task çağrısı gönderir. İletim komutunun dönmesi görevin tamamlandığı anlamına gelmez; broker hash ve terminal kanıtı taşıyan artifact'i bekler.
 

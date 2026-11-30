@@ -6,6 +6,7 @@ import sys
 from lab.native.contracts import LANES, LaneReceipt, TerminalEvidence
 from lab.native.settings import assert_branch, expected_lane, runtime_dir
 from lab.native.tasks import queue_for
+from lab.native_disk import resolve_allowed_path
 from lab.paths import paths_for, repo_root
 from lab.store import atomic_write_json, atomic_write_text, read_json
 
@@ -44,7 +45,11 @@ def parser() -> argparse.ArgumentParser:
 
 
 def execute(root: Path, args) -> dict:
-    root = root.resolve()
+    root = resolve_allowed_path(root, label="native repository")
+    for name in ("source_data", "source_locked", "data_dir", "locked_dir", "config_home", "receipt", "descriptor"):
+        value = getattr(args, name, None)
+        if value is not None:
+            setattr(args, name, resolve_allowed_path(value, base=root, label=name))
     if args.command not in {"status", "doctor"}:
         assert_branch(root)
     if args.command == "bootstrap":

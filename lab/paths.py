@@ -7,12 +7,14 @@ from pathlib import Path
 import tomllib
 
 from lab.config import PathConfig, load_system_config
+from lab.native_disk import assert_allowed_path, resolve_allowed_path
 
 
 def repo_root() -> Path:
-    current = Path.cwd().resolve()
+    current = resolve_allowed_path(Path.cwd(), label="repository cwd")
     for candidate in (current, *current.parents):
-        if (candidate / "config" / "system.toml").is_file():
+        config = resolve_allowed_path(candidate / "config" / "system.toml", label="repository configuration")
+        if config.is_file():
             return candidate
     raise FileNotFoundError("Repository root not found: config/system.toml is missing")
 
@@ -21,8 +23,11 @@ def repo_root() -> Path:
 class Paths:
     root: Path
     config: PathConfig
+    native: bool = False
 
     def resolve(self, value: str) -> Path:
+        if self.native:
+            return resolve_allowed_path(value, base=self.root, label="native configured path")
         return (self.root / value).resolve()
 
     @property
@@ -117,25 +122,30 @@ class Paths:
 
 
 def paths_for(root: Path) -> Paths:
-    """Resolve paths; LAB_DATA_DIR and LAB_LOCKED_DIR override the TOML values."""
+    """Resolve native-owned paths or legacy environment overrides."""
+    assert_allowed_path(root, label="repository root")
+    root = resolve_allowed_path(root, label="repository root")
+    resolve_allowed_path(root / "config" / "system.toml", label="system configuration")
     config = load_system_config(root).paths
-    native_file = root / "config" / "native.toml"
+    native_file = resolve_allowed_path(root / "config" / "native.toml", label="native configuration")
     native = {}
+    native_active = False
     if native_file.is_file():
         with native_file.open("rb") as handle:
             native = tomllib.load(handle)
-        if native.get("runtime", {}).get("enabled", True) is not True:
-            native = {}
-    if native:
+        native_active = native.get("runtime", {}).get("enabled", True) is True
+    if native_active:
         values = native.get("paths", {})
         config = replace(config, **{field: values[field] for field in ("data_dir", "locked_dir") if field in values})
     overrides = {
         field: os.environ[variable]
         for field, variable in (("data_dir", "LAB_DATA_DIR"), ("locked_dir", "LAB_LOCKED_DIR"))
-        if variable in os.environ
+        if not native_active and variable in os.environ
     }
     installation = root / "state" / "native_installation.json"
-    if native and installation.is_file():
+    if native_active:
+        installation = resolve_allowed_path(installation, label="native installation")
+    if native_active and installation.is_file():
         receipt = json.loads(installation.read_text(encoding="utf-8"))
         if not isinstance(receipt, dict):
             raise ValueError("Native installation must be a JSON object")
@@ -146,4 +156,4 @@ def paths_for(root: Path) -> Paths:
                 if not isinstance(receipt[field], str) or not receipt[field]:
                     raise ValueError("Invalid native installation path override")
                 overrides[field] = receipt[field]
-    return Paths(root.resolve(), replace(config, **overrides))
+    return Paths(root, replace(config, **overrides), native=native_active)

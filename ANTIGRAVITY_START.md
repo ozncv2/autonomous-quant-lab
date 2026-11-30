@@ -11,10 +11,12 @@ Antigravity App'te bu branch'in B için ayrılmış clone'unu gerçek yerel yolu
 Bağımlılıklar kurulmadan da teşhis alınabilir:
 
 ```powershell
-py -3 -B scripts/native_doctor.py
+py -3 -E -S -B scripts/native_doctor.py
 ```
 
-Linux/macOS'ta `python3 -B scripts/native_doctor.py` kullanılır. Doctor yalnız okur; eksik dosyaları oluşturup kurulmuş izlenimi vermez. Yerel hazırlık, native kabul, sidecar kaydı ve canlı servis gözlemini ayrı bildirir.
+Linux/macOS'ta `python3 -E -S -B scripts/native_doctor.py` kullanılır. Doctor yalnız okur; eksik dosyaları oluşturup kurulmuş izlenimi vermez. Yerel hazırlık, native kabul, sidecar kaydı ve canlı servis gözlemini ayrı bildirir. `-E -S -B`, Python'ın `PYTHON*` ortam ayarlarını ve `site` yüklemesini kapatır, bytecode yazmasını önler; doctor ortam kayıtlarını yine salt okunur olarak denetler.
+
+B veri yollarını kendi config/kurulum kaydından alır. Miras alınmış süreç `LAB_DATA_DIR`/`LAB_LOCKED_DIR` değerleri uyarıyla yok sayılır; kalıcı User/Machine kaydı veya okunamayan registry denetimi `host_policy_required` olarak kurulumu durdurur. Başlatıcılar kalıcı `LAB_*` değişkeni yazmaz; venv/pip öncesi ortak kurulum kontrolünü çalıştırır ve alt süreçlerin temp/cache alanını B içinde tutar. `G:` sürücüsünde okuma/yazma veya test yapılmaz; A'nın G worktree'sine dokunulmaz. Bunlar uygulama kontrolleridir; gerçek Windows/App izin kabulü ayrıca gerekir.
 
 Kurulum skill'i yerel çalışma alanlarını hazırlar, kurulu Antigravity'nin gerçek konuşma yönetimi yeteneğini kullanır, altı normal lane'i kaydeder ve sabit workflow ile App sidecar'ını bağlar. Worker workspace'leri repo dışındaki `<clone_adı>_lanes` kardeş klasöründe tutulur. Custom agent veya dış model API'si gerekmez. Antigravity ilk script/araç izni, model doğrulaması ya da native oturum erişimi için kullanıcı işlemi istiyorsa bunun somut adımı bildirilir. Bu platform adımlarının her kurulumda tamamen otomatik yapılabildiği henüz doğrulanmış değildir. Sonraki olağan araştırma turları arasında mesaj taşıman gerekmez.
 

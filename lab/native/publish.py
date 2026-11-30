@@ -28,6 +28,7 @@ from lab.harness.simulate import align_weights, load_brackets, simulate
 from lab.native.contracts import SafeId, canonical_json
 from lab.native.results import AuditResult
 from lab.native.settings import assert_branch, runtime_dir
+from lab.native_disk import resolve_allowed_path
 from lab.paths import paths_for, repo_root
 from lab.registry import load_card
 from lab.schemas import HypothesisId, RunRecord, Spec
@@ -56,6 +57,7 @@ def _branch(root: Path) -> str:
 
 
 def _safe_file(root: Path, path: Path) -> bytes:
+    path = resolve_allowed_path(path, label="native publication input")
     relative = path.relative_to(root)
     current = root
     for part in relative.parts:
@@ -165,7 +167,7 @@ def _bound_candidate(root: Path, hid: str) -> _BoundCandidate:
 
 
 def package_candidate(root: Path, hid: str) -> dict[str, Any]:
-    root = root.resolve()
+    root = resolve_allowed_path(root, label="native product repository")
     _branch(root)
     TypeAdapter(HypothesisId).validate_python(hid)
     with FileLock(runtime_dir(root) / "package.lock", stale_seconds=3600, timeout=30):
@@ -261,7 +263,7 @@ def package_candidate(root: Path, hid: str) -> dict[str, Any]:
 def reproduce_candidate(root: Path, hid: str) -> dict[str, Any]:
     from lab.native.worker import StrategyGuard, preload
 
-    root = root.resolve()
+    root = resolve_allowed_path(root, label="native reproduction repository")
     _branch(root)
     bound = _bound_candidate(root, hid)
     config = load_system_config(root)
@@ -338,7 +340,11 @@ def _allowed(path: str) -> bool:
 
 
 def _git(root: Path, *args: str, input: str | None = None) -> subprocess.CompletedProcess:
-    env = os.environ.copy()
+    from lab.native.bootstrap import _independent_clone, _require_host_policy, host_policy
+    root = resolve_allowed_path(root, label="native publication repository")
+    _require_host_policy(host_policy())
+    _independent_clone(root)
+    env = {key: value for key, value in os.environ.items() if key.upper() not in {"LAB_DATA_DIR", "LAB_LOCKED_DIR"}}
     env.update(GIT_TERMINAL_PROMPT="0", GCM_INTERACTIVE="never", GIT_LITERAL_PATHSPECS="1")
     return subprocess.run(["git", *args], cwd=root, env=env, input=input, capture_output=True,
                           text=True, encoding="utf-8", errors="replace", timeout=60)
@@ -362,9 +368,9 @@ def _pending_scope(root: Path, remote: str, head: str) -> bool:
 
 
 def publish(root: Path) -> dict[str, Any]:
-    root = root.resolve()
     committed = False
     try:
+        root = resolve_allowed_path(root, label="native publication repository")
         branch = _branch(root)
         with FileLock(runtime_dir(root) / "publish.lock", stale_seconds=3600, timeout=30):
             staged = _paths(_git(root, "diff", "--cached", "--name-only", "-z"))

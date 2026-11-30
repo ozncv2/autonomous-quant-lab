@@ -2,14 +2,16 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import subprocess
+import re
 import tomllib
 
 from lab.native.contracts import LANES
+from lab.native_disk import assert_allowed_environment, assert_allowed_path, path_entries, resolve_allowed_path, walk_allowed_files
 
 
 def native_enabled(root: Path) -> bool:
-    path = root / "config" / "native.toml"
+    root = resolve_allowed_path(root, label="native checkout")
+    path = resolve_allowed_path(root / "config" / "native.toml", label="native configuration")
     if not path.is_file():
         return False
     with path.open("rb") as handle:
@@ -18,19 +20,22 @@ def native_enabled(root: Path) -> bool:
 
 
 def settings(root: Path) -> dict:
-    with (root / "config" / "native.toml").open("rb") as handle:
+    root = resolve_allowed_path(root, label="native checkout")
+    with resolve_allowed_path(root / "config" / "native.toml", label="native configuration").open("rb") as handle:
         return tomllib.load(handle)
 
 
 def runtime_dir(root: Path) -> Path:
+    root = resolve_allowed_path(root, label="native checkout")
     value = settings(root).get("runtime", {}).get("directory", ".native-runtime")
-    result = (root / value).resolve()
-    if not result.is_relative_to(root.resolve()) or result == root.resolve():
+    result = resolve_allowed_path(value, base=root, label="native runtime")
+    if not result.is_relative_to(root) or result == root:
         raise ValueError("Native runtime must be a dedicated directory inside the B checkout")
     return result
 
 
 def _physical_directory(path: Path) -> None:
+    resolve_allowed_path(path, label="native lane")
     for component in (path, *path.parents):
         if component.is_symlink() or component.is_junction():
             raise ValueError("Native lane paths cannot traverse symlinks or junctions")
@@ -47,12 +52,8 @@ def _outside_git(path: Path) -> None:
 
 
 def lane_root(root: Path) -> Path:
-    source = Path(root).expanduser()
-    if ".." in source.parts:
-        raise ValueError("Native lane source paths cannot contain parent traversal")
-    source = source.absolute()
-    _physical_directory(source)
-    canonical = source.resolve()
+    canonical = resolve_allowed_path(root, label="native lane source")
+    _physical_directory(canonical)
     if not canonical.name:
         raise ValueError("Native checkout requires a dedicated named directory")
     destination = canonical.with_name(canonical.name + "_lanes")
@@ -69,7 +70,7 @@ def lane_dir(root: Path, lane: str) -> Path:
 
 
 def file_hash(path: Path) -> str:
-    with path.open("rb") as handle:
+    with resolve_allowed_path(path, label="native hash input", strict=True).open("rb") as handle:
         return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
@@ -78,14 +79,58 @@ def digest(value) -> str:
                                      ensure_ascii=False, allow_nan=False).encode()).hexdigest()
 
 
+def _git_identity(root: Path) -> tuple[str, str]:
+    storage = resolve_allowed_path(root / ".git", label="native Git storage")
+    head = resolve_allowed_path(storage / "HEAD", label="native Git HEAD")
+    if not head.is_file():
+        return "", "uncommitted"
+    value = head.read_text(encoding="utf-8").strip()
+    if re.fullmatch(r"[a-fA-F0-9]{40}|[a-fA-F0-9]{64}", value):
+        return "", value.lower()
+    if not value.startswith("ref: refs/heads/"):
+        raise ValueError("Native Git HEAD must name a local branch")
+    reference = value[5:]
+    if ("\\" in reference or any(part in {"", ".", ".."} for part in reference.split("/"))
+            or not re.fullmatch(r"refs/heads/[A-Za-z0-9._/-]+", reference)):
+        raise ValueError("Native Git HEAD contains an unsafe reference")
+    branch = reference[len("refs/heads/"):]
+    loose = resolve_allowed_path(storage / reference, label="native Git branch")
+    commit = "uncommitted"
+    if loose.is_file():
+        commit = loose.read_text(encoding="utf-8").strip()
+    else:
+        packed = resolve_allowed_path(storage / "packed-refs", label="native Git packed refs")
+        if packed.is_file():
+            for line in packed.read_text(encoding="utf-8").splitlines():
+                fields = line.split()
+                if len(fields) == 2 and fields[1] == reference:
+                    commit = fields[0]
+                    break
+    if commit != "uncommitted" and not re.fullmatch(r"[a-fA-F0-9]{40}|[a-fA-F0-9]{64}", commit):
+        raise ValueError("Native Git branch has an invalid commit identity")
+    return branch, commit.lower()
+
+
 def source_identity(root: Path) -> dict[str, str]:
-    paths = sorted({*root.glob("lab/**/*.py"), *root.glob("config/*.toml"),
-                    *root.glob(".agents/skills/**/SKILL.md"), *root.glob("workflows/*.py"),
-                    *(p for p in (root / "AGENTS.md", root / "pyproject.toml") if p.is_file())})
+    root = resolve_allowed_path(root, label="native checkout")
+    paths = set()
+    for name in ("lab", "config", ".agents/skills", "workflows"):
+        directory = resolve_allowed_path(root / name, label="native source directory")
+        if not directory.is_dir():
+            continue
+        for path in walk_allowed_files(directory, label="native source"):
+            if ((name == "lab" and path.suffix == ".py")
+                    or (name == "config" and path.parent == directory and path.suffix == ".toml")
+                    or (name == ".agents/skills" and path.name == "SKILL.md")
+                    or (name == "workflows" and path.parent == directory and path.suffix == ".py")):
+                paths.add(path)
+    for name in ("AGENTS.md", "pyproject.toml"):
+        path = resolve_allowed_path(root / name, label="native source")
+        if path.is_file():
+            paths.add(path)
+    paths = sorted(paths)
     checksum = digest({p.relative_to(root).as_posix(): file_hash(p) for p in paths})
-    result = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True)
-    return {"source_commit": result.stdout.strip() if result.returncode == 0 else "uncommitted",
-            "source_hash": checksum}
+    return {"source_commit": _git_identity(root)[1], "source_hash": checksum}
 
 
 def expected_lane(root: Path, lane: str) -> tuple[str, str]:
@@ -97,9 +142,10 @@ def expected_lane(root: Path, lane: str) -> tuple[str, str]:
 
 
 def assert_branch(root: Path) -> str:
-    result = subprocess.run(["git", "branch", "--show-current"], cwd=root, capture_output=True, text=True)
+    root = resolve_allowed_path(root, label="native checkout")
+    branch, _ = _git_identity(root)
     expected = settings(root).get("runtime", {}).get("branch", "antigravity-native")
-    if result.returncode or result.stdout.strip() != expected:
+    if branch != expected:
         raise ValueError(f"Native work requires branch {expected}; no writes were authorized")
     return expected
 
@@ -110,14 +156,31 @@ def refuse_external_provider(root: Path) -> None:
 
 
 def child_environment(root: Path) -> dict[str, str]:
-    from lab.paths import paths_for
-
-    paths = paths_for(root)
-    allowed = {"PATH", "PATHEXT", "SystemRoot", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "TMPDIR",
+    root = resolve_allowed_path(root, label="native checkout")
+    directory = runtime_dir(root)
+    allowed = {"PATHEXT", "SystemRoot", "SYSTEMROOT", "WINDIR",
                "LANG", "LC_ALL", "HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA",
                "OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"}
     env = {key: value for key, value in os.environ.items() if key in allowed}
-    env.update(LAB_DATA_DIR=str(paths.data_dir), LAB_LOCKED_DIR=str(paths.locked_dir),
-               PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1")
-    env.pop("PYTHONPATH", None)
+    safe_path = []
+    for entry in path_entries(os.environ.get("PATH", "")):
+        if not entry:
+            continue
+        try:
+            safe_path.append(str(resolve_allowed_path(entry.strip('"'), base=root, label="native child PATH")))
+        except (OSError, ValueError):
+            continue
+    env["PATH"] = os.pathsep.join(safe_path)
+    for key in ("HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA"):
+        if key in env:
+            try:
+                resolve_allowed_path(env[key], label="native child " + key)
+            except (OSError, ValueError):
+                env[key] = str(directory / "home" / key.lower())
+    temp = str(directory / "tmp")
+    cache = directory / "cache"
+    env.update(TEMP=temp, TMP=temp, TMPDIR=temp, PYTHONPYCACHEPREFIX=str(cache / "python"),
+               PIP_CACHE_DIR=str(cache / "pip"), PYTHONUSERBASE=str(cache / "userbase"),
+               XDG_CACHE_HOME=str(cache), PYTHONDONTWRITEBYTECODE="1", PYTHONUNBUFFERED="1", PYTHONNOUSERSITE="1")
+    assert_allowed_environment(env)
     return env

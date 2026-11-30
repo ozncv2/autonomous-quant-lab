@@ -23,6 +23,7 @@ from lab.harness.api import StrategyContext
 from lab.harness.holdout import run_holdout
 from lab.harness.leak import static_check
 from lab.harness.simulate import align_weights
+from lab.native_disk import assert_allowed_path, resolve_allowed_path
 from lab.paths import paths_for
 from lab.policy import load_evaluation_policy
 from lab.registry import load_card
@@ -193,10 +194,21 @@ def main(argv=None) -> int:
     parser.add_argument("--hid", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
-    root, output = args.root.resolve(), args.output.resolve()
     if not re.fullmatch(r"H-\d{4,}", args.hid):
         return 4
-    lock = FileLock(output.parent / "worker.lock", stale_seconds=315360000, timeout=0)
+    try:
+        assert_allowed_path(args.root, label="native worker repository")
+        assert_allowed_path(args.output, label="native worker output")
+        root = resolve_allowed_path(args.root, label="native worker repository")
+        output = resolve_allowed_path(args.output, base=root, label="native worker output")
+        if output == root or not output.is_relative_to(root):
+            raise ValueError("Native worker output must remain inside the B checkout")
+        lock_file = resolve_allowed_path(output.parent / "worker.lock", label="native worker lock")
+        started_file = resolve_allowed_path(output.parent / "worker_started.json", label="native worker receipt")
+    except (OSError, ValueError) as error:
+        print(str(error), file=sys.stderr)
+        return 4
+    lock = FileLock(lock_file, stale_seconds=315360000, timeout=0)
     try:
         lock.acquire()
     except TimeoutError:
@@ -207,7 +219,7 @@ def main(argv=None) -> int:
             if (previous.get("action"), previous.get("hid"), previous.get("root")) != (args.action, args.hid, str(root)):
                 return 4
             return int(previous["exit_code"])
-        atomic_write_json(output.parent / "worker_started.json", {
+        atomic_write_json(started_file, {
             "pid": os.getpid(), "started": process_started(os.getpid()), "ts": utcnow().isoformat(),
             "root": str(root), "action": args.action, "hid": args.hid,
         })

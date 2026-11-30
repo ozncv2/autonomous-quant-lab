@@ -348,15 +348,25 @@ def test_sidecar_merges_configuration_and_preserves_venv_interpreter(bootstrap_r
     _ready_lanes(root)
     home = root / "app-config"
     atomic_write_json(home / "config.json", {"theme": "dark", "sidecars": {"unrelated": {"enabled": True}}})
+    _, existing_sidecar, _ = native._sidecar_locations(root, home)
+    atomic_write_json(existing_sidecar, {"env": {"LAB_DATA_DIR": "G:/system-a-data", "Path": "stale-path", "EXTRA_SETTING": "keep"}})
+    before_environment = dict(os.environ)
     result = native.install_sidecar(root, config_home=home)
+    assert dict(os.environ) == before_environment
     sidecar = read_json(Path(result["sidecar_file"]))
     config = read_json(home / "config.json")
     assert config["theme"] == "dark"
     assert config["sidecars"]["unrelated"] == {"enabled": True}
     assert config["sidecars"][result["id"]]["enabled"] is True
     assert sidecar["command"] == str(Path(sys.executable).absolute())
-    assert sidecar["args"] == [str(root / "scripts/native_broker.py"), "--root", str(root), "run"]
+    assert sidecar["args"] == ["-E", "-s", "-B", str(root / "scripts/native_broker.py"), "--root", str(root), "run"]
     assert sidecar["restart_policy"] == "always"
+    assert sidecar["env"]["EXTRA_SETTING"] == "keep"
+    assert not any(key.upper().startswith("LAB_") or key.upper() == "PATH" for key in sidecar["env"])
+    for key in native.SIDECAR_PATH_VARIABLES:
+        directory = Path(sidecar["env"][key])
+        assert directory.is_relative_to(runtime_dir(root))
+        assert directory.is_dir()
     assert result["app_runtime_verified"] is False
 
 
@@ -453,8 +463,14 @@ def test_doctor_distinguishes_setup_from_verified_running_service(bootstrap_root
     assert report["phase"] == "sidecar_setup_required"
     assert report["native_ready"] is True
     assert report["ready"] is False
-    native.install_sidecar(root, config_home=home)
+    saved = native.install_sidecar(root, config_home=home)
     assert native.doctor(root, config_home=home)["phase"] == "app_start_required"
+    sidecar_file = Path(saved["sidecar_file"])
+    old = read_json(sidecar_file)
+    old["args"] = old["args"][3:]
+    atomic_write_json(sidecar_file, old)
+    assert native.doctor(root, config_home=home)["phase"] == "sidecar_setup_required"
+    native.install_sidecar(root, config_home=home)
     atomic_write_json(runtime_dir(root) / "service.json", {"state": "running", "at": datetime.now(UTC).timestamp()})
     assert native.doctor(root, config_home=home)["phase"] == "app_start_required"
     with FileLock(runtime_dir(root) / "broker.lock", stale_seconds=300):
