@@ -276,12 +276,17 @@ class Broker:
         result["maintenance"] = maintenance_tick(self.root, result, transport=self.transport)
         if result["maintenance"]["blocks_research"] and result["state"] != "stopped":
             result["state"] = "maintenance_required"
+        from lab.native.quota_shutdown import evaluate_quota_shutdown
+        quota_shutdown = evaluate_quota_shutdown(self.root, result)
+        if quota_shutdown.get("enabled"):
+            result["quota_shutdown"] = quota_shutdown
         atomic_write_json(runtime_dir(self.root) / "service.json", result)
         return result
 
     def _tick(self, *, dispatch: bool = True, publish: bool = True) -> dict:
         assert_branch(self.root)
         self.workers.reconcile()
+        oom_incidents = self.workers.oom_incidents() if hasattr(self.workers, "oom_incidents") else []
         events = self.collect()
         applied = self.apply_ready()
         stopped = paths_for(self.root).stop.is_file()
@@ -293,8 +298,11 @@ class Broker:
             from lab.native.maintenance import maintenance_status
             control = readiness(self.root)
             maintenance = maintenance_status(self.root)
-        blocked = controlled and (not control["ready"] or maintenance["blocks_research"])
+        oom_blocked = bool(oom_incidents)
+        blocked = oom_blocked or (controlled and (not control["ready"] or maintenance["blocks_research"]))
         errors = [] if stopped or blocked else plan(self.root, self.queue, self.workers)
+        if oom_incidents:
+            errors = [*errors, *(item.get("error", "Worker OOM-killed") for item in oom_incidents)]
         deliveries = (self._dispatch() if controlled else self.dispatch()) if dispatch and not stopped and not blocked else []
         publication = None
         if publish and self.config.get("publish", True) and time.time() - self.last_publish >= 60:
@@ -306,6 +314,8 @@ class Broker:
                   "queue": self.queue.status(), "workers": self.workers.status(),
                   "events": events, "applied": applied, "deliveries": deliveries,
                   "errors": errors, "publication": publication}
+        if oom_incidents:
+            result["oom_incidents"] = oom_incidents
         if controlled:
             result.update(native_ready=control["ready"], local_ready=True)
             if blocked and not stopped:
@@ -314,6 +324,8 @@ class Broker:
                 if not stopped:
                     result["state"] = "waiting_native_acceptance"
                 result["errors"] = [*errors, *control["errors"]]
+        elif oom_blocked and not stopped:
+            result["state"] = "maintenance_required"
         atomic_write_json(runtime_dir(self.root) / "service.json", result)
         return result
 

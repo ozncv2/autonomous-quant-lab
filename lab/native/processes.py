@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import shutil
 import signal
 import subprocess
 import sys
@@ -10,6 +11,107 @@ from lab.native_disk import resolve_allowed_executable, resolve_allowed_path
 from lab.paths import paths_for
 from lab.policy import load_evaluation_policy, split_id
 from lab.store import atomic_write_json, process_started, read_json
+
+
+def _systemd_env() -> dict[str, str]:
+    env: dict[str, str] = {}
+    runtime = os.environ.get("XDG_RUNTIME_DIR")
+    if not runtime and hasattr(os, "getuid"):
+        candidate = f"/run/user/{os.getuid()}"
+        if Path(candidate).is_dir():
+            runtime = candidate
+    if runtime:
+        env["XDG_RUNTIME_DIR"] = runtime
+        bus = Path(runtime) / "bus"
+        if bus.exists() and "DBUS_SESSION_BUS_ADDRESS" not in os.environ:
+            env["DBUS_SESSION_BUS_ADDRESS"] = f"unix:path={bus}"
+    return env
+
+
+def _cgroup_scope_tools() -> tuple[str, str] | None:
+    if sys.platform != "linux":
+        return None
+    systemd_run = shutil.which("systemd-run")
+    systemctl = shutil.which("systemctl")
+    if not systemd_run or not systemctl:
+        return None
+    runtime = _systemd_env().get("XDG_RUNTIME_DIR")
+    if not runtime or not (Path(runtime) / "systemd" / "private").exists():
+        return None
+    return systemd_run, systemctl
+
+
+def _memory_limits(root: Path) -> tuple[int, int]:
+    runtime = settings(root).get("runtime", {})
+    mem_gb = float(runtime.get("worker_memory_max_gb", 12))
+    if mem_gb <= 0:
+        return 0, 0
+    swap_gb = max(0.0, float(runtime.get("worker_memory_swap_max_gb", 0)))
+    return int(mem_gb * 1024**3), int(swap_gb * 1024**3)
+
+
+def _detect_cgroup_oom(unit: str, exit_code: int | None = None) -> dict | None:
+    if sys.platform != "linux" or not unit:
+        return None
+    systemctl = shutil.which("systemctl")
+    if not systemctl:
+        return None
+    env = {**os.environ, **_systemd_env()}
+    try:
+        checked = subprocess.run(
+            [systemctl, "--user", "show", unit, "-p", "Result", "-p", "ActiveState", "-p", "SubState", "-p", "MemoryPeak"],
+            env=env, capture_output=True, text=True, timeout=10, check=False, shell=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return None
+    props: dict[str, str] = {}
+    for line in checked.stdout.splitlines():
+        if "=" in line:
+            key, value = line.split("=", 1)
+            props[key.strip()] = value.strip()
+    if props.get("Result") != "oom-kill":
+        return None
+    peak_raw = props.get("MemoryPeak", "")
+    peak = int(peak_raw) if peak_raw.isdigit() else None
+    try:
+        subprocess.run([systemctl, "--user", "reset-failed", unit], env=env,
+                       capture_output=True, text=True, timeout=10, check=False, shell=False)
+    except (OSError, subprocess.SubprocessError):
+        pass
+    return {
+        "oom_killed": True,
+        "source": "cgroup_v2_systemd",
+        "unit": unit,
+        "result": "oom-kill",
+        "memory_peak_bytes": peak,
+        "exit_code": exit_code if exit_code is not None else 137,
+    }
+
+
+def _preserve_measurements(root: Path) -> bool:
+    try:
+        from lab.harness.runner import recover_measurement_writes
+        recover_measurement_writes(root)
+        return True
+    except Exception:
+        return False
+
+
+def resolve_oom_operations(root: Path, incident_id: str | None = None) -> int:
+    directory = runtime_dir(root) / "operations"
+    if not directory.is_dir():
+        return 0
+    resolved = 0
+    for path in directory.glob("*/operation.json"):
+        operation = read_json(path)
+        if operation.get("state") == "oom_killed":
+            operation["state"] = "oom_resolved"
+            operation["oom_resolved_at"] = time.time()
+            if incident_id:
+                operation["resolved_by_incident"] = incident_id
+            atomic_write_json(path, operation)
+            resolved += 1
+    return resolved
 
 
 class WorkerPool:
@@ -46,6 +148,54 @@ class WorkerPool:
     def _live(self, operation: dict, directory: Path) -> bool:
         return self._process(operation, directory) is not None
 
+    def _detect_oom(self, operation: dict, exit_code: int | None = None) -> dict | None:
+        unit = operation.get("cgroup_unit")
+        if not isinstance(unit, str) or not unit:
+            return None
+        detected = _detect_cgroup_oom(unit, exit_code=exit_code)
+        if detected is None:
+            return None
+        if operation.get("memory_max_bytes") is not None:
+            detected["memory_max_bytes"] = operation["memory_max_bytes"]
+        if operation.get("memory_swap_max_bytes") is not None:
+            detected["memory_swap_max_bytes"] = operation["memory_swap_max_bytes"]
+        return detected
+
+    def _handle_oom(self, operation: dict, directory: Path, oom: dict) -> None:
+        preserved = _preserve_measurements(self.root)
+        limit_bytes = oom.get("memory_max_bytes") or operation.get("memory_max_bytes")
+        peak_bytes = oom.get("memory_peak_bytes")
+        details = []
+        if isinstance(limit_bytes, int) and limit_bytes > 0:
+            details.append(f"limit={limit_bytes / (1024**3):.2f}GiB")
+        if isinstance(peak_bytes, int) and peak_bytes > 0:
+            details.append(f"peak={peak_bytes / (1024**3):.2f}GiB")
+        suffix = f" ({', '.join(details)})" if details else ""
+        message = (
+            f"Worker OOM-killed by Linux cgroup v2 during {operation['action']} for {operation['hid']}"
+            f"{suffix}; halted without blind retries, completed measurements preserved, maintenance required"
+        )
+        output = directory / "result.json"
+        if not output.is_file():
+            atomic_write_json(output, {
+                "ok": False,
+                "root": str(self.root),
+                "action": operation["action"],
+                "hid": operation["hid"],
+                "exit_code": oom.get("exit_code", 137),
+                "error_type": "WorkerOOMKilled",
+                "oom_killed": True,
+                "oom": oom,
+                "measurements_preserved": preserved,
+                "error": message,
+            })
+        operation["state"] = "oom_killed"
+        operation["oom"] = oom
+        operation["measurements_preserved"] = preserved
+        operation["error"] = message
+        operation["oom_at"] = time.time()
+        atomic_write_json(directory / "operation.json", operation)
+
     def _retry_dead(self, operation: dict, directory: Path, error: str) -> None:
         operation["error"] = error
         maximum = int(settings(self.root)["runtime"].get("max_task_attempts", 3))
@@ -61,8 +211,11 @@ class WorkerPool:
         atomic_write_json(directory / "operation.json", operation)
 
     def reconcile(self) -> None:
+        exited_codes: dict[str, int] = {}
         for key, child in list(self.children.items()):
-            if child.poll() is not None:
+            code = child.poll()
+            if code is not None:
+                exited_codes[key] = code
                 self.children.pop(key)
         timeout = int(settings(self.root)["runtime"].get("harness_timeout_seconds", 43200))
         for file in self.directory.glob("*/operation.json"):
@@ -82,12 +235,17 @@ class WorkerPool:
                 operation["state"] = "terminating"
                 operation["error"] = "Harness exceeded its time budget"
                 atomic_write_json(file, operation)
-            elif not live and elapsed > 30:
+            elif not live:
                 registered = isinstance(operation.get("pid"), int) or any(
                     (file.parent / name).is_file() for name in ("worker_started.json", "worker.lock"))
                 if registered:
-                    self._retry_dead(operation, file.parent, "Worker stopped before committing a result")
-                elif operation.get("error") != "Waiting for a local worker registration after an ambiguous spawn":
+                    oom = self._detect_oom(operation, exited_codes.get(operation.get("operation_id")))
+                    if oom is not None and oom.get("oom_killed") is True:
+                        self._handle_oom(operation, file.parent, oom)
+                        continue
+                    if elapsed > 30:
+                        self._retry_dead(operation, file.parent, "Worker stopped before committing a result")
+                elif elapsed > 30 and operation.get("error") != "Waiting for a local worker registration after an ambiguous spawn":
                     operation["error"] = "Waiting for a local worker registration after an ambiguous spawn"
                     atomic_write_json(file, operation)
         for file in self.directory.glob("*/operation.json"):
@@ -98,11 +256,22 @@ class WorkerPool:
                     operation["state"] = "finished"
                     atomic_write_json(file, operation)
                 else:
-                    self._retry_dead(operation, file.parent, operation["error"])
+                    oom = self._detect_oom(operation, exited_codes.get(operation.get("operation_id")))
+                    if oom is not None and oom.get("oom_killed") is True:
+                        self._handle_oom(operation, file.parent, oom)
+                    else:
+                        self._retry_dead(operation, file.parent, operation["error"])
 
     def busy(self) -> bool:
         return any(read_json(path)["state"] in {"launching", "running", "terminating"}
                    for path in self.directory.glob("*/operation.json"))
+
+    def oom_incidents(self) -> list[dict]:
+        return [read_json(path) for path in sorted(self.directory.glob("*/operation.json"))
+                if read_json(path).get("state") == "oom_killed"]
+
+    def resolve_oom_incidents(self, incident_id: str | None = None) -> int:
+        return resolve_oom_operations(self.root, incident_id=incident_id)
 
     def request(self, action: str, hid: str, identity: dict) -> dict | None:
         if action not in {"leakcheck", "backtest", "holdout"}:
@@ -117,6 +286,8 @@ class WorkerPool:
         output = directory / "result.json"
         if record.is_file():
             operation = read_json(record)
+            if operation["state"] in {"oom_killed", "oom_resolved"}:
+                return None
             if operation["state"] in {"finished", "handled"} and output.is_file():
                 return read_json(output) | {"operation_id": key, "handled": operation["state"] == "handled"}
             if operation["state"] == "retry_wait" and operation["retry_after"] <= time.time() and not self.busy():
@@ -134,17 +305,36 @@ class WorkerPool:
         resolve_allowed_executable(sys.executable, label="native worker Python")
         for key in ("TEMP", "TMP", "TMPDIR", "PIP_CACHE_DIR", "PYTHONPYCACHEPREFIX", "PYTHONUSERBASE", "XDG_CACHE_HOME"):
             resolve_allowed_path(env[key], label="native worker " + key).mkdir(parents=True, exist_ok=True)
-        operation.update(state="launching", launched_at=time.time(), attempts=operation.get("attempts", 0) + 1)
-        operation.pop("pid", None)
-        operation.pop("started", None)
+        attempt = operation.get("attempts", 0) + 1
+        operation.update(state="launching", launched_at=time.time(), attempts=attempt)
+        for field in ("pid", "started", "cgroup_unit", "memory_max_bytes", "memory_swap_max_bytes", "oom"):
+            operation.pop(field, None)
         record = directory / "operation.json"
         output = directory / "result.json"
+        worker_argv = [sys.executable, "-E", "-s", "-B", "-m", "lab.native.worker", "--root", str(self.root),
+                       "--action", operation["action"], "--hid", operation["hid"], "--output", str(output)]
+        command = worker_argv
+        launch_env = env
+        mem_bytes, swap_bytes = _memory_limits(self.root)
+        tools = _cgroup_scope_tools() if mem_bytes > 0 else None
+        if tools is not None:
+            unit = f"hyblock-worker-{operation['operation_id'][:12]}-a{attempt}.scope"
+            command = [
+                tools[0], "--user", "--scope", f"--unit={unit}",
+                "-p", f"MemoryMax={mem_bytes}",
+                "-p", f"MemorySwapMax={swap_bytes}",
+                "-p", "OOMPolicy=kill",
+                "--",
+                *worker_argv,
+            ]
+            operation["cgroup_unit"] = unit
+            operation["memory_max_bytes"] = mem_bytes
+            operation["memory_swap_max_bytes"] = swap_bytes
+            launch_env = {**env, **_systemd_env()}
         atomic_write_json(record, operation)
         try:
             with (directory / "worker.log").open("ab") as log:
-                child = subprocess.Popen([sys.executable, "-E", "-s", "-B", "-m", "lab.native.worker", "--root", str(self.root),
-                                          "--action", operation["action"], "--hid", operation["hid"], "--output", str(output)],
-                                         cwd=self.root, env=env, stdin=subprocess.DEVNULL,
+                child = subprocess.Popen(command, cwd=self.root, env=launch_env, stdin=subprocess.DEVNULL,
                                          stdout=log, stderr=subprocess.STDOUT, shell=False)
         except OSError as error:
             operation.update(state="finished", error=str(error))
@@ -165,4 +355,4 @@ class WorkerPool:
 
     def status(self) -> list[dict]:
         return [read_json(path) for path in self.directory.glob("*/operation.json")
-                if read_json(path)["state"] in {"launching", "running", "terminating", "retry_wait"}]
+                if read_json(path)["state"] in {"launching", "running", "terminating", "retry_wait", "oom_killed"}]

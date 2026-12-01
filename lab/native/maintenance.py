@@ -498,5 +498,8 @@ def maintenance_report(root: Path, incident_id: str, outcome: str, *, evidence=N
         base, cap, _ = _policy(root)
         active.update(state="reported", report={"outcome": outcome, "evidence": evidence, "at": at},
                       source_identity_after=source_identity(root), next_attempt_at=at + min(cap, base))
+        if outcome == "resolved":
+            from lab.native.processes import resolve_oom_operations
+            active["resolved_oom_operations"] = resolve_oom_operations(root, incident_id=incident_id)
         _save(root, value)
         return _summary("reported", active, outcome=outcome, requires_fresh_health=True)

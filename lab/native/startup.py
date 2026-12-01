@@ -235,9 +235,13 @@ def supervise(root: Path, *, once: bool = False) -> dict:
                 observed = _readiness(root)
                 if controller_enabled(root):
                     from lab.native.maintenance import maintenance_tick
+                    from lab.native.quota_shutdown import evaluate_quota_shutdown
                     observed["maintenance"] = maintenance_tick(root, observed)
                     if observed["maintenance"].get("blocks_research") and observed["state"] != "paused":
                         observed["state"] = "maintenance_required"
+                    quota_shutdown = evaluate_quota_shutdown(root, observed)
+                    if quota_shutdown.get("enabled"):
+                        observed["quota_shutdown"] = quota_shutdown
                 with guard:
                     current = observed
                 record()
