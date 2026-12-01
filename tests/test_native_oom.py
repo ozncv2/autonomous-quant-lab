@@ -1,16 +1,11 @@
-import json
 from types import SimpleNamespace
 from uuid import uuid4
-
-import pytest
 
 from lab.native import processes
 from lab.native.broker import Broker
 from lab.native.maintenance import maintenance_claim, maintenance_report, maintenance_status
 from lab.native.processes import WorkerPool
-from lab.native.quota_shutdown import evaluate_quota_shutdown
 from lab.native.settings import runtime_dir
-from lab.paths import paths_for
 from lab.store import atomic_write_json, read_json
 from test_native_pipeline import system
 
@@ -138,75 +133,3 @@ def test_oom_killed_worker_halts_retries_preserves_measurements_and_triggers_mai
     assert reported["state"] == "reported"
     assert read_json(op_file)["state"] == "oom_resolved"
     assert pool.oom_incidents() == []
-
-
-def test_quota_auto_shutdown_disabled_by_default(system):
-    tick = {"queue": {"counts": {"WAITING_QUOTA": 1}, "active_lanes": {}}, "workers": []}
-    result = evaluate_quota_shutdown(system, tick, now=1000, platform="linux", boot_id="boot-1")
-    assert result == {"enabled": False, "state": "disabled"}
-    assert not (runtime_dir(system) / "control/quota_watch.json").exists()
-
-
-def test_quota_auto_shutdown_countdown_boot_reset_and_trigger(system):
-    config = system / "config/native.toml"
-    text = config.read_text(encoding="utf-8")
-    text = text.replace("quota_auto_shutdown = false", "quota_auto_shutdown = true")
-    text = text.replace("quota_shutdown_after_seconds = 21600", 'quota_shutdown_after_seconds = 3600\nshutdown_webhook_url = "https://example.invalid/hook"')
-    config.write_text(text, encoding="utf-8")
-
-    tick_quota = {
-        "queue": {"counts": {"WAITING_QUOTA": 1, "READY": 0, "DISPATCHED": 0, "RUNNING": 0}, "active_lanes": {}},
-        "workers": [],
-        "maintenance": {"state": "healthy"},
-    }
-    notified = []
-    powered_off = []
-
-    first = evaluate_quota_shutdown(
-        system, tick_quota, now=1000, platform="linux", boot_id="boot-1",
-        notify=lambda url, payload: (notified.append((url, payload)) or {"sent": True}),
-        poweroff=lambda: (powered_off.append(True) or {"returncode": 0}),
-    )
-    assert first["state"] == "quota_countdown"
-    assert powered_off == []
-
-    # Active lane resets countdown
-    tick_active = {
-        "queue": {"counts": {"WAITING_QUOTA": 1}, "active_lanes": {"analysis-carbon": "att-1"}},
-        "workers": [],
-    }
-    idle = evaluate_quota_shutdown(system, tick_active, now=2000, platform="linux", boot_id="boot-1")
-    assert idle["state"] == "idle"
-
-    # Restart countdown at t=3000
-    assert evaluate_quota_shutdown(system, tick_quota, now=3000, platform="linux", boot_id="boot-1")["state"] == "quota_countdown"
-    # Boot ID change resets countdown so a freshly started VM never shuts down immediately
-    assert evaluate_quota_shutdown(system, tick_quota, now=9000, platform="linux", boot_id="boot-2")["state"] == "quota_countdown"
-    assert powered_off == []
-
-    # After 3600s under same boot_id on Linux, notify + poweroff trigger once
-    triggered = evaluate_quota_shutdown(
-        system, tick_quota, now=12600, platform="linux", boot_id="boot-2",
-        notify=lambda url, payload: (notified.append((url, payload)) or {"sent": True}),
-        poweroff=lambda: (powered_off.append(True) or {"returncode": 0}),
-    )
-    assert triggered["state"] == "shutdown_triggered"
-    assert len(notified) == 1
-    assert notified[0][0] == "https://example.invalid/hook"
-    assert powered_off == [True]
-    event = read_json(runtime_dir(system) / "control/quota_shutdown_event.json")
-    assert event["boot_id"] == "boot-2"
-    assert event["elapsed_seconds"] == pytest.approx(3600.0)
-
-    # Subsequent tick does not double-trigger
-    again = evaluate_quota_shutdown(
-        system, tick_quota, now=12610, platform="linux", boot_id="boot-2",
-        poweroff=lambda: (powered_off.append(True) or {"returncode": 0}),
-    )
-    assert again["state"] == "shutdown_already_triggered"
-    assert powered_off == [True]
-
-    # STOP file suppresses shutdown
-    paths_for(system).stop.write_text("pause\n", encoding="utf-8")
-    suppressed = evaluate_quota_shutdown(system, tick_quota, now=20000, platform="linux", boot_id="boot-3")
-    assert suppressed["state"] == "suppressed_stop"

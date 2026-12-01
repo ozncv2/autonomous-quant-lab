@@ -276,10 +276,6 @@ class Broker:
         result["maintenance"] = maintenance_tick(self.root, result, transport=self.transport)
         if result["maintenance"]["blocks_research"] and result["state"] != "stopped":
             result["state"] = "maintenance_required"
-        from lab.native.quota_shutdown import evaluate_quota_shutdown
-        quota_shutdown = evaluate_quota_shutdown(self.root, result)
-        if quota_shutdown.get("enabled"):
-            result["quota_shutdown"] = quota_shutdown
         atomic_write_json(runtime_dir(self.root) / "service.json", result)
         return result
 
