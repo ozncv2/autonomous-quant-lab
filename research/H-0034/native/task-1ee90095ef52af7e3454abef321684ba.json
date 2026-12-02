@@ -1,0 +1,71 @@
+{
+  "task_id": "task-1ee90095ef52af7e3454abef321684ba",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "16718616dbd654f02580b4afa5392f1e11c8aab19ce7bb5dca3d0e3eccdd0773",
+  "hashes": {
+    "candidate_id": "0ee64be094d3c0227c3c947a02dad4c2d4119794cca478d57d945a536131ed53",
+    "context_sha256": "312088e242478e3ea8a1098fe3a7804ffde798738706038cf1d977361eb5e69b",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "candidate_id": "0ee64be094d3c0227c3c947a02dad4c2d4119794cca478d57d945a536131ed53",
+    "summary": "Independent pre-test audit of frozen candidate H-0034 v2 variant p02 (candidate_id 0ee64be094d3c0227c3c947a02dad4c2d4119794cca478d57d945a536131ed53, bound to RC-0201 / R-000316, R-000317) found NO critical or major correctness, leakage, timing, execution-accounting, spec, or risk defects. All 655 lines of research/H-0034/strategy_v2.py strictly match spec v2: timestamps (RAW_START_MS 2023-12-22T08:00Z, MEAN_START_MS 2024-01-01T00:00Z, ACTIVE_START_MS 2024-03-01T00:00Z) are exact; ceiling 8h blocks (ts - 1) // 28800000 + 1 with clamped same_block_filter before on_bars guarantee available_ts <= decision bar close; W_180/W_60 standardization, flat_db, disp_ok, and calendar-bounded 120h/480h rolling volatility (closed='right') are strictly causal and truncation-invariant; completed-bar weights execute at next-bar open with no intrabar orders; hb_whale_retail_delta (binance_perp_coin) genuinely governs p02 decisions (verified by code path and 16-digit symmetric sign-flip mirror p21); fees+slippage (exact 7 bps/side = 5 bps fee + 2 bps slippage), funding, 1.5x cost stress, and compounding reconcile across research and validation; and p02 is the exact deterministic train-only winner among eligible ['p01','p02','p03']. Under retrospective_archive / practical_historical_v1, p02 passes all required pre-test gates: research net_return +1.68% (max DD 9.71%, max gross 0.3107x), validation net_return +12.84% (max DD 4.66%, max gross 0.3185x), combined +14.73% (max DD 9.71%, max gross 0.3185x), 0 liquidations. Locked holdout (2026-07-01..2026-11-15) has NOT yet been measured, and the audit packet omits deterministic leakcheck logs and source/spec SHA-256 hashes (requested for controller verification prior to holdout). Minor non-veto findings/warnings document the unattached leakcheck/hash evidence, unnarrowed spec.evidence_protocol.eligible_variants metadata, minor p11 prose discrepancy, thin/concentrated research edge with small trade count (49 trades), and strong diagnostic outperformance by -hb_global_accounts (p05) and Hyblock-free metrics_5m (p15).",
+    "findings": [
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "The frozen audit packet contains no deterministic leakcheck / truncation-invariance test output and no source or spec SHA-256 file hashes (only candidate_id, protocol_id, policy_id, split_id, and result_sha256); implementation.tests still states that leakcheck and harness runs are pending. Static audit of all 655 lines of research/H-0034/strategy_v2.py found zero look-ahead, valid available_ts handling (block_cid(ts) = (ts - 1) // 28800000 + 1 with clamped same_block_filter before on_bars), strictly causal W_180/W_60 standardization, strictly backward calendar-bounded 120h/480h rolling volatility (closed='right', center=False), truncation-invariant stable mergesort + cid-scoped deduplication, and row-wise portfolio clamping. Concrete verification request before holdout: confirm the trusted controller's deterministic leakcheck passed on the exact source/spec SHA-256 matching candidate_id 0ee64be094d3c0227c3c947a02dad4c2d4119794cca478d57d945a536131ed53 and RC-0201 (R-000316, R-000317)."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "and freeze spec.evidence_protocol.eligible_variants to [winner_id] prior to audit and holdout binding.",
+        "issue": "spec.evidence_protocol.eligible_variants remains [\"p01\", \"p02\", \"p03\"] rather than being narrowed to [\"p02\"] as stated in spec.evidence_protocol.rationale. However, candidate_binding (RC-0201, validation_run_id R-000317, variant p02) DOES match the exact deterministic train-only winner under the pre-registered selection rule (p02 research net_return +1.680% > p03 +0.240%, while p01 failed at -1.039%), and did not cherry-pick p03 despite p03 having higher validation return (+15.57% vs +12.84%) and higher validation Sharpe (2.25 vs 1.83). Because mutating spec after measurement would alter protocol_id/candidate_id hashes, this is a minor procedural discrepancy between rationale prose and the frozen-spec binding workflow rather than a selection-bias defect."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 338,
+        "quote": "if not np.isfinite(m_map[\"bin_coin\"][eval_c]):",
+        "issue": "Minor spec-prose vs pseudocode/code mismatch on non-eligible diagnostic p11 (wrd_coin2_resilient): spec.signal describes p11 as \">=1-of-2 resilient binance_perp_coin + okx_perp_coin\", whereas both spec.pseudocode and source line 338 require m_map[\"bin_coin\"][eval_c] to be finite and do not fall back to okx_perp_coin alone when binance_perp_coin is missing. Zero impact on the bound eligible candidate p02 (mode == \"wrd_bin_coin\")."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": 481,
+        "quote": "if ts_close % BLOCK_MS == 0:",
+        "issue": "The 24h (3-block) Hyblock outage flatten check runs only inside the 8h UTC block-close guard (ts_close % BLOCK_MS == 0), matching spec.exit_rules[2] and spec.pseudocode. While NaN/non-positive closes flatten immediately via the 1h price guard (line 474), an omitted-row klines gap spanning the 4th 8h boundary bar would defer outage flattening until the next present 8h boundary bar (up to 7h later), though the hourly 1.50x downward volatility trim remains active on intermediate bars."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": 35,
+        "quote": "\"p02\": {\"mode\": \"wrd_bin_coin\", \"L\": 21, \"sign\": 1, \"delay\": 0},",
+        "issue": "Non-veto mechanism/attribution diagnostic: the measured ablation suite contradicts the two-force COIN-M whale+retail narrative in card.mechanism. Pure whale positioning +hb_top_trader_positions (p07/p08/p09) lost -9.01%/-6.61%/-8.39% in research, while pure contrarian retail -hb_global_accounts (p04/p05/p06) outperformed hb_whale_retail_delta (p01/p02/p03) in both research and validation at every horizon (at L=21: p05 +4.17% research / +13.08% validation / +17.80% combined vs bound p02 +1.68% / +12.84% / +14.73%). Furthermore, Hyblock-free native Binance metrics_5m (p15: +12.21% / +11.41% / +25.02% combined, max DD 5.83%) and binance_perp_stable (p12: +11.66% / +11.08% / +24.03% combined, max DD 6.08%) strongly outperformed COIN-M p02 (max DD 9.71%), and Hyblock-free price trend (p18) matched combined return (+14.68%). Bound p02 nonetheless genuinely uses hb_whale_retail_delta (source lines 35, 592, 606-609; confirmed by distinct 49-trade profile and exact 16-digit sign-flip mirror p21), so there is no Hyblock-wiring violation."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "",
+        "issue": "Non-veto robustness diagnostic on bound p02 (RC-0201): research net return is thin (+1.68%, Sharpe 0.167, p=0.446 across 54 10-day blocks) and dependent on both a single month (ex_best_month_net_return -3.54%, best_month_share 253.0%) and a single symbol (BTCUSDT best_symbol_share 180.9%, implying ETHUSDT was net negative in research). Validation return (+12.84%, Sharpe 1.829, 96.9% exposure, 4 episodes, 17 trades, p=0.572) exhibits a 10.98x Sharpe jump over research; total sample size is small (49 trades / 14 episodes, deflated_sharpe 0.0222 over 223 selection trials); neighbor eligible horizons are weak in research (p01 L=15 failed at -1.04%; p03 L=30 +0.24%); and matched +8h block delay (p23) shrinks research return from +1.68% to +0.20% (though validation holds at +12.77%)."
+      }
+    ],
+    "warnings": [
+      "Locked holdout (2026-07-01..2026-11-15) has NOT been measured in this pre-test audit; train and validation passes do not establish test positivity.",
+      "Repeated historical archive exposure (prior test_exposure_count = 4) and retrospective vendor archive caveat (hb_whale_retail_delta fetched after the fact): any eventual passing outcome must be labeled qualified_historical and historical_only until live-verified.",
+      "Deterministic leakcheck / truncation-invariance test output and source/spec SHA-256 file hashes were not attached to the frozen audit packet (implementation.tests reads 'Pending trusted native leakcheck and historical harness'); verify controller leakcheck and file-hash-to-candidate_id binding before holdout.",
+      "Non-veto statistical and sample-size warnings from RC-0201: trades_total = 49 (32 research, 17 validation; 14 episodes), validation_block_p_value = 0.572 (15/30 positive 10-day blocks), research p_value = 0.446 (28/54 blocks), deflated_sharpe = 0.0222 (trials_at_time = 201, selection_trials = 223).",
+      "Non-veto concentration, horizon, and delay warnings: research net_return is thin (+1.68%, Sharpe 0.167) with ex_best_month_net_return -3.54% (best_month_share 253.0%) and BTCUSDT best_symbol_share 180.9% (ETHUSDT negative in research); validation Sharpe (1.829, 96.9% exposure, 4 episodes) is 10.98x research Sharpe; neighbor eligible p01 (L=15) failed research (-1.04%) and p03 (L=30) was +0.24%; matched +8h block delay (p23) reduces research net_return to +0.20% (validation retains +12.77%).",
+      "Non-veto mechanism and Hyblock-attribution warning: +hb_top_trader_positions (p07..p09) lost -6.61% to -9.01% in research, -hb_global_accounts (p04..p06) beat hb_whale_retail_delta at every horizon in both splits, Hyblock-free native metrics_5m (p15: +12.21% research / +11.41% validation / +25.02% combined, max DD 5.83%) and binance_perp_stable (p12: +11.66% / +11.08% / +24.03%, max DD 6.08%) substantially outperformed COIN-M p02, and Hyblock-free price trend (p18) matched combined return (+14.68%).",
+      "Risk caveat (acknowledged in spec): hourly >=1.50x volatility trimming does not trigger during smooth, low-volatility adverse trends across correlated BTC+ETH, so <=0.35x gross exposure widens the drawdown cushion without mathematically guaranteeing <=25% drawdown under sustained sign inversion."
+    ]
+  }
+}
