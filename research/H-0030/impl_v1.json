@@ -1,0 +1,23 @@
+{
+  "hypothesis_id": "H-0030",
+  "spec_version": 1,
+  "created": "2026-12-02T11:30:42Z",
+  "files": [
+    "research/H-0030/strategy_v1.py"
+  ],
+  "deviations": [
+    "Omitted runtime diagnostic logging inside target_weights (mentioned in notes_for_developer) because StrategyContext and the strategy contract define a pure target_weights(ctx, params) -> pd.DataFrame interface with no diagnostic sink; avoiding logging imports and full-series summary computations prevents import-allowlist failures, static-validation false positives on full-series stats, and leaking raw validation/holdout summaries, while keeping returned weights strictly identical to the frozen spec.",
+    "Partitioned ctx.hyblock('hb_funding_rate') once by exchange after variant == 'native' filtering and reduced symbols per exchange through on_bars in one pass; deduplication keys include symbol and exchange, making results mathematically identical to per-symbol extraction and bit-for-bit truncation-invariant."
+  ],
+  "assumptions": [
+    "ctx.index contains int64 UTC millisecond 1h bar open timestamps and ctx.bar_close_ts contains the matching int64 UTC millisecond bar close timestamps used by on_bars.",
+    "For diagnostic p08 (native_funding), ctx.funding_rate and ctx.funding_interval_hours are bar-aligned DataFrames indexed by ctx.index without a separate settlement_ts column; scanning backward from decision bar t while bar_close_ts[t] - bar_open_ts[j] <= 86_400_000 for the latest non-null funding_rate handles both sparse and forward-filled harness representations while honoring strict settlement_ts < bar_close_ts causality from StrategyContext.",
+    "If params omits profile, target_weights defaults to p02 (central 5d eligible spread profile and primary tie-breaker); unrecognized profile names raise ValueError.",
+    "For Hyblock-free price diagnostics p10 and p11, raw log-prices are unmasked before RAW_START_MS so 60-cycle means and 180/540-cycle volatility windows warm up cleanly before the common RANK_START_MS (2023-12-22T00:00:00Z) mask, matching spec.pseudocode.",
+    "For diagnostic p09 (deribit_rank_spread), strict 2-venue joint health is required between the phase-aligned prior 8h Deribit mean (at least 4 finite 1h bars, max_abs=500.0) and binance_perp_stable (max_abs=5.0)."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
