@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0036",
+  "spec_version": 2,
+  "created": "2026-12-02T23:53:14Z",
+  "files": [
+    "research/H-0036/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Implemented H-0036 spec v2 completely across all 29 profiles (p01..p29) with TIMEFRAME='1h', DATASETS=['hb_global_accounts', 'metrics_5m'], SYMBOLS=['BTCUSDT', 'ETHUSDT'], and target_weights(ctx, params). Default profile falls back to 'p02' only if params is empty or omits 'profile'.",
+    "Two-pass centered 1440h OLS beta enforces n_obs >= 720, sample variance vx / (n_obs - 1) > 1e-12, and sample covariance cxy / (n_obs - 1) > 0.0 (equivalent to cov_xy / var_x = cxy / vx, clipped to [0.50, 2.00]) per spec.position_sizing, spec.entry_rules, and spec.notes_for_developer.",
+    "Lazy per-profile data access is strictly enforced: ctx.hyblock('hb_global_accounts') is called only in Hyblock modes (p01..p13, p21..p29), ctx.metric('global_account_ls_ratio') is called only in metrics_5m_only (p14..p16), and klines price-spread controls (p17..p20) read only ctx.close and ctx.index.",
+    "All timestamps, causal ceiling 8h block IDs (ts - 1) // 28800000 + 1, clamped searchsorted same-8h-block filtering, pre-null NaN-safe corruption checks, post-validity 5m deduplication, single-pass W_90/W_180/rank60_legacy standardization, Priority 1/2a/2b/2c/3 execution/risk state machine (including ratchet-free locked_sigma = max(locked_sigma, eff_new) on 25% beta re-anchor and single-leg constants for p28/p29), and final <=1.0x gross clamp follow frozen spec v2 without side effects, comments, dunders, or unsafe accessors."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
