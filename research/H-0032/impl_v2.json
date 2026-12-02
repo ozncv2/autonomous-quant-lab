@@ -1,0 +1,18 @@
+{
+  "hypothesis_id": "H-0032",
+  "spec_version": 2,
+  "created": "2026-12-02T15:17:44Z",
+  "files": [
+    "research/H-0032/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Native funding accessors ctx.funding_rate and ctx.funding_interval_hours are bar-aligned DataFrames per StrategyContext (no raw settlement_ts column); for diagnostic controls p10 and p11, bars j in (cyc_close_ts[c] - 28800000, cyc_close_ts[c]) whose bar_open_ts aligns with funding_interval_hours (bar_open_ts % round(iv * 3600000) == 0) are sampled and averaged, matching exact settlement rates identically whether the harness provides sparse event-bar values or forward-filled as-of values.",
+    "Strategy-internal signal telemetry is omitted in accordance with spec v2 evidence_protocol and notes_for_developer because StrategyContext returns pure target weights and AST static validation prohibits logging, dunder identifiers, print, and I/O.",
+    "When params is None or omits profile, target_weights defaults to p02 (the center-horizon eligible profile L=21) and raises ValueError for any unrecognized profile name."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
