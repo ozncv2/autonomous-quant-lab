@@ -1,0 +1,243 @@
+{
+  "task_id": "task-02d21fda138fe5b18679b59880121c83",
+  "kind": "idea",
+  "lane": "analysis-neon",
+  "payload_hash": "2f8db6089cfc849c2e72d830d3785520716f6c4850b303e5a1336399c35cbe78",
+  "hashes": {
+    "context_sha256": "7f09f1d798f929ef1e0b1ea74326494c94adc9fe26690277b0e386d0d0e5b169",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "outcome": "candidate",
+    "rationale": "Kapsam (coverage), arsiv envanteri ve H-0001..H-0030 gecmis sonuclari incelendiginde, kampanya cesitliligi ve kanit-destekli ekonomik potansiyel acisindan en guclu kesfedilmemis yonun 'trend' ailesi (0/30 Hyblock) icinde hic denenmemis hb_bid_ask tablosuyla (0/30) buyuk-kova agresif hacim verisini (hb_buy_volume, hb_sell_volume) birlestiren cok-tablolu mikro-yapi etkilesimi oldugu gorulmektedir. H-0027 (pasif spot duvarlarini pozitif destek sayan 4s strateji) arastirmada -%23..-49 maliyet oncesi zarar yazarak yakin spot duvarlarinin (%0-2) yonlu trendlerde agir pasif ters secilime ugradigini kanitlamis; H-0028 (48s spot-eksi-perp agresif akis) ise perp akisini cikarmanin trend kenarini yok ettigini, buna karsin >=10k USD eksi <10k USD kova ayristirmasinin hem arastirmada hem dogrulamada tutarli pozitiflik urettigini ancak 48s hizli sira osilatorunun yuksek devir nedeniyle komisyon yuku tasidigini gostermistir. H-0029 (positioning, beta-notr ETH-BTC) ve H-0030 (carry_funding, fonlama yayilimi) sonrasinda, bu aday 8 saatlik oturum/fonlama hizali barlarda ve 5g-10g (L in {15, 21, 30}) dusuk devirli trend ufkunda iki borsali cash-and-carry sadelestirmeli buyuk-kova akisi (0.5*(F_spot + F_perp)) ile pasif spot duvar kirilimini (-R_spot_depth2) kirpmasiz tanh(z/2.5) uyumuyla birlestirir. Tum borsalar 2023-12-19'dan beri tam kapsamlidir (2025-2026 kirilmasi yok), geriye donuk tasfiye modeli kullanilmaz, secim yalnizca arastirma (train) bolgesinde 3 uygun profil (p01..p03) icinden deterministik yapilir, 11 terfi disi teshis (p04..p14: ufuk-eslesik tek-bilesen ablasyonlari, depth_1 ve ayrik %2-%10 dis-halka, Hyblock'suz fiyat trendi ve perp taker akisi, zit-isaret karsi-hipotez) Hyblock katma degerini tam ayirir ve kabul kriteri yalnizca practical_historical_v1 (her donemde pozitif net getiri, <=%25 azami dusus, <=1x brut maruziyet, temiz uygulama) ile sinirlanir.",
+    "card": {
+      "id": null,
+      "title": "BTC ve ETH'de buyuk-kova agresif akis ile pasif spot duvar kirilimi uyumlu cok gunluk trend stratejisi (8s)",
+      "created": "2026-12-02T12:13:51Z",
+      "updated": "2026-12-02T12:13:51Z",
+      "status": "draft",
+      "family": "trend",
+      "mechanism": "BTCUSDT ve ETHUSDT piyasalarinda cok gunluk (5-10 gun) yonlu trendler, iki ayri ama ayni piyasa mikro-yapisinin iki yuzunu olusturan kurumsal mekanizmanin birlikte calismasiyla surer: (1) makas ve taker komisyonu odeyerek defteri fiilen asan buyuk olcekli agresif emir akisinin (>=10k USD, bucket_4..7) kucuk olcekli perakende/bot akisina (<10k USD, bucket_1..3) ustunlugu (hb_buy_volume ve hb_sell_volume) ve (2) yakin kademedeki (%0-2, depth_2) pasif spot emir duvarlarinin (hb_bid_ask, binance_spot) bu bilgili akis karsisinda ters secilime (Glosten-Milgrom pasif adverse selection) ugrayarak kirilmasi/emilmesi (-R_spot). Onceki deneylerden cikarilan iki somut gozlem bu iki-tablolu etkilesimin gerekcesini olusturur: H-0027 pasif spot duvarlarini (+R_spot) destek/direnc sanip fiyat yonune oncul saydiginda arastirma doneminde -%23 ila -%49 maliyet oncesi zarar yazarak yakin spot duvarlarinin guclu trendlerde bilgili akis tarafindan ezildigini gostermis (depth_2'de etki depth_1'in ~2 kati); H-0028 ise spot eksi perp farkini (I_spot - I_perp) aldikca agresif perp akisinin (+I_perp) trend-devam ettirici yonunu sadelestirip kapiyi gecemezken, buyuk-eksi-kucuk kova ayristirmasinin (>=10k eksi <10k) her iki bolgede tutarli iyilesme sagladigini ancak 48s hizli sira osilatorunun yuksek devirle (~42x-65x/10ay) komisyon erozyonuna ugradigini gostermistir. Bu hipotez ne H-0027'nin pasif duvar savunmasi ne de H-0028'nin spot-eksi-perp ayrismasidir: aksine, (a) cash-and-carry arbitrajini (spot buyuk alim + perp buyuk satis) buyutmek yerine otomatik olarak sadelestiren esit agirlikli iki-borsa buyuk-eksi-kucuk kova ortalamasi F_cohort = 0.5 * (F_spot + F_perp) ile (b) pasif spot duvar kirilim basincini W_wall = -mean(R_spot_depth2) 8 saatlik oturum/fonlama hizali barlarda 5-10 gunluk (L in {15, 21, 30}) trend ufkunda birlestirir. Her iki bacak kendi 60 gunluk nedensel z-skoru ve kirpmasiz siki tekduze tanh(z/2.5) olcegiyle birlestirildiginden (Z = 0.5*s_cohort + 0.5*s_wall): buyuk agresif alicilar hem spot hem perp'te kucuk akisi asarken pasif spot satis duvarlarini yukari dogru eziyorsa Z ust kuyruga (u >= 0.80 -> UZUN) cikar; buyuk agresif saticilar pasif spot dip-alim duvarlarini asagi dogru eziyorsa Z alt kuyruga (u <= 0.20 -> KISA) iner. Buna karsin yatay testere rejiminde veya pasif duvarin akisi gercekten durdurdugu/celistigi anlarda (or. satis duvari varken buyuk agresif akis da satiyorsa veya alis duvari varken buyuk akis da aliyorsa) iki bacak zit isaret alip Z'yi sifira yaklastirarak sahte trend girislerini dogal bicimde (sifira kirpmadan, L-0049/L-0056/L-0058 uyumlu) filtreler. Kaybeden taraf: cok gunluk bilgili akis karsisinda yakin kademede pasif dip-alim/kar-al duvarlari birakip ters secilime ugrayan limit emir sahipleri ile buyuk akisa ters yonde kalan kucuk kaldiracli katilimcilar. Kazanan taraf: iki katmanli akis-defter uyumu olustugunda dusuk devirli, yon-simetrik ve korelasyon-iskontolu oynaklik olceklemesiyle (<=0.50x brut) trendi tasiyan taraftir. Maliyet sonrasi hayatta kalma gerekcesi (olculmemis varsayim): tek bacak gidis-donus maliyeti 14 bps (2 x (5 bps taker + 2 bps kayma)) olup, 8 saatlik barlar, 5g-10g yumusatma, [0.20, 0.50, 0.80] kapsayici medyan histerezisi ve kilitli agirliklar sayesinde yillik devrin H-0028'e kiyasla keskin bicimde dusmesi (~12x-25x/yil, 0.50x brutte yilda ~%0.4-%0.9 ozkaynak komisyon yuku) ve cok gunluk BTC/ETH trend hareketlerinin bu esigi ve +1 bar (8s) gecikmeyi rahatlikla asmasi hedeflenir. Basarisiz olmasi gereken somut karsi-ornek ve kosullar: (1) W_wall = -R_spot_depth2 bagimsiz pasif ters secilim bilgisi tasimayip yalnizca fiyat yukselirken sabit emir merdiveninin %0-2 bandindan kaymasindan dogan mekanik gecikmeli fiyat getirisi vekiliyse ve buyuk kova akisi ek bilgi katmiyorsa, strateji eslesik devirli Hyblock'suz 7g fiyat trendini (p12) veya yerli perp taker akisini (p13) asamaz ya da maliyet/stres altinda erir; (2) 2025-2026 doneminde kurumsal emirler <10k USD altina parcalanirsa (TWAP/VWAP) veya nominal BTC/ETH fiyat artisi sabit 10k USD kova sinirini bozarsa F_cohort gurultuye doner (p04..p06 cohort_only ablasyonlari bunu olcer); (3) 2025-2026 doneminde trend yerine sert hizli geri donuslu testere rejimi hakim olursa 5g-10g trend ufkunun gecikmesi dogrulama veya kilitli testte negatif net getiri uretir; (4) buyuk agresif alimlarin pasif satis duvarini kirmasi (-R_spot) yerine pasif alis duvariyla desteklenmesi (+R_spot) gercek yonlu sinyal ise p02 bilesigi iki bacagi yanlis isaretle birlestirmis olur (p14 karsi-hipotez teshisi bunu dogrudan olcer); (5) Binance Spot kurumsal fiyat kesfi payini ETF/Coinbase kanallarina kaptirirsa spot duvar/akis sinyali zayiflar. Katalog uyarinca hb_buy_volume, hb_sell_volume ve hb_bid_ask geriye donuk tasfiye modeli tahmini degil borsada kaydedilmis islem ve 1dk emir defteri ozetleridir; ancak tedarikci arsivi sonradan cekip duzeltmis olabileceginden gececek herhangi bir sonuc qualified_historical ve historical_only sayilir ve canli akista yeniden dogrulanir. Tum getiri, devir, tutma suresi, fonlama ve dusus beklentileri henuz olculmemis varsayimlardir.",
+      "data_inputs": [
+        "hb_bid_ask",
+        "hb_buy_volume",
+        "hb_sell_volume",
+        "klines_1m"
+      ],
+      "timeframes": [
+        "8h"
+      ],
+      "universe": "Islem evreni Binance USDT-M surekli vadeli BTCUSDT ve ETHUSDT sozlesmeleridir (sembol basina bagimsiz yonsel karar). Uygun uretim sinyalleri (p01..p03) yalnizca her iki sembolde 2023-12-19 tarihinden arsiv sonuna kadar tam kapsama sahip binance_spot ve binance_perp_stable hb_buy_volume/hb_sell_volume ile 2023-11-25 tarihinden beri kesintisiz bulunan binance_spot hb_bid_ask tablolarindan uretilir; 2025-2026 gec baslangicli borsalar yapisal kirilma yaratmamak icin haric tutulur. klines_1m fiyat ve yerli taker serileri yalnizca oynaklik boyutlandirmasi ve terfi disi Hyblock'suz teshis kontrollerinde (p12, p13) kullanilir.",
+      "direction": "both",
+      "signal_components": [
+        "2023_12_20_ham_ve_2023_12_30_kayan_pencere_hizalamasi_uzerinde_her_bacak_icin_60g_(180_bar,_min_valid=90)_nedensel_z_skoru_+_kirpmasiz_tekduze_tanh(z/2.5)_olceklemesi,_uyumlu_birlesik_puan_z_=_0.5*s_cohort_+_0.5*s_wall_ve_60g_(180_bar,_min_valid=90,_tie_eps=1e_12)_esitlik_guvenli_nedensel_orta_sira_yuzdeligi_u(b)_in_(0,_1)",
+        "2024_03_01_ortak_aktif_baslangic_kapisi_sonrasinda_[0.20,_0.50,_0.80]_yon_simetrik_kapsayici_medyan_histerezisi,_8s_getirilerden_hesaplanan_korelasyon_iskontolu_kilitli_oynaklik_boyutlandirmasi_(sigma_eff_=_max(sigma_5d,_sigma_20d),_%8_hedef,_%15_taban,_0.25/sembol_tavan,_<=0.50x_brut),_tavan_kilit_duyarli_>=1.50x_oynaklik_sicramasi_tek_yonlu_asagi_kirpmasi_ve_1_barlik_(8s)_kesinti_tamponu",
+        "8s_utc_barlarda_(00:00,_08:00,_16:00_utc)_binance_spot_ve_binance_perp_stable_uzerinde_hb_buy_volume/hb_sell_volume_nan_guvenli_bozukluk_denetimi,_>=240_ayrik_pozitif_aktif_dakika/bar_sagligi_ve_ortak_saglikli_bar_eslesmesiyle_(joint_=_h_spot_&_h_perp)_l_in_{15,_21,_30}_(5g/7g/10g)_hacim_agirlikli_buyuk_(>=10k_usd,_bucket_4..7)_eksi_kucuk_(<10k_usd,_bucket_1..3)_kova_dengesizligi_ortalamasi_f_cohort_=_0.5*(f_spot_+_f_perp)_(cash_and_carry_sadelestirmeli)",
+        "binance_spot_uzerinde_hb_bid_ask_(depth_2,_%0_2;_ayrica_teshislerde_depth_1_ve_ayrik_%2_%10_dis_halka_depth_10_depth_2)_bozukluk_ve_>=240_gecerli_dakika/bar_saglik_denetimiyle_ayni_l_in_{15,_21,_30}_penceresinde_pasif_duvar_kirilim/ters_secilim_basinci_w_wall_=_mean((bid_ask)/(bid_+_ask))"
+      ],
+      "entry_logic": [
+        "es_zamanli_olarak_binance_spot_uzerinde_hb_bid_ask_(uygun_profiller_p01..p03_icin_depth_2,_%0_2)_satirlari_bozukluk_denetiminden_(yarim_null,_inf_veya_negatif_yok,_corrupt_cnt_==_0)_ve_>=240_gecerli_dakika/bar_(bid+ask>0)_saglik_denetiminden_gecirilerek_dakikalik_r_spot_=_(bid_ask)/(bid_+_ask)_serisinin_8s_bar_ortalamasi_r_spot(b)_uretilir;_ayni_l_in_{15,_21,_30}_penceresinde_(mevcut_bar_b_sonlu_ve_min_valid_=_ceil(0.50*l))_pasif_duvar_kirilim/ters_secilim_basinci_w_wall(b)_=_mean(r_spot)_hesaplanir.",
+        "ortak_aktif_islem_kapisi_bar_close_ts_>=_2024_03_01t00:00:00z_(1709251200000_ms)_sonrasinda,_klines_1m_kapanisi_(>0,_sonlu)_ve_8s_getirilerden_hesaplanan_hizli+yavas_etkin_oynaklik_sigma_eff_=_max(sigma_5d,_sigma_20d)_sonluyken:_duz_pozisyonda_u(b)_>=_0.80_ise_uzun_(+1),_u(b)_<=_0.20_ise_kisa_(_1)_acilir;_acik_uzundayken_u(b)_<=_0.20_ise_dogrudan_kisaya_(_1),_acik_kisadayken_u(b)_>=_0.80_ise_dogrudan_uzuna_(+1)_donulur_(sigma_eff_nan_ise_duzlenilir)._giris_veya_yon_donusu_aninda_locked_sigma_=_max(sigma_eff,_0.15)_ve_locked_w_=_min(0.25,_0.08_/_locked_sigma)_kilitlenir_(toplam_brut_<=_0.50x_<=_1.0x)_ve_hedef_agirlik_daima_bir_sonraki_8_saatlik_barin_acilisinda_uygulanir.",
+        "tamamlanmis_her_8_saatlik_utc_bar_kapanisinda_(00:00,_08:00,_16:00_utc)_btcusdt_ve_ethusdt_icin_ayri_ayri_binance_spot_ve_binance_perp_stable_uzerinde_hb_buy_volume_ve_hb_sell_volume_(bucket_1..7)_satirlari_once_nan_guvenli_dummy_bayrakla_bozukluk_denetiminden_(inf_veya_negatif_yok,_corrupt_cnt_==_0)_ve_(symbol,_exchange,_available_ts)_uzerinden_>=240_ayrik_pozitif_aktif_dakika/bar_+_pozitif_toplam_hacim_saglik_denetiminden_gecirilir;_yalnizca_iki_borsanin_birlikte_saglikli_oldugu_ortak_barlarda_(joint_=_h_spot_&_h_perp)_l_in_{15,_21,_30}_8s_barlik_(5g/7g/10g;_mevcut_bar_b_saglikli_ve_min_valid_=_ceil(0.50*l))_hacim_agirlikli_buyuk_kova_(>=10k_usd:_bucket_4..7)_eksi_kucuk_kova_(<10k_usd:_bucket_1..3)_dengesizligi_f_v_=_i_large,v_i_small,v_her_borsa_icinde_ayri_hesaplanip_ortalanir:_f_cohort(b)_=_0.5_*_(f_spot(b)_+_f_perp(b)).",
+        "tum_profillerde_(p01..p14)_ham_8s_bar_serileri_2023_12_20t00:00:00z_oncesinde,_l_barlik_kayan_seriler_ise_2023_12_30t00:00:00z_oncesinde_nan_maskelenir;_her_bacak_son_180_takvim_8s_bar_(60g,_min_valid=90,_sd>1e_12)_uzerinde_nedensel_z_skoru_ve_siki_tekduze_s_k(b)_=_tanh(z_k(b)/2.5)_donusumunden_gecirilerek_uyumlu_birlesik_puan_z(b)_=_0.5_*_s_cohort(b)_+_0.5_*_s_wall(b)_olusturulur_ve_z(b)_(mevcut_bar_b_sonlu_kosuluyla)_son_180_takvim_8s_bar_(60g,_min_valid=90,_tie_eps=1e_12)_icinde_kirpilmamis_orta_sira_yuzdeligi_u(b)_in_(0,_1)_olarak_hesaplanir."
+      ],
+      "exit_logic": [
+        "bar_ici_stop_loss,_kar_al_veya_sabit_sureli_cikis_yoktur;_acik_pozisyondayken_her_tamamlanmis_8s_bar_kapanisinda_(1_barlik_hyblock_kesinti_tamponu_dahil)_eff_=_max(sigma_eff,_0.15)_>=_1.50_*_locked_sigma_kosulu_saglandiginda_tavan_kilitli_dusuk_oynaklikli_girisleri_de_kapsayan_mandalsiz_tek_yonlu_asagi_kirpma_uygulanir:_locked_w_=_min(locked_w,_w_raw,_locked_w_*_(locked_sigma_/_eff)),_locked_sigma_=_eff_(agirlik_asla_yukari_artirilmaz).",
+        "karar_barinda_sembolun_klines_1m_kapanisi_gecersizse_(nan_veya_<=_0)_hedef_derhal_0.0_yapilir;_fiyat_gecerliyken_u(b)_nan_kalirsa_acik_pozisyon_en_fazla_1_eksik_8s_bar_(<=_8_saat)_korunur_(tek_yonlu_oynaklik_kirpmasi_aktif_kalir),_ardisik_>=_2_eksik_barda_(>=_16_saat)_hedef_0.0_yapilarak_kapatilir.",
+        "simetrik_kapsayici_medyan_cikis_histerezisi:_acik_uzun_(+1)_pozisyondayken_0.20_<_u(b)_<=_0.50_araliginda,_acik_kisa_(_1)_pozisyondayken_0.50_<=_u(b)_<_0.80_araliginda_hedef_agirlik_bir_sonraki_8s_bar_acilisi_icin_0.0_yapilarak_duzlenilir."
+      ],
+      "mode": "explore",
+      "parent_id": null,
+      "fingerprint": null,
+      "similar_to": [],
+      "novelty_note": "Kayitli 30 hipotez (H-0001..H-0030) icinde trend ailesi yalnizca 1 kez ve Hyblock kullanmadan (H-0012, 5g gunluk BTC+XRP fiyat trendi) denenmistir (0/30 Hyblock trend); ayrica hb_bid_ask tablosu arsivde hic denenmemistir (0/30) ve agresif hacim kovalari (hb_buy_volume/hb_sell_volume) ile pasif emir defteri derinligini (hb_bid_ask) birlikte kullanan ilk cok-tablolu mikro-yapi etkilesimidir. H-0027 (order_flow, 4s, killed) pasif spot duvarlarini pozitif destek/direnc sayip (R_spot - R_perp) ters secilimde agir zarar yazmisti; H-0028 (order_flow, 4s, killed) 48s hizli pencerede spot-eksi-perp farkiyla (I_spot - I_perp) cash-and-carry arbitrajini buyutup perp trend kenarini sadelestirmisti; H-0029 (positioning, 8s beta-notr ETH-BTC, rejected) COIN-M konumlanmasini, H-0030 (carry_funding, 1s, spec_ready) ise cok-borsali fonlama yayilimini incelemektedir. Bu aday, cash-and-carry arbitrajini sadelestiren iki-borsa buyuk-eksi-kucuk kova akis ortalamasi (0.5*(F_spot+F_perp)) ile pasif spot duvar kirilim basincini (-R_spot_depth2) 8s barlarda 5g-10g dusuk devirli trend ufkunda kirpmasiz tanh(z/2.5) uyumuyla birlestirir; ayrica tum uygun ufuklar icin eslesik tek-bilesen ablasyonlari (p04..p09), depth_1 (p10) ve ayrik %2-%10 dis halka (p11, hb_bid_ask ozgun) teshisleri, eslesik devirli Hyblock'suz fiyat trendi (p12) ve perp taker akisi (p13) ile zit-isaret karsi-hipotez (p14) kontrollerini terfi disi olarak bastan dondurur.",
+      "revision_count": 0,
+      "current_spec_version": null,
+      "tags": [
+        "agresif_buyuk_kova",
+        "cash_and_carry_sadelestirme",
+        "cok_tablolu_etkilesim",
+        "dusuk_devir",
+        "hb_bid_ask",
+        "hb_buy_volume",
+        "hb_sell_volume",
+        "hyblock",
+        "korelasyon_iskontolu_oynaklik",
+        "pasif_duvar_kirilimi",
+        "trend",
+        "yon_simetrik"
+      ]
+    },
+    "spec": {
+      "hypothesis_id": "H-0000",
+      "version": 1,
+      "created": "2026-12-02T12:13:51Z",
+      "author_model": "native",
+      "summary": "8-hour multi-day (5d-10d) direction-symmetric trend strategy on BTCUSDT and ETHUSDT combining two-venue cash-and-carry-neutralized large-vs-small aggressive taker cohort flow (hb_buy_volume, hb_sell_volume >=10k vs <10k USD on binance_spot and binance_perp_stable) with Binance Spot passive near-book wall-breakthrough pressure (-R_spot at depth_2 0-2% from hb_bid_ask) via strictly monotonic tanh(z/2.5) concordance, 60d causal mid-rank hysteresis, and correlation-discounted volatility sizing (<=0.50x gross cap).",
+      "universe": "Binance USDT-M perpetual contracts BTCUSDT and ETHUSDT (independent per-symbol directional execution). Signal venues restricted strictly to full-coverage exchanges available since Dec 2023 (binance_spot 2023-12-19+ and binance_perp_stable 2023-11-23+ for hb_buy_volume/hb_sell_volume; binance_spot 2023-11-25+ for hb_bid_ask), excluding all 2025-2026 late-start exchanges to prevent composition drift across train, validation, and holdout.",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "8h",
+      "extra_timeframes": [],
+      "data_inputs": [
+        "hb_bid_ask",
+        "hb_buy_volume",
+        "hb_sell_volume",
+        "klines_1m"
+      ],
+      "signal": "Multi-table Hyblock concordance trend signal on 8h UTC bars (00:00, 08:00, 16:00 UTC; bar_close_ts = bar_open_ts + 28800000 ms) computed independently for BTCUSDT and ETHUSDT. All Hyblock rows enter strictly via on_bars at available_ts = ts + 60000 ms (1 min). (1) Aggressive Large-vs-Small Cohort Flow Leg (F_cohort): Using hb_buy_volume and hb_sell_volume on binance_spot (2023-12-19+) and binance_perp_stable (2023-11-23+), verify zero corrupt rows (non-null Inf or <0) across bucket_1..7 via NaN-safe dummy flag sum, require >=240 distinct positive active (symbol, available_ts) minutes per 8h bar (out of 480) and positive total venue volume, and mask bars before 2023-12-20T00:00:00Z (1703030400000 ms). Define joint_healthy = h_spot & h_perp. Over trailing L in {15, 21, 30} 8h bars (5d/7d/10d), requiring joint_healthy[b]==True and count(joint_healthy) >= ceil(0.50*L), sum large-lot (bucket_4..7, >=10k USD) and small-lot (bucket_1..3, <10k USD) buy/sell volumes separately per venue over joint-healthy bars; require positive cohort totals on both venues; compute I_large,v = (SumB_L - SumS_L)/(SumB_L + SumS_L), I_small,v = (SumB_S - SumS_S)/(SumB_S + SumS_S), F_v = I_large,v - I_small,v in [-2, +2], and average F_cohort[b] = 0.5 * (F_spot[b] + F_perp[b]) (cancelling cash-and-carry arbitrage and cross-venue unit differences). (2) Passive Spot Wall-Breakthrough Leg (W_wall): Using hb_bid_ask on binance_spot (2023-11-25+; depth_2 0-2% for eligible p01..p03 and wall diagnostics; depth_1 0-1% for p10; disjoint outer ring depth_10 - depth_2 2%-10% for p11), verify zero corrupt rows (non-null Inf/<0, half-null, or nested inversion bid_10 < bid_2 - 1e-9 / ask_10 < ask_2 - 1e-9 for p11), deduplicate on (symbol, available_ts) keeping last, require bid+ask > 0 and >=240 valid minutes per 8h bar, compute bar mean R_spot[b] = mean((bid - ask)/(bid + ask)) in [-1, +1] (masked before 2023-12-20T00:00:00Z). Over trailing L bars requiring isfinite(R_spot[b]) and valid_bars >= ceil(0.50*L), compute passive adverse-selection pressure W_wall[b] = -mean(R_spot_valid). (3) Common Calendar Alignment, Smooth Concordance & Mid-Rank: Mask all L-bar rolling outputs (including diagnostic p12 7d klines_1m log-return sum and p13 7d klines_1m perp taker imbalance) before 2023-12-30T00:00:00Z (1703894400000 ms). Standardize each active leg over trailing W_z = 180 calendar 8h bars (60d, min_valid = 90, requiring current bar finite and sample sd > 1e-12) via z_k[b] = (x_k[b] - mean_60d)/sd_60d and strictly monotonic bounded s_k[b] = tanh(z_k[b] / 2.5) in (-1, +1) (zero clipping ties). Combine Z[b] = flow_weight * s_flow[b] + wall_weight * s_wall[b] per profile table (p01..p03 eligible: L={15,21,30}, weights (0.5,+0.5), depth_2; p04..p06 cohort_only (1.0,0.0); p07..p09 wall_only (0.0,1.0); p10 depth_1 (0.5,+0.5); p11 outer_ring_2_10 (0.5,+0.5); p12 klines price trend; p13 klines perp taker; p14 opposite-sign wall support (0.5,-0.5)). Finally compute tie-safe causal mid-rank u[b] = (n_less + 0.5*n_equal)/n_valid in (0, 1) over trailing W_rank = 180 calendar 8h bars (60d, min_valid = 90, tie_eps = 1e-12, requiring isfinite(Z[b])).",
+      "pseudocode": "DATASETS = [\n    \"hb_buy_volume@binance_spot\",\n    \"hb_buy_volume@binance_perp_stable\",\n    \"hb_sell_volume@binance_spot\",\n    \"hb_sell_volume@binance_perp_stable\",\n    \"hb_bid_ask@binance_spot\",\n]\nTIMEFRAME = \"8h\"\nSYMBOLS = [\"BTCUSDT\", \"ETHUSDT\"]\nLEVERAGE = 1.0\n\nRAW_MASK_MS = 1703030400000      # 2023-12-20T00:00:00Z\nROLL_MASK_MS = 1703894400000     # 2023-12-30T00:00:00Z\nACTIVE_START_MS = 1709251200000  # 2024-03-01T00:00:00Z\nBAR_MS = 28800000                # 8h in ms\nANN = np.sqrt(1095.0)\nLARGE_BUCKETS = {\"bucket_4\", \"bucket_5\", \"bucket_6\", \"bucket_7\"}\nSMALL_BUCKETS = {\"bucket_1\", \"bucket_2\", \"bucket_3\"}\nALL_BUCKETS = LARGE_BUCKETS | SMALL_BUCKETS\n\nPROFILES = {\n    \"p01\": (15, \"concordant\", 0.5,  0.5, \"depth_2\"),\n    \"p02\": (21, \"concordant\", 0.5,  0.5, \"depth_2\"),\n    \"p03\": (30, \"concordant\", 0.5,  0.5, \"depth_2\"),\n    \"p04\": (15, \"cohort\",     1.0,  0.0, None),\n    \"p05\": (21, \"cohort\",     1.0,  0.0, None),\n    \"p06\": (30, \"cohort\",     1.0,  0.0, None),\n    \"p07\": (15, \"wall\",       0.0,  1.0, \"depth_2\"),\n    \"p08\": (21, \"wall\",       0.0,  1.0, \"depth_2\"),\n    \"p09\": (30, \"wall\",       0.0,  1.0, \"depth_2\"),\n    \"p10\": (21, \"concordant\", 0.5,  0.5, \"depth_1\"),\n    \"p11\": (21, \"concordant\", 0.5,  0.5, \"outer_2_10\"),\n    \"p12\": (21, \"price_tr\",   1.0,  0.0, None),\n    \"p13\": (21, \"perp_taker\", 1.0,  0.0, None),\n    \"p14\": (21, \"concordant\", 0.5, -0.5, \"depth_2\"),\n}\n\ndef safe_flag_sum(ctx, df_bad, sym, N):\n    if df_bad is None or len(df_bad) == 0:\n        return np.zeros(N, dtype=np.float64)\n    sub = df_bad[df_bad[\"symbol\"] == sym]\n    if len(sub) == 0:\n        return np.zeros(N, dtype=np.float64)\n    tmp = sub[[\"symbol\", \"available_ts\"]].copy()\n    tmp[\"_flag\"] = 1.0\n    arr = on_bars(ctx, tmp, \"_flag\", \"sum\")[sym].to_numpy(dtype=np.float64)\n    return np.nan_to_num(arr, nan=0.0)\n\ndef rolling_z_tanh(x, W=180, min_valid=90):\n    N = len(x)\n    s = np.full(N, np.nan, dtype=np.float64)\n    for b in range(N):\n        if not np.isfinite(x[b]):\n            continue\n        start = 0 if b < W - 1 else b - W + 1\n        win = x[start : b + 1]\n        valid = win[np.isfinite(win)]\n        if len(valid) < min_valid:\n            continue\n        sd = float(np.std(valid, ddof=1))\n        if not np.isfinite(sd) or sd <= 1e-12:\n            continue\n        z = (x[b] - float(np.mean(valid))) / sd\n        s[b] = float(np.tanh(z / 2.5))\n    return s\n\ndef rolling_mid_rank(z, W=180, min_valid=90, eps=1e-12):\n    N = len(z)\n    u = np.full(N, np.nan, dtype=np.float64)\n    for b in range(N):\n        if not np.isfinite(z[b]):\n            continue\n        start = 0 if b < W - 1 else b - W + 1\n        win = z[start : b + 1]\n        valid = win[np.isfinite(win)]\n        n = len(valid)\n        if n < min_valid:\n            continue\n        cur = z[b]\n        n_less = int(np.sum(valid < cur - eps))\n        n_eq = int(np.sum(np.abs(valid - cur) <= eps))\n        u[b] = (n_less + 0.5 * n_eq) / float(n)\n    return u\n\n# For each symbol in [\"BTCUSDT\", \"ETHUSDT\"]:\n# 1. Load 8h close, quote_volume, taker_buy_quote_volume and bar_close_ts = bar_open_ts + BAR_MS.\n# 2. Compute 8h log returns r[b], sigma_5d (15 bars, min 10), sigma_20d (60 bars, min 40),\n#    sigma_eff = max(sigma_5d, sigma_20d), eff = max(sigma_eff, 0.15), w_raw = min(0.25, 0.08 / eff).\n# 3. If profile uses flow_leg (concordant/cohort):\n#    For each venue v in [\"binance_spot\", \"binance_perp_stable\"]:\n#      Filter hb_buy_volume & hb_sell_volume for exchange==v & variant in ALL_BUCKETS.\n#      Check corrupt_cnt_buy==0 & corrupt_cnt_sell==0 via safe_flag_sum (non-null & (~isfinite | <0)).\n#      Count distinct active positive (symbol, available_ts) across buy+sell -> active_min[b] >= 240.\n#      Sum B_large, S_large (LARGE_BUCKETS) and B_small, S_small (SMALL_BUCKETS) via on_bars(...,'sum') + nan_to_num(0).\n#      Venue healthy h_v[b] iff corrupt==0 and active_min[b]>=240 and (B_L+S_L+B_S+S_S)>0 and bar_close_ts[b]>=RAW_MASK_MS.\n#    joint[b] = h_spot[b] & h_perp[b].\n#    For b in range(N): if joint[b] and bar_close_ts[b] >= ROLL_MASK_MS:\n#      over joint-True bars in [max(0, b-L+1) : b+1], require count >= ceil(0.50*L) and positive cohort totals on both venues;\n#      F_v = (sumB_L - sumS_L)/(sumB_L + sumS_L) - (sumB_S - sumS_S)/(sumB_S + sumS_S);\n#      F_cohort[b] = 0.5 * (F_spot + F_perp).\n# 4. If profile uses wall_leg (concordant/wall):\n#    Filter hb_bid_ask for exchange==\"binance_spot\" & target book_variant (depth_2, depth_1, or depth_2+depth_10 for outer_2_10).\n#    Check corrupt_cnt==0 (non-null & (~isfinite | <0), half-null, and for outer_2_10 bid_10 < bid_2 - 1e-9 or ask_10 < ask_2 - 1e-9).\n#    Deduplicate clean rows on (symbol, available_ts) keeping last; compute r_min = (bid - ask)/(bid + ask) (bid+ask>0).\n#    Aggregate R_spot = on_bars(..., 'r_min', 'mean') and cnt = on_bars(..., 'r_min', 'count').\n#    Keep R_spot[b] iff corrupt_cnt[b]==0 and cnt[b]>=240 and bar_close_ts[b]>=RAW_MASK_MS; else NaN.\n#    For b in range(N): if isfinite(R_spot[b]) and bar_close_ts[b] >= ROLL_MASK_MS:\n#      over valid R_spot in [max(0, b-L+1) : b+1], require count >= ceil(0.50*L); W_wall[b] = -mean(valid).\n# 5. If profile is p12 (klines 7d price trend): mask r[b] before RAW_MASK_MS; sum valid r in [b-L+1..b] if isfinite(r[b]) & cnt>=ceil(0.50*L) & bar_close_ts>=ROLL_MASK_MS.\n#    If profile is p13 (klines 7d perp taker): healthy iff bar_close_ts>=RAW_MASK_MS & qv>0 & 0<=tbqv<=qv*(1+1e-6); sum over healthy bars if current healthy & cnt>=ceil(0.50*L) & bar_close_ts>=ROLL_MASK_MS -> (2*sum_tbqv - sum_qv)/sum_qv.\n# 6. Compute s_flow = rolling_z_tanh(x_flow), s_wall = rolling_z_tanh(W_wall).\n#    Z[b] = flow_w * s_flow[b] + wall_w * s_wall[b] (NaN if any leg with nonzero weight is NaN).\n#    u = rolling_mid_rank(Z).\n# 7. Forward state machine (for b in range(N), non-negative indices only):\n#    If bar_close_ts[b] < ACTIVE_START_MS or not isfinite(close[b]) or close[b] <= 0:\n#      dir_state = 0; locked_w = 0.0; locked_sigma = np.nan; miss = 0\n#    Else if not isfinite(u[b]):\n#      if dir_state != 0:\n#        miss += 1\n#        if miss >= 2: dir_state = 0; locked_w = 0.0; locked_sigma = np.nan; miss = 0\n#        elif isfinite(sigma_eff[b]) and eff[b] >= 1.50 * locked_sigma:\n#          locked_w = min(locked_w, w_raw[b], locked_w * (locked_sigma / eff[b])); locked_sigma = eff[b]\n#      else: miss = 0\n#    Else:\n#      miss = 0\n#      if dir_state == 0:\n#        if u[b] >= 0.80 and isfinite(sigma_eff[b]): dir_state = +1; locked_w = w_raw[b]; locked_sigma = eff[b]\n#        elif u[b] <= 0.20 and isfinite(sigma_eff[b]): dir_state = -1; locked_w = w_raw[b]; locked_sigma = eff[b]\n#      elif dir_state == +1:\n#        if u[b] <= 0.20:\n#          if isfinite(sigma_eff[b]): dir_state = -1; locked_w = w_raw[b]; locked_sigma = eff[b]\n#          else: dir_state = 0; locked_w = 0.0; locked_sigma = np.nan\n#        elif u[b] <= 0.50: dir_state = 0; locked_w = 0.0; locked_sigma = np.nan\n#        elif isfinite(sigma_eff[b]) and eff[b] >= 1.50 * locked_sigma:\n#          locked_w = min(locked_w, w_raw[b], locked_w * (locked_sigma / eff[b])); locked_sigma = eff[b]\n#      else: # dir_state == -1\n#        if u[b] >= 0.80:\n#          if isfinite(sigma_eff[b]): dir_state = +1; locked_w = w_raw[b]; locked_sigma = eff[b]\n#          else: dir_state = 0; locked_w = 0.0; locked_sigma = np.nan\n#        elif u[b] >= 0.50: dir_state = 0; locked_w = 0.0; locked_sigma = np.nan\n#        elif isfinite(sigma_eff[b]) and eff[b] >= 1.50 * locked_sigma:\n#          locked_w = min(locked_w, w_raw[b], locked_w * (locked_sigma / eff[b])); locked_sigma = eff[b]\n#    weights[sym][b] = dir_state * locked_w",
+      "entry_rules": [
+        "Active trading gate across all profiles (p01..p14): bar_close_ts >= 1709251200000 ms (2024-03-01T00:00:00Z), where bar_close_ts = bar_open_ts + 28800000 ms on the 8h UTC bar grid (00:00, 08:00, 16:00 UTC). No position may open prior to this timestamp.",
+        "Independent per-symbol state machine for BTCUSDT and ETHUSDT evaluated strictly at completed 8h bar close b; resulting target weight applies strictly at open of bar b+1 (zero intrabar orders).",
+        "From flat (dir_state == 0): if klines_1m close[b] is finite and > 0, u[b] is finite, and sigma_eff[b] is finite: enter LONG (dir_state = +1) when u[b] >= 0.80, or enter SHORT (dir_state = -1) when u[b] <= 0.20; otherwise remain flat (0.0). On entry, lock locked_sigma = max(sigma_eff[b], 0.15) and locked_w = min(0.25, 0.08 / locked_sigma).",
+        "Direct reversal from open position: when dir_state == +1 and u[b] <= 0.20, reverse directly to SHORT (dir_state = -1, locking fresh locked_sigma and locked_w) if sigma_eff[b] is finite, else flatten to 0.0; when dir_state == -1 and u[b] >= 0.80, reverse directly to LONG (dir_state = +1, locking fresh locked_sigma and locked_w) if sigma_eff[b] is finite, else flatten to 0.0."
+      ],
+      "exit_rules": [
+        "Symmetric inclusive median hysteresis exit: when dir_state == +1 and 0.20 < u[b] <= 0.50, exit to FLAT (dir_state = 0, locked_w = 0.0, locked_sigma = NaN) at next 8h bar open; when dir_state == -1 and 0.50 <= u[b] < 0.80, exit to FLAT at next 8h bar open.",
+        "No intrabar stop-loss, take-profit, or fixed time exit; all position changes execute strictly at next 8h bar open from completed-bar decisions.",
+        "Cap-pinned-safe one-way downward volatility-spike trim: at every completed 8h bar close while dir_state != 0 (including during a 1-bar signal outage hold), if sigma_eff[b] is finite and eff[b] = max(sigma_eff[b], 0.15) >= 1.50 * locked_sigma, trim locked_w = min(locked_w, w_raw[b], locked_w * (locked_sigma / eff[b])) and update locked_sigma = eff[b]. Weight is never increased while holding.",
+        "Missing/invalid data exits: if klines_1m close[b] is NaN or <= 0, flatten immediately (dir_state = 0, locked_w = 0.0, locked_sigma = NaN, missing_streak = 0). If close[b] is valid while u[b] is NaN, hold an open position for missing_streak == 1 (<= 8h, with downward vol trim active) and flatten immediately on missing_streak >= 2 (>= 16h)."
+      ],
+      "position_sizing": "Correlation-discounted per-symbol fast+slow volatility sizing with locked entry weights and cap-pinned-safe one-way downward trim (total gross exposure strictly <= 0.50x <= 1.0x across BTCUSDT + ETHUSDT). From completed 8h klines_1m closes, compute 8h log returns r[b] = log(close[b] / close[b-1]) (valid iff both closes finite and > 0). Annualization factor = sqrt(1095.0) (3 bars/day * 365 days/year). Fast 5d vol sigma_5d[b] = sample std (ddof=1) over trailing 15 returns [b-14, b] (min_valid = 10) * sqrt(1095.0). Slow 20d vol sigma_20d[b] = sample std (ddof=1) over trailing 60 returns [b-59, b] (min_valid = 40) * sqrt(1095.0). Effective vol sigma_eff[b] = max(sigma_5d[b], sigma_20d[b]) if both finite and > 0 else NaN. Floored vol eff[b] = max(sigma_eff[b], 0.15). Raw per-symbol weight magnitude w_raw[b] = min(0.25, 0.08 / eff[b]) (target_vol = 0.08 per symbol, vol_floor = 0.15, per_symbol_cap = 0.25, portfolio max gross = 0.50x). On entry or direct reversal, lock locked_sigma = eff[b] and locked_w = w_raw[b]. While holding (including 1-bar signal outage holds), if eff[b] is finite and eff[b] >= 1.50 * locked_sigma, trim one-way downward: locked_w = min(locked_w, w_raw[b], locked_w * (locked_sigma / eff[b])) and set locked_sigma = eff[b]. Output target weight for bar b is dir_state * locked_w in [-0.25, +0.25], executed at open of bar b+1 under cross margin (10,000 USDT initial capital, 5 bps taker fee + 2 bps slippage per side, ~14 bps round-trip per leg notional, plus Binance 8h settlement funding).",
+      "leverage": 1.0,
+      "stop_loss": null,
+      "take_profit": null,
+      "parameters": [
+        {
+          "name": "profile",
+          "values": [
+            "p01",
+            "p02",
+            "p03",
+            "p04",
+            "p05",
+            "p06",
+            "p07",
+            "p08",
+            "p09",
+            "p10",
+            "p11",
+            "p12",
+            "p13",
+            "p14"
+          ]
+        }
+      ],
+      "prediction": [
+        {
+          "metric": "research_sharpe",
+          "low": -0.2,
+          "high": 1.6,
+          "note": "Unmeasured ex-ante diagnostic range (center ~0.6) for central eligible variant p02 (L=21) over active research 2024-03-01..2025-08-31; diagnostic only, not a veto."
+        },
+        {
+          "metric": "validation_sharpe",
+          "low": -0.6,
+          "high": 1.5,
+          "note": "Unmeasured ex-ante diagnostic range (center ~0.4) for research-selected frozen winner over 10m validation 2025-09-01..2026-06-30 (reflects ~1.1 SE per L-0004); diagnostic only, not a veto."
+        },
+        {
+          "metric": "validation_max_drawdown",
+          "low": 0.06,
+          "high": 0.22,
+          "note": "Unmeasured ex-ante assumption (center ~0.12) bounded below 0.25 hard limit via <=0.50x gross cap and cap-pinned-safe downward vol trim (H-0028 non-contrarian range 6.3%-16.8%)."
+        },
+        {
+          "metric": "annualized_turnover",
+          "low": 12.0,
+          "high": 25.0,
+          "note": "Unmeasured ex-ante assumption (center ~18x/yr -> ~0.4%-0.9%/yr equity fee drag at <=0.50x gross and 14 bps RT) on 8h bars with 5d-10d smoothing and 0.50 median hysteresis."
+        }
+      ],
+      "kill_criteria": [
+        "None of the eligible_variants (p01, p02, p03) passes research hard gates (research_net_return > 0, research_max_drawdown <= 0.25, research_max_gross_exposure <= 1.0, liquidations == 0).",
+        "The research-selected frozen eligible variant fails validation_net_return > 0 or locked holdout/test net_return > 0 after taker fees, slippage, and funding.",
+        "The research-selected frozen eligible variant breaches max_drawdown > 0.25 in research, validation, holdout/test, or the combined continuous trace, breaches max_gross_exposure > 1.0, or triggers account liquidation.",
+        "Any verified look-ahead bias, invalid available_ts timing, cost/funding/math error, unresolvable spec deviation, code/data/policy identity mismatch, or silent data corruption yielding zero active trades in research or validation."
+      ],
+      "gate_profile": "default",
+      "evidence_protocol": {
+        "eligible_variants": [
+          "p01",
+          "p02",
+          "p03"
+        ],
+        "observation": "exposure_block",
+        "block_days": 5,
+        "research_min": 30,
+        "validation_min": 15,
+        "holdout_min": 10,
+        "family_alpha": 0.05,
+        "rationale": "Policy: practical_historical_v1 (policy_id f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32, retrospective_archive; fixed split window_start=2023-11-01, research_end=2025-08-31, validation_end=2026-06-30, holdout_start=2026-07-01, window_end=2026-11-15). Observation unit is non-overlapping 5-day exposure blocks over the continuous BTCUSDT+ETHUSDT portfolio equity trace (plus clustered trade episodes), accounting for multi-day serial correlation and ~0.80-0.85 cross-symbol correlation. Hard acceptance gates ONLY: net_return > 0 after fees (5 bps/side), slippage (2 bps/side), and actual Binance funding separately in research, validation, and locked holdout/test; max_drawdown <= 0.25 in each period and combined trace; max_gross_exposure <= 1.0; liquidations == 0; and clean causal/math/timing audit. Any archive pass is labeled qualified_historical and historical_only. Numeric fields block_days=5, research_min=30, validation_min=15, holdout_min=10, and family_alpha=0.05 are registered solely as diagnostic reporting metadata (Sharpe, p-values, sample/block counts, 1.5x cost stress, +1 bar 8h delay stress, ex-best-month return, and diagnostic comparisons are NOT vetoes under practical_historical_v1). Deterministic train-only selection: ONLY eligible_variants [p01, p02, p03] (all actively using hb_buy_volume, hb_sell_volume, and hb_bid_ask) may be selected or promoted. Filter [p01, p02, p03] on research zone (2023-11-01..2025-08-31) to those with research_net_return > 0, research_max_drawdown <= 0.25, research_max_gross_exposure <= 1.0, zero liquidations, and clean audit; pick highest research_net_return (tie-breaker: lowest research_max_drawdown, then canonical central-horizon order p02, p03, p01). Freeze that single winner for validation and, if passing validation hard gates, locked holdout without peeking. Non-eligible diagnostic controls [p04..p14] are strictly excluded from selection/promotion and provide full attribution: horizon-matched cohort_only (p04..p06) and wall_only (p07..p09) at L in {15,21,30}, depth_1 (p10), disjoint outer ring 2%-10% (p11), Hyblock-free klines_1m 7d price trend (p12), Hyblock-free klines_1m 7d perp taker flow (p13), and opposite-sign wall-support counter-hypothesis (p14). Technical retries (syntax/static-validation/runtime fixes preserving exact economic rules and grid) remain under this candidate; any economic revision (e.g., flipping sign to p14, switching to single-leg, altering L grid or thresholds) must open a new candidate identity. Measurement requests: report per-zone (research, validation) net_return, price_pnl, fees, long/short funding decomposition, max_drawdown, max_gross_exposure, turnover, time_in_market, episode/block counts, BTC vs ETH attribution, and signal/outage health coverage for all 14 profiles, plus validation 1.5x cost and +1 bar (8h) delay stress on the research-selected eligible variant."
+      },
+      "notes_for_developer": [
+        "DATASETS vs ctx.hyblock(): Declare DATASETS = ['hb_buy_volume@binance_spot', 'hb_buy_volume@binance_perp_stable', 'hb_sell_volume@binance_spot', 'hb_sell_volume@binance_perp_stable', 'hb_bid_ask@binance_spot'], but ALWAYS invoke ctx.hyblock() with the BASE table name ('hb_buy_volume', 'hb_sell_volume', 'hb_bid_ask') and filter rows['exchange'] and rows['variant'] explicitly.",
+        "NO NEGATIVE ILOC/IAT: Harness static validation bans negative .iloc[-k]/.iat[-k] indexing anywhere (including inside rolling().apply()). Extract all bar series to 1D NumPy float64 arrays of length N and loop forward (for b in range(N):) using strictly non-negative indices and slices [max(0, b - W + 1) : b + 1].",
+        "NaN-SAFE CORRUPTION CHECKS WITH on_bars: Identify corrupt rows BEFORE dropping nulls (for buy/sell volume: non-null and (~isfinite or < 0); for hb_bid_ask: non-null and (~isfinite or < 0) OR half-null (bid.isna() ^ ask.isna()); for p11 outer ring also bid_10 < bid_2 - 1e-9 or ask_10 < ask_2 - 1e-9). Guard empty DataFrames and check symbol presence; on non-empty bad_rows set '_flag' = 1.0, call on_bars(ctx, bad_rows, '_flag', 'sum'), and wrap with np.nan_to_num(..., nan=0.0). Clean bar iff corrupt_cnt[b] == 0.0.",
+        "BAR-SCOPED ACTIVE MINUTE DEDUP: For each volume venue, concatenate finite positive rows across bucket_1..7 from buy and sell tables, drop duplicates on ['symbol', 'available_ts'] (bar-scoped because available_ts uniquely determines the on_bars bin), set '_act' = 1.0, sum via on_bars + np.nan_to_num(..., nan=0.0); require >= 240 active minutes and total_vol > 0 per 8h bar.",
+        "CURRENT-BAR FINITENESS GATE: At every rolling stage (L-bar window, 60d z-score, 60d mid-rank), require isfinite(current_bar_input) before emitting a value so stale observations rolling out never trigger ghost trades.",
+        "TIMESTAMPS & NATIVE KLINES: Verify exact bar timestamp units in ctx per templates/strategy.example.README.md so bar_close_ts = bar_open_ts + 28800000 ms aligns with raw mask 1703030400000 (2023-12-20T00:00:00Z), rolling mask 1703894400000 (2023-12-30T00:00:00Z), and active gate 1709251200000 (2024-03-01T00:00:00Z). Access klines_1m close, quote_volume, and taker_buy_quote_volume for p12/p13 via the standard ctx API and route p12/p13 through the identical 60d z -> tanh(z/2.5) -> 60d mid-rank -> 2024-03-01 gate -> hysteresis -> vol-sizing state machine."
+      ]
+    },
+    "evidence": [
+      {
+        "claim": "Coverage table shows family 'trend' has count=1 across H-0001..H-0030 (only H-0012 using klines_1m, mark_1m, metrics_5m) and zero Hyblock hypotheses; hb_bid_ask has count=0 across all 30 registered hypotheses.",
+        "kind": "repository",
+        "reference": "packet.coverage; packet.history_index (H-0001..H-0030)"
+      },
+      {
+        "claim": "hb_buy_volume and hb_sell_volume (buckets 1..7, available_ts = ts + 1 min) cover BTCUSDT and ETHUSDT on binance_perp_stable from 2023-11-23 and binance_spot from 2023-12-19 through archive end, with 2 missing days in data zone and 8 missing days in locked zone.",
+        "kind": "repository",
+        "reference": "packet.catalog (Hyblock data tables); packet.archive_inventory (hb_buy_volume, hb_sell_volume)"
+      },
+      {
+        "claim": "hb_bid_ask (columns bid, ask; nested variants depth_quote, depth_1, depth_2, depth_5, depth_10, depth_20, depth_full; available_ts = ts + 1 min) covers BTCUSDT and ETHUSDT on binance_spot from 2023-11-25 through archive end, with 6 missing days in data zone and 4 missing days in locked zone.",
+        "kind": "repository",
+        "reference": "packet.catalog (Hyblock data tables); packet.archive_inventory (hb_bid_ask)"
+      },
+      {
+        "claim": "In H-0027 (RC-0096..RC-0103), trading positively with near-book Binance Spot passive depth (+R_spot) suffered severe pre-cost losses in research (-27.68% price_pnl at depth_1 L=6; -43.23% to -48.67% on R_spot - R_perp at depth_2) with 52.6%-58.7% win rate and 0.546-0.754 profit factor, demonstrating strong passive adverse selection of 0-2% spot limit walls in directional trends.",
+        "kind": "repository",
+        "reference": "packet.native_lessons (task-a43d2ae0c9e3689e32465410d354cb35:0..2)"
+      },
+      {
+        "claim": "In H-0028 (RC-0104..RC-0113), contrarian perp aggressive flow (-I_perp, p06) lost -34.13% net in research (matching Hyblock-free klines_1m perp taker control p09 at -34.50%), proving realized aggressive perp flow is trend-continuing; trade-size cohort stratification (>=10k USD vs <10k USD) consistently improved returns across research and validation (p07 +33.83% res / +2.95% val; p08 +20.07% res / +2.25% val), while 48h flow-rank oscillators paid 2.4%-3.8% fees at 42x-65x turnover over 10 months and trailed 48h price momentum p10 (+9.59% val).",
+        "kind": "repository",
+        "reference": "packet.native_lessons (task-9b96a3e83885051995ae20a390ff9cf1:0..3)"
+      },
+      {
+        "claim": "Correlation-discounted fast+slow volatility sizing (sigma_eff = max(sigma_5d, sigma_20d), 8% target vol, 0.25 symbol cap, <=0.50x gross cap) kept max drawdown between 6.3% and 16.8% with zero liquidations across all non-contrarian BTC+ETH directional variants in H-0028; cap-pinned low-vol entries require checking eff >= 1.50 * locked_sigma rather than w_raw <= 0.65 * locked_w to close the dead-zone on vol spikes.",
+        "kind": "repository",
+        "reference": "packet.native_lessons (task-9b96a3e83885051995ae20a390ff9cf1:4; task-7e872c9d4c44d16ce2df6d1c2620e632:2)"
+      },
+      {
+        "claim": "Passive limit-order providers face adverse selection against informed aggressive takers when directional information arrives, causing resting quotes on the trend side to be consumed while informed aggressive flow drives persistent price impact (Glosten-Milgrom 1985; Kyle 1985).",
+        "kind": "source",
+        "reference": "Glosten & Milgrom (1985), Journal of Financial Economics; Kyle (1985), Econometrica"
+      },
+      {
+        "claim": "Averaging dimensionless large-minus-small cohort imbalances across spot and perp (0.5*(F_spot + F_perp)) cancels opposite-signed cash-and-carry arbitrage flows (+large spot buy, -large perp sell) while reinforcing two-venue directional institutional flow, and combining it with -R_spot_depth2 cancels choppy/conflicting regimes without zero-clipping.",
+        "kind": "inference",
+        "reference": "Derived from H-0027 passive adverse-selection findings, H-0028 cohort-stratification findings, and unit-invariance rules in packet.catalog"
+      },
+      {
+        "claim": "Expected multi-day (5d-10d) turnover (~12x-25x/year, ~0.4%-0.9%/year equity fee drag at <=0.50x gross), validation/holdout persistence of cohort-plus-wall concordance over matched-turnover price trend (p12), and Max DD remaining under 25% across all three zones are unmeasured assumptions to be tested deterministically by the harness.",
+        "kind": "assumption",
+        "reference": "Unmeasured prospective hypothesis expectations prior to harness execution"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "trend ailesi (0/30 Hyblock) ve hb_bid_ask tablosu (0/30) arsivde hic denenmemistir; agresif buyuk-kova akisi (hb_buy_volume/hb_sell_volume, >=10k vs <10k USD) ile pasif spot duvar kirilimini (-R_spot_depth2, hb_bid_ask) ayni cok gunluk (5g-10g, 8s bar) uyumlu puanda birlestirmek hem H-0027 pasif ters secilim hem de H-0028 buyuk-kova bulgularindan beslenen ancak her ikisinden mekanik olarak ayri ilk cok-tablolu mikro-yapi etkilesimini olusturur.",
+      "H-0028'de I_spot - I_perp farki hem trend-devam ettirici perp akisini sadelestirmis hem de spot-alis/perp-satis cash-and-carry arbitrajini buyutmustu; her borsa icinde boyutsuz buyuk-eksi-kucuk kova farkini hesaplayip iki borsayi ortalamak (0.5 * (F_spot + F_perp)) hem birim farkini hem de cash-and-carry arbitrajini matematiksel olarak sadelestirir.",
+      "Iki farkli mikro-yapi bacagini sifira kirpmadan veya yapay esitlik yigilmasina yol acmadan birlestirmek icin 60g nedensel z-skoru uzerinde siki tekduze tanh(z/2.5) donusumu ve ardindan tek bir 60g orta-sira yuzdeligi (u(b)) kullanmak, L-0049/L-0056/L-0058 uyarinca tum donemlerde istikrarli %20/%20 simetrik kuyruk sikligi saglar ve tum profilleri (p01..p14) ortak 2024-03-01 baslangic takviminde esitler.",
+      "Terfi havuzu yalnizca 3 temiz uyumlu profille (p01..p03: L in {15, 21, 30}) sinirlanirken, her uygun ufuk icin eslesik tek-bilesen ablasyonlari (p04..p06 cohort_only, p07..p09 wall_only), derinlik bandi/ayrik dis-halka testleri (p10 depth_1, p11 depth_10 - depth_2), eslesik devirli Hyblock'suz fiyat trendi (p12) ile perp taker akisi (p13) ve zit-isaret karsi-hipotez (p14) terfi disi teshis olarak bastan dondurulmustur."
+    ]
+  }
+}
