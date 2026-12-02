@@ -1,0 +1,50 @@
+{
+  "task_id": "task-829d8c916d3bed1a43347a33f894a5c3",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "d610fa9700c421ed3f430ebdddcb40a11e1cca179817baa6acbdff97c997d00a",
+  "hashes": {
+    "candidate_id": "22910c03ee58466257ac09198656a1a57bd9fd18dd9e3d6864031088d5471075",
+    "context_sha256": "86d4474a668be8676ec13426d48b020df1b69756aa9add513981d2ebb64a6cbb",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "candidate_id": "22910c03ee58466257ac09198656a1a57bd9fd18dd9e3d6864031088d5471075",
+    "summary": "Independent pre-holdout audit of H-0029 spec v1 variant p01 (RC-0114, validation_run_id R-000189, candidate_id 22910c03ee58466257ac09198656a1a57bd9fd18dd9e3d6864031088d5471075) found NO critical or major correctness, leakage, timing, accounting, spec, or risk defects. Identity bindings (candidate_id, result_id, validation_run_id, policy_id, protocol_id, split_id) are consistent across RC-0114..RC-0122, and p01 is the strict deterministic train-only winner among eligible_variants (p01..p03). Static code audit of research/H-0029/strategy_v1.py confirms completed 8h UTC bar decisions for next-bar-open weights with no intrabar orders, causal 4-way Hyblock availability (max of four available_ts where ts + 1 min is strictly conservative vs Binance metrics_5m), exact match to frozen constants/masks/hysteresis/beta-neutral sizing/re-anchoring/one-way vol trimming, genuine reliance on binance_perp_coin hb_top_trader_positions and hb_top_trader_accounts (all Hyblock-free controls p07..p09 and USDT-M p06 strongly negative in research), verified fee+slippage/compounding math (7 bps/side; combined net_return matches compounded train*validation to 11 decimals), and required practical_historical_v1 gate compliance across measured zones (research net +3.15%, max DD 6.48%, gross <=0.65x; validation net +0.68%, max DD 4.85%, gross <=0.65x; combined max DD 6.48%, 0 liquidations). Three minor findings are recorded: absent automated leakcheck artifact and source/spec hashes in the packet, a defensive dependency of pre-on_bars bucket_5m deduplication on the 1-minute ts / ts+1m invariant, and missing custom strategy-internal diagnostic telemetry requested by the protocol. Only research (2023-11-01..2025-08-31) and validation (2025-09-01..2026-06-30) have been measured; the locked historical test (2026-07-01..2026-11-15) has NOT been run yet, carries prior campaign test_exposure_count=2, and has major diagnostic warnings around thin returns, noise-level statistical evidence, single-month concentration, low trade count, and boundary-L sensitivity.",
+    "findings": [
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "Automated prefix-truncation leakcheck output and raw source/spec/data file hashes (source_sha256, spec_sha256, data_snapshot_id) are absent from the frozen audit packet; implementation.tests still records a pre-run placeholder. While static review of research/H-0029/strategy_v1.py confirms causal bar-close logic and candidate_id/result_id/validation_run_id/policy_id/protocol_id/split_id match across candidate_binding and RC-0114..RC-0122, an unshown check cannot be marked independently verified from the packet alone. Required verification: controller should confirm that the automated leakcheck passed on the exact strategy_v1.py and spec v1 hashes bound to RC-0114 (R-000188/R-000189) prior to holdout evaluation."
+      },
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": 124,
+        "quote": "vdf[\"bucket_5m\"] = vdf[\"ts\"] // BUCKET_5M_MS\nvdf = vdf.sort_values([\"symbol\", \"available_ts\", \"ts\"], kind=\"mergesort\")\nvdf = vdf.drop_duplicates(subset=[\"symbol\", \"bucket_5m\"], keep=\"last\")",
+        "issue": "In _split_corrupt_and_valid, deduplication by (symbol, bucket_5m) using keep='last' runs globally across the full ctx.hyblock DataFrame before on_bars assigns rows to 8h bars. Under the fixed archive's documented 1-minute UTC ts grid with available_ts = ts + 1 min, every row in a 5-minute bucket has available_ts <= the next 5-minute boundary, so no bucket_5m can straddle an 8h UTC bar close and there is no active look-ahead leak on this archive. However, causality relies on that vendor-timestamp invariant rather than bar-scoped deduplication; if any print carried an available_ts delayed across an 8h close within the same 5-minute bucket (despite MAX_PAIR_SKEW_MS = 120000 anticipating timestamp jitter), global keep='last' would drop an earlier bar's print and violate prefix invariance."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "yon bazli (+1 ETH-uzun vs -1 ETH-kisa) brut PnL ve net fonlama, gerceklesmis portfoy BTC betasi, 1.5x maliyet ve +1 bar (8s) gecikme stresleri; ayrica research bolgesinde binance_perp_coin kaynak tablo tik sayilari, 4-yonlu eslesmis tik/8s bar yuzdelikleri (p05/p25/p50/p95), >=24 ve >=48 tikli saglikli bar oranlari, nedenine gore (yarim-null, Inf, aralik disi, |sum-100|>1) bozuk satir sayilari, eksik-veri tamponu tetiklenme sayisi, beta-kayma yeniden capalama ve tek yonlu oynaklik kirpma sayilari ile research vs validation D(b) varyansi ve lag-1 otokorelasyonu.",
+        "issue": "Several custom diagnostic telemetry items requested in spec.evidence_protocol.rationale (average gross exposure, direction-split +1/-1 gross PnL and net funding, realized portfolio BTC beta, binance_perp_coin tick counts, 4-way matched-tick percentiles, >=24/>=48 healthy-bar rates, corrupt-row counts by failure mode, 2-bar missing-data buffer trigger count, 25% beta re-anchor count, one-way volatility trim count, and research vs validation D(b) variance/lag-1 autocorrelation) are not emitted in RC-0114..RC-0122. In addition, the harness ran validation on p02, p03, and p05 as well as p01 (and left validation null on negative-research controls p04/p06..p09), though p01 strictly won deterministic train-only selection among eligible_variants (research net_return +3.15% > p02 +0.99% > p03 +0.60%). Because the spec explicitly instructs recording unproduced diagnostics as missing rather than fabricating them, this is a non-blocking reporting gap; concrete evidence request: log at least the Hyblock bar-health rate, realized BTC beta, and guard trigger counts in post-hoc diagnostics if available."
+      }
+    ],
+    "warnings": [
+      "Pre-holdout stage and repeated historical archive exposure: only research (2023-11-01..2025-08-31) and validation (2025-09-01..2026-06-30) have been measured so far; locked historical test (2026-07-01..2026-11-15) is unmeasured. Prior campaign test_exposure_count is 2, and Hyblock positioning data was fetched retrospectively with no live feed, so any eventual pass must be reported as qualified_historical and historical_only rather than untouched forward evidence.",
+      "Thin net return and low risk-adjusted edge: p01 achieved research net_return +3.15% (CAGR +1.70%, Sharpe 0.278, profit_factor 1.057) and validation net_return +0.68% (CAGR +0.82%, Sharpe 0.171, profit_factor 1.050), with validation fees+slippage (0.75%) consuming ~48% of validation price_pnl (1.56%) and 1.5x cost stress reducing validation net_return to +0.30%.",
+      "Weak statistical confidence under multiple testing: positive 5-day exposure blocks are 53/106 (50.0%, p=0.539) in research and 28/57 (49.1%, p=0.604) in validation, with deflated_sharpe = 0.0038 across 114 trials (122 selection_trials).",
+      "Single-month return concentration: ex_best_month_net_return is negative in research (-0.68%, best_month_share 107.5%), validation (-0.89%, best_month_share 194.9%), and combined (-0.0015%, best_month_share 87.4%).",
+      "Low trade and episode sample size: p01 generated 27 research episodes (54 leg trades) and 10 validation episodes (20 leg trades, 18 closed with 2 legs still open at validation end; 74 total trades vs 100 warning threshold), while spending 77.3% of active research bars (1342/1735) and 83.8% of validation bars (762/909) in market—above the protocol's 40-50% prior expectation.",
+      "Boundary smoothing sensitivity across eligible_variants (L in {6, 9, 12}): net return decays monotonically with L (p01 L=6: train +3.15%, val +0.68%; p02 L=9: train +0.99%, val +0.05%, cost stress -0.25%; p03 L=12: train +0.60%, val -1.57%), placing the selected winner at the shortest edge of the parameter grid.",
+      "Delay-stress timing noise and single-component ablation nuance: +1 bar (+8h) execution delay increased validation net return across all validated variants (p01 +1.39% vs +0.68%, 2.04x; p02 +1.28% vs +0.05%; p03 -0.37% vs -1.57%; p05 +0.31% vs -1.82%), indicating noisy bar-level timing. At the L=9 ablation window, +P_coin (p04) returned -6.58% in research while -A_coin (p05) returned +3.34% in research before flipping to -1.82% in validation (no L=6 component ablation was run)."
+    ]
+  }
+}
