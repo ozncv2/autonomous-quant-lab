@@ -1,0 +1,21 @@
+{
+  "hypothesis_id": "H-0035",
+  "spec_version": 2,
+  "created": "2026-12-02T23:11:44Z",
+  "files": [
+    "research/H-0035/strategy_v2.py"
+  ],
+  "deviations": [
+    "Omitted 'klines_1m' from module-level DATASETS (declared the 6 Hyblock @exchange entries plus 'metrics_5m') because the strategy contract specifies that kline and mark data are always loaded into ctx and DATASETS declares optional funding, metrics_5m, and Hyblock datasets only; ctx.close, ctx.quote_volume, and ctx.taker_buy_quote_volume are still read directly from ctx with zero behavioral difference."
+  ],
+  "assumptions": [
+    "Defaults params['profile'] to 'p01' when params is empty or omits 'profile', and raises ValueError on unknown profile identifiers.",
+    "Assumes ctx.index contains strictly increasing int64 UTC millisecond 1h bar open timestamps aligned to 3,600,000 ms boundaries; calendar-contiguous 1h volatility maps closes onto exact 3,600,000 ms calendar hour slots from bar_ts[0] to bar_ts[n - 1].",
+    "Deduplicates hb_liquidation canonically by packed (available_ts, variant) with ts ascending keep='last', which retains the exact same row per (variant, available_ts) group as (variant, available_ts, ts) keep='last' while matching the loader's available_ts-sorted layout for the O(N) fast-path and exact O(N) distinct available_ts counting across all 7 buckets.",
+    "No local execution or test-data access was performed in this isolated worker; AST validation, runtime execution, truncation invariance, and p01 vs p28 exact sign-flip symmetry remain to be verified by the deterministic controller harness."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
