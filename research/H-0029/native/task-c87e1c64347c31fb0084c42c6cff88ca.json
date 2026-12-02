@@ -1,0 +1,72 @@
+{
+  "task_id": "task-c87e1c64347c31fb0084c42c6cff88ca",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "7a0f22252ba3f0b58788f8a91a4beb125a41540245625a47d0ade71b21e117e5",
+  "hashes": {
+    "candidate_id": "22910c03ee58466257ac09198656a1a57bd9fd18dd9e3d6864031088d5471075",
+    "context_sha256": "86d4474a668be8676ec13426d48b020df1b69756aa9add513981d2ebb64a6cbb",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "candidate_id": "22910c03ee58466257ac09198656a1a57bd9fd18dd9e3d6864031088d5471075",
+    "summary": "Independent pre-holdout audit of H-0029 v1 bound candidate p01 (RC-0114; candidate_id 22910c03ee58466257ac09198656a1a57bd9fd18dd9e3d6864031088d5471075; runs R-000188/R-000189) found NO critical or major correctness, look-ahead, cost, risk, or spec-fidelity defects. Code in research/H-0029/strategy_v1.py faithfully implements the frozen v1 spec across all 9 profiles, universal date masks (2023-12-22 raw, 2023-12-25 rank, 2024-02-01 active close gate), corruption screening, 4-way causal COIN-M pairing, 60d OLS beta-neutral unit-gross sizing, 25% beta re-anchoring, held-leg one-way vol trimming, and completed-8h-bar decisions with gross capped at 0.65x (<=1.0x). Identity fields (policy_id, protocol_id, split_id, candidate_id, candidate_binding) are internally consistent, train-only selection strictly picked eligible winner p01 (+3.15% research > p02 +0.99% > p03 +0.60%), and Hyblock COIN-M inputs genuinely drive decisions (all Hyblock-free and USDT-M controls p06..p09 failed research at -2.56% to -19.27%). Measured practical_historical_v1 checks pass in both research (+3.15% net, 6.48% max DD, 0.65x max gross) and validation (+0.68% net, 4.85% max DD, 0.65x max gross; combined +3.85% net, 6.48% max DD, 0 liquidations), and cost accounting cross-checks exactly to 7 bps/side (5 bps taker + 2 bps slippage) with 1.5x stress matching (+0.305%). Six minor findings and substantial diagnostic warnings are documented: thin cost-sensitive validation edge (fees consume 48.1% of validation price_pnl), monotonic decay across L=6/9/12 with p01 at the fast boundary and ablations p04/p05 only run at L=9, low Sharpe/high p-value/small validation sample (10 episodes), negative ex-best-month return, high +1-bar delay sensitivity (+0.68% -> +1.39%), MA carryover during missing D(b) bars, unattached leakcheck/source-hash artifacts and custom telemetry in the packet, and pre-holdout status (locked holdout 2026-07-01..2026-11-15 has not yet been evaluated; prior test_exposure_count=2; historical_only archive).",
+    "findings": [
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 345,
+        "quote": "lo = 0 if b < win_l - 1 else b - win_l + 1\n        win = d_masked[lo : b + 1]\n        fv = win[np.isfinite(win)]\n        if len(fv) >= min_l:\n            m_vals[b] = float(np.mean(fv))",
+        "issue": "In target_weights, m_vals[b] averages all finite values in the trailing L-bar window whenever len(fv) >= min_l without checking np.isfinite(d_masked[b]). While this faithfully matches spec.pseudocode (so it is not a spec deviation), it means a bar with invalid/corrupt/under-populated Hyblock data (d_masked[b] == NaN) still produces finite m_vals[b] and u_vals[b] for up to L - min_l consecutive missing bars (3 bars / 24h for p01, 4 bars for p02, 6 bars for p03). Two edge-case consequences follow: (1) the state machine can open a fresh position or reverse direction on a bar with missing/corrupt current Hyblock data solely because an old bar rolled out of the L-bar window and shifted M(b) across 0.80/0.20; and (2) the miss_streak >= 3 exit guard (lines 414-425) only flattens after 6 consecutive missing D(b) bars (48h for p01) rather than 24h of missing Hyblock data. No code change is required to match frozen v1, but missing-D and miss_streak telemetry should be logged to verify outage frequency."
+      },
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": 122,
+        "quote": "vdf[\"bucket_5m\"] = vdf[\"ts\"] // BUCKET_5M_MS\n        vdf = vdf.sort_values([\"symbol\", \"available_ts\", \"ts\"], kind=\"mergesort\")\n        vdf = vdf.drop_duplicates(subset=[\"symbol\", \"bucket_5m\"], keep=\"last\")",
+        "issue": "_split_corrupt_and_valid deduplicates across the full ctx.hyblock(...) table by (symbol, bucket_5m) with keep='last' before on_bars assigns rows to 8h bars. On the fixed Hyblock archive this is bar-causal because 8h is an exact multiple of 5m (96 * 300_000 ms), rows sit on an integer 1-minute UTC grid, and available_ts = ts + 60_000, so every row with ts < bar_close has available_ts <= bar_close while ts >= bar_close lands in the next bucket_5m. However, causality of this pre-on_bars deduplication structurally depends on exact 1m grid alignment and <=1m availability lag: if any future/live feed delivered sub-minute timestamps in (bar_close - 60s, bar_close) or available_ts > ts + 60_000, keep='last' on bucket_5m could overwrite a bar-k print using a bar-(k+1) print. Confirm via the controller's native prefix-truncation leakcheck record that no off-grid timestamps exist in the archive."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 191,
+        "quote": "skew_pair = np.abs(avail_e - avail_b) <= MAX_PAIR_SKEW_MS",
+        "issue": "The cross-symbol synchrony filter checks |sym_avail_e - sym_avail_b| <= MAX_PAIR_SKEW_MS (120s) where sym_avail = max(avail_p, avail_a) after a separate 120s within-symbol filter. This implements spec.pseudocode verbatim and preserves strict causality via available_ts = max(all 4 streams) on line 197, but mathematically allows up to a 240s raw 4-way span across all four streams within a 300s 5-minute bucket (e.g., ETH pos at T, ETH acct at T+120s, BTC both at T+240s) even though prose summarizes the tolerance as |delta_available_ts| <= 120s. Minor prose-vs-pseudocode precision nuance; no look-ahead or calculation defect."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": 236,
+        "quote": "denom = sig_eff if sig_eff >= VOL_FLOOR else VOL_FLOOR\n    val = VOL_TARGET / denom\n    return GROSS_CAP if val > GROSS_CAP else val",
+        "issue": "Because VOL_TARGET / GROSS_CAP = 0.08 / 0.65 = 0.1231 > VOL_FLOOR (0.10), VOL_FLOOR acts only as a zero-division guard while GROSS_CAP = 0.65 actively caps exposure whenever annualized spread volatility drops below 12.31%. This matches spec.position_sizing literally and keeps p01 exposure safely inside the 1.0x policy limit (max_gross_exposure = 0.65 across research, validation, and combined; combined max_drawdown = 6.48% <= 25%; liquidations = 0). Separately, active time-in-market (77.4% of post-2024-02-01 research bars, 66.8% full research; 83.8% validation; mean episode duration ~16.6d research / ~25.4d validation) is materially higher than the ~40-50% expected in evidence_protocol.rationale."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "Zorunlu teshis olcum talepleri (her profil p01..p09 ve izinli bolge icin; uretilemeyen alan olursa uydurulmadan eksikligi acikca kaydedilir): net getiri, brut fiyat PnL, komisyon+kayma, net fonlama, donem ve birlesik azami dusus, azami/ortalama brut maruziyet, yillik devir, ortusmeyen cift islem donemi (episode) sayisi, 5 gunluk maruziyet blogu sayisi, yon bazli (+1 ETH-uzun vs -1 ETH-kisa) brut PnL ve net fonlama, gerceklesmis portfoy BTC betasi, 1.5x maliyet ve +1 bar (8s) gecikme stresleri; ayrica research bolgesinde binance_perp_coin kaynak tablo tik sayilari, 4-yonlu eslesmis tik/8s bar yuzdelikleri (p05/p25/p50/p95), >=24 ve >=48 tikli saglikli bar oranlari, nedenine gore (yarim-null, Inf, aralik disi, |sum-100|>1) bozuk satir sayilari, eksik-veri tamponu tetiklenme sayisi, beta-kayma yeniden capalama ve tek yonlu oynaklik kirpma sayilari ile research vs validation D(b) varyansi ve lag-1 otokorelasyonu.",
+        "issue": "The frozen audit packet omits two verification sets that therefore cannot be independently certified from this packet alone: (1) no native leakcheck run output (implementation.tests still states 'Pending trusted native leakcheck and historical harness') and no source_sha256 / spec_sha256 / data_id fields to cross-check file contents against candidate_binding (candidate_id, result_sha256); and (2) custom telemetry requested in evidence_protocol.rationale (mean gross exposure, direction-split +1 vs -1 gross PnL and net funding, realized portfolio BTC beta, binance_perp_coin tick-health quantiles, corrupt-row counts by cause, miss_streak/re-anchor/vol-trim trigger counts, and research vs validation D(b) variance and lag-1 autocorrelation) is not present in RC-0114..RC-0122. Per spec, unproduced diagnostics are recorded as missing rather than invented; before holdout execution, the trusted controller should confirm its native leakcheck pass and source-hash binding for RC-0114 (R-000188/R-000189)."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "(2) yalnizca research (train) bolgesinde eligible_variants (p01..p03) icinden sifir butunluk/audit hatasi, research.net_return > 0, research.max_drawdown <= 0.25 ve max_gross_exposure <= 1.0 saglayanlar filtrelenir ve en yuksek research.net_return (esitlikte daha dusuk research.max_drawdown, sonra daha dusuk devir, sonra p01<p02<p03) ile tek kazanan dondurulur; (3) dondurulmus tek profil degistirilmeden validation'da ve bagimsiz kod/zamanlama/hesap denetiminde (audit) sinanir",
+        "issue": "Although evidence_protocol.rationale describes freezing a single train-selected winner before validation, the continuous backtest harness evaluated all research-passing variants on validation (p02 R-000191, p03 R-000193, and diagnostic-only p05 R-000196 in addition to p01 R-000189). Train-only selection was nevertheless strictly respected for the bound candidate: among eligible_variants ['p01', 'p02', 'p03'], p01 (RC-0114) had the highest research.net_return (+3.15% vs +0.99% and +0.60%), and non-eligible diagnostic p05 (+3.34% research, -1.82% validation) was properly excluded. Recorded as minor harness-protocol variance rather than selection leakage."
+      }
+    ],
+    "warnings": [
+      "Cost sensitivity and thin validation margin: p01 validation net_return is +0.682% (+0.82% CAGR, Sharpe 0.171), with fees_paid (0.750%) consuming 48.1% of validation price_pnl (+1.559%); 1.5x cost stress reduces validation net_return by 55% to +0.305%, neighbor p02 (L=9) turns negative (-0.247%) under 1.5x cost stress, and p03 (L=12) is already negative at 1.0x cost (-1.574%).",
+      "Parameter boundary sensitivity and unmatched ablation horizon: eligible profile returns decay monotonically as L increases from 6 to 9 to 12 (research +3.15% -> +0.99% -> +0.60%; validation +0.68% -> +0.05% -> -1.57%), placing p01 on the fastest grid edge; component ablations p04 (+P_coin) and p05 (-A_coin) were only run at L=9, so direct L=6 component attribution against p01 is unmeasured.",
+      "Weak statistical evidence and small validation sample: p01 has 74 total trades (20 validation trades, 18 closed, 10 validation episodes), 53/106 positive 5-day research blocks (p=0.539), 28/57 positive 5-day validation blocks (p=0.604), and deflated_sharpe=0.0038 across 114-122 cumulative trials.",
+      "Single-month profit concentration: ex_best_month_net_return for p01 is negative in research (-0.678%, best_month_share=1.075), validation (-0.894%, best_month_share=1.949), and combined (-0.0015%, best_month_share=0.874).",
+      "High timing noise in +1 bar (8h) execution-delay stress: validation net_return more than doubles under +1 bar delay for p01 (+0.682% -> +1.393%, retention 2.04x) and jumps 25x for p02 (+0.051% -> +1.283%), signaling high small-sample timing variance over 8-10 validation episodes.",
+      "Higher time-in-market than hypothesized: p01 active time-in-market is 77.4% in post-2024-02-01 research (66.8% full research) and 83.8% in validation (mean holding duration ~16.6d research / ~25.4d validation), well above the ~40-50% expected in evidence_protocol.rationale.",
+      "Unattached verification artifacts and missing custom telemetry: the frozen audit packet does not contain an explicit native leakcheck transcript or source_sha256/spec_sha256/data_id hashes (so causality is verified statically from code, not from an attached leakcheck run), and custom diagnostics requested in evidence_protocol.rationale (mean gross exposure, direction-split PnL/funding, realized BTC beta, COIN-M tick-health/corrupt-row/guard-trigger counts, D(b) variance and lag-1 autocorrelation) were not emitted by the harness.",
+      "Pre-holdout status, repeated historical exposure, and retrospective archive provenance: locked holdout (2026-07-01..2026-11-15) has NOT been measured yet; evidence_protocol.rationale records prior cumulative test_exposure_count=2 on this fixed archive, and Hyblock positioning sets were fetched retrospectively by the vendor, so any eventual holdout pass must be labeled qualified_historical and historical_only pending live-feed validation."
+    ]
+  }
+}
