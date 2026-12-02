@@ -1,0 +1,57 @@
+{
+  "task_id": "task-f57d4646a37e0e780697cddb9fedb340",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "387a5a9ab75cd005e1ded37d1f53c559537926c6cc49d5b6f042a5a28cc01c24",
+  "hashes": {
+    "candidate_id": "80403ceaa75b43071f5ee96862678e5ece49189cca80ea4a880b719855437ca5",
+    "context_sha256": "2c03ed14486e28a475fc05f855c51aede3b89ad30f5d1bd1991216b628887811",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "candidate_id": "80403ceaa75b43071f5ee96862678e5ece49189cca80ea4a880b719855437ca5",
+    "summary": "Independent audit of H-0031 spec v2 bound to variant p03 (RC-0151, candidate_id=80403ceaa75b43071f5ee96862678e5ece49189cca80ea4a880b719855437ca5, runs R-000246/R-000247) found zero critical or major correctness, leakage, timing, cost, exposure, or spec defects. Spec v2 cleanly resolved v1's major cross-split binding failure by freezing eligible_variants=['p03'] (the unique deterministic train-only winner from v1 at +25.49% research / 8.99% MaxDD, ranking 3rd of 3 core horizons in validation at +8.53%, confirming zero validation peeking) and binding RC-0151 (p03) identically across candidate_binding and results with matching policy_id, protocol_id, split_id, and spec_version=2. Full 917-line source inspection of research/H-0031/strategy_v2.py verified exact spec fidelity across all 14 profiles, causal prefix-invariant filter_same_8h_block prior to on_bars at available_ts=ts+1m, NaN-safe pre-null corruption flagging, defensive deduplication, exact UTC epoch masks (2023-12-20 / 2023-12-30 / 2024-03-01), contiguous-return 120h/480h hourly volatility sizing with exact sliding_window_view fast-path equivalence and cap-pinned-safe downward trims, exact calendar-elapsed 8h outage tracking via last_valid_dec_ts (zero stale-exposure edge case on omitted 8h bars), defensive <=1.0x row-wise gross clamp, and zero negative .iloc/.iat indexing; all 14 v2 profiles reproduced v1 metrics bit-for-bit on contiguous 1h klines. Quantitative checks verified exact fee+slippage accounting (7 bps/side matches fees_paid vs annualized turnover across 670d research and 303d validation to 12-14 significant digits), exact research*validation compounding (+36.20% combined), benign cost/delay stress (1.5x costs +8.11% retaining 95.0%; +1h delay +7.31% retaining 85.6%), bounded risk (MaxDD 8.99% research / 7.72% validation / 11.99% combined <= 25%; max gross exposure 0.421x / 0.446x <= 0.50x spec cap <= 1.0x; liquidations=0), and material Hyblock decision impact (p03 outperforms matched 10d Hyblock-free price control p06 at +17.50% combined with distinct trade count, turnover, funding sign, and symbol balance, while native klines taker control p08 failed research at -17.33%). Pre-holdout status only: locked holdout/test (2026-07-01..2026-11-15) has NOT been measured, and the trusted controller must confirm passing native leakcheck output and cryptographic source/spec/data hash bindings for RC-0151 before holdout evaluation.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "Frozen audit packet omits runtime native leakcheck execution output and explicit source_sha256, spec_sha256, and archive data_id hash attestations linking research/H-0031/strategy_v2.py to runs R-000246/R-000247 (implementation.tests still carries the isolated developer worker's pre-run placeholder). Candidate binding and result metadata are internally consistent (candidate_id=80403ceaa75b43071f5ee96862678e5ece49189cca80ea4a880b719855437ca5, result_id=RC-0151, validation_run_id=R-000247, result_sha256=fe7575ff305e9455e595ed5f92531193b3ca02cc600b5ab479b391494ab60814, spec_version=2, policy_id, protocol_id, and split_id all match across RC-0149..RC-0162, and candidate_id changed cleanly from v1's p03). Static inspection of all 917 lines verified strict bar-close causality, prefix-invariant same-8h-block filtering, valid available_ts ingestion via on_bars, and zero negative .iloc/.iat usage, but unattached runtime checks cannot be marked passed by static review alone. Verifiable pre-holdout requirement: the trusted controller must confirm passing native leakcheck and matching source/spec/data hashes for RC-0151 before unlocking holdout."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 476,
+        "quote": "if np.isfinite(qv) and np.isfinite(tb):",
+        "issue": "Minor non-null non-finite (+/-inf) corruption-check asymmetry in Hyblock-free diagnostic control p08 (compute_kl_perp_taker_signal): unlike _process_hyblock_side (lines 143-146), which flags non-null non-finite values via corrupt_mask before null filtering, line 476 checks np.isfinite(qv) and np.isfinite(tb) first, so an infinite quote_volume or taker_buy_quote_volume bar would be silently skipped rather than setting corrupt=True. Zero impact on eligible candidate p03 (which never executes compute_kl_perp_taker_signal) and negligible impact on clean klines_1m archive rows, but separating pd.notna from np.isfinite would align p08 with the Hyblock corruption guard."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 42,
+        "quote": "PROFILES = {\n    \"p01\": (15, \"core_2v_full\"),\n    \"p02\": (21, \"core_2v_full\"),\n    \"p03\": (30, \"core_2v_full\"),",
+        "issue": "Non-blocking diagnostic horizon non-monotonicity, validation concentration, and +1 bar (1h) delay-stress resolution caveat under practical_historical_v1. Across core horizons L in {15, 21, 30}, central 7d profile p02 (RC-0150) collapsed in research to +1.18% (Sharpe 0.115, MaxDD 20.77%, PF 0.996, ex-best-month -3.85%, trailing 7d Hyblock-free price control p05 at +3.56% research / +15.82% validation) between p01 (+14.77% / +16.18%) and frozen train-only winner p03 (RC-0151: +25.49% research / +8.53% validation, ranking 1st in research and 3rd in validation among the three). On p03, validation profit is concentrated in one month (best_month_share=66.51%, ex_best_month_net_return=+2.55%) and BTCUSDT (70.79%, balancing ETHUSDT's 57.58% research share to 50.03% combined), combined MaxDD (11.99%) spans the research-validation boundary above both single-zone DDs (8.99% / 7.72%), time-in-market is high (90.21% validation; 72.04% full research including pre-2024-03-01 warm-up), and harness +1 bar delay stress shifts execution by only 1h (1/8th of an 8h decision block; retaining 85.65% at +7.31%). Diagnostic warning only, not a gate veto."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": null,
+        "quote": "iki borsanin esit agirlikli ortalamasi F_bar(c) = 0.5 * (F_spot(c) + F_perp(c)) ise H-0028'de spot eksi perp (I_spot - I_perp) alinarak trend-devam ettirici perp akisina karsi ters bahis acma hatasini (-I_perp arastirmada -%34.13 zarar) ortadan kaldirir",
+        "issue": "Non-blocking diagnostic tension between the stated two-venue institutional-accumulation mechanism in card.mechanism and the L=21 structural ablations (p09..p13). At L=21, binance_perp_stable alone (p10, RC-0158: research -25.74%, Sharpe -1.666, MaxDD 30.98%, gate failed) and large-bucket flow +I_large (p11, RC-0159: research -6.63%, Sharpe -0.367, gate failed) lost money in research, whereas binance_spot (p09, RC-0157: +12.30% / +12.81%), contrarian retail fade -I_small (p12, RC-0160: +18.07% / +20.24%, combined +41.97%, DD 9.68%), and strict <$1k retail gap excluding bucket_3 (p13, RC-0161: +14.94% / +23.65%, combined +42.12%, DD 8.94%) drove positive performance. Direct L=30 venue/cohort ablations for p03 are not included in the grid; under practical_historical_v1 this is a diagnostic note rather than a veto, and spec v2 properly avoided post-validation mutation toward p12/p13."
+      }
+    ],
+    "warnings": [
+      "Pre-holdout stage only: only research (2023-11-01..2025-08-31, R-000246) and validation (2025-09-01..2026-06-30, R-000247) have been evaluated; locked holdout/test (2026-07-01..2026-11-15) has NOT been run and remains unmeasured.",
+      "Missing packet-level runtime attestations: trusted native leakcheck output (prefix-invariance / AST validation) and explicit source_sha256, spec_sha256, and archive data_id hash records are not attached in this packet (implementation.tests remains pending); controller must verify these directly on RC-0151 before holdout.",
+      "Repeated historical archive exposure and retrospective vendor data: spec discloses test_exposure_count=3, prior observation of H-0028 4h/48h diagnostics (p07/p08/p10), prior observation of H-0031 v1 research+validation (RC-0135..RC-0148) before this technical v2 binding fix, selection_trials=162 (trials_at_time=151 on RC-0151), and retrospective Hyblock archive delivery without a live feed; any future holdout pass must be labeled qualified_historical and historical_only and never presented as untouched independent evidence.",
+      "Statistical & multiple-testing diagnostics on p03 (RC-0151, non-blocking under practical_historical_v1): validation_sharpe=0.9553 (<1.0 threshold; research=1.4042, combined=1.2420), validation_block_p_value=0.8169 (27/59 positive 5d exposure blocks vs 0.0003086 Bonferroni threshold across 162 trials; research p=0.4241 with 56/109 positive blocks), and deflated_sharpe=0.00479. Validation return is right-skewed (35 closed trades, 10 episodes, 42.86% win rate, 1.736 profit factor).",
+      "Cost sensitivity & delay-stress resolution on p03 (RC-0151): low turnover (10.69x research, 13.47x validation, 11.55x combined) makes 1.5x cost stress benign (+8.11% vs +8.53% baseline, 95.03% retained) and funding impact minor (-0.30% research net received, +0.10% validation net paid). However, because TIMEFRAME='1h' while decisions occur every 8h, harness +1 bar delay stress (+7.31%, 85.65% retained) tests only a 1h lag (1/8th of a decision block), milder than a full 8h block delay.",
+      "Concentration, drawdown, and exposure profile on p03 (RC-0151): validation profit is concentrated in one month (best_month_share=66.51%, ex_best_month_net_return=+2.55%) and BTCUSDT (70.79%, balancing ETHUSDT's 57.58% research share to 50.03% combined), combined MaxDD (11.99%) exceeds both individual-zone DDs (8.99% / 7.72%) due to a cross-boundary drawdown, and time-in-market is high (90.21% validation, 72.04% full research including 4m pre-2024-03-01 warm-up). Gross exposure stayed <=0.446x (within <=0.50x spec cap and <=1.0x hard cap).",
+      "Horizon & mechanism diagnostics (non-blocking): core 7d p02 collapsed in research (+1.18%, MaxDD 20.77%, below 7d price control p05), and L=21 ablations indicate positive historical edge came from binance_spot (p09) and contrarian retail fade -I_small / <$1k (p12/p13) while binance_perp_stable (p10: -25.74%) and +I_large (p11: -6.63%) lost money in research; direct L=30 ablations and optional non-standard diagnostics (long-vs-short funding split, per-venue/joint 8h health & outage-grace counts) are not emitted in RC-0149..RC-0162."
+    ]
+  }
+}
