@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0028",
+  "spec_version": 2,
+  "created": "2026-12-02T09:31:34Z",
+  "files": [
+    "research/H-0028/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Uses targeted multi-@exchange DATASETS entries per spec primary preference and verifies at runtime (for Hyblock profiles p01..p08 whenever bar_close_ts reaches 2023-12-25 UTC or later) that both binance_spot and binance_perp_stable rows exist in ctx.hyblock('hb_buy_volume') and ctx.hyblock('hb_sell_volume'); if the harness overwrites duplicate base dataset names, this raises an explicit ValueError rather than silently producing empty spot bars so fallback to ['hb_buy_volume', 'hb_sell_volume'] can be applied cleanly.",
+    "Fixes Q-0001 by avoiding pandas .iloc and .iat indexing completely across the module; Step 3 mid-rank percentiles and Step 5 stateful bar-close decisions run exclusively on 1D NumPy float64 arrays with strictly non-negative indices and slices, while Step 4 returns and p10 log returns use positive integer literal lags close.shift(1) and close.shift(12).",
+    "Derives 4h bar close timestamps explicitly from int64 UTC bar open timestamps as bar_open_ts_ms + 14400000 before applying DIAG_COMMON_START_MS = 1705708800000 exclusively to non-eligible diagnostic profiles p05..p10 (never to eligible profiles p01..p04).",
+    "Profiles p09 (klines_nt) and p10 (klines_rt) never invoke ctx.hyblock(), while all Hyblock profiles p01..p08 check Inf/negative rows before NaN dropping across all 7 buckets and enforce >=120 distinct active positive buy/sell minutes and positive total bar volume before subset aggregation."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
