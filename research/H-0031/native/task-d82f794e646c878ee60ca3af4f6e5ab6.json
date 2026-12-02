@@ -1,0 +1,56 @@
+{
+  "task_id": "task-d82f794e646c878ee60ca3af4f6e5ab6",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "45b8bac7a6ec001162b9a495ddadf3449de3eb4d73fc17c7813a7fe4526cc19a",
+  "hashes": {
+    "candidate_id": "38e99e9aa31e34414f13d5aefafb0f76a1f2e829eae8f652094460a0ad2f8897",
+    "context_sha256": "25ac81dca8425bc74b17b90419f824b866bbd97643456091dcb31d90daa0be0e",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "candidate_id": "38e99e9aa31e34414f13d5aefafb0f76a1f2e829eae8f652094460a0ad2f8897",
+    "summary": "Independent audit of H-0031 v1 bound to RC-0135 (p01, candidate_id=38e99e9aa31e34414f13d5aefafb0f76a1f2e829eae8f652094460a0ad2f8897). Code audit of research/H-0031/strategy_v1.py verifies strict bar-close causality, valid available_ts=ts+1m ingestion via on_bars, exact UTC epoch boundaries (2023-12-20 / 2023-12-30 / 2024-03-01), NaN-safe pre-null corruption flagging, defensive deduplication, causal calendar-windowed 120h/480h hourly volatility sizing with cap-pinned-safe downward trims, <=0.50x gross cap (observed max gross 0.4507x), material Hyblock decision impact (p01/p03 diverge sharply from Hyblock-free price/taker controls p04/p06/p08), and consistent harness fee/slippage/funding/compounding accounting (7 bps/side matches fees_paid vs annualized turnover to 5-6 significant digits). However, ONE major spec and cross-split selection defect blocks advancing RC-0135 (p01): spec.evidence_protocol.rationale mandates deterministic train-only selection among [p01, p02, p03] by highest research_net_return, which uniquely selects p03 (RC-0137, research +25.49%, MaxDD 8.99%, validation +8.53%, MaxDD 7.72%, combined MaxDD 11.99%, gate_passed=true), NOT bound candidate p01 (RC-0135, research +14.77%, validation +16.18%, validation Sharpe 1.81). Binding p01 after validation runs violates the frozen selection contract and introduces validation-peeking bias. Only research and validation have been measured; locked holdout/test (2026-07-01..2026-11-15) has not been run, and native leakcheck/source-hash artifacts are not included in the packet.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "major",
+        "line": null,
+        "quote": "Filter [p01, p02, p03] on research zone (2023-11-01..2025-08-31) to those satisfying research_net_return > 0, research_max_drawdown <= 0.25, research_max_gross_exposure <= 1.0, liquidations == 0, and clean audit; pick highest research_net_return (tie-breaker: lowest research_max_drawdown, then canonical central-horizon order p02, p03, p01). Freeze that single selected variant for validation and, if passing validation hard gates, locked holdout without peeking or threshold re-tuning.",
+        "issue": "Candidate binding violates the frozen deterministic train-only selection protocol and introduces cross-split validation-selection bias. The packet binds RC-0135 (variant_id='p01', candidate_id=38e99e9aa31e34414f13d5aefafb0f76a1f2e829eae8f652094460a0ad2f8897), which ranked second among eligible_variants [p01, p02, p03] in the research zone (research.net_return=0.147673, research.max_drawdown=0.103642). Under spec.evidence_protocol.rationale, RC-0137 (variant_id='p03', candidate_id=eb79995592d303628d95440d6538cc8a163d914d29fc792c4e9fe39b1fdcc6d4) is the unique train-only winner: research.net_return=0.254917 (+10.72 pp above p01), research.max_drawdown=0.089902 <= 0.25, research.max_gross_exposure=0.420578 <= 1.0, liquidations=0, and it also passes all required practical_historical_v1 gates in validation and combined (validation.net_return=0.085332, validation.max_drawdown=0.077233, combined.max_drawdown=0.119905, combined.max_gross_exposure=0.446150, gate.passed=true, gate.failed=[]). Because p01 beats p03 only on validation metrics (validation.net_return=0.161804 vs 0.085332; validation.sharpe=1.810812 vs 0.955291; deflated_sharpe=0.085457 vs 0.013203), binding p01 violates spec.evidence_protocol.rationale and spec.kill_criteria (which apply to 'The research-selected frozen eligible variant'), creates post-validation selection leakage across eligible variants, and implicitly treats p03's non-blocking validation_sharpe warning as a veto. Verifiable fix: do not advance p01 (RC-0135) to locked holdout under H-0031 v1; bind and audit the research-selected winner p03 (RC-0137, eb79995592d303628d95440d6538cc8a163d914d29fc792c4e9fe39b1fdcc6d4) and ensure candidate selection enforces the frozen train-only rule without peeking at validation results."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 570,
+        "quote": "block_id = (bar_close_ts - 1) // BLOCK_MS\n    dec_idx = np.flatnonzero((bar_close_ts % BLOCK_MS) == 0)",
+        "issue": "Minor missing-bar boundary edge case in 8h block aggregation and outage-streak tracking: safe_on_bars_sum (line 66) relies on on_bars(ctx, df, col, 'sum'), which maps each Hyblock row to the first existing 1h bar closing >= available_ts, while lines 570-571 partition 8h blocks via block_id and select decision bars only from existing bars where bar_close_ts % BLOCK_MS == 0. If a 1h klines bar closing at an 8h UTC boundary (00:00, 08:00, or 16:00 UTC) is missing from ctx.index, past Hyblock rows from that final hour spill onto the next existing 1h bar (entering the next block_id) and that omitted 8h decision close will not increment miss_streak in run_state_machine (lines 457-461, 487-495). This remains strictly causal (no look-ahead) and has low impact on contiguous BTCUSDT/ETHUSDT 1h klines, but filtering rows to exact (block_start, block_end] bounds or advancing miss_streak by elapsed 8h calendar blocks would make gap handling exact."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": null,
+        "quote": "iki borsanin esit agirlikli ortalamasi F_bar(c) = 0.5 * (F_spot(c) + F_perp(c)) ise H-0028'de spot eksi perp (I_spot - I_perp) alinarak trend-devam ettirici perp akisina karsi ters bahis acma hatasini (-I_perp arastirmada -%34.13 zarar) ortadan kaldirir",
+        "issue": "Non-blocking diagnostic contradiction of the stated two-venue institutional-vs-retail mechanism: the L=21 structural ablations show that adding binance_perp_stable (p10 perp_only_full: research.net_return=-0.257361, max_drawdown=0.309850, gate failed) and large-bucket institutional flow (p11 large_only_2v: research.net_return=-0.066345, gate failed) both lose money in research, whereas the positive performance at L=21 comes from binance_spot (p09 spot_only_full: +12.30% research / +12.81% validation), contrarian fading of small retail taker flow (p12 small_only_2v: +18.07% research / +20.24% validation, combined +41.97%), and excluding bucket_3 (p13 core_2v_strict: +14.94% research / +23.65% validation, combined +42.12%). Under practical_historical_v1 this is a diagnostic/theory note, not a veto."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "compute equal-weighted mean M(c) for eligible profiles p01 (L=15, 5d), p02 (L=21, 7d), p03 (L=30, 10d).",
+        "issue": "Non-blocking diagnostic horizon non-monotonicity and research symbol concentration: across eligible_variants L in {15, 21, 30}, research performance collapses sharply at the central canonical profile p02 (L=21: research.net_return=+1.18%, sharpe=0.115, max_drawdown=20.77%, profit_factor=0.996, ex_best_month=-3.85%, trailing Hyblock-free 7d price return p05 at +3.56% research / +15.82% validation) between p01 (L=15: +14.77% research / +16.18% validation) and p03 (L=30: +25.49% research / +8.53% validation). In addition, bound candidate p01 (RC-0135) has 98.42% of its research return concentrated in ETHUSDT (research.best_symbol_share=0.984195), though validation attribution shifts to BTCUSDT (0.627982). Under practical_historical_v1 these are diagnostic warnings, not vetoes."
+      }
+    ],
+    "warnings": [
+      "Missing leakcheck artifact: no trusted native leakcheck report (prefix-invariance / future-truncation or static AST output) is included in the frozen evidence packet (implementation.tests still reads 'Pending trusted native leakcheck and historical harness'). Independent code inspection verified causality in strategy_v1.py, but harness leakcheck passage must be explicitly verified before holdout.",
+      "Missing code/spec/data hash bindings: candidate_binding provides result_sha256 (0d5285b3fcbd3a8de2be03a6c2885e0b42a9460b5392f4422c7650acc8e80544), result_id (RC-0135), validation_run_id (R-000219), and candidate_id, and results carry matching policy_id, protocol_id, and split_id, but no source_sha256, spec_sha256, or archive data_id hash is attached in the packet to cryptographically confirm strategy_v1.py matches runs R-000218/R-000219.",
+      "Pre-holdout stage only: only research (2023-11-01..2025-08-31) and validation (2025-09-01..2026-06-30) have been evaluated; locked holdout/test (2026-07-01..2026-11-15) has NOT been run and remains unmeasured.",
+      "Repeated archive exposure and retrospective vendor data: spec discloses test_exposure_count=3 and prior H-0028 archive visibility (p07/p08/p10), selection_trials=148 (trials_at_time=135..148), and retrospective Hyblock archive delivery; any future pass must be labeled qualified_historical and historical_only and never presented as untouched independent evidence.",
+      "Statistical diagnostics (non-blocking under practical_historical_v1): RC-0135 (p01) warns on validation_block_p_value=0.1225 (threshold 0.000338) with deflated_sharpe=0.0855; train-only winner RC-0137 (p03) warns on validation_sharpe=0.9553 and validation_block_p_value=0.8169 with deflated_sharpe=0.0132. Both p01 and p03 remain positive under 1.5x cost stress (+15.43% / +8.11%) and +1 bar (1h) delay stress (+15.68% / +7.31%).",
+      "Requested diagnostic decompositions absent from harness results: spec.evidence_protocol.rationale requested long-vs-short funding decomposition, full BTC-vs-ETH attribution, and per-venue/joint 8h health and outage-grace counts across all 14 profiles, which are not emitted in the standard RC-0135..RC-0148 records."
+    ]
+  }
+}
