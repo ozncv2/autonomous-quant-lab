@@ -1,0 +1,21 @@
+{
+  "hypothesis_id": "H-0033",
+  "spec_version": 1,
+  "created": "2026-12-02T17:58:34Z",
+  "files": [
+    "research/H-0033/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Default profile is p01 if params is None or omits profile; unknown profile keys raise ValueError. All 21 profiles p01..p21 implement the exact frozen specification.",
+    "Uses ctx.bar_close_ts directly (aligned with on_bars and bar_open_ts + 3600000 on the 1h grid) for uniform ceiling block IDs (ts - 1) // 28800000 + 1 and pre-on_bars causal same-block filtering.",
+    "Skips ctx.hyblock completely for Hyblock-free controls p07..p10 and skips ctx.hyblock('hb_bid_ask_spread') for non-spread profiles p04..p06 and p14; subsets loaded DataFrames immediately to active venues, required variants, and required columns before grouping by (symbol, exchange).",
+    "Uses np.lexsort((ts, available_ts)) with last-occurrence deduplication on available_ts to match ascending ['available_ts', 'ts'] sort with keep='last' and feed strictly ascending unique int64 timestamps into np.intersect1d(..., assume_unique=True, return_indices=True).",
+    "For p10 (rvol), requires both sigma_5d_8h and sigma_20d_8h finite and strictly positive before computing log(sigma_5d_8h / sigma_20d_8h), jointly gating raw_R and raw_V via joint_ok and RAW_START_TS.",
+    "Pure-weight AST-compliant implementation using only numpy, pandas, and lab.harness.api.on_bars, with no comments, docstrings, emojis, dunders, or negative indexing."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
