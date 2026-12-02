@@ -1,0 +1,21 @@
+{
+  "hypothesis_id": "H-0031",
+  "spec_version": 2,
+  "created": "2026-12-02T14:58:02Z",
+  "files": [
+    "research/H-0031/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Default profile resolves to frozen research-selected eligible variant 'p03' (L=30, 10d, core_2v_full) when params is None or omits 'profile', while preserving all 14 profiles (p01..p14) and raising ValueError on unknown profile names.",
+    "Hyblock-free diagnostic controls (p04..p08) bypass ctx.hyblock() completely; p08 (kl_perp_taker) computes per-8h-block taker imbalance from ctx.quote_volume and ctx.taker_buy_quote_volume requiring at least 4 valid non-corrupt 1h bars and positive quote volume per 8h block before applying the shared 2023-12-20 raw mask, 2023-12-30 equal-weighted mean mask, and single-stage 60d causal mid-rank.",
+    "Hyblock ingestion applies filter_same_8h_block prior to on_bars(..., 'sum'), flags non-null non-finite or negative rows via dummy _flag=1.0 before null removal, deduplicates valid non-negative rows on (symbol, exchange, variant, available_ts) keeping 'last', and counts distinct positive (symbol, available_ts) minutes across buy union sell and bucket_1..7.",
+    "Hourly volatility (120h fast, 480h slow, ddof=1, annualized by sqrt(8760.0)) uses an exact sliding_window_view fast path when all win_h contiguous calendar returns are valid and falls back to exact sliced np.std(ddof=1) on warm-up or gapped windows, with strictly non-negative NumPy indexing and zero pandas .iloc/.iat usage.",
+    "State machine tracks outage duration via exact calendar-elapsed 8h blocks from last_valid_dec_ts (holding up to 3 missing 8h blocks with active 1h price and downward vol-trim guards, flattening past 3 blocks, and resetting before evaluating finite decision signals after >3 prior missed blocks), followed by a defensive row-wise <= LEVERAGE (1.0x) portfolio gross clamp.",
+    "No code execution, backtesting, or leakcheck was performed by this isolated worker; runtime validation, trusted native leakcheck, and historical harness evaluation are deferred to the deterministic controller."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
