@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0029",
+  "spec_version": 1,
+  "created": "2026-12-02T09:46:37Z",
+  "files": [
+    "research/H-0029/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "DATASETS declares the four optional harness datasets ['hb_top_trader_positions', 'hb_top_trader_accounts', 'metrics_5m', 'funding']; klines_1m is omitted from DATASETS because the strategy contract loads klines unconditionally into ctx.close.",
+    "bar_open_ts is taken from ctx.index (int64 UTC ms) and bar_close_ts from ctx.bar_close_ts (int64 UTC ms), aligning ACTIVE_START_MS gating with on_bars and StrategyContext bar-close semantics.",
+    "Profile p09 (native_funding_diff) computes the 8h-normalized settled funding rate as ctx.funding_rate * (8.0 / ctx.funding_interval_hours) where both are finite and funding_interval_hours > 0, relying on ctx delivering latest funding settled strictly before bar_close_ts.",
+    "target_weights(ctx, params) defaults to profile 'p02' when params is empty or omits 'profile', raises ValueError on unknown profiles, and implements all nine frozen profiles (eligible p01..p03 and diagnostic controls p04..p09) with identical universal masks (2023-12-22 raw, 2023-12-25 rank, 2024-02-01 active close gate), causal 60d mid-rank percentile, hysteresis, beta-neutral sizing, 25% beta re-anchoring, and held-leg one-way volatility trimming.",
+    "All ctx frames are treated read-only, empty Hyblock subsets never invoke on_bars, deduplication uses stable mergesort on (symbol, available_ts, ts) keeping last per (symbol, bucket_5m), and gross exposure is clamped to GROSS_CAP = 0.65 <= 1.0."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
