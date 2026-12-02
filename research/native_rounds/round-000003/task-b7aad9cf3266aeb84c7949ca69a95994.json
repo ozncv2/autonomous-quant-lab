@@ -1,0 +1,240 @@
+{
+  "task_id": "task-b7aad9cf3266aeb84c7949ca69a95994",
+  "kind": "idea",
+  "lane": "analysis-carbon",
+  "payload_hash": "a94e38811aff671296d0c376a0e9e88134b6599dd48f6c50a341a423e63182e5",
+  "hashes": {
+    "context_sha256": "f2712c00137c7f65dd28d3ac99801a68a215df63afa4d61f6c59f2d2b7ab061e",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "outcome": "candidate",
+    "rationale": "Kayıtlı 27 hipotez ve kapsam tablosu incelendiğinde, Hyblock arşivinde 2023 sonundan beri kesintisiz bulunan ve model tahmini olmayıp borsada fiilen gerçekleşmiş işlemleri kaydeden hb_buy_volume ile hb_sell_volume tablolarının hiç denenmediği (0/27) görülmektedir. H-0027 pasif emir defteri derinlik oranını (hb_bid_ask_ratio) test edip gate_failed olmuşken, bu aday iptal edilebilir pasif kotasyonlar yerine fiilen makas ve ücret ödenerek gerçekleştirilmiş nakit spot (binance_spot) ile kaldıraçlı sürekli vadeli (binance_perp_stable) agresif hacim dengesizliği farkını (D = I_spot - I_perp) sınamaktadır. Tasarım 1. turda paket kesintisi yüzünden dondurulamayan spot-perp agresif akış fikrini, 2. tur derslerinden alınan yüksek disiplinli uygulama sözleşmesiyle (ortak sağlıklı bar eşleşmesi, >=120 aktif dakika/bar kapsama denetimi, tüm kovalar ve >=10k USD kova kapsamları, kırpılmamış nedensel 60 günlük orta-sıra yüzdelik sırası, yön-simetrik 0.80/0.20 giriş ve 0.50 medyan çıkış histerezisi, 20 günlük oynaklık ölçekli kilitli boyutlandırma, 0.35 sembol / 0.70x toplam brüt tavanı, tek yönlü 2x oynaklık kırpması ve 2 barlık eksik veri tamponu) geliştiricinin tek anlamda uygulayabileceği biçimde tanımlar. Ölçümlerden önce 6 uygun aday (p01..p06) ve 4 terfi dışı teşhis kontrolü (spot-only p07, ters-perp-only p08, Hyblock'suz klines_1m quote-taker p09, Hyblock'suz 48s getiri p10) içeren eksiksiz evidence_protocol kaydedilmiştir; kabul ölçütleri practical_historical_v1 politikasına tam uyumlu biçimde yalnızca her dönem ayrı net pozitif getiri, <=%25 azami düşüş, <=1x brüt maruziyet ve geçerli uygulama/zamanlama ile sınırlandırılmış, Sharpe/p-değeri/örneklem/stres/ablasyon metrikleri veto dışı teşhis olarak ayrılmıştır.",
+    "card": {
+      "id": null,
+      "title": "BTC ve ETH'de spot-perp gerçekleşmiş agresif hacim dengesizliği ayrışmasıyla oynaklık ölçekli strateji",
+      "created": "2026-12-02T07:35:39Z",
+      "updated": "2026-12-02T07:35:39Z",
+      "status": "draft",
+      "family": "order_flow",
+      "mechanism": "BTCUSDT ve ETHUSDT piyasalarında Binance Spot (binance_spot) ile Binance USDT-M sürekli vadeli sözleşmesinde (binance_perp_stable) fiilen gerçekleşmiş agresif (taker) alım ve satım akışı farklı sermaye kısıtları taşır. Spot piyasada agresif alım %100 nakit (veya spot envanter satışı) gerektirir, zorunlu kaldıraç tasfiyesi yaratmaz ve ETF/OTC/kurumsal nakit yeniden dengelemeleri ile gerçek sermaye akışını yansıtır; üstelik Binance USDT-M sürekli vadeli sözleşmesinin mark fiyatı ve fonlama çıpası spot endeksine bağlıdır. Sürekli vadeli piyasadaki agresif akış ise yüksek kaldıraçlı spekülasyon, kısa vadeli momentum kovalaması, stop tetiklemeleri ve zorunlu tasfiyelerle yoğun biçimde karışır. H-0027'de denenip geçemeyen pasif emir defteri derinlik oranının (hb_bid_ask_ratio) aksine, hb_buy_volume ve hb_sell_volume iptal edilebilir pasif kotasyonları değil, makas ve taker komisyonu ödenerek fiilen defteri aşan gerçekleşmiş emirleri kaydeder. Her borsa içinde boyutsuz agresif akış dengesizliği I_v = (SumB_v - SumS_v) / (SumB_v + SumS_v) in [-1, +1] hesaplanıp D = I_spot - I_perp farkı alındığında borsalar arası birim farklılığı, BTC/ETH fiyat düzeyi kayması ve piyasanın ortak yön eğilimi (boğa/ayı karışıklığı) sadeleşir; tüm kovaların toplamı (bucket_1..7) kurumsal TWAP parçalamalarına karşı duyarsız kalırken, >=10k USD kova filtresi (bucket_4..7) küçük perakende/grid bot gürültüsünün etkisini sınar. Nedensel mekanizma: D son 60 güne göre üst dilime (u >= 0.80) çıktığında nakit spot alıcıları arzı fiilen emerken kaldıraçlı perp katılımcıları agresif satmaktadır; spot endeksinin yukarı taşınması perp kısa pozisyonlarını sıkıştırırken perp primi bastırıldığı için uzun perp bacağının fonlama yükü de görece hafifler. D alt dilime (u <= 0.20) indiğinde ise kaldıraçlı perp alıcıları yükselişi kovalarken spot sahipleri fiilen dağıtım yapmaktadır; spot endeksinin zayıflaması ve pozitif fonlama yükü kaldıraçlı uzunları çözülmeye zorlarken kısa perp bacağı çoğu rejimde fonlama geliriyle desteklenir. Kaybeden taraf, kalıcı spot nakit birikimi/dağıtımına karşı sürekli vadeli piyasada ters yönde kaldıraçlı agresif pozisyon kovalayanlar veya erken kapatanlar; kazanan taraf, 24-72 saatlik gerçekleşmiş akış ayrışmasını düşük devirli ve yön-simetrik biçimde izleyen taraftır. Maliyet sonrası hayatta kalma gerekçesi: tek bacakta gidiş-dönüş maliyeti 14 bps (2 x (5 bps taker ücreti + 2 bps kayma)) olup 4 saatlik bar, 24-72 saatlik kümülatif akış penceresi, 0.80/0.20 giriş ile 0.50 medyan çıkış histerezisi ve girişte kilitlenen oynaklık ölçekli ağırlık (sembol başına <= 0.35, toplam brüt <= 0.70x) devri sınırlı tutar; çok günlük BTC/ETH fiyat hareketleri 14 bps maliyet eşiğinin çok üzerindedir. Yön-simetrik kural boğa örneklemi karışıklığını (L-0007, L-0008), kırpılmamış sıralama ise sıklık bozulmasını (L-0049, L-0056, L-0058) önler. Başarısız olması gereken somut koşullar: (1) bilgili kurumsal fiyat keşfi daha yüksek likidite ve düşük komisyon nedeniyle ağırlıklı olarak binance_perp_stable üzerinde gerçekleşir ve binance_spot yalnızca gecikmeli perakende/arbitraj akışını yansıtırsa D = I_spot - I_perp ters işaret verip brüt zarar yazar; (2) yüksek pozitif baz rejimlerinde cash-and-carry arbitrajcıları her iki bacakta da agresif emirle spot alıp perp satarak D'yi yukarı iterken perp bazı daralıp uzun bacakta yüksek fonlama maliyeti oluşursa net getiri erir; (3) 2025-2026 döneminde gerçek spot fiyat keşfi Binance Spot dışına (ABD spot ETF'leri, Coinbase veya diğer borsalar) kayarsa binance_spot bilgi değerini yitirip 14 bps maliyet altında kalır; (4) yüksek frekanslı spot-perp arbitrajı ayrışmayı dakikalar içinde fiyatlarsa veya yatay testere rejiminde devir artarsa maliyet kenarı tüketir. Katalog uyarınca hb_buy_volume ve hb_sell_volume geriye dönük tasfiye modeli tahmini değil, borsada kaydedilmiş işlem akışıdır; ancak tedarikçi veriyi sonradan çekip düzeltmiş olabileceğinden arşivde geçen herhangi bir sonuç canlı veri denetimine tabidir. Beklenen devir, tutma süresi, net getiri ve düşüş değerleri henüz ölçülmemiş varsayımlardır ve harness tarafından sınanacaktır.",
+      "data_inputs": [
+        "hb_buy_volume",
+        "hb_sell_volume",
+        "klines_1m"
+      ],
+      "timeframes": [
+        "4h"
+      ],
+      "universe": "İşlem evreni Binance USDT-M BTCUSDT ve ETHUSDT sürekli vadeli sözleşmeleridir; sinyal her sembol için kendi binance_spot (2023-12-19+) ve binance_perp_stable (2023-11-23+) hb_buy_volume ile hb_sell_volume kayıtlarından bağımsız üretilir.",
+      "direction": "both",
+      "signal_components": [
+        "0.80_/_0.20_giriş_ve_0.50_medyan_çıkış_histerezisi_ile_girişte_kilitlenen_20_günlük_gerçekleşmiş_oynaklık_ölçekli_ağırlık_(hedef_%12_yıllık_oynaklık,_sembol_tavanı_0.35,_toplam_brüt_<=_0.70x)_ve_oynaklık_2.0_katına_çıktığında_tek_yönlü_aşağı_kırpma",
+        "24_saatlik_(6_bar,_min_4),_48_saatlik_(12_bar,_min_8)_ve_72_saatlik_(18_bar,_min_12)_kayan_pencerelerde_tüm_kovalar_(bucket_1..7)_ve_>=10k_usd_kovaları_(bucket_4..7)_için_boyutsuz_agresif_akış_dengesizliği_farkı_d_=_i_spot_i_perp",
+        "binance_spot_ve_binance_perp_stable_için_hb_buy_volume_ve_hb_sell_volume_üzerinden_4_saatlik_bar_başına_>=120_aktif_dakika_sağlık_denetimi_ve_iki_borsada_ortak_sağlıklı_bar_eşleşmesi",
+        "son_360_takvim_4_saatlik_bar_(60_gün,_en_az_180_geçerli_gözlem)_üzerinde_kırpılmamış,_eşitlik_güvenli_nedensel_orta_sıra_yüzdelik_sırası_u_in_(0,_1)"
+      ],
+      "entry_logic": [
+        "d_serisinin_son_360_takvim_4_saatlik_barı_(60_gün,_en_az_180_sonlu_gözlem)_içindeki_kırpılmamış,_eşitlik_güvenli_nedensel_orta_sıra_yüzdelik_sırasını_u_in_(0,_1)_hesapla.",
+        "düz_pozisyondayken_(dir_state_=_0)_u_>=_0.80_ise_uzun_(+1),_u_<=_0.20_ise_kısa_(_1)_yön_hedefi_aç;_açık_uzundayken_u_<=_0.20_olursa_doğrudan_kısaya_(_1),_açık_kısadayken_u_>=_0.80_olursa_doğrudan_uzuna_(+1)_çevir._hedef_ağırlık_yalnızca_giriş_veya_yön_dönüşü_anında_tamamlanmış_20_günlük_gerçekleşmiş_oynaklığa_göre_kilitlenir_(sembol_başına_en_fazla_0.35,_toplam_brüt_maruziyet_en_fazla_0.70x)_ve_bir_sonraki_4_saatlik_barın_açılışında_uygulanır.",
+        "tamamlanmış_her_4_saatlik_utc_bar_kapanışında_(00:00,_04:00,_08:00,_12:00,_16:00,_20:00),_btcusdt_ve_ethusdt_için_ayrı_ayrı_binance_spot_ve_binance_perp_stable_gerçekleşmiş_agresif_hacim_dengesizliği_farkını_(d_=_i_spot_i_perp)_seçili_pencere_(24s/48s/72s)_ve_kova_kapsamı_(tüm_kovalar_bucket_1..7_veya_>=10k_usd_bucket_4..7)_üzerinde_yalnızca_iki_borsanın_birlikte_sağlıklı_olduğu_(>=120_aktif_dakika/bar)_barlardan_hesapla."
+      ],
+      "exit_logic": [
+        "açık_uzun_pozisyondayken_0.20_<_u_<_0.50_olduğunda,_açık_kısa_pozisyondayken_0.50_<_u_<_0.80_olduğunda_hedef_ağırlığı_bir_sonraki_4_saatlik_bar_açılışı_için_0.0_yap_(medyan_çıkış_histerezisi).",
+        "bar_içi_stop_loss,_kâr_al_veya_sabit_süreli_çıkış_yoktur;_açık_pozisyonda_yalnızca_tamamlanmış_4_saatlik_bar_kapanışında_20_günlük_gerçekleşmiş_oynaklık_giriş_oynaklığının_2.0_katına_ulaşırsa_kilitli_ağırlık_tek_yönlü_aşağı_kırpılır.",
+        "karar_barında_sembolün_klines_1m_kapanış_fiyatı_geçersizse_(nan_veya_<=_0)_ilk_kapanışta_hedef_ağırlığı_0.0_yap;_klines_1m_geçerliyken_hyblock_sinyali_1_2_ardışık_4_saatlik_bar_(<=_8_saat)_eksik_kalırsa_mevcut_pozisyonu_koru_(oynaklık_kırpması_yine_uygulanır),_ardışık_>=_3_eksik_barda_(>=_12_saat)_hedefi_0.0_yap."
+      ],
+      "mode": "explore",
+      "parent_id": null,
+      "fingerprint": null,
+      "similar_to": [],
+      "novelty_note": "Kayıtlı 27 hipotez (H-0001..H-0027) içinde hb_buy_volume, hb_sell_volume ve hb_volume_delta tabloları hiç denenmemiştir (0/27). H-0005, H-0014, H-0015 ve H-0016 yalnızca Binance USDT-M perp klines_1m taker akışını olay veya kısa ufuklu kurulumlarda kullandı; H-0027 ise iptal edilebilir pasif emir defteri kotasyonlarına (hb_bid_ask_ratio) dayandı ve kapıdan kaldı. Bu aday, Binance yerli verilerinde hiç bulunmayan binance_spot gerçekleşmiş agresif işlem akışını ve Hyblock işlem büyüklüğü kovalarını (bucket_1..7 ve >=10k USD bucket_4..7) kullanarak tamamen yeni, fiilen makas ödenmiş bir akış mekanizmasını test eder. 1. turda sentez paketi kesintisi nedeniyle hiç kaydedilemeyen spot-perp agresif akış yönünü, 2. tur sentezinden öğrenilen sıkı uygulama disiplinleriyle (ortak sağlıklı bar eşleşmesi, >=120 aktif dakika/bar denetimi, 2 barlık eksik veri tamponu, 20 günlük oynaklık ölçekli kilitli boyutlandırma, tek yönlü 2x oynaklık kırpması, tek eksenli açık profil listesi ve Hyblock'suz klines_1m quote-hacim taker akışı kontrolü) ilk kez dondurulabilir sözleşmeye dönüştürür.",
+      "revision_count": 0,
+      "current_spec_version": null,
+      "tags": [
+        "agresif_akis",
+        "dusuk_devir",
+        "hb_buy_volume",
+        "hb_sell_volume",
+        "hyblock",
+        "oynaklik_olcekli",
+        "spot_perp_ayrismasi",
+        "yon_simetrik"
+      ]
+    },
+    "spec": {
+      "hypothesis_id": "H-0000",
+      "version": 1,
+      "created": "2026-12-02T07:35:39Z",
+      "author_model": "native",
+      "summary": "BTCUSDT ve ETHUSDT için 4 saatlik UTC barlarda binance_spot ile binance_perp_stable gerçekleşmiş agresif (taker) hacim dengesizliği farkını (D = I_spot - I_perp; hb_buy_volume ve hb_sell_volume) tüm kovalar (bucket_1..7) ve >=10k USD kovaları (bucket_4..7) üzerinde 24s/48s/72s pencerelerde ölçen, kırpılmamış 60 günlük nedensel orta-sıra yüzdelik sırası, yön-simetrik 0.80/0.20 giriş ve 0.50 medyan çıkış histerezisi ile 20 günlük oynaklık ölçekli kilitli boyutlandırma (sembol tavanı 0.35, toplam brüt <= 0.70x <= 1.0x) kullanan düşük devirli strateji. Sabit bölünme (research 2023-11-01..2025-08-31, validation 2025-09-01..2026-06-30, holdout 2026-07-01..2026-11-15) ve practical_historical_v1 (policy_id: f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32) altında 10.000 USDT çapraz teminat, 0.0005 taker komisyonu + 2 bps kayma (~14 bps tek bacak gidiş-dönüş), gerçek Binance fonlaması ve bar k+1 açılış dolumuyla bar içi emir olmadan sınanır; p01..p06 uygun terfi havuzunu, p07..p10 ise terfi dışı tek-bileşen ve Hyblock'suz teşhis kontrollerini oluşturur.",
+      "universe": "İşlem evreni Binance USDT-M BTCUSDT ve ETHUSDT sürekli vadeli sözleşmeleridir. Sinyal girdileri her sembolün kendi binance_spot (2023-12-19+) ve binance_perp_stable (2023-11-23+) hb_buy_volume ile hb_sell_volume serilerinden (hedefli <dataset>@<exchange> yüklemesiyle) ve Binance klines_1m kapanış/hacim serilerinden üretilir.",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "4h",
+      "extra_timeframes": [],
+      "data_inputs": [
+        "hb_buy_volume",
+        "hb_sell_volume",
+        "klines_1m"
+      ],
+      "signal": "Her sembol (BTCUSDT, ETHUSDT) ve tamamlanmış 4 saatlik UTC barı k (kapanış T_k) için, yalnızca available_ts <= T_k koşulunu sağlayan satırlar on_bars(ctx, rows, column, how) ile bar k veya öncesine eşlenir (1 dakikalık Hyblock satırlarında available_ts = ts + 1 dk olduğundan bar k içindeki [t_k, T_k - 1 dk] satırları tam olarak bar k'ya düşer). Hedefli yükleme: hb_buy_volume@binance_spot, hb_sell_volume@binance_spot, hb_buy_volume@binance_perp_stable, hb_sell_volume@binance_perp_stable ve klines_1m. Profil eşlemesi (tek eksenli profile parametresi): p01 (uygun: I_spot-I_perp, all=bucket_1..7, W=6 bar/24s, min_valid=4), p02 (uygun: all, W=12/48s, min_valid=8), p03 (uygun: all, W=18/72s, min_valid=12), p04 (uygun: ge_10k=bucket_4..7, W=6/24s, min_valid=4), p05 (uygun: ge_10k, W=12/48s, min_valid=8), p06 (uygun: ge_10k, W=18/72s, min_valid=12), p07 (terfi dışı teşhis: +I_spot, all, W=12, min_valid=8), p08 (terfi dışı teşhis: -I_perp, all, W=12, min_valid=8), p09 (terfi dışı Hyblock'suz teşhis: klines_1m -I_perp_quote, W=12, min_valid=8), p10 (terfi dışı Hyblock'suz teşhis: klines_1m 48s log getiri, W=12). Adım 1 (Bar sağlığı): her borsa v için variant in {bucket_1..bucket_7} aralığında sonlu değerler filtrelenir; (symbol, available_ts) bazında tekilleştirilip on_bars(..., 'count') alınarak aktif alış dakika sayısı n_buy_min(k) ve aktif satış dakika sayısı n_sell_min(k) hesaplanır; ayrıca on_bars(..., 'min') >= 0 ile negatif değer yokluğu denetlenir. Borsa v bar k'da ancak n_buy_min(k) >= 120 ve n_sell_min(k) >= 120 ve negatif değer yoksa sağlıklı sayılır. Adım 2 (Kova toplamları): profilin kova kümesi B (all = bucket_1..7 veya ge_10k = bucket_4..7) üzerinde B_v(k) = on_bars(..., 'buy_volume', 'sum') ve S_v(k) = on_bars(..., 'sell_volume', 'sum') hesaplanır; bar sağlıklıysa B alt kümesindeki boş/NaN değer 0.0 (meşru sıfır işlem), bar sağlıksızsa hem B_v(k) hem S_v(k) NaN yapılır. Adım 3 (Ortak sağlıklı barlarda boyutsuz akış dengesizliği): uygun profillerde (p01..p06) jointly_healthy(j) = healthy_spot(j) AND healthy_perp(j) tanımlanır; karar barı k ortak sağlıklı olmalı ve son W takvim 4s barında ([k-W+1, k]) en az min_valid ortak sağlıklı bar bulunmalıdır. Yalnızca bu aynı ortak sağlıklı barlar üzerinden SumB_v ve SumS_v toplanarak (tek borsa kesintisinin sahte ayrışma üretmesini engellemek için) SumB_v + SumS_v > 0 iken I_v(k) = (SumB_v - SumS_v) / (SumB_v + SumS_v) in [-1, +1] ve sürekli kırpılmamış ham puan D(k) = I_spot(k) - I_perp(k) in [-2, +2] hesaplanır. Tek-bileşen teşhislerde (p07, p08) aynı kural tek borsa üzerinde uygulanır; p09 için 4s klines_1m barı close>0, quote_volume>0, 0<=taker_buy_quote_volume<=quote_volume ise geçerli sayılır ve D(k) = -sum(2*taker_buy_quote_volume - quote_volume)/sum(quote_volume); p10 için D(k) = ln(close_k / close_{k-12}). Adım 4 (Nedensel orta-sıra yüzdelik sırası): son 360 takvim 4s barı ([k-359, k], 60 gün) içindeki sonlu D(j) çoklu kümesi H_k üzerinde D(k) sonlu ve |H_k| >= 180 iken u(k) = (count(x < D(k)) + 0.5 * count(x == D(k))) / |H_k| in (0, 1); aksi halde u(k) = NaN.",
+      "pseudocode": "DATASETS = [\n    \"hb_buy_volume@binance_spot\",\n    \"hb_sell_volume@binance_spot\",\n    \"hb_buy_volume@binance_perp_stable\",\n    \"hb_sell_volume@binance_perp_stable\",\n    \"klines_1m\",\n]\nSYMBOLS = [\"BTCUSDT\", \"ETHUSDT\"]\nTIMEFRAME = \"4h\"\nALL_BUCKETS = {\"bucket_1\", \"bucket_2\", \"bucket_3\", \"bucket_4\", \"bucket_5\", \"bucket_6\", \"bucket_7\"}\nGE10K_BUCKETS = {\"bucket_4\", \"bucket_5\", \"bucket_6\", \"bucket_7\"}\n\nPROFILES = {\n    \"p01\": (\"diff\", ALL_BUCKETS,   6,  4),  # eligible\n    \"p02\": (\"diff\", ALL_BUCKETS,  12,  8),  # eligible\n    \"p03\": (\"diff\", ALL_BUCKETS,  18, 12),  # eligible\n    \"p04\": (\"diff\", GE10K_BUCKETS, 6,  4),  # eligible\n    \"p05\": (\"diff\", GE10K_BUCKETS,12,  8),  # eligible\n    \"p06\": (\"diff\", GE10K_BUCKETS,18, 12),  # eligible\n    \"p07\": (\"spot\", ALL_BUCKETS,  12,  8),  # diagnostic only\n    \"p08\": (\"nperp\",ALL_BUCKETS,  12,  8),  # diagnostic only\n    \"p09\": (\"kl_nt\",None,         12,  8),  # diagnostic only (no Hyblock)\n    \"p10\": (\"kl_rt\",None,         12,  2),  # diagnostic only (no Hyblock)\n}\n\n# Vectorized precomputation using only causal data available by bar k close (available_ts <= T_k):\ndef aggregate_hyblock_venue(ctx, buy_ds, sell_ds, bucket_set):\n    buy_rows  = filter(ctx.hyblock(buy_ds),  variant in ALL_BUCKETS)\n    sell_rows = filter(ctx.hyblock(sell_ds), variant in ALL_BUCKETS)\n    # 1) Feed health across ALL 7 buckets (non-negative & >= 120 active distinct minutes per 4h bar)\n    buy_fin  = filter(buy_rows,  isfinite(buy_volume))\n    sell_fin = filter(sell_rows, isfinite(sell_volume))\n    min_b = on_bars(ctx, buy_fin,  \"buy_volume\",  \"min\")\n    min_s = on_bars(ctx, sell_fin, \"sell_volume\", \"min\")\n    n_buy_min  = on_bars(ctx, drop_duplicates(buy_fin,  [\"symbol\", \"available_ts\"]), \"buy_volume\",  \"count\")\n    n_sell_min = on_bars(ctx, drop_duplicates(sell_fin, [\"symbol\", \"available_ts\"]), \"sell_volume\", \"count\")\n    healthy = (n_buy_min >= 120) & (n_sell_min >= 120) & (min_b >= 0.0) & (min_s >= 0.0)\n    # 2) Bucket-scope bar sums\n    buy_sub  = filter(buy_fin,  variant in bucket_set)\n    sell_sub = filter(sell_fin, variant in bucket_set)\n    B = on_bars(ctx, buy_sub,  \"buy_volume\",  \"sum\")\n    S = on_bars(ctx, sell_sub, \"sell_volume\", \"sum\")\n    # On healthy bars, missing/blank bucket_set means legitimate 0.0 flow; on unhealthy bars, NaN\n    B = where(healthy, fillna(B, 0.0), NaN)\n    S = where(healthy, fillna(S, 0.0), NaN)\n    return healthy, B, S\n\n# 3) Raw score D[k] per symbol s and bar k (strictly causal)\nmode, buckets, W, min_valid = PROFILES[profile]\nif mode == \"diff\":\n    h_spot, B_spot, S_spot = aggregate_hyblock_venue(ctx, \"hb_buy_volume@binance_spot\", \"hb_sell_volume@binance_spot\", buckets)\n    h_perp, B_perp, S_perp = aggregate_hyblock_venue(ctx, \"hb_buy_volume@binance_perp_stable\", \"hb_sell_volume@binance_perp_stable\", buckets)\n    joint = h_spot & h_perp\n    # Sum ONLY over identical jointly healthy bars in [k-W+1 .. k]\n    Bs_m, Ss_m = where(joint, B_spot, 0.0), where(joint, S_spot, 0.0)\n    Bp_m, Sp_m = where(joint, B_perp, 0.0), where(joint, S_perp, 0.0)\n    cnt = rolling_sum(joint.astype(int), W)\n    sumBs, sumSs = rolling_sum(Bs_m, W), rolling_sum(Ss_m, W)\n    sumBp, sumSp = rolling_sum(Bp_m, W), rolling_sum(Sp_m, W)\n    ok = joint & (cnt >= min_valid) & ((sumBs + sumSs) > 0.0) & ((sumBp + sumSp) > 0.0)\n    I_spot = (sumBs - sumSs) / (sumBs + sumSs)\n    I_perp = (sumBp - sumSp) / (sumBp + sumSp)\n    D = where(ok, I_spot - I_perp, NaN)\nelif mode == \"spot\":\n    h_spot, B_spot, S_spot = aggregate_hyblock_venue(ctx, \"hb_buy_volume@binance_spot\", \"hb_sell_volume@binance_spot\", buckets)\n    cnt = rolling_sum(h_spot.astype(int), W)\n    sumB, sumS = rolling_sum(where(h_spot, B_spot, 0.0), W), rolling_sum(where(h_spot, S_spot, 0.0), W)\n    ok = h_spot & (cnt >= min_valid) & ((sumB + sumS) > 0.0)\n    D = where(ok, +(sumB - sumS) / (sumB + sumS), NaN)\nelif mode == \"nperp\":\n    h_perp, B_perp, S_perp = aggregate_hyblock_venue(ctx, \"hb_buy_volume@binance_perp_stable\", \"hb_sell_volume@binance_perp_stable\", buckets)\n    cnt = rolling_sum(h_perp.astype(int), W)\n    sumB, sumS = rolling_sum(where(h_perp, B_perp, 0.0), W), rolling_sum(where(h_perp, S_perp, 0.0), W)\n    ok = h_perp & (cnt >= min_valid) & ((sumB + sumS) > 0.0)\n    D = where(ok, -(sumB - sumS) / (sumB + sumS), NaN)\nelif mode == \"kl_nt\":\n    # Pure klines_1m quote_volume and taker_buy_quote_volume (no Hyblock)\n    valid_kl = isfinite(close) & (close > 0) & isfinite(qv) & (qv > 0) & isfinite(tbqv) & (tbqv >= 0) & (tbqv <= qv)\n    cnt = rolling_sum(valid_kl.astype(int), W)\n    sum_num = rolling_sum(where(valid_kl, 2.0 * tbqv - qv, 0.0), W)\n    sum_den = rolling_sum(where(valid_kl, qv, 0.0), W)\n    ok = valid_kl & (cnt >= min_valid) & (sum_den > 0.0)\n    D = where(ok, -(sum_num / sum_den), NaN)\nelif mode == \"kl_rt\":\n    ok = isfinite(close) & (close > 0) & isfinite(close_lag12) & (close_lag12 > 0)\n    D = where(ok, log(close / close_lag12), NaN)\n\n# 4) Causal tie-safe mid-rank percentile u[k] over trailing 360 calendar 4h bars (min 180 valid)\nfor each symbol s, bar k:\n    window = [D[j] for j in range(max(0, k - 359), k + 1) if isfinite(D[j])]\n    if isfinite(D[k]) and len(window) >= 180:\n        u[k] = (count(x < D[k] in window) + 0.5 * count(x == D[k] in window)) / len(window)\n    else:\n        u[k] = NaN\n\n# 5) Causal 20d realized volatility (120 calendar 4h returns, min_obs=60)\nret_4h[k] = log(close[k] / close[k - 1]) if (close[k] > 0 and close[k - 1] > 0) else NaN\nsigma[k] = rolling_std(ret_4h, window=120, min_periods=60, ddof=1) * sqrt(6 * 365)\nw_raw[k] = min(0.35, 0.12 / max(sigma[k], 0.15)) if isfinite(sigma[k]) else NaN\n\n# 6) Stateful bar-close decision (executed at bar k+1 open)\ndir_state, locked_w, entry_vol, miss_streak = 0, 0.0, NaN, 0\nfor bar k:\n    if not (isfinite(close[k]) and close[k] > 0):\n        dir_state, locked_w, entry_vol, miss_streak = 0, 0.0, NaN, 0\n        target[k] = 0.0\n        continue\n    if not isfinite(u[k]):\n        if dir_state == 0:\n            miss_streak = 0\n            target[k] = 0.0\n        else:\n            miss_streak += 1\n            if miss_streak >= 3:\n                dir_state, locked_w, entry_vol = 0, 0.0, NaN\n                target[k] = 0.0\n            else:\n                if isfinite(sigma[k]) and sigma[k] >= 2.0 * entry_vol:\n                    locked_w = min(locked_w, w_raw[k])\n                    entry_vol = sigma[k]\n                target[k] = dir_state * locked_w\n        continue\n\n    miss_streak = 0\n    if dir_state == 0:\n        if u[k] >= 0.80 and isfinite(w_raw[k]):\n            dir_state, locked_w, entry_vol = +1, w_raw[k], max(sigma[k], 0.15)\n        elif u[k] <= 0.20 and isfinite(w_raw[k]):\n            dir_state, locked_w, entry_vol = -1, w_raw[k], max(sigma[k], 0.15)\n    elif dir_state == +1:\n        if u[k] <= 0.20 and isfinite(w_raw[k]):\n            dir_state, locked_w, entry_vol = -1, w_raw[k], max(sigma[k], 0.15)\n        elif u[k] < 0.50:\n            dir_state, locked_w, entry_vol = 0, 0.0, NaN\n        elif isfinite(sigma[k]) and sigma[k] >= 2.0 * entry_vol:\n            locked_w = min(locked_w, w_raw[k])\n            entry_vol = sigma[k]\n    elif dir_state == -1:\n        if u[k] >= 0.80 and isfinite(w_raw[k]):\n            dir_state, locked_w, entry_vol = +1, w_raw[k], max(sigma[k], 0.15)\n        elif u[k] > 0.50:\n            dir_state, locked_w, entry_vol = 0, 0.0, NaN\n        elif isfinite(sigma[k]) and sigma[k] >= 2.0 * entry_vol:\n            locked_w = min(locked_w, w_raw[k])\n            entry_vol = sigma[k]\n    target[k] = dir_state * locked_w",
+      "entry_rules": [
+        "Karar anı: tamamlanmış her 4 saatlik UTC bar kapanışı (00:00, 04:00, 08:00, 12:00, 16:00, 20:00 UTC); hedef ağırlık yalnızca bir sonraki 4 saatlik barın açılışında (bar k+1 open) uygulanır. Bar içi emir yoktur.",
+        "Isınma koşulu: hem nedensel 360 takvim 4s barlık sıralama penceresinde >= 180 geçerli D(j) gözlemi hem de 20 günlük (120 takvim 4s bar) gerçekleşmiş oynaklık penceresinde >= 60 geçerli 4s log getiri gözlemi oluşmadan yeni pozisyon açılmaz (ilk geçerli işlem yaklaşık 2024-01-19 civarı, binance_spot 2023-12-19 başlangıcından ~30 gün sonra).",
+        "Düz pozisyondayken (dir_state == 0): u(k) >= 0.80 ise dir_state = +1 (uzun), u(k) <= 0.20 ise dir_state = -1 (kısa) olarak güncelle; giriş anında w_raw(k) ve entry_vol = max(sigma_s(k), 0.15) değerlerini kilitle.",
+        "Açık pozisyonda doğrudan yön dönüşü: dir_state == +1 iken u(k) <= 0.20 ise doğrudan dir_state = -1'e çevir; dir_state == -1 iken u(k) >= 0.80 ise doğrudan dir_state = +1'e çevir; dönüş anında w_raw(k) ve entry_vol değerlerini yeniden kilitle."
+      ],
+      "exit_rules": [
+        "Medyan çıkış histerezisi: açık uzundayken (dir_state == +1) 0.20 < u(k) < 0.50 olduğunda, açık kısadayken (dir_state == -1) 0.50 < u(k) < 0.80 olduğunda dir_state = 0, locked_abs_weight = 0.0, entry_vol = NaN ve bar k+1 açılışı için target_weight = 0.0 yap.",
+        "Bar içi stop-loss, kâr al veya sabit süreli çıkış yoktur; tüm çıkış ve ağırlık kırpmaları yalnızca tamamlanmış 4 saatlik UTC bar kapanışında hesaplanıp sonraki bar açılışında uygulanır.",
+        "Geçersiz işlem fiyatı: bar k kapanışında sembolün klines_1m kapanış fiyatı NaN, eksik veya <= 0 ise hemen dir_state = 0, locked_abs_weight = 0.0, entry_vol = NaN, missing_signal_streak = 0 ve bar k+1 açılışı için target_weight = 0.0 yap.",
+        "Geçerli işlem fiyatı + eksik Hyblock sinyali tamponu: klines_1m kapanış geçerli (> 0 ve sonlu) iken u(k) NaN ise, düz pozisyondaysa düz kal (target_weight = 0.0); açık pozisyondaysa missing_signal_streak += 1 yap. missing_signal_streak <= 2 (<= 8 saat) boyunca mevcut dir_state ve locked_abs_weight korunur (klines_1m oynaklığı >= 2.0 * entry_vol ise tek yönlü aşağı kırpma yine uygulanır). missing_signal_streak >= 3 (>= 12 saat) olduğunda hemen düzlen (dir_state = 0, target_weight = 0.0, locked_abs_weight = 0.0, entry_vol = NaN). u(k) yeniden sonlu olduğunda missing_signal_streak = 0 sıfırlanır."
+      ],
+      "position_sizing": "Her sembol (BTCUSDT, ETHUSDT) için bağımsız olarak tamamlanmış 4 saatlik klines_1m kapanışlarından 4s log getirileri r_s(j) = ln(close_j / close_{j-1}) hesaplanır. Son 120 takvim 4s barı (20 gün, en az min_obs=60 sonlu getiri) üzerinden nedensel yıllıklaştırılmış oynaklık sigma_s(k) = std(r_s, ddof=1) * sqrt(6 * 365) bulunur. Ham ağırlık w_raw(k) = min(0.35, 0.12 / max(sigma_s(k), 0.15)) (hedef yıllık oynaklık %12, oynaklık tabanı %15, sembol tavanı 0.35). Giriş (0 -> +/-1) veya doğrudan yön dönüşü (+1 <-> -1) anında locked_abs_weight = w_raw(k) ve entry_vol = max(sigma_s(k), 0.15) kilitlenir; olağan oynaklık dalgalanmasında gereksiz devir yaratacak yeniden dengeleme yapılmaz. Yalnızca açık pozisyondayken (dir_state != 0) tamamlanmış bar kapanışında sigma_s(k) sonlu ve >= 2.0 * entry_vol olursa tek yönlü aşağı kırpma uygulanır: locked_abs_weight = min(locked_abs_weight, w_raw(k)) ve entry_vol = sigma_s(k) (aynı işlem açıkken ağırlık asla yukarı artırılmaz). Hedef ağırlık target_weight_s(k) = dir_state_s(k) * locked_abs_weight_s(k). İki sembolün toplam brüt maruziyeti |w_BTC| + |w_ETH| her barda deterministik olarak <= 0.70x <= 1.00x (policy ve leverage=1.0 sınırı içinde) kalır.",
+      "leverage": 1.0,
+      "stop_loss": null,
+      "take_profit": null,
+      "parameters": [
+        {
+          "name": "profile",
+          "values": [
+            "p01",
+            "p02",
+            "p03",
+            "p04",
+            "p05",
+            "p06",
+            "p07",
+            "p08",
+            "p09",
+            "p10"
+          ]
+        }
+      ],
+      "prediction": [
+        {
+          "metric": "research_net_return",
+          "low": -0.1,
+          "high": 0.4,
+          "note": ""
+        },
+        {
+          "metric": "validation_net_return",
+          "low": -0.15,
+          "high": 0.25,
+          "note": ""
+        },
+        {
+          "metric": "research_sharpe",
+          "low": -0.6,
+          "high": 1.2,
+          "note": ""
+        },
+        {
+          "metric": "validation_sharpe",
+          "low": -1.2,
+          "high": 1.5,
+          "note": ""
+        },
+        {
+          "metric": "max_drawdown",
+          "low": 0.04,
+          "high": 0.25,
+          "note": ""
+        },
+        {
+          "metric": "annual_leg_round_trips",
+          "low": 40.0,
+          "high": 120.0,
+          "note": ""
+        }
+      ],
+      "kill_criteria": [],
+      "gate_profile": "default",
+      "evidence_protocol": {
+        "eligible_variants": [
+          "p01",
+          "p02",
+          "p03",
+          "p04",
+          "p05",
+          "p06"
+        ],
+        "observation": "exposure_block",
+        "block_days": 5,
+        "research_min": 30,
+        "validation_min": 15,
+        "holdout_min": 6,
+        "family_alpha": 0.1,
+        "rationale": "Aktif değerlendirme sözleşmesi practical_historical_v1 / retrospective_archive (policy_id: f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32; sabit split: window_start=2023-11-01, research_end=2025-08-31, validation_end=2026-06-30, holdout_start=2026-07-01, window_end=2026-11-15; prior_test_exposure_count=2). Gözlem birimi exposure_block (block_days=5) olup BTCUSDT ve ETHUSDT'nin yüksek kesitsel korelasyonu ile çok günlük histerezis tutma örtüşmesini 5 günlük bloklarda gruplar; ayrıca tamamlanmış 4s bar getirisi ve ayrık işlem dönem sayısı birlikte raporlanır. Şema alanlarındaki research_min=30, validation_min=15, holdout_min=6 ve family_alpha=0.10 değerleri YALNIZCA veto dışı teşhis/uyarı referanslarıdır; yeni bir istatistiksel kabul kapısı veya kill_criteria oluşturmaz. Kabul ölçütü: eligible_variants (p01..p06) içinden en az bir profilin research, validation ve holdout dönemlerinin HER BİRİNDE komisyon (0.0005/taraf), kayma (2 bps/taraf) ve fonlama sonrası net > 0 getiri üretmesi, her dönem ve birleşik koşumda azami düşüşün <= %25 kalması, tasfiye olmaması, brüt maruziyetin her barda <= 1.0x (tasarım tavanı 0.70x) kalması, sıfır ileriye bakma / geçerli available_ts zamanlaması / doğru maliyet-PnL matematiği / spec uyumu ve gerçek hb_buy_volume+hb_sell_volume bağımlılığıdır. Kill ölçütleri yalnızca bu zorunlu geçerlilik, risk ve dönem net-pozitiflik ihlalleridir; Sharpe, p-değeri, örneklem sayısı, 1.5x maliyet stresi, 1 bar gecikme stresi, en iyi ay hariç getiri ve p07..p10 ablasyon kıyaslamaları uyarı ve sıralama teşhisi olarak raporlanır, veto sayılmaz. Toplam 10 kombinasyon (<= 30 sınırı), en fazla 10 spec revizyonu, kampanya geneli tur/hipotez sınırı yoktur. Terfi dışı teşhis kontrolleri p07 (+I_spot), p08 (-I_perp), p09 (Hyblock'suz klines_1m -I_perp_quote) ve p10 (Hyblock'suz 48s log getiri) eligible_variants dışındadır ve asla terfi ettirilmez. Deneme sırası: p01..p10 sürekli research+validation koşumunda çalıştırılır; p01..p06 arasından research+validation uyumu ve teşhis istikrarına göre dondurularak holdout değerlendirmesine geçilir, sonuç görüldükten sonra split/eşik/politika değiştirilmez. Teknik retry (kod/yükleme/şema hatası düzeltmesi, ekonomik kural değişmeden) aynı hipotez altında <= 10 revizyon sayılır; sinyal/yön/kova/pencere/filtre değişikliği yeni bilimsel adaydır. Ölçüm talepleri (M-01..M-08): dönemlik/birleşik net-brüt getiri, komisyon+kayma, fonlama PnL, max DD, zirve brüt maruziyet, devir, bacak ve dönem sayısı, ortalama tutma süresi, uzun/kısa ayrımı, 1.5x maliyet ve 1-bar gecikme stresi, Sharpe/gün-kümeli t/en iyi ay hariç getiri, >=120 dk sağlık ve ortak bar kapsama oranları, 1-2 bar tutma / >=3 bar sıfırlama sayıları ve p01..p06 vs p07..p10 Hyblock katkı tablosu (üretilemeyen metrik uydurulmaz, eksik bildirilir). Geçen sonuçlar tekrarlanan tarihsel arşiv testi (prior_test_exposure_count=2) ve canlı Hyblock akışı yokluğu nedeniyle qualified_historical ve historical_only olarak etiketlenir."
+      },
+      "notes_for_developer": []
+    },
+    "evidence": [
+      {
+        "claim": "Kapsam (coverage) ve hipotez geçmişi (H-0001..H-0027) içinde hb_buy_volume, hb_sell_volume ve hb_volume_delta tabloları sıfır kez denenmiştir; H-0027 yalnızca pasif emir defteri oranını (hb_bid_ask_ratio) test etmiş ve gate_failed olmuştur.",
+        "kind": "repository",
+        "reference": "packet.coverage; packet.history_index (H-0001..H-0027); packet.recent_hypotheses (H-0027)"
+      },
+      {
+        "claim": "hb_buy_volume ve hb_sell_volume yalnızca BTCUSDT ve ETHUSDT için bulunur; binance_perp_stable 2023-11-23, binance_spot 2023-12-19 tarihinden arşiv sonuna kadar kapsanır; yedi kova (bucket_1..bucket_7) toplam agresif hacmi verir, available_ts = ts + 1 dakikadır ve data bölgesinde yalnızca 2 eksik gün (locked bölgesinde 8 eksik gün, last_ts = 1795377540000) kayıtlıdır.",
+        "kind": "repository",
+        "reference": "packet.catalog (Hyblock data, exchanges table); packet.archive_inventory (hb_buy_volume, hb_sell_volume)"
+      },
+      {
+        "claim": "Binance yerli veri setlerinde (klines_1m, mark_1m, funding, metrics_5m) ne spot piyasa verisi ne de işlem büyüklüğü kovaları bulunur; buna karşılık klines_1m, quote_volume ve taker_buy_quote_volume sütunlarıyla Binance USDT-M perp için Hyblock'suz teşhis kontrolü (p09) üretmeye olanak tanır.",
+        "kind": "repository",
+        "reference": "packet.catalog (Datasets, Hyblock data)"
+      },
+      {
+        "claim": "Simülasyon sözleşmesi: bar k kapanışında üretilen hedef ağırlık bar k+1 açılışında uygulanır; tek taraf maliyeti %0.05 taker ücreti + 2 bps kayma (tek bacak gidiş-dönüş ~14 bps), başlangıç sermayesi 10.000 USDT, yerleşim anlarında fonlama uygulanır ve bar içi emir yoktur.",
+        "kind": "repository",
+        "reference": "packet.catalog (How trades are simulated); packet.trading"
+      },
+      {
+        "claim": "Aktif değerlendirme politikası practical_historical_v1 / retrospective_archive olup sabit tarih bölünmesi research 2023-11-01..2025-08-31, validation 2025-09-01..2026-06-30, holdout 2026-07-01..2026-11-15 şeklindedir; her dönemde net pozitif getiri, <= %25 azami düşüş ve <= 1x brüt maruziyet zorunludur; Sharpe, p-değeri, örneklem, stres testleri uyarı ve sıralama teşhisidir, veto değildir. Önceki test maruziyeti sayısı 2'dir.",
+        "kind": "repository",
+        "reference": "packet.policy; packet.policy_id; packet.split; packet.test_exposure_count"
+      },
+      {
+        "claim": "Tarihsel dersler (L-0002, L-0007, L-0008, L-0042, L-0049, L-0053, L-0056, L-0058): yalnız-uzun kurulumlar boğa örneklemiyle karışır, mutlak eşik yığmak veya puanı sıfıra kırpmak sıklığı bozar, kısa tutma sürelerinde 14 bps maliyet kenarı tüketir ve düşük devir tek başına yön kenarı üretmez.",
+        "kind": "repository",
+        "reference": "packet.lessons_as_historical_evidence_not_policy (L-0002, L-0007, L-0008, L-0042, L-0049, L-0053, L-0056, L-0058)"
+      },
+      {
+        "claim": "Her borsa içinde boyutsuz I_v = (SumB_v - SumS_v) / (SumB_v + SumS_v) hesaplanması borsalar arası birim farkını ve 2023-2026 fiyat düzeyi değişimini ortadan kaldırır; iki borsada ortak sağlıklı barların eşleştirilmesi tek taraflı veri kesintilerinden doğacak yapay ayrışmayı engeller; sembol başına 0.35 tavanı iki sembolde brüt maruziyeti deterministik olarak <= 0.70x <= 1.0x tutar.",
+        "kind": "inference",
+        "reference": "packet.catalog (Notes on volume sets, on_bars); spec.signal; spec.position_sizing"
+      },
+      {
+        "claim": "İptal edilebilir pasif kotasyonlardan farklı olarak gerçekleşmiş agresif hacim (hb_buy_volume, hb_sell_volume) makas ve komisyon ödenmiş fiili sermaye akışını ölçer; Binance USDT-M perp mark fiyatının spot endeksine çıpalı olması nedeniyle kalıcı spot-perp agresif akış ayrışması yön sinyali ve fonlama hizalaması sağlayabilir.",
+        "kind": "inference",
+        "reference": "packet.catalog (Datasets: mark_1m, Hyblock data: hb_buy_volume, hb_sell_volume)"
+      },
+      {
+        "claim": "Ölçülmemiş varsayım: 4 saatlik bar, 24-72 saatlik akış penceresi ve 0.80/0.20 giriş + 0.50 medyan çıkış histerezisi altında sembol başına yıllık ~25-60 gidiş-dönüş (iki sembol toplamı ~40-120, ortalama 2-5 günlük tutma) beklenmekte olup, çok günlük yön kenarının tek bacak 14 bps gidiş-dönüş maliyetini ve fonlamayı aşarak research, validation ve holdout dönemlerinin her birinde net pozitif getiri ve <= %25 azami düşüş üretmesi harness ölçümleriyle sınanacaktır. spec.prediction aralıkları ölçülmemiş ön beklenti olup veto kapısı değildir.",
+        "kind": "assumption",
+        "reference": "spec.signal; spec.prediction"
+      },
+      {
+        "claim": "Ölçülmemiş varsayım: binance_spot üzerinde gerçekleşmiş agresif akışın 2024-2026 döneminde binance_perp_stable karşısında bilgilendirici nakit talep/arz ayrışması taşıdığı ve büyük kova filtresinin (bucket_4..7, >=10k USD) küçük işlem gürültüsünü temizleyebileceği varsayılmaktadır; perp fiyat keşfinin baskın olması veya spot akışının Binance dışına kayması durumunda strateji başarısız olacaktır.",
+        "kind": "assumption",
+        "reference": "card.mechanism; spec.evidence_protocol"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "H-0027 pasif emir defteri kotasyonlarını (hb_bid_ask_ratio) sınayıp gate_failed olduktan sonra, arşivde hiç denenmemiş (0/27) ve fiilen makas/komisyon ödenmiş işlemleri kaydeden hb_buy_volume ve hb_sell_volume tabanlı spot-perp agresif akış ayrışması farklı ve temiz bir nedensel mekanizma sunar.",
+      "Spot ve perp akış farkı (I_spot - I_perp) hesaplanırken yalnızca iki borsanın birlikte sağlıklı olduğu (>=120 aktif dakika/bar) ortak barların toplanması, tek borsadaki bakım/kesinti kaynaklı yapay ayrışmaları önler.",
+      "Tüm kovaların toplamı (bucket_1..7) kurumsal TWAP parçalamalarına ve 2023-2026 BTC/ETH fiyat düzeyi kaymasına karşı dayanıklıyken, >=10k USD kova filtresi (bucket_4..7) küçük bot/perakende gürültüsünü ayıklamayı sınar; her ikisini tek eksenli 6 uygun profilde (p01..p06) dondurmak arama bütçesini dar tutar.",
+      "klines_1m içindeki quote_volume ve taker_buy_quote_volume sütunları, Hyblock perp akışıyla aynı USD biriminde bire bir Hyblock'suz teşhis kontrolü (p09) oluşturarak binance_spot Hyblock girdisinin gerçek katkısını net biçimde ayırır."
+    ]
+  }
+}
