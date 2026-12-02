@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0031",
+  "spec_version": 1,
+  "created": "2026-12-02T12:47:26Z",
+  "files": [
+    "research/H-0031/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Implemented frozen H-0031 v1 spec verbatim for all 14 profiles (p01..p03 eligible two-venue core, p04..p08 Hyblock-free diagnostics bypassing ctx.hyblock(), and p09..p14 Hyblock structural ablations).",
+    "Defaults params profile to canonical central eligible profile 'p02' only if params is None or omits 'profile'; raises ValueError on unrecognized profile names.",
+    "Computes bar_close_ts = ctx.index.to_numpy(dtype=np.int64) + 3_600_000 on the 1h UTC grid in int64 ms, matching ctx.bar_close_ts and the frozen RAW_START_CLOSE_TS, SMOOTH_START_CLOSE_TS, and ACTIVE_START_CLOSE_TS boundaries.",
+    "Performs NaN-safe corruption flagging before null drops, deduplicates valid non-negative rows on ['symbol', 'exchange', 'variant', 'available_ts'] with keep='last', and then filters strictly positive (> 0.0) rows for active-minute counting and cohort sums (adding zero-volume rows does not change sums, while deduplicating before positive filtering preserves last-write semantics when a zero row overrides an earlier duplicate).",
+    "Uses strictly non-negative NumPy indexing with no negative iloc/iat/shifts and no comments or emojis in generated source; compute_hourly_vol skips mask allocation on contiguous all-finite windows while evaluating exact np.std(..., ddof=1) * sqrt(8760.0) over trailing 120h/480h calendar windows."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
