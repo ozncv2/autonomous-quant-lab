@@ -1,0 +1,242 @@
+{
+  "task_id": "task-3cbb89d4659ab69bbeb08353c64d6635",
+  "kind": "idea",
+  "lane": "analysis-carbon",
+  "payload_hash": "363926f1779c5c00866ef61079f2804014b83c3b12cee2d3311df0e940c616fd",
+  "hashes": {
+    "context_sha256": "4c453f8fd076bd640199c3681415d5cfeefde592de7029914b2ccfdb64d47ae8",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "outcome": "candidate",
+    "rationale": "H-0001..H-0029 kapsami incelendiginde carry_funding ailesinin (0/29) ve hb_funding_rate tablosunun (0/29) hic denenmedigi, ustelik hb_funding_rate tablosunun kilitli test bolgesinde (2026-07..2026-11) 0 eksik gunle tam kapsama sahip oldugu gorulmustur. Onceki iki turdaki H-0027 ve H-0028 order_flow ailesinde, H-0029 ise positioning ailesinde ve beta-notr ETH-BTC yapisindaydi (gate_passed); bu nedenle carry_funding ailesinde, BTCUSDT ve ETHUSDT uzerinde yonsel ama tamamen yon-simetrik ve korelasyon iskontolu (<=0.50x brut) yeni bir aday gercek kampanya cesitliligi saglar. Ekonomik cekirdek, Binance USDT-M fonlamasinin +0.01% baz faiz etrafindaki olu-bant kilidi yuzunden orta olcekli kaldirac ve korunma akislarina kor kalmasina karsin, okx_perp_coin ve deribit_perp_stable (ve genis havuzda bybit_perp_coin ile binance_perp_coin) uzerindeki yerlesik fonlama orani ivmesinin (MA_fast - MA_slow, 3g-20g ve 5g-30g) kuresel kaldiracli talep ve opsiyon/ters-teminat korunma rejimindeki kaymalari kesintisiz yakalamasidir. Borsalar arasi olcek/aralik farki ve sessiz donem varyans cokmesini gidermek icin her borsa kendi sd_eff = max(sd_60d, 0.35 * sd_exp) olcegiyle normalize edilmis, kirpilmamis 60 gunluk nedensel orta-sira yuzdeligi ve [0.20, 0.50, 0.80] medyan histerezisiyle yon-simetrik ve dusuk devirli bir kural kurulmustur. Dolulugu arsivde dogrulanmamis indicative_funding_rate yerine yerlesik funding_rate kullanilmistir. Yalnizca 4 saf Hyblock profili (p01..p04) eligible_variants olarak dondurulmus; Hyblock'suz yerel Binance funding (p05), Hyblock'suz eslesik 3g-20g fiyat momentumu (p06), tek borsa okx_perp_coin (p07) ve deribit_perp_stable (p08), USDT-M farki (p09) ve karsi-tasima seviyesi (p10) terfi disi teshis kontrolleri olarak ortak 2023-12-15 / 2024-01-05 / 2024-02-05 takviminde hizalanmistir. Tum getiri, devir ve dusus beklentileri henuz olculmemis varsayimlardir; kabul olcutleri yalnizca practical_historical_v1 geregi her donemde pozitif net getiri, <=%25 azami dusus, <=1x brut maruziyet ve gecerli uygulama/hesap kurallaridir.",
+    "card": {
+      "id": null,
+      "title": "BTC ve ETH'de kuresel USDT-M disi borsalarin olcek-bagimsiz fonlama ivmesiyle dusuk devirli 8s strateji",
+      "created": "2026-12-02T10:28:17Z",
+      "updated": "2026-12-02T10:28:17Z",
+      "status": "draft",
+      "family": "carry_funding",
+      "mechanism": "BTCUSDT ve ETHUSDT surekli vadeli piyasalarinda Binance USDT-M (binance_perp_stable) fonlama orani, +0.01% baz faiz etrafindaki +/-0.05% olu-bant kilidi (deadband clamping) nedeniyle 8 saatlik baz primi [-0.04%, +0.06%] araligindayken (yaklasik yillik -%44 ile +%66 baz araligi) sabit +0.01% duzeyinde duzlesir ve orta olcekli kaldiracli sermaye akislarina kor kalir (bu baz-faiz/olu-bant davranisi borsa kurallarina dayali alan bilgisi ve yerel native_lessons kaydidir; gercek arsiv dagilimi p05 kontroluyle olculecektir). Buna karsin Hyblock arsivinde 2023-11-27'den beri bulunan ve kilitli testte 0 eksik gune sahip kuresel USDT-M disi borsalar — ozellikle %0 baz faizli, olu-bant kilitsiz Asya ters sozlesmesi okx_perp_coin ve kuresel opsiyon piyasa yapicilarinin delta-korunma merkezi deribit_perp_stable, ayrica genisletilmis 4-borsa havuzunda bybit_perp_coin ve binance_perp_coin (2023-12-14+) — kripto-yerel kaldirac talebini, madenci/hazine ters-teminat korunmasini ve opsiyon alim-satim akislarindan dogan surekli baz baskisini Binance USDT-M'in olu bandi icinde dahi kesintisiz kaydeder. Nedensel mekanizma (fonlama seviyesi degil, olcek-bagimsiz fonlama ivmesi / rejim kaymasi): Her borsanin kendi 8 saatlik fonlama serisi f_v(b) uzerinde kisa ortalama eksi uzun ortalama farkini (MA_fast - MA_slow; 3g-20g veya 5g-30g) o borsanin kendi nedensel oynaklik tabaniyla (sd_eff = max(sd_60d, 0.35 * sd_exp)) bolmek, borsalar arasi olası birim/aralik ve baz-faiz farklarini tam olarak sadelestirirken sessiz donemlerdeki kucuk gurultu patlamalarini onler. Kuresel borsalar bilesigi S(b) son 60 gunluk nedensel dagilimin ust dilimine (u >= 0.80) ciktiginda, kripto-yerel kaldiracli talep ve/veya opsiyon piyasa yapicilarinin alim-yonlu delta korunmasi son 20-30 gunluk tabana kiyasla hizlanmaktadir; henuz Binance USDT-M'de asiri pozitif fonlama doygunluguna ulasilmadan bu akis spot ve vadeli fiyatlari yukari surukleyebilir (UZUN). S(b) alt dilime (u <= 0.20) indiginde ise kuresel fonlama baskisi son 20-30 gunluk ortalamasinin altina hizla cozulmekte — zirvede yeni kaldirac girisi dururken veya dusus basinda madenci/opsiyon satim korumasi artarken — ve bu rejim kaymasi cogu zaman Binance USDT-M fonlamasi hala pozitifken kisa pozisyon acarak tasima maliyetini de strateji lehine cevirebilir (KISA). Ham fonlama seviyesi stratejilerinden temel fark: ham seviye (+F) gec asama kopuk tepelerde yuksek fonlama odeyip uzun kalirken, karsi-tasima (-F) boga trendlerinde ezilir (L-0005, L-0011); ivme farki (MA_fast - MA_slow) ise hem erken/orta trend akisini yakalar hem de zirvede fonlama sogurken ve dipte fonlama toparlanirken fiyat donusunden once cikis/donus uretmeyi hedefler. Kaybeden taraf, kuresel USDT-M disi fonlama rejim kaymasini gec fiyatlayan veya doygunluk/cozulme basinda Binance USDT-M'de eski yonde kalan kaldiracli katilimcilar; kazanan taraf, dusuk devirli ve yon-simetrik olarak bu cok gunluk fonlama rejim degisimini izleyen taraftir. Maliyet sonrasi hayatta kalma gerekcesi (henuz olculmemis varsayim): tek bacakta gidis-donus maliyeti 14 bps (2 x (5 bps taker + 2 bps kayma)) olup 8 saatlik barlar, 3g-5g vs 20g-30g yumusatma, [0.20, 0.50, 0.80] medyan histerezisi ve giriste kilitlenen agirlik sayesinde devrin yillik yaklasik 12-25 tur (~10x-25x tek yonlu devir, yillik ~%0.7-%1.8 maliyet) duzeyinde dusuk kalmasi beklenir; cok gunluk BTC/ETH rejim hareketleri bu maliyetin cok uzerindedir. H-0028'de azami dususu %6.3-%16.8 araliginda tutan korelasyon iskontolu hizli+yavas oynaklik boyutlandirmasi (%8 hedef, 0.25 sembol tavani, toplam <= 0.50x <= 1.0x, w_raw <= 0.65 * locked_w tek yonlu kirpma) %25 azami dusus siniri icin genis guvenlik payi saglar. Basarisiz olmasi gereken somut kosullar: (1) yatay/testere piyasalarda fonlama ivmesi 2-5 gun icinde geri donerse sinyal gecikmeli tepki verip ust uste yanlis giris ve 14 bps maliyet kaybi yazar; (2) kuresel fonlama ivmesi 3g-20g ham fiyat momentuminin (p06) yalnizca gecikmeli bir tureviyse ve fonlama zirve/dip ayristirmasi saglamiyorsa Hyblock katma degeri olusmaz (p06 kontrolu bunu dogrudan olcer); (3) 2025-2026 doneminde fiyat kesfi ve kaldirac akisi tamamen ABD ETF/CME/USDT-M kanalina kayar ve OKX/Bybit/Binance COIN-M ile Deribit fonlamasi bilgi degerini yitirirse dogrulama ve test doneminde kenar silinir; (4) sert yukselislerde uzun bacakta odenen fonlama getiriyi asarsa veya ani haber soklarinda 8 saatlik bar dolumu hareketi kacirirsa net getiri negatife duser. Katalog uyarinca hb_funding_rate geriye donuk tasfiye modeli degil borsa kayitli yerlesik fonlama verisidir, ancak tedarikci arsivi sonradan cekip duzeltmis olabileceginden gececek herhangi bir sonuc qualified_historical ve historical_only sayilir ve canli akista yeniden dogrulanir. Tum getiri, devir, tutma suresi ve dusus beklentileri henuz olculmemis varsayimlardir.",
+      "data_inputs": [
+        "funding",
+        "hb_funding_rate",
+        "klines_1m"
+      ],
+      "timeframes": [
+        "8h"
+      ],
+      "universe": "Islem evreni Binance USDT-M surekli vadeli BTCUSDT ve ETHUSDT sozlesmeleridir. Uygun uretim sinyalleri (p01..p04) her sembol icin 2023 sonundan arsiv sonuna kadar kesintisiz bulunan ve kilitli testte 0 eksik gune sahip hb_funding_rate verisinden okx_perp_coin (2023-11-27+), deribit_perp_stable (2023-11-27+), bybit_perp_coin (2023-11-27+) ve binance_perp_coin (2023-12-14+) borsalarindan bagimsiz uretilir; 2025-2026 gec baslangicli borsalar (okx_perp_stable, bybit_perp_stable, hyperliquid_perp_stable) haric tutulur. Yerel funding (p05), klines_1m fiyat trendi (p06) ve hb_funding_rate@binance_perp_stable (p09) yalnizca terfi disi teshis kontrollerinde kullanilir.",
+      "direction": "both",
+      "signal_components": [
+        "2024_02_05t00:00:00z_ortak_aktif_baslangic_kapisi_sonrasinda_0.80/0.20_yon_simetrik_giris_ve_0.50_medyan_cikis_histerezisi_ile_korelasyon_iskontolu_hizli+yavas_oynaklik_boyutlandirmasi_(sigma_eff=max(sigma_5d,_sigma_20d),_%8_hedef,_0.25_sembol_tavani,_toplam_brut_<=_0.50x,_w_raw_<=_0.65_*_locked_w_tek_yonlu_kirpma)",
+        "8_saatlik_utc_barlarda_hb_funding_rate_(variant='native',_available_ts=ts+1m)_uzerinde_inf_ve_|funding_rate|>5.0_bozukluk_denetimi,_(symbol,_exchange,_available_ts)_tekillestirmesi_ve_>=48_sonlu_dakika/bar_saglik_esigiyle_uretilen_borsa_bazli_ortalama_fonlama_serisi_f_v(b)_(2023_12_15_ham_maskesi)",
+        "borsalar_arasi_olcek_ve_baz_faiz_farkini_tam_sadelestiren,_olu_bant_gurultu_patlamasini_onleyen_nedensel_fonlama_ivmesi_z_v(b)_=_clip((ma_fast(f_v)___ma_slow(f_v))_/_max(sd_60d(f_v),_0.35_*_sd_exp(f_v)),__4.0,_+4.0)_(l_fast/l_slow_in_{(9,60),_(15,90)})",
+        "iki_kuresel_borsa_havuzu:_unclamped_2_(okx_perp_coin,_deribit_perp_stable)_ve_offshore_4_(+bybit_perp_coin,_+binance_perp_coin)_uzerinde_ortak_saglikli_bilesik_s(b)_ve_2024_01_05_maskeli_60_gunluk_(180_bar,_min_90)_kirpilmamis_nedensel_orta_sira_yuzdeligi_u(b)_in_(0,_1)"
+      ],
+      "entry_logic": [
+        "her_borsa_v_icin_olcek_ve_baz_faiz_sapmasindan_bagimsiz_nedensel_fonlama_ivmesi_z_v(b)_=_clip((ma_fast(f_v,_l_fast)___ma_slow(f_v,_l_slow))_/_max(sd_60d(f_v),_0.35_*_sd_exp(f_v)),__4.0,_+4.0)_hesaplanir;_secili_borsa_kumesindeki_tum_borsalar_ortak_saglikliyken_esit_agirlikli_bilesik_s(b)_=_mean_v(z_v(b))_uretilir_(2024_01_05t00:00:00z_oncesi_nan_maskelenir)_ve_son_180_takvim_8s_bar_(60_gun,_min_90_sonlu)_icinde_kirpilmamis_esitlik_guvenli_nedensel_orta_sira_yuzdeligi_u(b)_in_(0,_1)_hesaplanir.",
+        "ortak_aktif_islem_kapisi_bar_close_ts_>=_2024_02_05t00:00:00z_(1707091200000_ms)_sonrasinda,_klines_1m_kapanisi_(>0,_sonlu)_ve_hizli+yavas_etkin_oynaklik_sigma_eff(b)_=_max(sigma_5d,_sigma_20d)_sonluyken:_duz_pozisyonda_u(b)_>=_0.80_ise_uzun_(+1),_u(b)_<=_0.20_ise_kisa_(_1)_acilir;_acik_uzundayken_u(b)_<=_0.20_ise_dogrudan_kisaya_(_1),_acik_kisadayken_u(b)_>=_0.80_ise_dogrudan_uzuna_(+1)_donulur_(sigma_eff_nan_ise_duzlenilir)._hedef_agirlik_giris_veya_yon_donusu_aninda_w_raw_=_min(0.25,_0.08_/_max(sigma_eff,_0.15))_olarak_kilitlenir_(toplam_brut_<=_0.50x_<=_1.0x)_ve_bir_sonraki_8_saatlik_barin_acilisinda_uygulanir.",
+        "tamamlanmis_her_8_saatlik_utc_bar_kapanisinda_(00:00,_08:00,_16:00_utc)_btcusdt_ve_ethusdt_icin_ayri_ayri_hb_funding_rate_(variant='native',_available_ts=ts+1m)_uzerinde_inf_ve_|funding_rate|>5.0_bozukluk_denetimi,_(symbol,_exchange,_available_ts)_tekillestirmesi_ve_bar_basina_>=48_sonlu_dakika_sartiyla_borsa_bazli_8s_bar_ortalama_fonlama_serisi_f_v(b)_hesaplanir_(2023_12_15t00:00:00z_oncesi_nan_maskelenir)."
+      ],
+      "exit_logic": [
+        "bar_ici_stop_loss,_kar_al_veya_sabit_sureli_cikis_yoktur;_acik_pozisyonda_tamamlanmis_8_saatlik_bar_kapanisinda_w_raw_<=_0.65_*_locked_w_saglandiginda_kilitli_agirlik_mandalsiz_ve_tek_yonlu_olarak_locked_w_=_w_raw_duzeyine_asagi_kirpilir.",
+        "karar_barinda_sembolun_klines_1m_kapanisi_nan_veya_<=_0_ise_hedef_derhal_0.0_yapilarak_kapatilir;_fiyat_gecerliyken_sinyal_u(b)_nan_kalirsa_acik_pozisyon_en_fazla_2_ardisik_8_saatlik_bar_(<=_16_saat)_korunur_(tek_yonlu_asagi_oynaklik_kirpmasi_aktif_kalir),_ardisik_>=_3_eksik_barda_(>=_24_saat)_hedef_0.0_yapilir.",
+        "simetrik_medyan_cikis_histerezisi:_acik_uzun_pozisyondayken_0.20_<_u(b)_<_0.50_araliginda,_acik_kisa_pozisyondayken_0.50_<_u(b)_<_0.80_araliginda_hedef_agirlik_bir_sonraki_8_saatlik_bar_acilisi_icin_0.0_yapilir."
+      ],
+      "mode": "explore",
+      "parent_id": null,
+      "fingerprint": null,
+      "similar_to": [],
+      "novelty_note": "Kayitli 29 hipotezin (H-0001..H-0029) hicbirinde ne carry_funding ailesi (0/29) ne de hb_funding_rate tablosu (0/29) denenmistir; ustelik hb_funding_rate kilitli test bolgesinde (2026-07..2026-11) tam 0 eksik gune sahiptir. Onceki uc turda H-0027 ve H-0028 order_flow ailesinde, H-0029 ise positioning ailesinde ve beta-notr ETH-BTC ciftinde kurgulanmisti (gate_passed); bu aday carry_funding ailesinde ve korelasyon iskontolu yonsel BTC+ETH yapisiyla kampanyaya gercek cesitlilik ekler. Eski H-0009 (L-0029, L-0030) yalnizca olu-bant kilidine tabi yerel Binance USDT-M fonlamasinin 1 gunluk farkini OI degisimiyle carpip 1 gunluk yuksek devirli sabit tutmayla denemis ve kaybetmisti; L-0005 ve L-0011 ise ham fonlama seviyesi tasimasini denemisti. Burada ise Binance USDT-M disindaki kilitsiz/ters-teminatli kuresel borsalarin (okx_perp_coin, deribit_perp_stable, bybit_perp_coin, binance_perp_coin) olcek-bagimsiz 3g-5g vs 20g-30g fonlama ivmesi dusuk devirli medyan histerezisiyle sinanmakta, ayrica yerel Binance funding (p05), eslesik fiyat momentumu (p06), tek-borsa (p07-p08), USDT-M farki (p09) ve karsi-tasima seviyesi (p10) teshis kontrolleriyle mekanizmanin her bileseni izole edilmektedir.",
+      "revision_count": 0,
+      "current_spec_version": null,
+      "tags": [
+        "carry_funding",
+        "deribit_perp_stable",
+        "dusuk_devir",
+        "fonlama_ivmesi",
+        "hb_funding_rate",
+        "hyblock",
+        "korelasyon_iskontolu_oynaklik",
+        "okx_perp_coin",
+        "yon_simetrik"
+      ]
+    },
+    "spec": {
+      "hypothesis_id": "H-0000",
+      "version": 1,
+      "created": "2026-12-02T10:28:17Z",
+      "author_model": "native",
+      "summary": "Direction-symmetric, low-turnover 8h BTCUSDT and ETHUSDT strategy in the untouched carry_funding family (0/29) driven by scale-invariant multi-venue funding acceleration (3d-5d minus 20d-30d) from Hyblock hb_funding_rate on non-USDT-M venues (okx_perp_coin, deribit_perp_stable, bybit_perp_coin, binance_perp_coin; 0 missing days in locked holdout), with 60d unclipped causal mid-rank [0.20, 0.50, 0.80] hysteresis and correlation-discounted fast+slow volatility sizing (<=0.50x gross, <=25% DD target).",
+      "universe": "Binance USDT-M perpetuals BTCUSDT and ETHUSDT (full Hyblock symbol coverage). Eligible production signals (p01..p04) use exclusively full-history non-USDT-M venues from hb_funding_rate: okx_perp_coin (2023-11-27+), deribit_perp_stable (2023-11-27+), bybit_perp_coin (2023-11-27+), and binance_perp_coin (2023-12-14+); late-start 2025-2026 exchanges are excluded. Diagnostic controls additionally use native Binance funding (p05), klines_1m (p06), and hb_funding_rate@binance_perp_stable (p09).",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "8h",
+      "extra_timeframes": [],
+      "data_inputs": [
+        "funding",
+        "hb_funding_rate",
+        "klines_1m"
+      ],
+      "signal": "Per symbol (BTCUSDT and ETHUSDT independently) on 8h UTC bars (00:00, 08:00, 16:00 UTC): (1) Data ingestion & health on hb_funding_rate (variant='native', column='funding_rate', available_ts = ts + 1 min): before dropping NaNs, flag corrupt rows with np.isinf(funding_rate) or (np.isfinite(funding_rate) & (abs(funding_rate) > 5.0)) and map to 8h bars via empty-table-guarded on_bars count; on clean finite rows (abs <= 5.0), sort by [symbol, exchange, available_ts, ts] and deduplicate keep='last' on [symbol, exchange, available_ts], then compute 8h bar mean and count via on_bars. Bar (s, v, b) is healthy iff corrupt_cnt == 0, bar_cnt >= 48 finite minutes, and bar_mean is finite; mask f_v(b) = NaN before RAW_START_MS = 1702598400000 (2023-12-15T00:00:00Z, aligning all 5 exchanges including binance_perp_coin from 2023-12-14). (2) Scale- and offset-invariant per-venue funding acceleration: compute causal rolling means m_fast(b) over L_fast bars (min_valid=ceil(0.5*L_fast)) and m_slow(b) over L_slow bars (min_valid=ceil(0.5*L_slow)), causal 60d sample std sd_60d(b) over 180 bars (ddof=1, min_valid=36), and causal expanding sample std sd_exp(b) from RAW_START_MS (ddof=1, min_valid=36). Define sd_eff(b) = max(sd_60d(b), 0.35 * sd_exp(b)). Requiring f_v(b) finite and sd_eff(b) > 1e-12, compute z_v(b) = clip((m_fast(b) - m_slow(b)) / sd_eff(b), -4.0, +4.0). This transform is strictly invariant to positive multiplicative scale and constant base-rate offset (a_v*F_v + b_v) while preventing variance-collapse explosions in deadband stretches. (3) Joint-venue composite & causal mid-rank: for eligible variants p01..p04 (p01/p02: unclamped_2 = {okx_perp_coin, deribit_perp_stable} with (L_fast, L_slow) in {(9,60), (15,90)}; p03/p04: offshore_4 = {okx_perp_coin, deribit_perp_stable, bybit_perp_coin, binance_perp_coin} with (9,60) and (15,90)), compute S(b) = mean_{v in V}(z_v(b)) strictly when ALL venues in V are finite on bar b. Mask S(b) = NaN before RANK_START_MS = 1704412800000 (2024-01-05T00:00:00Z) across all profiles p01..p10. Compute unclipped tie-safe causal mid-rank u(b) = (n_less + 0.5*n_equal)/n_valid in (0, 1) over trailing 180 calendar 8h bars (60 days, min_valid=90, requiring S(b) finite). (4) Non-eligible diagnostic controls (p05..p10) share identical masks, 60d mid-rank, hysteresis, and sizing: p05 uses Hyblock-free native Binance funding (9/60 slope); p06 uses Hyblock-free klines_1m log-price trend (MA_9(log_p)-MA_60(log_p))/(sd_eff(r_8h)*sqrt(17.0)); p07 uses okx_perp_coin only (9/60); p08 uses deribit_perp_stable only (9/60); p09 uses 0.5*(z_okx+z_deribit) - z_binance_perp_stable (9/60); p10 uses contrarian carry level -mean(clip(MA_9(f_v)/sd_eff_v, -4, 4)) on unclamped_2.",
+      "pseudocode": "SYMBOLS = ['BTCUSDT', 'ETHUSDT']\nTIMEFRAME = '8h'\nLEVERAGE = 1.0\nDATASETS = [\n    'hb_funding_rate@okx_perp_coin',\n    'hb_funding_rate@deribit_perp_stable',\n    'hb_funding_rate@bybit_perp_coin',\n    'hb_funding_rate@binance_perp_coin',\n    'hb_funding_rate@binance_perp_stable',\n    'funding',\n]\n\nBAR_MS = 28_800_000          # 8h in ms\nRAW_START_MS = 1702598400000   # 2023-12-15T00:00:00Z\nRANK_START_MS = 1704412800000  # 2024-01-05T00:00:00Z\nTRADE_START_MS = 1707091200000 # 2024-02-05T00:00:00Z\nANN_FACTOR = sqrt(1095.0)      # 3 bars/day * 365 days\n\nPROFILE_MAP = {\n    'p01': {'type': 'hb_slope', 'venues': ['okx_perp_coin', 'deribit_perp_stable'], 'l_fast': 9, 'l_slow': 60},\n    'p02': {'type': 'hb_slope', 'venues': ['okx_perp_coin', 'deribit_perp_stable'], 'l_fast': 15, 'l_slow': 90},\n    'p03': {'type': 'hb_slope', 'venues': ['okx_perp_coin', 'deribit_perp_stable', 'bybit_perp_coin', 'binance_perp_coin'], 'l_fast': 9, 'l_slow': 60},\n    'p04': {'type': 'hb_slope', 'venues': ['okx_perp_coin', 'deribit_perp_stable', 'bybit_perp_coin', 'binance_perp_coin'], 'l_fast': 15, 'l_slow': 90},\n    'p05': {'type': 'native_funding', 'venues': [], 'l_fast': 9, 'l_slow': 60},\n    'p06': {'type': 'price_trend', 'venues': [], 'l_fast': 9, 'l_slow': 60},\n    'p07': {'type': 'hb_slope', 'venues': ['okx_perp_coin'], 'l_fast': 9, 'l_slow': 60},\n    'p08': {'type': 'hb_slope', 'venues': ['deribit_perp_stable'], 'l_fast': 9, 'l_slow': 60},\n    'p09': {'type': 'hb_slope_minus_usdtm', 'venues': ['okx_perp_coin', 'deribit_perp_stable', 'binance_perp_stable'], 'l_fast': 9, 'l_slow': 60},\n    'p10': {'type': 'hb_carry_level_contrarian', 'venues': ['okx_perp_coin', 'deribit_perp_stable'], 'l_fast': 9, 'l_slow': 60},\n}\n\ndef causal_rolling_mean(arr, window, min_valid):\n    n = len(arr)\n    out = np.full(n, np.nan, dtype=np.float64)\n    for i in range(n):\n        start = i - window + 1 if i >= window - 1 else 0\n        sl = arr[start : i + 1]\n        valid = sl[np.isfinite(sl)]\n        if len(valid) >= min_valid:\n            out[i] = float(np.mean(valid))\n    return out\n\ndef causal_rolling_std(arr, window, min_valid):\n    n = len(arr)\n    out = np.full(n, np.nan, dtype=np.float64)\n    for i in range(n):\n        start = i - window + 1 if i >= window - 1 else 0\n        sl = arr[start : i + 1]\n        valid = sl[np.isfinite(sl)]\n        if len(valid) >= min_valid:\n            out[i] = float(np.std(valid, ddof=1))\n    return out\n\ndef causal_expanding_std(arr, min_valid):\n    n = len(arr)\n    out = np.full(n, np.nan, dtype=np.float64)\n    count = 0\n    mean = 0.0\n    m2 = 0.0\n    for i in range(n):\n        x = arr[i]\n        if np.isfinite(x):\n            count += 1\n            delta = x - mean\n            mean += delta / count\n            delta2 = x - mean\n            m2 += delta * delta2\n        if count >= min_valid:\n            out[i] = float(np.sqrt(max(m2 / (count - 1), 0.0)))\n    return out\n\ndef compute_funding_z(f_arr, l_fast, l_slow, mode):\n    n = len(f_arr)\n    m_fast = causal_rolling_mean(f_arr, l_fast, int(np.ceil(0.5 * l_fast)))\n    m_slow = causal_rolling_mean(f_arr, l_slow, int(np.ceil(0.5 * l_slow)))\n    sd_60d = causal_rolling_std(f_arr, 180, 36)\n    sd_exp = causal_expanding_std(f_arr, 36)\n    z = np.full(n, np.nan, dtype=np.float64)\n    for i in range(n):\n        if not np.isfinite(f_arr[i]):\n            continue\n        if not (np.isfinite(sd_60d[i]) and np.isfinite(sd_exp[i])):\n            continue\n        sd_eff = max(sd_60d[i], 0.35 * sd_exp[i])\n        if sd_eff <= 1e-12:\n            continue\n        if mode == 'slope':\n            if np.isfinite(m_fast[i]) and np.isfinite(m_slow[i]):\n                z[i] = float(np.clip((m_fast[i] - m_slow[i]) / sd_eff, -4.0, 4.0))\n        elif mode == 'carry_level_contrarian':\n            if np.isfinite(m_fast[i]):\n                z[i] = float(np.clip(-m_fast[i] / sd_eff, -4.0, 4.0))\n    return z\n\ndef compute_mid_rank(s_arr, bar_close_ts):\n    n = len(s_arr)\n    s_masked = np.where(bar_close_ts >= RANK_START_MS, s_arr, np.nan)\n    u = np.full(n, np.nan, dtype=np.float64)\n    for i in range(n):\n        xi = s_masked[i]\n        if not np.isfinite(xi):\n            continue\n        start = i - 179 if i >= 179 else 0\n        sl = s_masked[start : i + 1]\n        valid = sl[np.isfinite(sl)]\n        nv = len(valid)\n        if nv >= 90:\n            n_less = int(np.sum(valid < xi))\n            n_eq = int(np.sum(valid == xi))\n            u[i] = (n_less + 0.5 * n_eq) / float(nv)\n    return u\n\ndef run_state_loop(close_arr, bar_close_ts, u_arr, w_raw_arr):\n    n = len(close_arr)\n    w_out = np.zeros(n, dtype=np.float64)\n    dir_state = 0\n    locked_w = 0.0\n    missing_streak = 0\n    for i in range(n):\n        if (not np.isfinite(close_arr[i])) or (close_arr[i] <= 0.0):\n            dir_state = 0\n            locked_w = 0.0\n            missing_streak = 0\n            w_out[i] = 0.0\n            continue\n        if bar_close_ts[i] < TRADE_START_MS:\n            dir_state = 0\n            locked_w = 0.0\n            missing_streak = 0\n            w_out[i] = 0.0\n            continue\n        ui = u_arr[i]\n        wi_raw = w_raw_arr[i]\n        if not np.isfinite(ui):\n            if dir_state != 0:\n                missing_streak += 1\n                if missing_streak >= 3:\n                    dir_state = 0\n                    locked_w = 0.0\n                    missing_streak = 0\n                else:\n                    if np.isfinite(wi_raw) and (wi_raw <= 0.65 * locked_w):\n                        locked_w = wi_raw\n            w_out[i] = float(dir_state) * locked_w\n            continue\n        missing_streak = 0\n        if dir_state == 0:\n            if ui >= 0.80 and np.isfinite(wi_raw):\n                dir_state = 1\n                locked_w = wi_raw\n            elif ui <= 0.20 and np.isfinite(wi_raw):\n                dir_state = -1\n                locked_w = wi_raw\n        elif dir_state == 1:\n            if ui <= 0.20:\n                if np.isfinite(wi_raw):\n                    dir_state = -1\n                    locked_w = wi_raw\n                else:\n                    dir_state = 0\n                    locked_w = 0.0\n            elif ui < 0.50:\n                dir_state = 0\n                locked_w = 0.0\n            else:\n                if np.isfinite(wi_raw) and (wi_raw <= 0.65 * locked_w):\n                    locked_w = wi_raw\n        else:\n            if ui >= 0.80:\n                if np.isfinite(wi_raw):\n                    dir_state = 1\n                    locked_w = wi_raw\n                else:\n                    dir_state = 0\n                    locked_w = 0.0\n            elif ui > 0.50:\n                dir_state = 0\n                locked_w = 0.0\n            else:\n                if np.isfinite(wi_raw) and (wi_raw <= 0.65 * locked_w):\n                    locked_w = wi_raw\n        w_out[i] = float(dir_state) * locked_w\n    return w_out\n\ndef strategy(ctx, params):\n    cfg = PROFILE_MAP[params['profile']]\n    # For each symbol s in ['BTCUSDT', 'ETHUSDT']:\n    #   close_arr = 1D float64 close prices; bar_close_ts = bar_open_ts + BAR_MS.\n    #   r_arr[0]=NaN; r_arr[i]=ln(close[i]/close[i-1]) for i>=1 when both >0 & finite.\n    #   sigma_5d = causal_rolling_std(r_arr, 15, 10) * ANN_FACTOR\n    #   sigma_20d = causal_rolling_std(r_arr, 60, 30) * ANN_FACTOR\n    #   sigma_eff = np.where(isfinite(sigma_5d) & isfinite(sigma_20d), np.maximum(sigma_5d, sigma_20d), np.nan)\n    #   w_raw = np.where(isfinite(sigma_eff), np.minimum(0.25, 0.08 / np.maximum(sigma_eff, 0.15)), np.nan)\n    #   Build S_arr per cfg['type']:\n    #     'hb_slope' / 'hb_slope_minus_usdtm' / 'hb_carry_level_contrarian':\n    #       Read hb = ctx.hyblock('hb_funding_rate'), filter variant=='native' and symbol in SYMBOLS.\n    #       For each venue v in cfg['venues']:\n    #         corrupt_mask = isinf(funding_rate) | (isfinite(funding_rate) & (abs(funding_rate) > 5.0))\n    #         corrupt_cnt = guarded on_bars count of corrupt rows (all-zeros if empty).\n    #         clean = finite rows with abs(funding_rate) <= 5.0, sorted by [symbol, exchange, available_ts, ts],\n    #                 deduped keep='last' on [symbol, exchange, available_ts].\n    #         bar_mean, bar_cnt = guarded on_bars mean & count on clean.\n    #         f_v = where((corrupt_cnt==0) & (bar_cnt>=48) & isfinite(bar_mean) & (bar_close_ts>=RAW_START_MS), bar_mean, nan).\n    #         z_v = compute_funding_z(f_v, cfg['l_fast'], cfg['l_slow'], 'carry_level_contrarian' if cfg['type']=='hb_carry_level_contrarian' else 'slope').\n    #       If 'hb_slope_minus_usdtm':\n    #         S = where(isfinite(z_okx) & isfinite(z_deribit) & isfinite(z_bin_stable), 0.5*(z_okx+z_deribit)-z_bin_stable, nan).\n    #       Else:\n    #         S = mean across cfg['venues'] strictly where ALL venues in cfg['venues'] are finite, else nan.\n    #     'native_funding' (p05, Hyblock-free):\n    #       Read documented ctx native funding accessor (strictly settled before bar_close_ts,\n    #       stale > 24h -> NaN, Inf or |rate| > 0.05 -> NaN, masked < RAW_START_MS).\n    #       S = compute_funding_z(f_nat, 9, 60, 'slope').\n    #     'price_trend' (p06, Hyblock-free):\n    #       lp_sig = where((bar_close_ts >= RAW_START_MS) & isfinite(close_arr) & (close_arr > 0), log(close_arr), nan)\n    #       r_sig = where(bar_close_ts >= RAW_START_MS, r_arr, nan)\n    #       m_fast = causal_rolling_mean(lp_sig, 9, 5); m_slow = causal_rolling_mean(lp_sig, 60, 30)\n    #       sd_60d = causal_rolling_std(r_sig, 180, 36); sd_exp = causal_expanding_std(r_sig, 36)\n    #       sd_eff = where(isfinite(sd_60d) & isfinite(sd_exp), maximum(sd_60d, 0.35 * sd_exp), nan)\n    #       S = where(isfinite(lp_sig) & isfinite(m_fast) & isfinite(m_slow) & isfinite(sd_eff) & (sd_eff > 1e-12),\n    #                 (m_fast - m_slow) / (sd_eff * sqrt(17.0)), nan).\n    #   u_arr = compute_mid_rank(S_arr, bar_close_ts)\n    #   weights[s] = run_state_loop(close_arr, bar_close_ts, u_arr, w_raw)\n    # Return weights DataFrame with columns ['BTCUSDT', 'ETHUSDT'] (|w_BTC| + |w_ETH| <= 0.50).",
+      "entry_rules": [
+        "Common active trading gate across all profiles p01..p10: only open or hold non-zero targets when bar_close_ts >= 1707091200000 ms (2024-02-05T00:00:00Z), klines_1m close > 0 is finite, causal mid-rank u[i] is finite, and raw volatility weight w_raw[i] is finite. Decisions occur strictly at completed 8h UTC bar closes (00:00, 08:00, 16:00 UTC) and execute at the next 8h bar open target weight.",
+        "When flat (dir_state == 0): if u[i] >= 0.80 enter long (dir_state = +1, locked_w = w_raw[i]); if u[i] <= 0.20 enter short (dir_state = -1, locked_w = w_raw[i]).",
+        "Direct reversal without flat bar: when long (dir_state == +1) and u[i] <= 0.20, reverse directly to short (dir_state = -1, locked_w = w_raw[i]) if w_raw[i] is finite, else flatten (0.0); when short (dir_state == -1) and u[i] >= 0.80, reverse directly to long (dir_state = +1, locked_w = w_raw[i]) if w_raw[i] is finite, else flatten (0.0)."
+      ],
+      "exit_rules": [
+        "Symmetric median hysteresis exit: when long (dir_state == +1) and 0.20 < u[i] < 0.50, set target weight to 0.0 for next 8h bar open; when short (dir_state == -1) and 0.50 < u[i] < 0.80, set target weight to 0.0 for next 8h bar open.",
+        "No intrabar stop-loss, take-profit, or fixed holding timer. While holding an open position at bar close, if w_raw[i] is finite and w_raw[i] <= 0.65 * locked_w, apply ratchet-free one-way downward trim locked_w = w_raw[i] (never increase locked_w while open).",
+        "Invalid klines_1m close (NaN or <= 0) at decision bar close immediately flattens that symbol to 0.0.",
+        "Missing signal buffer: when close is valid but u[i] is NaN, retain open position for up to 2 consecutive 8h bars (<= 16h) while keeping one-way downward vol trim active; on >= 3 consecutive NaN u[i] bars (>= 24h), flatten that symbol to 0.0."
+      ],
+      "position_sizing": "Per symbol (BTCUSDT and ETHUSDT independently) on 8h bars (3 bars/day, 1095 bars/year): compute 8h log returns r[i] = ln(close[i] / close[i-1]) from klines_1m. Compute fast 5d annualized vol sigma_5d[i] = std(r[i-14..i], ddof=1) * sqrt(1095) (min_valid=10) and slow 20d annualized vol sigma_20d[i] = std(r[i-59..i], ddof=1) * sqrt(1095) (min_valid=30). Effective vol sigma_eff[i] = max(sigma_5d[i], sigma_20d[i]) (NaN if either is NaN). Correlation-discounted raw weight (accounting for ~0.85 BTC-ETH correlation): w_raw[i] = min(0.25, 0.08 / max(sigma_eff[i], 0.15)), enforcing hard per-symbol cap 0.25 and hard portfolio gross cap |w_BTC| + |w_ETH| <= 0.50x <= 1.0x. Lock locked_w = w_raw[i] at entry or direct reversal; do not rebalance upward while open; apply ratchet-free one-way downward trim locked_w = w_raw[i] whenever w_raw[i] <= 0.65 * locked_w.",
+      "leverage": 1.0,
+      "stop_loss": null,
+      "take_profit": null,
+      "parameters": [
+        {
+          "name": "profile",
+          "values": [
+            "p01",
+            "p02",
+            "p03",
+            "p04",
+            "p05",
+            "p06",
+            "p07",
+            "p08",
+            "p09",
+            "p10"
+          ]
+        }
+      ],
+      "prediction": [
+        {
+          "metric": "research_sharpe_eligible_p01_p04",
+          "low": -0.5,
+          "high": 1.5,
+          "note": ""
+        },
+        {
+          "metric": "validation_sharpe_eligible_selected",
+          "low": -1.0,
+          "high": 1.8,
+          "note": ""
+        },
+        {
+          "metric": "max_drawdown_pct_each_period",
+          "low": 6.0,
+          "high": 20.0,
+          "note": ""
+        },
+        {
+          "metric": "annualized_turnover_1way_x",
+          "low": 10.0,
+          "high": 30.0,
+          "note": ""
+        },
+        {
+          "metric": "delay_1bar_8h_edge_retention_pct",
+          "low": 65.0,
+          "high": 110.0,
+          "note": ""
+        }
+      ],
+      "kill_criteria": [
+        "Look-ahead leakage, future-fitted parameters, or violation of available_ts (ts + 1 min for hb_funding_rate; strictly post-settlement for native funding) or completed-bar-close / next-bar-open execution timing.",
+        "Incorrect fee (0.05%/side), slippage (2 bps/side), funding, return, or drawdown accounting, or material implementation deviation from the frozen spec.",
+        "Task, dataset, policy, or code identity mismatch, or failure of the selected eligible variant to genuinely rely on hb_funding_rate.",
+        "No eligible variant in p01..p04 produces research net_return > 0 within risk limits, OR the single train-selected frozen variant fails net_return > 0 in research, validation, or locked holdout.",
+        "Maximum drawdown exceeds 25% in research, validation, holdout, or combined equity trace, OR gross exposure exceeds 1.0x at any bar, OR any account liquidation occurs."
+      ],
+      "gate_profile": "default",
+      "evidence_protocol": {
+        "eligible_variants": [
+          "p01",
+          "p02",
+          "p03",
+          "p04"
+        ],
+        "observation": "exposure_block",
+        "block_days": 5,
+        "research_min": 60,
+        "validation_min": 30,
+        "holdout_min": 15,
+        "family_alpha": 0.05,
+        "rationale": "Active policy: retrospective_archive / practical_historical_v1 (policy_id=f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32). Fixed archive split boundaries: research (train) 2023-11-01..2025-08-31 (active from 2024-02-05, ~114 five-day blocks), validation 2025-09-01..2026-06-30 (~60 five-day blocks), locked holdout (test) 2026-07-01..2026-11-15 (~27 five-day blocks). Dependence structure: strong contemporaneous BTC-ETH correlation (~0.85) plus multi-day serial dependence from 3d-5d/20d-30d moving averages, 60d mid-rank, and hysteresis holding; therefore non-overlapping 5-day exposure_block returns serve as the diagnostic observation unit (block_days=5, research_min=60, validation_min=30, holdout_min=15, family_alpha=0.05 are diagnostic reporting metadata ONLY, NOT hard acceptance vetoes). Acceptance criteria are strictly practical_historical_v1: positive net return after fees (0.05%/side), slippage (2 bps/side), and funding in EACH period separately (research > 0, validation > 0, holdout > 0), max drawdown <= 25% in each period and combined equity curve, gross exposure <= 1.0x (<= 0.50x by design), 0 liquidations, zero look-ahead, valid timing/math/costs, and genuine dependence on hb_funding_rate. Sharpe, p-values, deflated Sharpe, trade/block count, 1.5x cost stress, +1 bar (8h) delay stress, ex-best-month, long/short and funding attribution, and control comparisons are diagnostics/warnings only. Pre-registered train-only selection rule: only p01..p04 are eligible for selection/promotion; among p01..p04 passing research net_return > 0, research DD <= 25%, gross <= 1.0x, and 0 liquidations, freeze the single variant maximizing research net_return (tie-breakers: lower research DD, then p01 < p02 < p03 < p04) and evaluate that single frozen variant unchanged on validation and locked holdout. Non-eligible diagnostic controls p05..p10 (p05 Hyblock-free native Binance funding, p06 Hyblock-free matched 3d-20d price trend, p07 okx_perp_coin only, p08 deribit_perp_stable only, p09 unclamped_2 minus binance_perp_stable, p10 contrarian carry level -MA_9/sd_eff) are strictly excluded from promotion and isolate Hyblock incremental contribution. Candidate limits: 10 registered parameter combinations <= 30 max, max 10 spec revisions, no campaign-wide hypothesis/round cap. Technical retries (bug/static-validation/spec-adherence fixes without changing economic rules, sign, or eligible_variants) stay under this candidate ID; any post-result sign flip or rule/pool change requires a new candidate ID and fresh protocol. Any passing archive result is reported as qualified_historical and historical_only (historical test_exposure_count tracked) pending live-feed revalidation."
+      },
+      "notes_for_developer": [
+        "Set exact DATASETS = ['hb_funding_rate@okx_perp_coin', 'hb_funding_rate@deribit_perp_stable', 'hb_funding_rate@bybit_perp_coin', 'hb_funding_rate@binance_perp_coin', 'hb_funding_rate@binance_perp_stable', 'funding'] (klines_1m provides base 8h bars). Exclude late-start 2025/2026 exchanges (okx_perp_stable, bybit_perp_stable, hyperliquid_perp_stable).",
+        "Always call ctx.hyblock('hb_funding_rate') with the base dataset name (NEVER include '@exchange'), then filter by variant == 'native', symbol in {'BTCUSDT', 'ETHUSDT'}, and exchange == venue. For Hyblock-free diagnostic controls p05 and p06, do NOT read ctx.hyblock('hb_funding_rate') at all.",
+        "Harness static validation FORBIDS negative pandas .iloc/.iat indexing (such as .iloc[-1] or .iloc[k-1]). Convert all aligned bar series to 1D float64 NumPy arrays and use strictly non-negative integer indices (0 <= i < n_bars) and positive .shift(n) lags where needed.",
+        "Guard every on_bars(...) call against empty DataFrames: before dropping NaNs, detect corrupt rows (np.isinf(funding_rate) | (np.isfinite(funding_rate) & (np.abs(funding_rate) > 5.0))); if the corrupt subset is empty, return an all-zero aligned array instead of calling on_bars on an empty frame.",
+        "For clean finite hb_funding_rate rows (np.isfinite(funding_rate) & (np.abs(funding_rate) <= 5.0)), sort by ['symbol', 'exchange', 'available_ts', 'ts'] and deduplicate keep='last' on ['symbol', 'exchange', 'available_ts'] before calling on_bars(..., 'funding_rate', 'mean') and on_bars(..., 'funding_rate', 'count'). Require corrupt_cnt == 0 and bar_cnt >= 48 finite minutes per 8h bar.",
+        "For p05 (Hyblock-free native Binance funding), use the harness's documented ctx funding accessor per templates/strategy.example.README.md, strictly respecting that settlements are known only on bars closing strictly after settlement_ts; reject Inf or |funding_rate| > 0.05 (decimal) or stale (> 24h without a settlement).",
+        "Apply identical calendar masks across ALL profiles p01..p10: RAW_START_MS = 1702598400000 (2023-12-15T00:00:00Z), RANK_START_MS = 1704412800000 (2024-01-05T00:00:00Z), TRADE_START_MS = 1707091200000 (2024-02-05T00:00:00Z). Volatility sizing sigma_eff uses all available klines_1m closes from window start (unmasked).",
+        "Compute causal sample std (ddof=1) for sd_60d (180 bars, min_valid=36) and sd_exp (expanding from RAW_START_MS, min_valid=36), and guard sd_eff = max(sd_60d, 0.35 * sd_exp) > 1e-12 before dividing. Use exact profile dictionary mapping p01..p10 as specified in signal and pseudocode."
+      ]
+    },
+    "evidence": [
+      {
+        "claim": "Archive coverage across H-0001..H-0029 contains 0 hypotheses in the carry_funding family and 0 hypotheses using hb_funding_rate; prior recent rounds focused on order_flow (H-0027, H-0028) and positioning on beta-neutral ETH-BTC (H-0029, gate_passed).",
+        "kind": "repository",
+        "reference": "packet.coverage; packet.history_index (H-0001..H-0029)"
+      },
+      {
+        "claim": "hb_funding_rate is available for BTCUSDT and ETHUSDT with columns funding_rate and indicative_funding_rate, variant='native', available_ts = ts + 1 min, covering binance_perp_stable, bybit_perp_coin, okx_perp_coin, deribit_perp_stable from 2023-11-27 and binance_perp_coin from 2023-12-14, with 0 missing days (3,417,600 rows) in the locked holdout zone (2026-07..2026-11).",
+        "kind": "repository",
+        "reference": "packet.catalog (Hyblock data table & exchange start dates); packet.archive_inventory (hb_funding_rate)"
+      },
+      {
+        "claim": "Hyblock units/scales are vendor-native per exchange without cross-exchange normalization, and indicative_funding_rate column completeness across the 4 offshore exchanges is unverified, while Binance/Bybit settled funding_rate exhibits 0.01% base-interest deadband clamping.",
+        "kind": "repository",
+        "reference": "packet.catalog (Notes on volume, depth, funding and positioning); packet.native_lessons (task-2ce3e4c84e52bbfbe5cd6ea4e5c32ed9:0, task-8ac98cd4fc5a94a4391af2a20d70e553:1, task-0cbc37f3d7279db1e7df3ea489471d3:2)"
+      },
+      {
+        "claim": "Pure funding-level carry strategies had weak carry-to-vol ratio (~0.3 Sharpe, unstable price sign) or negative price return exceeding carry collected, while H-0009 (1-day clamped Binance USDT-M funding change x OI change, 1-day hold) failed with -18.9% research and -3.1% validation net return.",
+        "kind": "repository",
+        "reference": "packet.lessons_as_historical_evidence_not_policy (L-0005, L-0011, L-0029, L-0030)"
+      },
+      {
+        "claim": "Direction-symmetric unclipped causal mid-rank hysteresis avoids bull-sample confounding and rank-band frequency distortion, while correlation-discounted fast+slow volatility sizing (sigma_eff = max(sigma_5d, sigma_20d), 8% target, 0.25 symbol cap, <=0.50x gross, 0.65 ratchet-free downward trim) kept directional BTC+ETH max drawdown at 6.3%-16.8% with zero liquidations and negligible cumulative funding (<0.30% research, <0.16% validation) in H-0028.",
+        "kind": "repository",
+        "reference": "packet.lessons_as_historical_evidence_not_policy (L-0007, L-0008, L-0049, L-0056, L-0058); packet.native_lessons (task-9b96a3e83885051995ae20a390ff9cf1:4)"
+      },
+      {
+        "claim": "Harness static validation rejects negative pandas .iloc/.iat indexing, multi-@exchange DATASETS unioning is supported, and ctx.hyblock must always be called with the base table name ('hb_funding_rate') without '@exchange'.",
+        "kind": "repository",
+        "reference": "packet.native_lessons (task-9ac434c4382f2099b532b931debaccf3:0, task-9b96a3e83885051995ae20a390ff9cf1:2, task-428592db5ba532c89c04de638624f26d:1)"
+      },
+      {
+        "claim": "Standardizing each venue's 3d-5d minus 20d-30d funding mean by sd_eff = max(sd_60d, 0.35 * sd_exp) is strictly invariant to positive linear scale and constant offset differences (a_v * F_v + b_v) while preventing variance-collapse noise spikes during quiet deadband stretches.",
+        "kind": "inference",
+        "reference": "Mathematical invariance of (MA_fast(aF+b) - MA_slow(aF+b)) / max(sd_60d(aF+b), 0.35 * sd_exp(aF+b))"
+      },
+      {
+        "claim": "Using 8h bars with 3d-5d vs 20d-30d funding slope and [0.20, 0.50, 0.80] median hysteresis will keep turnover near ~12-25 round trips/year per symbol (~0.7%-1.8%/year equity cost at 14 bps/round-trip on <=0.50x gross) and capture multi-day regime returns exceeding costs across research, validation, and locked holdout; this is an unmeasured assumption to be tested by the deterministic harness.",
+        "kind": "assumption",
+        "reference": "Unmeasured pre-backtest design assumption; subject to harness measurement under practical_historical_v1"
+      },
+      {
+        "claim": "OKX inverse perpetuals (okx_perp_coin) and Deribit perpetuals (deribit_perp_stable) operate without Binance/Bybit's +0.01% base-interest deadband clamp and continuously reflect offshore leverage and options-dealer hedging demand; exact empirical tie-rate and incremental alpha over native Binance funding and matched price momentum are unmeasured assumptions tested directly by diagnostics p05, p06, p07, and p08.",
+        "kind": "assumption",
+        "reference": "Exchange microstructure domain assumption; verified empirically via pre-registered diagnostic controls p05..p08"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "carry_funding ailesi ve hb_funding_rate tablosu H-0001..H-0029 boyunca hic denenmemistir (0/29) ve hb_funding_rate kilitli test bolgesinde (2026-07..2026-11) tam 0 eksik gune sahiptir; dolulugu dogrulanmamis indicative_funding_rate yerine yerlesik funding_rate uzerinde 2023 sonu baslangicli sabit borsalarla calismak veri kirilmasi riskini sifirlar.",
+      "Borsalar arasi fonlama verisinde olası birim/aralik ve baz-faiz farklarini tek hamlede giderirken Binance/Bybit %0.01 olu-bant donemlerindeki sifir-varyans gurultu patlamasini engellemek icin her borsanin kendi fonlama ivmesi MA_fast - MA_slow, sd_eff = max(sd_60d, 0.35 * sd_exp) ile normalize edilmelidir.",
+      "Ham fonlama seviyesi tasimasinin (L-0005, L-0011) trendlerde ezilme ve gec-asama uzunlarda yuksek fonlama odeme riskine karsi, olu-bant kilitsiz kuresel borsalardaki (okx_perp_coin, deribit_perp_stable) 3g-5g vs 20g-30g fonlama ivmesi hem 14 bps maliyete karsi devri dusuk tutar hem de yerel Binance funding (p05) ve eslesik fiyat momentumu (p06) teshisleriyle Hyblock katma degerini net bicimde ayirir.",
+      "H-0029 beta-notr ETH-BTC konumlanma ciftiyle kapiyi gectikten sonra, carry_funding ailesinde ve H-0028'de dususu %6.3-%16.8 araliginda tutan korelasyon iskontolu yonsel BTC+ETH boyutlandirmasiyla (<=0.50x brut) yeni bir aday acmak kampanya cesitliligini ve %25 azami dusus guvenlik payini korur."
+    ]
+  }
+}
