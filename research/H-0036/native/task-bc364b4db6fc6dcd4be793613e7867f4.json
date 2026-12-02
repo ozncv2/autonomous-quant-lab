@@ -1,0 +1,25 @@
+{
+  "task_id": "task-bc364b4db6fc6dcd4be793613e7867f4",
+  "kind": "developer",
+  "lane": "developer-neon",
+  "payload_hash": "9985c25ae072676ed5c7e23a379708d5b23f36cd939740963d4dbf63f8ed047a",
+  "hashes": {
+    "context_sha256": "28bb89d587941b00f8c652de698dca5a939a4c117dd4f9b2123f4eef586b8557",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "outcome": "clarification_required",
+    "source": "",
+    "assumptions": [],
+    "deviations": [],
+    "data_anomalies": [],
+    "question": "Frozen spec H-0036 v1 contains a blocking contradiction between DATASETS and profiles p14..p16 (mode=\"metrics_5m_only\"): spec.pseudocode and spec.notes_for_developer mandate DATASETS = [\"hb_global_accounts\"] and explicitly forbid including \"metrics_5m\" in DATASETS (treating it as a built-in table alongside \"klines_1m\"), whereas p14..p16 require calling ctx.metric(\"global_account_ls_ratio\"). Per StrategyContext.metric() in context_api and strategy_contract, only klines_1m and mark_1m are always loaded, and calling ctx.metric(...) without \"metrics_5m\" in DATASETS raises AttributeError('metric() requires DATASETS = [\"metrics_5m\"]'). How should DATASETS and p14..p16 be resolved?",
+    "options": [
+      "Declare DATASETS = [\"hb_global_accounts\", \"metrics_5m\"] (still omitting always-loaded \"klines_1m\") so ctx.metric(\"global_account_ls_ratio\") succeeds for p14..p16 while preserving lazy per-profile loading (calling ctx.metric only in p14..p16 and ctx.hyblock only in Hyblock profiles).",
+      "Keep DATASETS = [\"hb_global_accounts\"] strictly and revise the spec to drop or replace p14..p16, since StrategyContext.metric() raises AttributeError whenever \"metrics_5m\" is omitted from DATASETS."
+    ]
+  }
+}
