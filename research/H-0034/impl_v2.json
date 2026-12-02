@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0034",
+  "spec_version": 2,
+  "created": "2026-12-02T21:33:23Z",
+  "files": [
+    "research/H-0034/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Declared top-level unannotated literals TIMEFRAME='1h', SYMBOLS=['BTCUSDT','ETHUSDT'], and DATASETS=['metrics_5m','hb_whale_retail_delta','hb_top_trader_positions@binance_perp_coin','hb_global_accounts@binance_perp_coin'] matching lab/harness/api.py (metrics_5m required for ctx.metric in p14..p16; klines_1m omitted because klines load natively; plain hb_whale_retail_delta declared once without duplicate @exchange suffixes; single-exchange diagnostic tables filtered with @binance_perp_coin) and performed lazy per-profile ctx.hyblock/ctx.metric calls.",
+    "Used stable mergesort ordering prior to keep='last' deduplication so identical (available_ts, ts) ties remain deterministic and truncation-invariant.",
+    "Computed calendar-bounded trailing 120h (min_valid=60) and 480h (min_valid=240) 1h log-return volatility via right-closed pandas Timedelta rolling windows over close_arr timestamps, matching (close_ts[t]-H, close_ts[t]] causally across gapped bars.",
+    "Defaulted params.get('profile', 'p02') only if params is empty or omits 'profile', while raising ValueError for any unrecognized profile string."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
