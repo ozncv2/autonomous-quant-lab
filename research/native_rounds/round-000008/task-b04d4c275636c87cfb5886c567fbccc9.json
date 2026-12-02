@@ -1,0 +1,257 @@
+{
+  "task_id": "task-b04d4c275636c87cfb5886c567fbccc9",
+  "kind": "idea",
+  "lane": "analysis-carbon",
+  "payload_hash": "4550a78bb4e5d8dc1c5c0526a5d7cc9c97cd5ac96626c12d7bb985aa7fa7cc11",
+  "hashes": {
+    "context_sha256": "60e253c75909d6378237c090228c5f18fa468bda3042aedf183cf21b994f3ec3",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "outcome": "candidate",
+    "rationale": "Proposes a genuinely underexplored volatility-family Hyblock strategy (0/32 prior Hyblock hypotheses in volatility; 0/32 prior uses of hb_bid_ask and hb_bid_ask_spread, both recorded order-book summaries with only 4 missing days in locked holdout). Unlike H-0027's failed shallow spot-vs-perp wall rule, this design operates across three full-coverage non-1-tick-clamped global derivatives venues (binance_perp_coin, okx_perp_coin, deribit_perp_stable) and combines two strictly unit- and price-level-invariant microstructure dimensions: (1) side-specific near-vs-outer depth slope asymmetry A_v = log((bid_1/bid_10)/(ask_1/ask_10)), which subtracts out slow passive outer walls to isolate directional liquidity vacuums, and (2) an unsigned smooth liquidity-stress multiplier m_S = sigmoid(z_S) combining near-to-outer depth hollowing H_v = log((bid_10+ask_10)/(bid_1+ask_1)) and intra-minute spread burst B_v = log(max(max_spread/avg_spread, 1.0)). Both direction and stress weighting are 100% Hyblock-governed (zero price return in the signal), low-turnover 5d-10d equal-weighted 8h blocks target net positive returns above 14 bps round-trip costs across research, validation, and locked test under proven <=0.50x (<=1.0x) 1h correlation-discounted vol-sizing, and a clean 14-profile matrix (3 eligible horizons p01..p03 plus 11 non-eligible controls p04..p14 covering matched-horizon Hyblock-free price trends, component ablations, deep Binance venues, sign negation, and full +8h decision-block delay) isolates every causal claim cleanly.",
+    "card": {
+      "id": null,
+      "title": "BTC ve ETH'de cok-borsali emir defteri likidite stresi ve derinlik egimi vakumu stratejisi (1s/8s)",
+      "created": "2026-12-02T17:21:46Z",
+      "updated": "2026-12-02T17:21:46Z",
+      "status": "draft",
+      "family": "volatility",
+      "mechanism": "BTCUSDT ve ETHUSDT surekli vadeli piyasalarinda piyasa yapicilarin ters secilim (adverse selection) ve ani sicrama riskini fiyatlama bicimi, iki kaydedilmis Hyblock emir defteri tablosunun (hb_bid_ask ve hb_bid_ask_spread; ikisi de arsivde 0/32 denenmis ve kilitli testte yalnizca 4 eksik gune sahip) birlikte olctugu iki boyutlu likidite rejimini olusturur (Kyle 1985; Glosten-Milgrom 1985; Copeland-Galai 1983). Birinci boyut (isaretsiz likidite stresi m_S): 1-tik tabanina sikismayan uc tam kapsamli kuresel surekli vadeli borsada (binance_perp_coin 2023-12-21+, okx_perp_coin 2023-11-25+, deribit_perp_stable 2023-11-25+) piyasa yapicilar bilgili akis veya envanter stresi gorduklerinde ayni anda hem yakin-kademe (%0-1 depth_1) kotasyonlarini dis halkaya (%0-10 depth_10) gore geri cekerler — H_v = log((bid_10+ask_10)/(bid_1+ask_1)) >= 0 yukselir — hem de agresif supurmeler nedeniyle dakikalik azami makas ortalama makasin uzerine firlar — B_v = log(max_spread/avg_spread) >= 0 yukselir. Iki olcu de %100 birim-bagimsiz (USD, coin, kontrat, bps, yuzde ve BTC/ETH 2023-2026 fiyat duzeyi tam sadelesir) ve 1-tik sikismasina dayaniklidir. Ikinci boyut (yonlu egim asimetrisi / likidite vakumu phi_A): A_v = log(bid_1/ask_1) - log(bid_10/ask_10) = log((bid_1/bid_10)/(ask_1/ask_10)), hangi tarafta yakin-kademe derinligin yavas dis pasif duvarlara (%1-10) kiyasla bosaltildigini olcer. H-0027'nin basarisiz olan yalin spot-eksi-perp duvar hipotezinin (R_spot - R_perp) aksine, burada yavas dis pasif dip-alim/kar-al duvarlari (depth_10) acikca cikarilir: bilgili alicilar piyasayi supururken piyasa yapicilar yakin satis kotasyonlarini (ask_1) geri ceker ve yakin alislarini (bid_1) korurken yavas dis kar-al satislari (ask_10) birikir (A_v > 0, yukari likidite vakumu -> uzun); bilgili satislarda yakin alislar (bid_1) bosaltilip yavas dis dip-alim duvarlari (bid_10) geride kalir (A_v < 0, asagi likidite vakumu -> kisa). Bu iki boyut sifira kirpma yapmadan (L-0056/L-0058) puruzsuz pozitif stres carpaniyla birlestirilir: X = phi_A * sigmoid(z_S). Sakin ve derin piyasalarda (z_S << 0, m_S ~ 0.1) gurultulu kisa vadeli kotasyon salinimlari notr bolgeye bastirilir; yaygin likidite stresi altinda (z_S >> 0, m_S ~ 0.9) yonlu likidite vakumu guclenerek giris kuyruguna (u_low/u_high >= 0.80) tasinir. Sinyalin hem yonu hem stres agirligi %100 Hyblock verisinden gelir; fiyat getirisi sinyal formulune girmez (kozmetik momentum filtresi degildir). Kaybeden taraf: piyasa yapicilarin yakin derinligi cekip makas genislettigi yonlu vakum rejiminde karsi tarafta kalan yavas pasif duvar sahipleri ve geciken kaldiracli katilimcilar; kazanan taraf: 5-10 gunluk cok-borsali likidite vakumunu dusuk devirle izleyen yon-simetrik taraftir. Maliyet sonrasi hayatta kalma gerekcesi (olculmemis varsayim): tek bacak gidis-donus maliyeti 14 bps (2 x (5 bps taker + 2 bps kayma)) olup, 8s karar takvimi, 5g-10g (L in {15,21,30}) esit agirlikli blok ortalamasi, siki 0.80 kuyruk girisi, kapsayici 0.50 medyan cikisi, kilitli agirliklar ve 24s kesinti tamponu sayesinde yillik devrin dusuk kalmasi ve cok gunluk BTC/ETH vakum hareketlerinin 14 bps maliyet + fonlamayi asmasi hedeflenir; korelasyon iskontolu 1s oynaklik boyutlandirmasi (%8 hedef, %15 taban, 0.25/sembol tavan, <=0.50x brut) ve saatlik >=1.50x tavan-kilit duyarli tek yonlu kirpma %25 azami dusus sinirina guvenlik payi ekler (ancak yanlis yonlu sinyalde dusus garantisi vermez). Basarisiz olmasi gereken somut kosullar: (1) uc borsada yakin-kademe bosalmasi bilgili akis vakumu yerine kisa sureli envanter asimi ve hizli geri donus uretiyorsa sinyal ters isaret verip brut zarar yazar (p13 ters-isaret kontrolu bunu olcer); (2) performansin tamami yalnizca yavas dis duvarlari (-log(bid_10/ask_10)) terslemekten geliyor ve yakin kademe ile spread stresi ek deger katmiyorsa mekanizma reddedilir (p07..p11 tek-bilesen ablasyonlari bunu ayirir); (3) cok gunluk egim-stres puani yalnizca 5g-10g fiyat trendinin gecikmeli vekiliyse Hyblock'suz eslesik ufuklu fiyat trendi kontrollerini (p04..p06) asamaz; (4) COIN-M/Deribit defterleri 2025-2026 doneminde cok incelip gurultuye donusurse dogrulama/test kenari silinir (p12 Binance Spot+USDT-M kontrolu bunu karsilastirir); (5) likidite vakumu 8s blok icinde veya +1 tam 8s blok gecikmede tamamen fiyatlanirsa net getiri 14 bps maliyet altinda kalir (p14 tam 8s gecikme kontrolu bunu olcer). Katalog uyarinca hb_bid_ask ve hb_bid_ask_spread geriye donuk tasfiye modeli degil 1 dakikalik kaydedilmis emir defteri ozetleridir, ancak tedarikci arsivi sonradan cekmis olabileceginden gececek herhangi bir sonuc qualified_historical ve historical_only sayilir ve canli akista yeniden dogrulanir. Tum getiri, devir, fonlama ve dusus beklentileri henuz olculmemis varsayimlardir.",
+      "data_inputs": [
+        "hb_bid_ask",
+        "hb_bid_ask_spread",
+        "klines_1m"
+      ],
+      "timeframes": [
+        "1h"
+      ],
+      "universe": "Islem evreni Binance USDT-M surekli vadeli BTCUSDT ve ETHUSDT sozlesmeleridir (sembol basina bagimsiz yonsel karar). Uygun uretim sinyalleri (p01..p03) yalnizca her iki sembol icin 2023-12-21 oncesinde baslayip arsiv sonuna kadar kesintisiz suren ve 1-tik tabanina kilitlenmeyen uc kuresel surekli vadeli borsadan (binance_perp_coin 2023-12-21+, okx_perp_coin 2023-11-25+, deribit_perp_stable 2023-11-25+) hb_bid_ask (depth_1, depth_10) ve hb_bid_ask_spread (quote) uzerinden uretilir; 2025-2026 gec baslangicli borsalar haric tutulur. binance_spot ve binance_perp_stable yalnizca terfi disi p12 derin-borsa kontrolunde, klines_1m ise 1s fiyat/oynaklik ve terfi disi p04..p06 Hyblock'suz fiyat trendi kontrollerinde kullanilir.",
+      "direction": "both",
+      "signal_components": [
+        "2023_12_22_ham_ve_2024_01_01_ortalama_maskeleriyle_hizali,_mevcut_blok_joint_ok_kosullu_l_in_{21,_15,_30}_8s_blokluk_(7g/5g/10g)_esit_agirlikli_ortalamalar_uzerinde_plato_degismez_tek_gecisli_pencere_ici_standartlastirma_(w_180_dondurulmus_medyan_ve_tabanli_sapma:_floor_a=0.05,_floor_h=0.05,_floor_b=0.03)_ile_puruzsuz_stres_agirlikli_likidite_vakumu_puani_x(k)=phi_a(k)*sigmoid(clip(0.5*z_h+0.5*z_b,_3,+3))",
+        "2024_03_01t00:00:00z_ortak_aktif_kapisi_sonrasinda_1s_bitisik_getirilerden_120s/480s_etkin_oynaklikla_korelasyon_iskontolu_kilitli_boyutlandirma_(%8_hedef,_%15_taban,_0.25/sembol,_<=0.50x_brut_<=1.0x),_her_1s_kapanista_tavan_kilit_duyarli_>=1.50x_mandalsiz_tek_yonlu_kirpma_ve_takvim_bazli_3_blokluk_(24s)_kesinti_tamponu",
+        "uc_1_tik_kilitsiz_tam_kapsamli_borsada_(binance_perp_coin,_okx_perp_coin,_deribit_perp_stable)_hb_bid_ask_(depth_1,_depth_10)_ve_hb_bid_ask_spread_(quote)_uzerinden_ayni_8s_blok_nedensel_filtreli,_pre_null_corrupt_cnt==0_ve_>=240_dakika/8s_blok_saglik_denetimli_birim_bagimsiz_log_oranlari:_egim_asimetrisi_a_v=log(bid_1/ask_1)_log(bid_10/ask_10),_derinlik_bosalmasi_h_v=log((bid_10+ask_10)/(bid_1+ask_1))_ve_spread_patlamasi_b_v=log(max(max_spread/avg_spread,_1.0))",
+        "w_60_(180_takvim_8s_blogu,_min_valid=90,_tie_eps=1e_12)_uzerinde_siki_kuyruk_girisleri_(u_low/u_high>=0.80),_kapsayici_medyan_cikisi_(u<=0.50_/_u>=0.50)_ve_ekonomik_yayilim_korumasi_disp_ok=(denom>1e_12)_and_(|x_med60|>=max(0.25*max(sd60,_0.35*sd180),_0.03))"
+      ],
+      "entry_logic": [
+        "1_saatlik_utc_bar_izgarasinda_(timeframe='1h',_bar_ms=3600000)_her_8_saatlik_utc_blok_kapanisinda_(00:00,_08:00,_16:00_utc;_bar_close_ts_%_28800000_==_0;_takvim_dongusu_cid_=_bar_close_ts_//_28800000)_btcusdt_ve_ethusdt_icin_bagimsiz_olarak_uc_tam_kapsamli,_1_tik_tabanina_kilitlenmeyen_surekli_vadeli_borsada_(binance_perp_coin,_okx_perp_coin,_deribit_perp_stable)_hb_bid_ask_(depth_1_ve_depth_10;_bid,_ask)_ile_hb_bid_ask_spread_(quote;_avg_spread,_max_spread)_satirlari_ayni_8s_blok_nedensel_filtresi,_null_oncesi_nan_guvenli_bozukluk_denetimi_(corrupt_cnt==0)_ve_sirali_keep='last'_tekillestirmesiyle_islenir.",
+        "her_borsada_ayni_available_ts_dakikasinda_eslesen_pozitif_depth_1_ve_depth_10_satirlari_uzerinden_boyutsuz/birim_bagimsiz_egim_asimetrisi_a_v(t)_=_log(bid_1/ask_1)_log(bid_10/ask_10)_ve_yakin_kademe_bosalmasi_h_v(t)_=_log((bid_10+ask_10)/(bid_1+ask_1))_>=_0_ile_pozitif_spread_satirlari_uzerinden_birim_bagimsiz_dakikalik_spread_patlamasi_b_v(t)_=_log(max(max_spread/avg_spread,_1.0))_>=_0_hesaplanir;_her_biri_8s_blokta_en_az_240_gecerli_pozitif_dakika_ve_0_bozuk_satir_kosuluyla_blok_ortalamasina_indirgenir_(uc_borsada_hem_derinlik_hem_spread_birlikte_saglikli_degilse_joint_ok=false_ve_ham_blok_nan).",
+        "ortak_aktif_islem_kapisi_bar_close_ts_>=_2024_03_01t00:00:00z_(1709251200000_ms)_sonrasinda,_8s_karar_kapanisinda_klines_1m_kapanisi_(>0,_sonlu),_u,_disp_ok==true_ve_1s_bitisik_getirilerden_hesaplanan_sigma_eff_=_max(sigma_5d,_sigma_20d)_sonluyken:_u_low_>=_0.80_ise_uzun_(+1),_u_high_>=_0.80_ise_kisa_(_1)_hedef_acilir_veya_dogrudan_tersine_cevrilir;_giris/donuste_eff_entry_=_max(sigma_eff,_0.15),_locked_w_=_min(0.25,_0.08/eff_entry)_ve_locked_sigma_=_eff_entry_kilitlenir_(toplam_brut_<=_0.50x_<=_1.0x)_ve_hedef_agirlik_daima_bir_sonraki_1s_barin_acilisinda_uygulanir.",
+        "tum_14_profilde_2023_12_22t00:00:00z_ham_maskesi_ve_2024_01_01t00:00:00z_ortalama_maskesiyle_hizali_olarak,_mevcut_blok_joint_ok_iken_l_in_{21,_15,_30}_takvim_8s_blogu_(7g/5g/10g;_min_valid_=_ceil(0.50*l))_uzerinde_esit_agirlikli_ortalama_m_{a,v},_m_{h,v},_m_{b,v}_uretilir;_tek_gecisli_pencere_ici_nedensel_standartlastirma_(w_180_=_180g_dondurulmus_medyan_ve_tabanli_sapma:_floor_a=0.05,_floor_h=0.05,_floor_b=0.03)_ile_phi_a(k),_z_s(k)_=_clip(0.5*z_h_+_0.5*z_b,_3,_+3),_m_s(k)_=_1/(1+exp(_z_s(k)))_ve_bilesik_likidite_vakumu_puani_x(k)_=_phi_a(k)_*_m_s(k)_hesaplanir;_w_60_(60g,_min_valid=90)_uzerinde_siki_kuyruk_oranlari_(u_low,_u_high),_orta_sira_u_ve_yayilim_korumasi_disp_ok_uretilir."
+      ],
+      "exit_logic": [
+        "24s_hyblock_kesinti_tamponu_ve_saatlik_tavan_kilit_duyarli_asagi_oynaklik_kirpmasi:_fiyat_gecerliyken_8s_karar_kapanisinda_sinyal_nan_kalirsa_acik_pozisyon_last_valid_dec_ts_uzerinden_takvim_bazli_en_fazla_3_ardisik_eksik_8s_dongusu_(<=_24s)_boyunca_1s_fiyat_ve_1s_oynaklik_kirpmasi_aktif_tutularak_korunur,_4._eksik_dongude_(>=_32s)_kapatilir._taze_giris/donus_olmayan_her_tamamlanmis_1s_bar_kapanisinda_(ara_saatler_dahil)_eff_now_=_max(sigma_eff,_0.15)_>=_1.50_*_locked_sigma_ise_locked_w_=_min(locked_w,_min(0.25,_0.08/eff_now),_locked_w_*_(locked_sigma/eff_now))_ve_locked_sigma_=_eff_now_ile_mandalsiz_tek_yonlu_asagi_kirpma_uygulanir_(bar_ici_stop/kar_al/sabit_sure_yoktur).",
+        "fiyat_korumasi_(en_yuksek_oncelik,_her_tamamlanmis_1s_bar_kapanisinda):_sembolun_klines_1m_kapanisi_nan_veya_<=_0_ise_hedef_derhal_0.0_yapilir_ve_durum_sifirlanir.",
+        "kapsayici_medyan_cikis_histerezisi_(8s_karar_kapanislarinda):_gecerli_sinyal_varken_acik_uzun_(+1)_pozisyonda_u_<=_0.50_(u_high_>=_0.80_ve_disp_ok==true_ile_1_donusu_haric)_veya_acik_kisa_(_1)_pozisyonda_u_>=_0.50_(u_low_>=_0.80_ve_disp_ok==true_ile_+1_donusu_haric)_oldugunda_hedef_sonraki_1s_acilis_icin_0.0_yapilarak_duzlenilir."
+      ],
+      "mode": "explore",
+      "parent_id": null,
+      "fingerprint": null,
+      "similar_to": [],
+      "novelty_note": "Kapsam tablosundaki volatility ailesinde H-0001..H-0032 boyunca HICBIR Hyblock stratejisi denenmemistir (0/32; tek kayit Hyblock'suz 20-altcoin Amihud sepeti H-0006'dir). Ayni sekilde hb_bid_ask (0/32) ve hb_bid_ask_spread (0/32) tablolari arsivde hic kullanilmamistir ve kilitli testte yalnizca 4 eksik gunle (hacim/OI'de 8, tasfiyede 10 eksik gun) yuksek veri tamligina sahiptir. Son turlarda kullanilan agresif hacim (H-0028, H-0031), COIN-M konumlanma (H-0029) ve carry_funding (H-0030, H-0032) sablonlarindan aile, veri kaynagi ve ekonomik mekanizma acisindan tamamen ayrilir. H-0027 yalnizca hb_bid_ask_ratio uzerinde Binance spot eksi perp yakin duvarlarini (depth_1/depth_2) pozitif yon-onculu sayip pasif ters secilimden zarar etmisti; burada uc 1-tik kilitsiz kuresel turev borsasinda (binance_perp_coin, okx_perp_coin, deribit_perp_stable) hem yakin-dis derinlik egim asimetrisi log((bid_1/bid_10)/(ask_1/ask_10)) ile yavas dis duvarlar cikarilir hem de birim-bagimsiz dakikalik spread patlamasi log(max_spread/avg_spread) ve toplam yakin-kademe bosalmasiyla kurulan isaretsiz likidite stresi carpani m_S etkilesime sokulur. H-0031 ve H-0032'nin tum muhendislik/denetim dersleri bastan gomulmustur: tek-gecisli W_180 pencere-ici standartlastirma, ayni-8s-blok nedensel filtre, takvim-bazli 24s kesinti tamponu, tum 3 uygun ufuk icin eslesik Hyblock'suz fiyat trendi kontrolleri (p04..p06), tek-bilesen ablasyonlari (p07..p11), derin Binance kontrolu (p12), ters-isaret testi (p13) ve 1s/8s hibrit gecikme uyarisini gideren tam +8s blok gecikme kontrolu (p14).",
+      "revision_count": 0,
+      "current_spec_version": null,
+      "tags": [
+        "binance_perp_coin",
+        "deribit_perp_stable",
+        "derinlik_egimi",
+        "dusuk_devir",
+        "hb_bid_ask",
+        "hb_bid_ask_spread",
+        "hyblock",
+        "likidite_stresi",
+        "likidite_vakumu",
+        "okx_perp_coin",
+        "saatlik_oynaklik_kirpmasi",
+        "volatility",
+        "yon_simetrik"
+      ]
+    },
+    "spec": {
+      "hypothesis_id": "H-0000",
+      "version": 1,
+      "created": "2026-12-02T17:21:46Z",
+      "author_model": "native",
+      "summary": "Volatility-family directional BTCUSDT & ETHUSDT strategy (1h execution/risk grid, 8h UTC decisions) combining 100% unit-invariant cross-venue near-vs-outer order-book slope asymmetry (hb_bid_ask depth_1 vs depth_10) with an unsigned smooth liquidity-stress multiplier from depth hollowing and intra-minute spread bursts (hb_bid_ask_spread) across binance_perp_coin, okx_perp_coin, and deribit_perp_stable, under correlation-discounted <=0.50x (<=1.0x) hourly volatility sizing.",
+      "universe": "Execution universe: Binance USDT-M perpetual contracts BTCUSDT and ETHUSDT (evaluated independently per symbol). Eligible production signals (p01..p03) use exclusively the three full-coverage, non-1-tick-clamped global derivatives venues present on both symbols before 2023-12-22 through archive end: binance_perp_coin (2023-12-21+), okx_perp_coin (2023-11-25+), and deribit_perp_stable (2023-11-25+), excluding all late-starting 2025-2026 exchanges. Deep Binance reference books (binance_spot and binance_perp_stable, 2023-11-25+) are used only in non-eligible diagnostic p12; klines_1m is used for 1h execution/volatility and non-eligible Hyblock-free price-trend controls p04..p06.",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "1h",
+      "extra_timeframes": [],
+      "data_inputs": [
+        "hb_bid_ask",
+        "hb_bid_ask_spread",
+        "klines_1m"
+      ],
+      "signal": "Per symbol (BTCUSDT, ETHUSDT independently) on a 1h UTC bar grid with 8h UTC decision blocks (00:00, 08:00, 16:00 UTC) across three full-coverage non-1-tick-clamped global derivatives venues V = {binance_perp_coin, okx_perp_coin, deribit_perp_stable}: on exact available_ts matched positive hb_bid_ask (depth_1, depth_10) minutes compute unit-invariant side-specific near-vs-outer depth slope asymmetry A_v(t) = log(bid_1/ask_1) - log(bid_10_eff/ask_10_eff) and total near-to-outer depth hollowing H_v(t) = log((bid_10_eff+ask_10_eff)/(bid_1+ask_1)) >= 0; on positive hb_bid_ask_spread (quote) minutes compute unit-invariant intra-minute spread burst B_v(t) = log(max(max_spread/avg_spread, 1.0)) >= 0. Aggregate minute features by equal-weighted mean inside each causal 8h UTC block (corrupt_cnt == 0, >= 240 valid positive minutes per venue-table, strict 3-venue joint health). Smooth across L in {21, 15, 30} calendar 8h blocks (7d/5d/10d; min_valid = ceil(0.50*L), requiring current block joint_ok) with common masks (raw >= 2023-12-22T00:00:00Z, mean >= 2024-01-01T00:00:00Z, active >= 2024-03-01T00:00:00Z). Apply single-pass window-internal causal standardization over W_180 = 180 calendar days (frozen median and floored ddof=0 std: FLOOR_A=0.05, FLOOR_H=0.05, FLOOR_B=0.03 per venue) identically to all valid k in W_180: phi_A(k) = mean_v(tanh((M_{A,v}[k] - med_{A,v})/(2*s_{A,v}))), z_S(k) = clip(0.5*mean_v(z_{H,v}) + 0.5*mean_v(z_{B,v}), -3, +3), m_S(k) = 1/(1+exp(-z_S(k))), and composite liquidity-stress-weighted vacuum score X(k) = phi_A(k) * m_S(k). Over W_60 = 60 calendar days (180 blocks, min_valid = 90, tie_eps = 1e-12), compute strict tail ratios u_low = n_less/N, u_high = n_greater/N, mid-rank u = (n_less + 0.5*n_equal)/N, and economic dispersion guard disp_ok = (denom > 1e-12) and (abs(X[c] - med60) >= max(0.25*max(sd60, 0.35*sd180), 0.03)).",
+      "pseudocode": "# Strategy: Cross-Venue Order-Book Liquidity Stress & Depth-Slope Vacuum (1h grid / 8h UTC decisions)\n# All indexing uses strictly non-negative integer indices on 1D NumPy arrays; no logging, no dunders.\n\nTIMEFRAME = \"1h\"\nBAR_MS = 3_600_000\nBLOCK_MS = 28_800_000\nSYMBOLS = [\"BTCUSDT\", \"ETHUSDT\"]\nDATASETS = [\n    \"klines_1m\",\n    \"hb_bid_ask@binance_perp_coin\",\n    \"hb_bid_ask@okx_perp_coin\",\n    \"hb_bid_ask@deribit_perp_stable\",\n    \"hb_bid_ask@binance_spot\",\n    \"hb_bid_ask@binance_perp_stable\",\n    \"hb_bid_ask_spread@binance_perp_coin\",\n    \"hb_bid_ask_spread@okx_perp_coin\",\n    \"hb_bid_ask_spread@deribit_perp_stable\",\n]\n\nRAW_START_MS = 1703203200000     # 2023-12-22T00:00:00Z\nMEAN_START_MS = 1704067200000    # 2024-01-01T00:00:00Z\nACTIVE_START_MS = 1709251200000  # 2024-03-01T00:00:00Z\n\nVENUES_CORE = [\"binance_perp_coin\", \"okx_perp_coin\", \"deribit_perp_stable\"]\nVENUES_DEEP = [\"binance_spot\", \"binance_perp_stable\"]\n\nPROFILES = {\n    \"p01\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 21, \"slope\": \"diff\", \"stress\": \"both\", \"sign\": +1.0, \"delay_blocks\": 0},\n    \"p02\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 15, \"slope\": \"diff\", \"stress\": \"both\", \"sign\": +1.0, \"delay_blocks\": 0},\n    \"p03\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 30, \"slope\": \"diff\", \"stress\": \"both\", \"sign\": +1.0, \"delay_blocks\": 0},\n    \"p04\": {\"mode\": \"price\",   \"venues\": [],          \"L\": 21, \"slope\": \"none\", \"stress\": \"none\", \"sign\": +1.0, \"delay_blocks\": 0},\n    \"p05\": {\"mode\": \"price\",   \"venues\": [],          \"L\": 15, \"slope\": \"none\", \"stress\": \"none\", \"sign\": +1.0, \"delay_blocks\": 0},\n    \"p06\": {\"mode\": \"price\",   \"venues\": [],          \"L\": 30, \"slope\": \"none\", \"stress\": \"none\", \"sign\": +1.0, \"delay_blocks\": 0},\n    \"p07\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 21, \"slope\": \"diff\", \"stress\": \"none\", \"sign\": +1.0, \"delay_blocks\": 0},\n    \"p08\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 21, \"slope\": \"d1\",   \"stress\": \"both\", \"sign\": +1.0, \"delay_blocks\": 0},\n    \"p09\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 21, \"slope\": \"neg10\",\"stress\": \"both\", \"sign\": +1.0, \"delay_blocks\": 0},\n    \"p10\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 21, \"slope\": \"diff\", \"stress\": \"spread\",\"sign\": +1.0, \"delay_blocks\": 0},\n    \"p11\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 21, \"slope\": \"diff\", \"stress\": \"depth\",\"sign\": +1.0, \"delay_blocks\": 0},\n    \"p12\": {\"mode\": \"hyblock\", \"venues\": VENUES_DEEP, \"L\": 21, \"slope\": \"diff\", \"stress\": \"depth\",\"sign\": +1.0, \"delay_blocks\": 0},\n    \"p13\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 21, \"slope\": \"diff\", \"stress\": \"both\", \"sign\": -1.0, \"delay_blocks\": 0},\n    \"p14\": {\"mode\": \"hyblock\", \"venues\": VENUES_CORE, \"L\": 21, \"slope\": \"diff\", \"stress\": \"both\", \"sign\": +1.0, \"delay_blocks\": 1},\n}\n\n# 1. Build 1h bar open/close arrays (open_ts, close_ts = open_ts + BAR_MS) and contiguous 8h cycle grid\n#    cid_grid = range(min_cid, max_cid + 1) where cid = close_ts // BLOCK_MS.\n#    For each symbol: extract klines_1m close with uniform pre-null non-finite corruption check\n#    (valid_close = isfinite(close) & (close > 0)).\n#    Compute contiguous 1h log-returns: ret_1h[t] = log(close[t]/close[t-1]) only if open_ts[t] - open_ts[t-1] == BAR_MS\n#    and both closes valid. Compute sigma_5d (120 calendar hours, min 60) and sigma_20d (480 calendar hours, min 240),\n#    annualized by sqrt(8760), ddof=1; sigma_eff[t] = max(sigma_5d[t], sigma_20d[t]) if both finite else NaN.\n\n# 2. For cfg[\"mode\"] == \"hyblock\" and each (symbol, venue in cfg[\"venues\"]):\n#    - Load base tables via ctx.hyblock(\"hb_bid_ask\") and ctx.hyblock(\"hb_bid_ask_spread\") (if stress uses spread).\n#    - Filter exact (symbol, exchange, variant) FIRST.\n#    - Compute row_cid = (available_ts - 1) // BLOCK_MS + 1 and drop rows whose on_bars-assigned 1h bar has bar_cid != row_cid.\n#    - Pre-null corruption flags counted per 1h/8h block using finite dummy _flag = 1.0 via on_bars(..., \"_flag\", \"sum\")\n#      with empty-DataFrame guard and nan_to_num(0.0).\n#    - Sort valid non-null rows by [\"available_ts\", \"ts\"], deduplicate on [\"symbol\", \"exchange\", \"variant\", \"available_ts\"] keep=\"last\" inside each 8h block.\n#    - Inner-join depth_1 and depth_10 on exact available_ts; flag nesting corruption if bid_1 > bid_10*(1+1e-6) or ask_1 > ask_10*(1+1e-6).\n#    - Keep strictly positive rows (bid_1, ask_1, bid_10, ask_10 > 0); clamp bid_10_eff = max(bid_10, bid_1), ask_10_eff = max(ask_10, ask_1).\n#    - Compute minute-level:\n#        a_min = log(bid_1/ask_1) - log(bid_10_eff/ask_10_eff)  [or log(bid_1/ask_1) for d1; -log(bid_10_eff/ask_10_eff) for neg10]\n#        h_min = log((bid_10_eff + ask_10_eff) / (bid_1 + ask_1))\n#      Aggregate over exact 8h block (block_close_ts - BLOCK_MS, block_close_ts] as sum/count if corrupt_depth==0 and count>=240 else NaN.\n#    - For spread (when stress in {\"both\", \"spread\"}): keep avg_spread > 0, b_min = log(max(max_spread/avg_spread, 1.0));\n#      aggregate over exact 8h block as sum/count if corrupt_spread==0 and count>=240 else NaN.\n#    - Strict joint health across all venues in cfg[\"venues\"] for block c (and block_close_ts >= RAW_START_MS).\n#    - When joint_ok[c] is True, compute L-block calendar mean M_{A,v}[c], M_{H,v}[c], M_{B,v}[c] over [c-L+1..c] requiring >= ceil(0.50*L) valid;\n#      mask M to NaN before MEAN_START_MS.\n#    - Single-pass window-internal standardization at cycle c (requiring current M finite and >= 90 valid in W_60=[c-179..c]):\n#        over W_180=[c-539..c], freeze med and floored std (ddof=0; FLOOR_A=0.05, FLOOR_H=0.05, FLOOR_B=0.03) per venue.\n#        Map every valid k in W_180 using frozen params:\n#          phi_A(k) = mean_v(tanh((M_{A,v}[k] - med_{A,v}) / (2.0 * s_{A,v})))\n#          z_H(k) = mean_v((M_{H,v}[k] - med_{H,v}) / s_{H,v})\n#          z_B(k) = mean_v((M_{B,v}[k] - med_{B,v}) / s_{B,v})\n#          if stress == \"both\": z_S = clip(0.5*z_H + 0.5*z_B, -3, +3); m_S = 1/(1+exp(-z_S))\n#          elif stress == \"spread\": z_S = clip(z_B, -3, +3); m_S = 1/(1+exp(-z_S))\n#          elif stress == \"depth\": z_S = clip(z_H, -3, +3); m_S = 1/(1+exp(-z_S))\n#          else: m_S = 1.0\n#          X(k) = cfg[\"sign\"] * phi_A(k) * m_S(k)\n#        Over W_60=[c-179..c] (N >= 90, tie_eps=1e-12): compute u_low, u_high, u, med60, sd60, sd180,\n#        denom = max(sd60, 0.35 * sd180), disp_ok = (denom > 1e-12) and (abs(X[c] - med60) >= max(0.25*denom, 0.03)).\n\n# 3. For cfg[\"mode\"] == \"price\" (p04..p06 Hyblock-free controls):\n#    - At each 8h block close >= RAW_START_MS, compute M_ret[c] = log(close_8h[c] / close_8h[c - L]) if both closes valid else NaN;\n#      mask before MEAN_START_MS; apply identical single-pass W_180 tanh standardization (FLOOR_RET=0.01) and W_60 strict rank + disp_ok.\n\n# 4. If cfg[\"delay_blocks\"] == 1 (p14): shift (u_low, u_high, u, disp_ok, sig_valid) by +1 calendar 8h cycle (cid -> cid + 1).\n\n# 5. State machine iterating t = 0 .. T-1 over 1h bars (strictly non-negative index t):\n#    - If not valid_close[t]: dir_state = 0; locked_w = 0.0; locked_sigma = NaN; w[t] = 0.0; continue.\n#    - fresh_action = False\n#    - If close_ts[t] >= ACTIVE_START_MS and (close_ts[t] % BLOCK_MS == 0):\n#        if sig_valid[cid]:\n#            last_valid_dec_ts = close_ts[t]\n#            if disp_ok and u_low >= 0.80:\n#                if dir_state != +1:\n#                    if isfinite(sigma_eff[t]):\n#                        eff = max(sigma_eff[t], 0.15); dir_state = +1; locked_w = min(0.25, 0.08/eff); locked_sigma = eff; fresh_action = True\n#                    else:\n#                        dir_state = 0; locked_w = 0.0; locked_sigma = NaN\n#            elif disp_ok and u_high >= 0.80:\n#                if dir_state != -1:\n#                    if isfinite(sigma_eff[t]):\n#                        eff = max(sigma_eff[t], 0.15); dir_state = -1; locked_w = min(0.25, 0.08/eff); locked_sigma = eff; fresh_action = True\n#                    else:\n#                        dir_state = 0; locked_w = 0.0; locked_sigma = NaN\n#            elif (dir_state == +1 and u <= 0.50) or (dir_state == -1 and u >= 0.50):\n#                dir_state = 0; locked_w = 0.0; locked_sigma = NaN\n#        else:\n#            if dir_state != 0:\n#                elapsed = (close_ts[t] - last_valid_dec_ts) // BLOCK_MS\n#                if elapsed >= 4:\n#                    dir_state = 0; locked_w = 0.0; locked_sigma = NaN\n#    - If dir_state != 0 and not fresh_action and isfinite(sigma_eff[t]):\n#        eff_now = max(sigma_eff[t], 0.15)\n#        if eff_now >= 1.50 * locked_sigma:\n#            locked_w = min(locked_w, min(0.25, 0.08/eff_now), locked_w * (locked_sigma/eff_now))\n#            locked_sigma = eff_now\n#    - w[t] = dir_state * locked_w\n# 6. Defensive row-wise gross clamp across [BTCUSDT, ETHUSDT]: if sum(|w|) > 1.0, scale row by 1.0 / sum(|w|). Return weights DataFrame.",
+      "entry_rules": [
+        "Common active trading gate across all 14 profiles: bar_close_ts >= 2024-03-01T00:00:00Z (1709251200000 ms) on the 1h UTC bar grid (bar_ms = 3600000). Alpha decisions are evaluated strictly on completed 8h UTC block closes (00:00, 08:00, 16:00 UTC; bar_close_ts % 28800000 == 0, where bar_close_ts = bar_open_ts + 3600000); all emitted target weights execute at the next 1h UTC bar open (no intrabar orders).",
+        "Long entry / direct short-to-long reversal (per symbol independently): at an 8h decision close >= 2024-03-01T00:00:00Z, when symbol klines_1m close is finite > 0, signal u is finite, disp_ok == True, and sigma_eff is finite, if u_low >= 0.80 then set dir_state = +1 and lock eff_entry = max(sigma_eff, 0.15), locked_w = min(0.25, 0.08 / eff_entry), locked_sigma = eff_entry; emit target weight +locked_w.",
+        "Short entry / direct long-to-short reversal (per symbol independently): under the same validity conditions, if u_high >= 0.80 then set dir_state = -1 and lock eff_entry = max(sigma_eff, 0.15), locked_w = min(0.25, 0.08 / eff_entry), locked_sigma = eff_entry; emit target weight -locked_w.",
+        "If an entry or reversal triggers while sigma_eff is NaN, do not open a new position; if already open and a reversal triggers with sigma_eff NaN, flatten to 0.0 and reset state."
+      ],
+      "exit_rules": [
+        "Price-validity guard (highest priority at EVERY completed 1h UTC bar close): if symbol klines_1m close is NaN or <= 0, immediately set target weight to 0.0 and reset dir_state = 0, locked_w = 0.0, locked_sigma = NaN.",
+        "Inclusive median hysteresis exit (at completed 8h UTC decision closes when signal u is finite): if dir_state == +1 and u <= 0.50 (and not reversing to -1 via u_high >= 0.80 & disp_ok), set dir_state = 0, locked_w = 0.0; if dir_state == -1 and u >= 0.50 (and not reversing to +1 via u_low >= 0.80 & disp_ok), set dir_state = 0, locked_w = 0.0.",
+        "Calendar-elapsed 24h Hyblock outage buffer: if klines_1m close is valid at an 8h decision close while signal u is NaN, compute elapsed_blocks = (bar_close_ts - last_valid_dec_ts) // 28800000. Preserve open position (keeping 1h price guard and 1h vol-surge trim active) for elapsed_blocks <= 3 (<= 24h); flatten to 0.0 and reset state when elapsed_blocks >= 4 (>= 32h). If flat while u is NaN, remain flat.",
+        "Hourly cap-pinned ratchet-free downward vol-surge trim (at EVERY completed 1h bar close while dir_state != 0, including intermediate hours and outage buffer, except on fresh entry/reversal bars): if sigma_eff is finite and eff_now = max(sigma_eff, 0.15) >= 1.50 * locked_sigma, update locked_w = min(locked_w, min(0.25, 0.08 / eff_now), locked_w * (locked_sigma / eff_now)) and locked_sigma = eff_now. Never increase locked_w while holding the same direction; no intrabar stop-loss, take-profit, or fixed time exit."
+      ],
+      "position_sizing": "Independent per-symbol correlation-discounted 1h volatility sizing on BTCUSDT and ETHUSDT: compute sigma_5d (120 calendar hours, min_valid=60) and sigma_20d (480 calendar hours, min_valid=240) from strictly contiguous calendar 1h log-returns (open_ts[t] - open_ts[t-1] == 3600000 ms, finite close > 0), annualized by sqrt(8760) (ddof=1), and sigma_eff = max(sigma_5d, sigma_20d) requiring both finite. At entry or reversal: eff_entry = max(sigma_eff, 0.15), locked_w = min(0.25, 0.08 / eff_entry), locked_sigma = eff_entry, target weight = dir_state * locked_w (per-symbol cap 0.25, total portfolio gross <= 0.50x <= 1.0x, plus defensive row-wise <= 1.0x clamp). At every completed 1h bar close while holding (except fresh entry/reversal), if sigma_eff is finite and eff_now = max(sigma_eff, 0.15) >= 1.50 * locked_sigma, apply cap-pinned ratchet-free downward trim: locked_w = min(locked_w, min(0.25, 0.08 / eff_now), locked_w * (locked_sigma / eff_now)) and locked_sigma = eff_now.",
+      "leverage": 1.0,
+      "stop_loss": null,
+      "take_profit": null,
+      "parameters": [
+        {
+          "name": "profile",
+          "values": [
+            "p01",
+            "p02",
+            "p03",
+            "p04",
+            "p05",
+            "p06",
+            "p07",
+            "p08",
+            "p09",
+            "p10",
+            "p11",
+            "p12",
+            "p13",
+            "p14"
+          ]
+        }
+      ],
+      "prediction": [
+        {
+          "metric": "research_net_return",
+          "low": -0.15,
+          "high": 0.3,
+          "note": ""
+        },
+        {
+          "metric": "validation_net_return",
+          "low": -0.15,
+          "high": 0.25,
+          "note": ""
+        },
+        {
+          "metric": "research_max_drawdown",
+          "low": 0.06,
+          "high": 0.22,
+          "note": ""
+        },
+        {
+          "metric": "validation_max_drawdown",
+          "low": 0.05,
+          "high": 0.22,
+          "note": ""
+        },
+        {
+          "metric": "research_sharpe",
+          "low": -0.6,
+          "high": 1.6,
+          "note": ""
+        },
+        {
+          "metric": "validation_sharpe",
+          "low": -1.1,
+          "high": 1.7,
+          "note": ""
+        },
+        {
+          "metric": "annual_turnover",
+          "low": 10.0,
+          "high": 35.0,
+          "note": ""
+        }
+      ],
+      "kill_criteria": [
+        "Frozen eligible candidate fails to achieve strictly positive net return (> 0 after taker fee 0.05%/side, 2 bps/side slippage, and funding) separately in research/train (2023-11-01..2025-08-31), validation (2025-09-01..2026-06-30), or locked historical test (2026-07-01..2026-11-15).",
+        "Maximum drawdown exceeds 25% (0.25) in research, validation, locked test, or combined simulation, or any account liquidation occurs.",
+        "Portfolio gross exposure exceeds 1.0x at any bar or violates harness leverage constraints.",
+        "Any verified look-ahead bias, invalid available_ts/bar-close alignment, intrabar order execution, wrong fee/funding/slippage accounting, cross-split selection defect, or material spec-vs-code deviation.",
+        "Eligible production strategy fails to actually use at least one hb_ input (hb_bid_ask and hb_bid_ask_spread) in governing target weights."
+      ],
+      "gate_profile": "default",
+      "evidence_protocol": {
+        "eligible_variants": [
+          "p01",
+          "p02",
+          "p03"
+        ],
+        "observation": "exposure_block",
+        "block_days": 5,
+        "research_min": 60,
+        "validation_min": 30,
+        "holdout_min": 15,
+        "family_alpha": 0.05,
+        "rationale": "Fixed retrospective split (window_start=2023-11-01, research_end=2025-08-31, validation_end=2026-06-30, holdout_start=2026-07-01, window_end=2026-11-15; campaign test_exposure_count=4 prior to this round). Observation unit: 5-day non-overlapping calendar exposure blocks (observation='exposure_block', block_days=5) grouping serially correlated multi-day holding periods across BTCUSDT and ETHUSDT (expected ~110 active research blocks from 2024-03-01..2025-08-31, ~60 validation blocks, ~27 locked holdout blocks; research_min=60, validation_min=30, holdout_min=15 and family_alpha=0.05 are diagnostic reporting references only and NOT hard vetoes under practical_historical_v1). Eligible production promotion set is restricted to the 3-horizon core ['p01', 'p02', 'p03'] (L in {21, 15, 30} 8h blocks = 7d/5d/10d); profiles p04..p14 are strictly non-eligible diagnostics/controls (p04..p06 matched-horizon Hyblock-free price-trend controls; p07 unweighted slope phi_A; p08 depth_1*m_S; p09 -depth_10*m_S; p10 spread-burst-only stress; p11 depth-hollowing-only stress; p12 deep Binance spot+perp depth control; p13 exact sign negation -X; p14 full +8h decision-block delay stress addressing the H-0031 1h/8h delay-stress caveat). Deterministic train-only selection rule: among eligible_variants ['p01', 'p02', 'p03'], select the variant with highest research/train net return satisfying research_net_return > 0, research_max_drawdown <= 0.25, max_gross_exposure <= 1.0, and liquidations == 0 (tie-break p01 > p02 > p03); if the unique train-only winner is p02 or p03 rather than p01, issue a single-element technical binding revision freezing eligible_variants to that train-only winner before audit/holdout binding (preventing H-0031 v1 cross-split binding mismatch). Technical retries fix only AST/runtime/spec-conformance/binding defects without altering the frozen economic mechanism; any sign flip or control swap requires a new hypothesis ID. Acceptance follows practical_historical_v1 strictly (positive net return after fees, funding, slippage separately in train, validation, and locked test; max DD <= 25%; gross <= 1.0x; 0 liquidations; valid hb_ governance and audit). Sharpe, p-values, sample/trade counts, turnover, BTC/ETH split, long/short funding split, 1.5x cost stress, +1h harness delay stress, and p14 +8h delay are non-veto diagnostics. Telemetry separation: harness computes all return/risk/cost/stress diagnostics deterministically; strategy-internal telemetry is unavailable in pure-weight runtime. Qualifying archive results must be reported as qualified_historical and historical_only pending live-feed validation."
+      },
+      "notes_for_developer": [
+        "TIMEFRAME = '1h' (bar_ms = 3_600_000), SYMBOLS = ['BTCUSDT', 'ETHUSDT']. Declare per-exchange DATASETS explicitly to minimize I/O: ['klines_1m', 'hb_bid_ask@binance_perp_coin', 'hb_bid_ask@okx_perp_coin', 'hb_bid_ask@deribit_perp_stable', 'hb_bid_ask@binance_spot', 'hb_bid_ask@binance_perp_stable', 'hb_bid_ask_spread@binance_perp_coin', 'hb_bid_ask_spread@okx_perp_coin', 'hb_bid_ask_spread@deribit_perp_stable']. Always call ctx.hyblock('hb_bid_ask') and ctx.hyblock('hb_bid_ask_spread') with base dataset names, never '@exchange'.",
+        "AST/static validator compliance: NEVER use negative .iloc/.iat indices anywhere (use 1D NumPy arrays with strictly non-negative integer indices/slices and positive .shift(n)); NEVER import logging or non-whitelisted stdlib modules; NEVER use dunder identifiers (__name__, __future__, __all__, __main__, etc.); NEVER attempt to log or emit strategy-internal telemetry outside the pure-weight return DataFrame.",
+        "Causal same-8h-block alignment and pre-null corruption guards: filter rows to exact (symbol, exchange, variant) FIRST; tag each row's exact causal 8h UTC block ID row_cid = (available_ts - 1) // 28_800_000 + 1; map via on_bars onto the 1h bar grid and drop any row whose assigned 1h bar belongs to a different 8h block (bar_cid != row_cid), preventing cross-block spill on gapped klines. Before null filtering, flag corrupt rows: for hb_bid_ask, (bid.notna() & (~isfinite(bid) | (bid < 0))) | (ask.notna() & (~isfinite(ask) | (ask < 0))) | (bid.notna() != ask.notna()), plus nesting violation on matched depth_1/depth_10 minutes where (bid_1 > bid_10 * (1 + 1e-6)) | (ask_1 > ask_10 * (1 + 1e-6)); for hb_bid_ask_spread, (avg_spread.notna() & (~isfinite(avg_spread) | (avg_spread < 0))) | (max_spread.notna() & (~isfinite(max_spread) | (max_spread < 0))) | (avg_spread.notna() != max_spread.notna()) | (avg_spread.notna() & max_spread.notna() & isfinite(avg_spread) & isfinite(max_spread) & (max_spread + 1e-12 < avg_spread)). Count corrupt rows per 1h/8h block via finite dummy _flag = 1.0 with an empty-DataFrame guard and np.nan_to_num(..., nan=0.0). Apply uniform pre-null non-finite corruption checks on klines_1m close for both trading/vol sizing and p04..p06 controls.",
+        "Within each causal 8h block, sort valid non-null rows by ['available_ts', 'ts'] and deduplicate on ['symbol', 'exchange', 'variant', 'available_ts'] with keep='last'. For depth pairs, inner-join depth_1 and depth_10 on exact available_ts keeping bid_1 > 0, ask_1 > 0, bid_10 > 0, ask_10 > 0 (clamp bid_10_eff = np.maximum(bid_10, bid_1), ask_10_eff = np.maximum(ask_10, ask_1) after nesting corruption check) and compute minute-level A_v, H_v, log(bid_1/ask_1), -log(bid_10_eff/ask_10_eff); for spreads keep avg_spread > 0 and compute B_v = log(np.maximum(max_spread / avg_spread, 1.0)). Aggregate to exact 8h UTC block (block_close_ts - 28_800_000, block_close_ts] via equal-weighted minute mean requiring corrupt_cnt == 0 and >= 240 valid positive minutes per venue-table; require strict joint health across all venues in the active profile.",
+        "Store 8h block series on a contiguous calendar cycle array cid = range(min_cid, max_cid + 1) (where cid = bar_close_ts // 28_800_000) to avoid positional gap drift. Enforce identical calendar masks across all 14 profiles: RAW_START_MS = 1703203200000 (2023-12-22T00:00:00Z), MEAN_START_MS = 1704067200000 (2024-01-01T00:00:00Z), ACTIVE_START_MS = 1709251200000 (2024-03-01T00:00:00Z). Never emit rolling L-block mean M when current block is NaN; require >= ceil(0.50 * L) valid blocks in trailing L calendar blocks. Use single-pass window-internal standardization over W_180 = [c-539..c] (ddof=0 std with floors FLOOR_A=0.05, FLOOR_H=0.05, FLOOR_B=0.03, FLOOR_RET=0.01) applied identically to all valid k in W_180, then strict tail ranks u_low, u_high, mid-rank u, and disp_ok (max(0.25 * max(sd60, 0.35*sd180), 0.03)) over W_60 = [c-179..c] (min_valid=90, tie_eps=1e-12).",
+        "For p14 (full +8h decision-block delay stress), shift the finalized 8h decision signal tuple (u_low, u_high, u, disp_ok, sig_valid) forward by +1 calendar 8h block (cid -> cid + 1) before running the state machine while keeping real-time 1h price guard and 1h vol-surge trim active. Compute 1h log-returns strictly on contiguous calendar hours (open_ts[t] - open_ts[t-1] == 3_600_000 and both closes finite > 0) for sigma_5d (120h, min 60) and sigma_20d (480h, min 240), annualized by sqrt(8760), ddof=1. Track outage duration via calendar-elapsed 8h blocks from last_valid_dec_ts, and apply a final defensive row-wise portfolio gross clamp <= 1.0 before returning weights.",
+        "Define a static PROFILES lookup table mapping params['profile'] for all 14 profiles p01..p14: p01 (3-venue full X=phi_A*m_S, L=21), p02 (full, L=15), p03 (full, L=30), p04 (klines 7d log-return, L=21), p05 (klines 5d, L=15), p06 (klines 10d, L=30), p07 (3-venue phi_A only, L=21), p08 (3-venue +log(bid_1/ask_1)*m_S, L=21), p09 (3-venue -log(bid_10/ask_10)*m_S, L=21), p10 (3-venue phi_A*sigmoid(z_B), L=21), p11 (3-venue phi_A*sigmoid(z_H), L=21), p12 (binance_spot+binance_perp_stable phi_A*sigmoid(z_H), L=21), p13 (3-venue -X sign negation, L=21), p14 (p01 shifted +1 full 8h decision block, L=21). Eligible production variants are strictly p01..p03; p04..p14 are non-eligible controls."
+      ]
+    },
+    "evidence": [
+      {
+        "claim": "The volatility family has 0 prior Hyblock hypotheses (only Hyblock-free H-0006 in coverage), and neither hb_bid_ask nor hb_bid_ask_spread has been tested in H-0001..H-0032 (0/32).",
+        "kind": "repository",
+        "reference": "packet.coverage & packet.history_index (H-0001..H-0032)"
+      },
+      {
+        "claim": "hb_bid_ask and hb_bid_ask_spread cover BTCUSDT and ETHUSDT continuously through 2026-11-15 with 6 missing days in data (32 months) and 4 missing days in locked (5 months), exact 7:1 row-count parity (158,756,437 vs 22,679,491 in data; 38,416,560 vs 5,488,080 in locked), available_ts = ts + 1 min, and full-window coverage on binance_perp_coin (2023-12-21+), okx_perp_coin (2023-11-25+), deribit_perp_stable (2023-11-25+), binance_spot (2023-11-25+), and binance_perp_stable (2023-11-25+).",
+        "kind": "repository",
+        "reference": "packet.catalog & packet.archive_inventory (hb_bid_ask, hb_bid_ask_spread)"
+      },
+      {
+        "claim": "hb_bid_ask and hb_bid_ask_spread are 1-minute recorded order-book summaries rather than Hyblock's retroactive liquidation model estimates, though vendor post-hoc backfill edits remain possible and require live re-verification; bands are nested (depth_10 contains depth_1) and values are levels rather than additive flows.",
+        "kind": "repository",
+        "reference": "packet.catalog (Hyblock data notes)"
+      },
+      {
+        "claim": "In H-0027 (RC-0096..RC-0103), treating shallow spot passive walls (+R_spot) as bullish caused severe adverse-selection losses (-27.68% at depth_1, nearly doubling to -43.23%/-48.67% at depth_2), demonstrating that slower outer passive walls act as counter-trend dip-buy/take-profit barriers; future order-book mechanisms should include matched-turnover multi-day Hyblock-free trend controls and component ablations.",
+        "kind": "repository",
+        "reference": "packet.native_lessons (task-a43d2ae0c9e3689e32465410d354cb35:1..3)"
+      },
+      {
+        "claim": "Correlation-discounted 1h volatility sizing (8% per-symbol target vol, 15% vol floor, 0.25 symbol cap, <=0.50x gross cap, cap-pinned >=1.50x hourly ratchet-free trim) kept max drawdown within 6.3%-16.8% in H-0028 and 8.99%-11.99% in H-0031 p03 with zero liquidations; AST validation forbids negative iloc/iat indexing, logging/non-whitelisted imports, and dunder identifiers; single-pass window-internal standardization eliminates nested step-reversal bias.",
+        "kind": "repository",
+        "reference": "packet.native_lessons (H-0028..H-0032 engineering and audit lessons)"
+      },
+      {
+        "claim": "Under adverse selection and inventory/jump risk, market makers simultaneously widen spreads and withdraw near-touch depth faster than slower outer passive limit orders, increasing Kyle's lambda and concentrating directional price impact along the thinned side of the book.",
+        "kind": "source",
+        "reference": "Kyle (1985), Glosten & Milgrom (1985), Copeland & Galai (1983) microstructure models"
+      },
+      {
+        "claim": "Formulating spread burst as log(max(max_spread/avg_spread, 1.0)), depth hollowing as log((bid_10+ask_10)/(bid_1+ask_1)), and slope asymmetry as log(bid_1/ask_1) - log(bid_10/ask_10) makes every feature strictly invariant to exchange unit conventions (USD, coin, contracts, bps, percent) and 2023-2026 BTC/ETH price-level shifts, while combining continuous depth hollowing H with spread burst B and economic dispersion floors prevents 1-tick clamping zero-variance blowups.",
+        "kind": "inference",
+        "reference": "Algebraic invariance of dimensionless log-ratios on catalog column definitions"
+      },
+      {
+        "claim": "Expected net profitability in train/validation/locked test, annual turnover (~12x-25x/yr), multi-day holding duration, net funding impact, and realized drawdown <=25% for this specific cross-venue liquidity-stress x depth-slope mechanism are unmeasured hypotheses to be tested by the deterministic harness.",
+        "kind": "assumption",
+        "reference": "Pre-measurement hypothesis design under practical_historical_v1"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "Expressing hb_bid_ask_spread stress via log(max_spread/avg_spread) instead of raw avg_spread or avg_spread/close makes the spread feature strictly invariant to unknown vendor unit conventions (USD vs bps/percent) and 2023-2026 BTC/ETH price-level shifts, while capturing intra-minute liquidity sweeps even when baseline avg_spread touches 1 tick.",
+      "Multiplying bounded near-vs-outer depth slope asymmetry phi_A = log((bid_1/bid_10)/(ask_1/ask_10)) by a strictly positive smooth stress gate m_S = sigmoid(z_S) from hb_bid_ask_spread and total depth hollowing allows a volatility-family microstructure regime to determine both sign and intensity 100% from Hyblock data without cosmetic price-momentum gating or L-0056/L-0058 zero-clipping tie pileups.",
+      "On 1h-execution / 8h-decision hybrids, adding an explicit pre-registered non-eligible +1 full 8h decision-block delay diagnostic (p14) directly addresses the H-0031 audit caveat that harness +1 bar stress only shifts execution by 1 hour.",
+      "Aligning the 14-profile parameter table 1-to-1 with unique existing variant IDs in evidence_protocol.eligible_variants (['p01', 'p02', 'p03']) and pre-committing single-winner binding alignment before audit avoids cross-split selection defects."
+    ]
+  }
+}
