@@ -1,0 +1,238 @@
+{
+  "task_id": "task-b880df3436b24d0d8846bfcd0581db67",
+  "kind": "idea",
+  "lane": "analysis-neon",
+  "payload_hash": "971e2c0e194fe72b67f96e7a1786c15952a350d61cc6e97046db3a153098c9b7",
+  "hashes": {
+    "context_sha256": "78e340dd04b49c654d8e578658111c8758fdac6f03054f600456f459f3e281e4",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "outcome": "candidate",
+    "rationale": "Bu turda, son bes native turun dordunde tekrarlanan yonsel BTC+ETH sablonundan (H-0027, H-0028, H-0030, H-0031) ve tek-tablo sinyallerden cikilarak, arsivde 0/31 denenmis ilk cok-tablolu spot-akis x cok-borsali fonlama etkilesimi beta-notr ETH-BTC ciftinde onerilmektedir. Ekonomik cekirdek, H-0028'de spot-eksi-perp agresif hacmin (-I_perp -%34.13) cash-and-carry arbitrajini katlayip perp trendine yenilmesi ile H-0030'da yonsel COIN-M eksi USDT-M fonlama yayiliminin ortak duzeyi sadelestirerek sifira inmesi bulgularina dogrudan yanit verir: binance_spot gerceklesmis agresif akis dengesizligi (hb_buy_volume, hb_sell_volume; tum kovalar bucket_1..7) ile dort tam kapsamli 8s borsanin (binance_perp_stable, binance_perp_coin, bybit_perp_coin, okx_perp_coin; kilitli testte 0 eksik gun) medyan yerlesik fonlama orani (hb_funding_rate) arasindaki ETH-BTC goreli ayrismasi (D = tanh(M_I / (2*s_I)) - tanh(M_F / (2*s_F))), hem cash-and-carry arbitrajini cebirsel olarak sadelestirir hem de her iki yonde fonlama tasimasini pozisyon lehine hizalar. Kaynak olgular (katalog kapsami, eksik gun envanteri, 14 bps maliyet modeli, onceki H-0027..H-0031 dersleri) ile olculmemis ekonomik varsayimlar (5g-10g ufkunda ~31.5 bps yayilim maliyetini asma, 2025-2026 Binance Spot fiyat kesfinin surmesi, beta-notr dusus siniri) acikca ayrilmistir. Uygun terfi havuzu yalnizca 3 temiz profille (p01..p03: L in {15, 21, 30} 8s dongu = 5g/7g/10g) sinirlanmis, 12 terfi disi teshis kontrolu (p04..p15) ile tek-bilesen, Hyblock'suz ikiz, eslesik fiyat trendi, tek-borsa fonlama, co-movement ve ters-isaret mekanizmalari bastan dondurulmustur.",
+    "card": {
+      "id": null,
+      "title": "ETH-BTC beta-notr ciftinde uzlasma sonrasi 1s kararli spot agresif akis eksi cok-borsali perp fonlama ayrismasi (5g-10g)",
+      "created": "2026-12-02T13:27:41Z",
+      "updated": "2026-12-02T13:27:41Z",
+      "status": "draft",
+      "family": "carry_funding",
+      "mechanism": "BTCUSDT ve ETHUSDT piyasalarinda unleveraged (kaldiracsiz) gercek spot sermaye akisi ile kuresel surekli vadeli (perpetual) kaldirac tasima maliyeti arasindaki ayrisma, iki varlik arasindaki goreli sermaye kalitesini ve kaldirac kirilganligini ayirt eder. Onceki iki turun kritik deneysel dersleri bu cok-tablolu etkilesimin tam gerekcesini ortaya koymustur: (1) H-0028'de I_spot - I_perp (spot eksi perp agresif akis) iki nedenden dolayi basarisiz oldu: perp agresif akisi trend-devam ettirici cikti (-I_perp arastirmada -%34.13 kaybetti) ve cash-and-carry arbitraji (spot alis + perp satis) I_spot - I_perp farkini ikiye katlayarak stratejiyi yuksek fonlama odemeye zorladi; (2) H-0030'da yonsel COIN-M eksi USDT-M fonlama yayilimi ortak fonlama duzeyini sadelestirerek sifira indirdi ve ham +F_coin kovalamasi dogrulamada coktu (-%13.72). Bu hipotez iki farkli Hyblock tablosunu (binance_spot gerceklesmis agresif hacim dengesizligi: hb_buy_volume ve hb_sell_volume, tum kovalar bucket_1..7; ve dort tam kapsamli 8s borsanin yerlesik fonlama medyani: hb_funding_rate uzerinde binance_perp_stable, binance_perp_coin, bybit_perp_coin, okx_perp_coin) ilk kez birlestirerek beta-notr ETH-BTC cifti uzerinde 'spot akisi eksi perp fonlama' ayrismasini sinar: delta_I = I_spot_ETH - I_spot_BTC ve delta_F = F_perp_ETH - F_perp_BTC. Ekonomik mekanizma ve cash-and-carry sadelestirmesi: cash-and-carry arbitrajcilari yalnizca pozitif perp fonlamasi yuksek oldugunda spot alip perp satar; bu nedenle hem delta_I hem delta_F ayni anda yuksek oldugunda D = phi(M_I) - phi(M_F) skoru cebirsel olarak sifira yakinsar ve yapay arbitraj akisi elenir. Buna karsin (1) ETH'de binance_spot agresif alimi BTC'ye gore 5-10 gun boyunca guclenirken kuresel perp fonlamasinda ETH primi dusuk veya negatif kaldiginda (D ust kuyruk, u_low >= 0.80), cash-and-carry tesviki olmayan gercek nakit spot birikimi supheci/kisa perp konumlanmasiyla karsilasmaktadir -> ETH uzun / BTC kisa (+1) acilir ve F_ETH < beta * F_BTC iken net pozitif fonlama tahsilati da saglanir; (2) kuresel perp fonlamasinda ETH primi BTC'ye gore 5-10 gun boyunca siserken binance_spot gerceklesmis akisi zayif/negatif kaldiginda (D alt kuyruk, u_high >= 0.80), spot destegi olmayan kopuklu ETH kaldiraci birikmistir -> ETH kisa / BTC uzun (-1) acilir ve F_ETH > beta * F_BTC iken pozitif fonlama tasimasi toplanir. Borsalar arasi sabit +%0.01 baz faiz orani delta_F = F_ETH - F_BTC farkinda ozdes olarak sifirlanir; 4-borsa medyani tek borsa olu-bant veya aykiri uzlasma gurultusunu yumusatir; 0.003% (0.3 bps/8s) ekonomik olcek tabani ise duragan olu-bantlarda sifira bolme patlamasini engeller. Ic ice 60g ortalama-icinde-60g-sira adim ters-donusu hatasindan kacinmak icin her bacak once yavas 180g (min 30g) sifir-merkezli RMS olcegiyle sinirli tanh uzayina eslenir ve yalnizca birlesik D(c) uzerinde tek asamali 60g siki kuyruk siralamasi uygulanir. Kaybeden taraf: spot sermaye destegi olmadan kaldiracli perp fonlamasi odeyerek kopugu kovalayanlar ve gercek nakit spot birikimine karsi perp'te ters yonde kalanlar. Kazanan taraf: 5g-10g dusuk devirli beta-notr ciftte hem spot-destekli yon avantajini hem de iki yonde hizali fonlama tasimasini tasiyan taraf. Maliyet sonrasi hayatta kalma gerekcesi (henuz olculmemis varsayim): birim brut basina gidis-donus maliyeti 14 bps olup (tipik beta~1.25 ile ETH-BTC yayiliminda ~31.5 bps), 5g-10g (L in {15,21,30} 8s dongu) esit agirlikli blok ortalamasi, 0.80/0.20 siki kuyruk girisi, 0.50 kapsayici medyan cikisi, kilitli bacak agirliklari, %25 goreli beta-kayma esigi ve 24s kesinti tamponu sayesinde devrin dusuk kalmasi ve cok haftalik ETH-BTC yayilim hareketlerinin ~31.5 bps maliyeti asmasi hedeflenir. 1s bar izgarasi (01:00/09:00/17:00 UTC uzlasma sonrasi karar), 7s 59dk olu fonlama gecikmesini kaldirir, 1440 saatlik hassas beta ve 120/480 saatlik oynaklik uretir ve 0.65x brut tavan + %8 hedef oynaklik + saatlik >=1.50x tek yonlu kirpma ile %25 azami dusus sinirina genis guvenlik payi ekler. Basarisiz olmasi gereken somut kosullar: (1) ETH'de yuksek perp fonlamasi kopuk degil kalici boga momentumu tasiyor ve -phi_F bileseni +phi_I bilesenini zayiflatiyorsa co-movement (p14) veya tek-bilesen spot (p04..p06) adaydan iyi cikar; (2) 2025-2026 doneminde kurumsal BTC/ETH spot fiyat kesfi Binance Spot disina (ABD spot ETF'leri, Coinbase) kaydiysa binance_spot akisi bilgi degerini yitirir; (3) kuresel perp fonlamasi cok uzun sure +%0.01 kilidinde kalarak delta_F katkisi sifirlanirsa strateji yalnizca tek-bilesen spot akisina indirgenir (p04..p06 ve p07..p09 bunu dogrudan ayirir); (4) 5g-10g yumusatma + 1s uzlasma sonrasi giris bilgiyi gec yakaliyor veya ETH-BTC beta kirilmalari ~31.5 bps maliyeti asan kenar birakmiyorsa net getiri negatif kalir; (5) sinyal eslesik devirli 7g beta-duzeltilmis ETH-BTC fiyat momentumunun (p12) veya Hyblock'suz yerli klines_1m/funding ikizinin (p10) uzerine cikamazsa Hyblock katma degeri olusmaz. Katalog uyarinca hb_buy_volume, hb_sell_volume ve hb_funding_rate geriye donuk tasfiye modeli degil borsada kaydedilmis verilerdir; ancak tedarikci arsivi sonradan cekmis olabileceginden gececek herhangi bir sonuc qualified_historical ve historical_only sayilir ve canli akista yeniden dogrulanir. Tum getiri, devir, fonlama ve dusus beklentileri henuz olculmemis varsayimlardir.",
+      "data_inputs": [
+        "funding",
+        "hb_buy_volume",
+        "hb_funding_rate",
+        "hb_sell_volume",
+        "klines_1m"
+      ],
+      "timeframes": [
+        "1h"
+      ],
+      "universe": "Islem evreni Binance USDT-M surekli vadeli BTCUSDT ve ETHUSDT sozlesmeleridir (beta-notr cift). Uygun uretim sinyalleri (p01..p03) yalnizca her iki sembolde 2023-12-19+ tam kapsamli binance_spot gerceklesmis hacim tablolarindan (hb_buy_volume, hb_sell_volume; bucket_1..7) ve 2023-12-14+ tam kapsamli, kilitli testte 0 eksik gunlu dort 8 saatlik borsadan (binance_perp_stable, binance_perp_coin, bybit_perp_coin, okx_perp_coin) hb_funding_rate (variant='native', funding_rate) uzerinden uretilir; 2025-2026 gec baslangicli borsalar ve dogrulanmamis olcekli Deribit haric tutulur. klines_1m 1s fiyat, beta, oynaklik ve p10/p12 teshislerinde; native funding yalnizca Hyblock'suz p10/p11 teshislerinde kullanilir.",
+      "direction": "both",
+      "signal_components": [
+        "1s_utc_bar_izgarasinda_(01:00,_09:00,_17:00_utc_uzlasma_sonrasi_dongulerde)_binance_spot_hb_buy_volume/hb_sell_volume_(bucket_1..7)_uzerinden_8s_blok_basi_boyutsuz_goreli_spot_akis_dengesizligi_delta_i=i_spot_eth_i_spot_btc_(>=240_ayrik_pozitif_dakika/8s_blok,_nan_guvenli_dummy_bayrakla_corrupt_cnt==0)",
+        "2024_03_01_ortak_aktif_kapisi_sonrasinda_1440_saatlik_nedensel_ols_eth_btc_betasi_(hat_beta_in_[0.50,2.00])_ile_birim_brut_beta_notr_bacaklar,_120s/480s_saatlik_cift_yayilim_oynakligi_(%8_hedef,_%10_taban,_0.65x_brut_tavan),_%25_goreli_beta_kayma_yeniden_capalamasi,_her_1s_kapanisinda_elde_tutulan_agirlikla_>=1.50x_tek_yonlu_oynaklik_kirpmasi_ve_3_donguluk_(24s)_kesinti_tamponu",
+        "dort_tam_kapsamli_8s_borsada_(binance_perp_stable,_binance_perp_coin,_bybit_perp_coin,_okx_perp_coin;_kilitli_testte_0_eksik_gun)_:00_siniri_korunarak_on_bars(...,'last')_+_cnt>=1_+_corrupt_cnt==0_(|val|<=5.0)_ile_uretilen_4_borsa_medyan_goreli_fonlama_farki_delta_f=f_perp_eth_f_perp_btc_(+%0.01_baz_faiz_ozdes_sadelesir)",
+        "ortak_saglikli_dongulerde_l_in_{15,_21,_30}_8s_donguluk_(5g/7g/10g,_min_valid=ceil(0.50*l))_esit_agirlikli_ortalama_m_i,_m_f,_ic_ice_ortalama_cikarmasi_olmadan_yavas_180g_(540_dongu,_min_valid=90)_rms_olceklemesi_(tabanlar_0.02_ve_0.003%)_ile_ayrisma_skoru_d(c)=tanh(m_i/(2*s_i))_tanh(m_f/(2*s_f))_ve_tek_asamali_60g_(180_dongu,_min_valid=90)_siki_kuyruk/medyan_siralama_(u_low,_u_high,_u)"
+      ],
+      "entry_logic": [
+        "1_saatlik_utc_bar_izgarasinda_(timeframe='1h',_bar_ms=3600000)_her_8_saatlik_fonlama_uzlasmasindan_1_saat_sonraki_tamamlanmis_bar_kapanisinda_(01:00,_09:00,_17:00_utc;_bar_close_ts_%_28800000_==_3600000)_btcusdt_ve_ethusdt_icin_iki_hyblock_akisi_uretilir:_(a)_binance_spot_uzerinde_hb_buy_volume_ve_hb_sell_volume_(bucket_1..7,_available_ts=ts+1m)_null_oncesi_nan_guvenli_dummy_bayrakla_bozukluk_denetiminden_(corrupt_cnt==0),_tekillestirmeden_ve_son_8_saatlik_blokta_>=240_ayrik_pozitif_dakika_+_pozitif_toplam_hacim_saglik_denetiminden_gecirilerek_boyutsuz_spot_dengesizligi_i_spot=(b_s)/(b+s)_ve_goreli_fark_delta_i=i_spot_eth_i_spot_btc_hesaplanir;_(b)_dort_tam_kapsamli_8s_borsada_(binance_perp_stable,_binance_perp_coin,_bybit_perp_coin,_okx_perp_coin)_hb_funding_rate_(variant='native',_sutun='funding_rate',_available_ts=ts+1m)_:00_siniri_korunarak_on_bars(...,'last')_+_cnt>=1_+_corrupt_cnt==0_(|val|<=5.0)_ile_taze_uzlasma_orani_cikarilip_4_borsa_medyani_f_perp_ve_goreli_fark_delta_f=f_perp_eth_f_perp_btc_hesaplanir.",
+        "d(c)_uzerinde_son_180_takvim_8s_dongu_(60g,_min_valid=90,_tie_eps=1e_12)_icinde_tek_asamali_siki_kuyruk_oranlari_u_low=n_less/n,_u_high=n_greater/n_ve_orta_sira_u=(n_less+0.5*n_equal)/n_hesaplanir_(pencere_sabitse_u_low=0,_u_high=0,_u=0.50)._ortak_aktif_islem_kapisi_bar_close_ts>=2024_03_01t00:00:00z_(1709251200000_ms)_sonrasinda,_her_iki_sembolun_1s_kapanisi_gecerli,_nedensel_60g_(1440_saat)_ols_eth_btc_betasi_hat_beta_in_[0.50,2.00]_ve_1s_getirilerden_hesaplanan_5g/20g_cift_yayilim_oynakligi_sigma_eff=max(sigma_5d,sigma_20d)_sonluyken:_duzde_u_low>=0.80_ise_dir_state=+1_(eth_uzun/btc_kisa),_u_high>=0.80_ise_dir_state=_1_(eth_kisa/btc_uzun)_acilir;_acik_+1_iken_u_high>=0.80_ise_dogrudan__1'e,_acik__1_iken_u_low>=0.80_ise_dogrudan_+1'e_donulur.",
+        "giris_veya_yon_donusunde_birim_brut_beta_notr_bacaklar_locked_beta=hat_beta,_locked_u_eth=+1/(1+locked_beta),_locked_u_btc=_locked_beta/(1+locked_beta)_(|u_eth|+|u_btc|=1.0)_ve_olcek_eff_entry=max(sigma_eff,0.10),_locked_g=min(0.65,0.08/eff_entry),_locked_sigma=eff_entry_kilitlenir;_hedef_agirliklar_(dir_state*locked_g*locked_u_eth,_dir_state*locked_g*locked_u_btc)_daima_bir_sonraki_1s_barin_acilisinda_uygulanir_(toplam_brut<=0.65x<=1.0x).",
+        "ortak_takvim_maskesiyle_2023_12_20t01:00:00z_(1703034000000_ms)_sonrasinda_yalnizca_hem_delta_i_hem_delta_f_sonlu_olan_ortak_saglikli_dongulerde_(joint_ok)_l_in_{15,_21,_30}_takvim_8s_donguluk_(5g/7g/10g,_min_valid=ceil(0.50*l)=8/11/15,_mevcut_dongu_sonlu_kosuluyla)_esit_agirlikli_nedensel_ortalamalar_m_i(c)_ve_m_f(c)_uretilir;_tum_profillerde_2023_12_30t01:00:00z_(1703898000000_ms)_oncesi_nan_maskelenir._her_bacak_ic_ice_60g_ortalama_cikarmasi_olmadan_yavas_nedensel_180g_(540_dongu,_min_valid=90)_rms_olcegiyle_ve_ekonomik_tabanlarla_(s_i=max(rms_180(m_i),0.02),_s_f=max(rms_180(m_f),0.003))_sinirli_tanh_puana_donusturulur_ve_ayrisma_skoru_d(c)=tanh(m_i/(2*s_i))_tanh(m_f/(2*s_f))_hesaplanir."
+      ],
+      "exit_logic": [
+        "bar_ici_stop_loss,_kar_al_veya_sabit_zaman_cikisi_yoktur._acik_pozisyonda_once_8s_karar_kapanisinda_%25_goreli_beta_kaymasi_denetlenir_(|hat_beta_locked_beta|/locked_beta>=0.25_ise_bacaklar_guncel_hat_beta'ya_yeniden_capalanir_ve_locked_g=min(locked_g,g_raw_new)_ile_brut_asla_artirilmaz);_yeniden_capalama_olmayan_her_tamamlanmis_1s_bar_kapanisinda_(ara_saatler_ve_kesinti_tamponu_dahil)_fiilen_elde_tutulan_kilitli_bacaklar_uzerinden_eff_now=max(sigma_eff_held,0.10)>=1.50*locked_sigma_saglandiginda_tavan_kilit_duyarli_mandalsiz_tek_yonlu_asagi_kirpma_uygulanir_(locked_g=min(locked_g,min(0.65,0.08/eff_now),locked_g*(locked_sigma/eff_now)),_locked_sigma=eff_now).",
+        "fiyat_ve_hyblock_kesinti_korumasi:_herhangi_bir_1s_bar_kapanisinda_btcusdt_veya_ethusdt_klines_1m_kapanisi_nan_veya_<=0_ise_iki_hedef_derhal_0.0_yapilir._fiyatlar_gecerliyken_8s_karar_kapanisinda_sinyal_u_nan_kalirsa_1_gunluk_arsiv_bosluklarinda_gereksiz_testere_cikisini_onlemek_icin_pozisyon_en_fazla_3_ardisik_eksik_8s_dongu_(<=24s)_boyunca_1s_fiyat_ve_1s_asagi_oynaklik_kirpmasi_aktif_tutularak_korunur;_4._ardisik_eksik_dongude_(>=32s)_iki_hedef_derhal_0.0_yapilir.",
+        "kapsayici_medyan_cikis_histerezisi_(8s_karar_kapanislarinda_01:00/09:00/17:00_utc):_acik_+1_(eth_uzun/btc_kisa)_pozisyonda_u<=0.50_(u_high>=0.80_ile_dogrudan__1_donusu_haric)_veya_acik__1_(eth_kisa/btc_uzun)_pozisyonda_u>=0.50_(u_low>=0.80_ile_dogrudan_+1_donusu_haric)_oldugunda_her_iki_hedef_bir_sonraki_1s_bar_acilisi_icin_0.0_yapilir."
+      ],
+      "mode": "explore",
+      "parent_id": null,
+      "fingerprint": null,
+      "similar_to": [],
+      "novelty_note": "Kayitli 31 hipotezin (H-0001..H-0031) hicbirinde binance_spot gerceklesmis agresif hacmi (hb_buy_volume/hb_sell_volume) ile cok-borsali yerlesik perp fonlamasi (hb_funding_rate) birlestirilmemistir (0/31 cok-tablolu spot-akis x fonlama etkilesimi). Son bes native turdan dordu (H-0027, H-0028, H-0030, H-0031) yonsel BTC+ETH sablonundaydi; bu hipotez beta-notr ETH-BTC ciftine donerek kampanyaya hem yapisal rejim cesitliligi hem de boga/ayi piyasa betasi bagimsizligi katar. H-0028'in basarisiz spot-eksi-perp hacim farkindan (-I_perp ters trend ve cash-and-carry katlamasi), H-0030'un yonsel COIN-M eksi USDT-M fonlama yayilimindan (ortak seviye sadelesmesi) ve H-0031'in yonsel Binance kova trendinden hem veri kombinasyonu hem de ekonomik mekanizma (cash-and-carry'yi cebirsel olarak sadelestiren ve her iki yonde fonlama tasimasini pozisyon lehine hizalayan goreli spot-akis eksi perp-fonlama ayrismasi) acisindan tamamen ayrisir. H-0029'daki (beta-notr konumlanma) tek-ufuklu ablasyon eksigi, ic ice 60g sira adim ters-donusu hatasi ve H-0030/H-0031 muhendislik derslerinin tamami onceden cozulmustur.",
+      "revision_count": 0,
+      "current_spec_version": null,
+      "tags": [
+        "beta_notr",
+        "carry_funding",
+        "cok_tablolu_hyblock",
+        "dusuk_devir",
+        "eth_btc_cifti",
+        "hb_buy_volume",
+        "hb_funding_rate",
+        "hb_sell_volume",
+        "saatlik_oynaklik_kirpmasi",
+        "spot_akis_vs_fonlama",
+        "uzlasma_sonrasi_1s",
+        "yon_simetrik"
+      ]
+    },
+    "spec": {
+      "hypothesis_id": "H-0000",
+      "version": 1,
+      "created": "2026-12-02T13:27:41Z",
+      "author_model": "native",
+      "summary": "Binance USDT-M ETHUSDT-BTCUSDT beta-notr ciftinde, 1s bar izgarasi uzerinde 8s fonlama uzlasmasi sonrasi (01:00/09:00/17:00 UTC) karar veren, binance_spot gerceklesmis agresif hacim dengesizligi (hb_buy_volume/hb_sell_volume) ile 4 tam kapsamli 8s borsanin medyan yerlesik fonlama orani (hb_funding_rate) arasindaki 5g-10g goreli ayrisma stratejisi (3 uygun profil p01..p03, 12 terfi disi teshis p04..p15).",
+      "universe": "Binance USDT-M surekli vadeli BTCUSDT ve ETHUSDT sozlesmeleri (beta-notr cift). Uygun uretim sinyalleri (p01..p03) yalnizca binance_spot (2023-12-19+) hb_buy_volume/hb_sell_volume ile binance_perp_stable, binance_perp_coin, bybit_perp_coin ve okx_perp_coin (2023-12-14+, kilitli testte 0 eksik gun) hb_funding_rate serilerini kullanir; 2025-2026 gec baslangicli borsalar ve Deribit haric tutulur. klines_1m ve native funding yalnizca fiyat/beta/oynaklik ve terfi disi p10..p12 teshislerinde kullanilir.",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "1h",
+      "extra_timeframes": [],
+      "data_inputs": [
+        "funding",
+        "hb_buy_volume",
+        "hb_funding_rate",
+        "hb_sell_volume",
+        "klines_1m"
+      ],
+      "signal": "DATASETS: ['hb_buy_volume@binance_spot', 'hb_sell_volume@binance_spot', 'hb_funding_rate@binance_perp_stable', 'hb_funding_rate@binance_perp_coin', 'hb_funding_rate@bybit_perp_coin', 'hb_funding_rate@okx_perp_coin', 'klines_1m', 'funding']. Kullanilabilirlik zamanlamasi: hb_buy_volume, hb_sell_volume ve hb_funding_rate icin available_ts = ts + 1 min; 00:00/08:00/16:00 UTC fonlama uzlasmalari 00:01/08:01/16:01 UTC'de kullanilabilir olur ve 1s bar izgarasinda 01:00/09:00/17:00 UTC kapanislarinda (bar_close_ts % 28800000 == 3600000) yakalanir; binance_spot hacim akisi ayni kapanista son 8 ardisik 1s barin (available_ts in (c-8h, c]) ayrik toplamidir. (1) Spot bacak (delta_I): binance_spot bucket_1..7 uzerinde null-oncesi bozukluk denetimi (corrupt_cnt==0, Inf/<0 yok), (symbol, exchange, variant, available_ts) keep='last' tekillestirmesi ve 8s blokta >=240 ayrik pozitif aktif dakika ile B+S>0 sarti (her iki sembolde) arandiktan sonra I_spot_s = (B_s - S_s)/(B_s + S_s) in [-1,+1] ve delta_I = I_spot_ETH - I_spot_BTC hesaplanir. (2) Cok-borsali fonlama bacagi (delta_F): 4 tam kapsamli 8s borsada (binance_perp_stable, binance_perp_coin, bybit_perp_coin, okx_perp_coin) variant='native', sutun='funding_rate' (yuzde birimi) :00 siniri silinmeden corrupt_cnt==0 (|val|<=5.0), cnt>=1 ve on_bars(...,'last') ile 8 akisin tamami saglikliyken F_perp_s = median(4 borsa) ve delta_F = F_perp_ETH - F_perp_BTC hesaplanir. (3) Ortak takvim ve esit agirlikli blok ortalamasi: tum profillerde ham girdiler 2023-12-20T01:00:00Z (1703034000000 ms) oncesinde NaN maskelenir; ortak saglikli dongulerde (joint_ok) L in {15,21,30} 8s dongu (5g/7g/10g; min_valid=8/11/15, mevcut dongu sonlu kosuluyla) esit agirlikli ortalamalar M_I, M_F uretilir ve 2023-12-30T01:00:00Z (1703898000000 ms) oncesinde NaN maskelenir. (4) Ic ice 60g ortalama cikarmadan yavas olcekleme ve ayrisma: her bacak trailing en fazla 540 dongu (180g, min_valid=90) sifir-merkezli RMS ve ekonomik tabanlarla (s_I=max(RMS_180(M_I), 0.02), s_F=max(RMS_180(M_F), 0.003); p12 s_px>=0.002) sinirli phi = tanh(M/(2*s)) puana donusturulur. Profil skorlari: p01..p03 (uygun) D = phi_I - phi_F; p04..p06 D = +phi_I; p07..p09 D = -phi_F; p10 (Hyblock'suz) D = phi_I_native - phi_F_native (klines_1m perp taker akisi eksi interval-normalizeli native funding); p11 (Hyblock'suz) D = -phi_F_native; p12 (Hyblock'suz) D = +phi_px (7g beta-duzeltilmis ETH-BTC getiri); p13 D = phi_I - phi_F_bin_usdtm; p14 D = phi_I + phi_F; p15 D = -phi_I + phi_F. (5) Tek asamali 60g siralama: trailing 180 takvim dongude (min_valid=90, tie_eps=1e-12, mevcut D sonlu) pencere sabitse u_low=0, u_high=0, u=0.50; aksi halde u_low=n_less/N, u_high=n_greater/N ve u=(n_less+0.5*n_equal)/N hesaplanir.",
+      "pseudocode": "1. On 1h bar grid (N bars, open_ts[t], close_ts[t] = open_ts[t] + 3600000):\n   - Extract 1h klines closes C_ETH[t], C_BTC[t] and 1h log returns r_ETH[t], r_BTC[t] (positive shift / non-negative NumPy slices only).\n   - Precompute causal 1440h OLS beta hat_beta[t] in [0.50, 2.00] (min_valid=720) and 120h/480h joint-valid sample V_E, V_B, C_EB arrays (min_valid=60/240).\n2. Extract 1h Hyblock primitives via on_bars (available_ts <= close_ts[t]):\n   - binance_spot hb_buy_volume & hb_sell_volume (bucket_1..7): corrupt_1h, buy_1h, sell_1h, active_min_1h per symbol.\n   - hb_funding_rate (variant='native', funding_rate) for 4 venues (binance_perp_stable, binance_perp_coin, bybit_perp_coin, okx_perp_coin): fund_last_1h, fund_cnt_1h, fund_corrupt_1h per (symbol, venue).\n   - For diagnostics p10..p12: extract 1h klines_1m quote_volume/taker_buy_quote_volume and native funding settlements strictly before close_ts[t].\n3. Identify 8h post-settlement decision indices C = {t : close_ts[t] % 28800000 == 3600000}:\n   - For each c_idx, t = C[c_idx]:\n     * If t >= 7: sum buy_1h, sell_1h, corrupt_1h, active_min_1h over slice [t-7 : t+1].\n       Spot healthy iff corrupt_8h == 0, active_min_8h >= 240, buy_8h + sell_8h > 0 for both ETH and BTC.\n       I_spot_s = (buy_8h_s - sell_8h_s) / (buy_8h_s + sell_8h_s); delta_I = I_spot_ETH - I_spot_BTC.\n     * Funding healthy iff all 4 venues have fund_cnt_1h[t] >= 1 and fund_corrupt_1h[t] == 0 and finite for both ETH and BTC.\n       F_perp_s = median(4 venues); delta_F = F_perp_ETH - F_perp_BTC.\n     * Mask raw delta_I, delta_F (and diagnostic equivalents) to NaN if close_ts[t] < 1703034000000 (2023-12-20T01:00:00Z).\n4. Per-profile cycle signal on 8h cycle grid C:\n   - For joint modes (p01..p03, p10, p13..p15): apply joint_ok = isfinite(leg_I) & isfinite(leg_F) before smoothing.\n   - Smooth each active leg over trailing L calendar 8h cycles (min_valid = ceil(0.50 * L) = 8/11/15), strictly requiring current cycle raw value finite; mask smoothed M to NaN if close_ts < 1703898000000 (2023-12-30T01:00:00Z).\n   - Scale each active leg using causal trailing up to 540 cycles (180d, min_valid=90) RMS around zero with floor (0.02 flow, 0.003 funding %, 0.002 price return): phi = tanh(M / (2.0 * s)).\n   - Combine per profile mode to D[c_idx] (NaN if any required leg is NaN):\n     p01..p03: phi_I - phi_F; p04..p06: +phi_I; p07..p09: -phi_F; p10: phi_I_nat - phi_F_nat; p11: -phi_F_nat; p12: +phi_px; p13: phi_I - phi_F_usdtm; p14: phi_I + phi_F; p15: -phi_I + phi_F.\n   - Over trailing 180 calendar cycles (60d, min_valid=90) ending at c_idx (strictly requiring isfinite(D[c_idx])):\n     If max(win) - min(win) <= 1e-12: u_low = 0.0; u_high = 0.0; u = 0.50\n     Else: n_less = sum(win < D_now - 1e-12); n_greater = sum(win > D_now + 1e-12); n_equal = N_valid - n_less - n_greater;\n           u_low = n_less / N_valid; u_high = n_greater / N_valid; u = (n_less + 0.5 * n_equal) / N_valid.\n5. Stateful hourly simulation loop (t = 0 .. N-1, non-negative indices only):\n   - Always check price guard first: if C_ETH[t] or C_BTC[t] invalid -> flatten (dir_state=0, locked_g=0, miss_cycles=0), emit (0, 0).\n   - If close_ts[t] < 1709251200000 (2024-03-01T00:00:00Z): emit (0, 0), continue.\n   - Track acted_this_bar = False.\n   - If t is an 8h decision close (close_ts[t] % 28800000 == 3600000):\n     * If u_valid:\n         miss_cycles = 0\n         If dir_state == 0:\n           If u_low >= 0.80: open(+1); acted_this_bar = True\n           Elif u_high >= 0.80: open(-1); acted_this_bar = True\n         Elif dir_state == +1:\n           If u_high >= 0.80: open(-1); acted_this_bar = True\n           Elif u <= 0.50: flatten(); acted_this_bar = True\n         Elif dir_state == -1:\n           If u_low >= 0.80: open(+1); acted_this_bar = True\n           Elif u >= 0.50: flatten(); acted_this_bar = True\n         If dir_state != 0 and not acted_this_bar:\n           Check 25% beta-drift re-anchor (never increases locked_g); if triggered: acted_this_bar = True.\n     * Else (u is NaN):\n         If dir_state != 0:\n           miss_cycles += 1\n           If miss_cycles >= 4: flatten(); acted_this_bar = True\n   - If dir_state != 0 and not acted_this_bar:\n     * Compute sigma_eff_held = eval_sigma_eff(t, locked_u_ETH, locked_u_BTC).\n     * If finite: eff_now = max(sigma_eff_held, 0.10); if eff_now >= 1.50 * locked_sigma:\n         locked_g = min(locked_g, min(0.65, 0.08 / eff_now), locked_g * (locked_sigma / eff_now))\n         locked_sigma = eff_now\n   - Emit weights: w_ETH[t] = dir_state * locked_g * locked_u_ETH; w_BTC[t] = dir_state * locked_g * locked_u_BTC.",
+      "entry_rules": [
+        "Karar zamani ve ortak aktif kapi: Tamamlanmis 1s UTC bar izgarasinda (TIMEFRAME='1h', bar_ms=3600000) sinyal giris ve ters-donus kararlari yalnizca 8 saatlik fonlama uzlasmasindan 1 saat sonraki tamamlanmis bar kapanislarinda (01:00, 09:00, 17:00 UTC; bar_close_ts % 28800000 == 3600000) ve bar_close_ts >= 2024-03-01T00:00:00Z (1709251200000 ms; ilk karar kapanisi 2024-03-01T01:00:00Z = 1709254800000 ms) sonrasinda verilir.",
+        "On kosullar: Her iki sembolun 1s klines_1m kapanisi (>0, sonlu), u_valid=True, 1440 saatlik nedensel OLS beta hat_beta in [0.50, 2.00] ve 120s/480s cift yayilim oynakligi sigma_eff_new (>0, sonlu) sarttir; hat_beta veya sigma_eff_new NaN ise yeni giris/donus yapilmaz ve acik pozisyon varsa duzlenilir.",
+        "Yon-simetrik siki kuyruk giris/donus kurali: Duz pozisyonda (dir_state==0) u_low >= 0.80 ise dir_state=+1 (ETHUSDT uzun / BTCUSDT kisa), u_high >= 0.80 ise dir_state=-1 (ETHUSDT kisa / BTCUSDT uzun) acilir. Acik +1 pozisyonda u_high >= 0.80 ise dogrudan -1'e, acik -1 pozisyonda u_low >= 0.80 ise dogrudan +1'e donulur.",
+        "Agirlik kilitleme ve uygulama: Giris veya yon donusunde locked_beta=hat_beta, locked_u_ETH=+1/(1+locked_beta), locked_u_BTC=-locked_beta/(1+locked_beta), eff_entry=max(sigma_eff_new, 0.10), locked_g=min(0.65, 0.08/eff_entry) ve locked_sigma=eff_entry kilitlenir. Bar ici emir yoktur; hedef agirliklar (dir_state*locked_g*locked_u_ETH, dir_state*locked_g*locked_u_BTC) daima bir sonraki 1s barin acilisinda uygulanir."
+      ],
+      "exit_rules": [
+        "Fiyat korumasi (en yuksek oncelik, her tamamlanmis 1s bar kapanisinda): BTCUSDT veya ETHUSDT klines_1m kapanisindan herhangi biri NaN veya <= 0 ise iki hedef derhal (0.0, 0.0) yapilir ve durum sifirlanir.",
+        "Kapsayici medyan cikisi (8s karar kapanislarinda 01:00/09:00/17:00 UTC): u_valid=True iken acik +1 (ETH uzun/BTC kisa) pozisyonda u <= 0.50 (u_high >= 0.80 ile -1'e dogrudan donus haric) veya acik -1 (ETH kisa/BTC uzun) pozisyonda u >= 0.50 (u_low >= 0.80 ile +1'e dogrudan donus haric) ise iki hedef sonraki 1s acilis icin (0.0, 0.0) yapilir.",
+        "24s Hyblock kesinti tamponu (8s karar kapanislarinda): fiyatlar gecerliyken u_valid=False olursa duz pozisyon duz kalir; acik pozisyonda miss_cycles artirilir ve en fazla 3 ardisik eksik 8s dongu (<=24s) boyunca mevcut kilitli bacaklar korunur (1s fiyat korumasi ve 1s oynaklik kirpmasi aktif kalir); 4. ardisik eksik dongude (>=32s) iki hedef (0.0, 0.0) yapilir.",
+        "%25 goreli beta-kayma yeniden capalamasi (8s karar kapanislarinda, cikis/donus olmadiysa): |hat_beta - locked_beta| / locked_beta >= 0.25 ve hat_beta, sigma_eff_new sonluysa bacaklar yeni hat_beta'ya yeniden capalanir ve locked_g = min(locked_g, min(0.65, 0.08/max(sigma_eff_new, 0.10))), locked_sigma = max(locked_sigma, max(sigma_eff_new, 0.10)) ile brut asla artirilmaz.",
+        "Saatlik oynaklik-sicramasi tek yonlu kirpmasi (taze giris/donus/beta-capalama olmayan her tamamlanmis 1s bar kapanisinda, ara saatler ve kesinti tamponu dahil): fiilen elde tutulan (locked_u_ETH, locked_u_BTC) uzerinden sigma_eff_held hesaplanir; eff_now = max(sigma_eff_held, 0.10) >= 1.50 * locked_sigma ise locked_g = min(locked_g, min(0.65, 0.08/eff_now), locked_g * (locked_sigma/eff_now)), locked_sigma = eff_now olarak mandalsiz tek yonlu asagi kirpilir. Bar ici stop-loss, kar-al veya sabit sureli cikis yoktur."
+      ],
+      "position_sizing": "1 saatlik klines_1m log getirileriyle (r_s[t] = log(C_s[t]/C_s[t-1])) 60 gunluk (1440 saat, min_valid=720 ortak sonlu cift) nedensel OLS beta hat_beta = clip(Cov(r_ETH, r_BTC)/Var(r_BTC), 0.50, 2.00) (Var(r_BTC) <= 1e-12 ise NaN) hesaplanir. Birim brut beta-notr bacak vektoru: u_ETH = +1/(1+beta), u_BTC = -beta/(1+beta) (|u_ETH|+|u_BTC|=1.0, net BTC betasi=0.0). Hizli+yavas yilliklastirilmis yayilim oynakligi sigma_eff(t; u_E, u_B) = max(sigma_5d, sigma_20d) trailing 120s (min_valid=60) ve 480s (min_valid=240) ortak sonlu 1s getiri orneklem varyans/kovaryanslarindan sqrt(8760 * max(0, u_E^2*V_E + u_B^2*V_B + 2*u_E*u_B*C_EB)) olarak hesaplanir. Giris/donuste eff_entry = max(sigma_eff_new, 0.10), locked_g = min(0.65, 0.08/eff_entry) ve locked_sigma = eff_entry kilitlenir; toplam brut maruziyet daima <= 0.65x <= 1.0x ve leverage=1.0 sinirindadir. Maliyet varsayimi: harness taker_fee=0.0005/taraf + slippage=2 bps/taraf (birim brut basina 14 bps gidis-donus) ve gercek Binance USDT-M fonlama tahsilat/odemeleri.",
+      "leverage": 1.0,
+      "stop_loss": null,
+      "take_profit": null,
+      "parameters": [
+        {
+          "name": "profile",
+          "values": [
+            "p01",
+            "p02",
+            "p03",
+            "p04",
+            "p05",
+            "p06",
+            "p07",
+            "p08",
+            "p09",
+            "p10",
+            "p11",
+            "p12",
+            "p13",
+            "p14",
+            "p15"
+          ]
+        }
+      ],
+      "prediction": [
+        {
+          "metric": "research_sharpe_unmeasured_prior",
+          "low": -0.3,
+          "high": 1.2,
+          "note": "Olculmemis on-varsayim (18 ay aktif research, p01..p03); teshis araligi, ret kapisi degil."
+        },
+        {
+          "metric": "validation_sharpe_unmeasured_prior",
+          "low": -0.6,
+          "high": 1.1,
+          "note": "Olculmemis on-varsayim (10 ay validation, SE ~1.1); hedef net getiri > 0.0."
+        },
+        {
+          "metric": "max_drawdown_unmeasured_prior",
+          "low": 0.06,
+          "high": 0.18,
+          "note": "Olculmemis on-varsayim (%8 hedef oynaklik, 0.65x brut tavan, saatlik >=1.50x kirpma ile <= %25 hedefi)."
+        },
+        {
+          "metric": "annual_turnover_unmeasured_prior",
+          "low": 10.0,
+          "high": 24.0,
+          "note": "Olculmemis on-varsayim (5g-10g yumusatma + 0.50 medyan histerezisi ile dusuk devir; birim brut 14 bps / yayilim ~31.5 bps)."
+        }
+      ],
+      "kill_criteria": [
+        "Secili uygun profilin (eligible_variants={p01, p02, p03} icinden yalnizca research donemine gore secilip dondurulen tek adayın) research (2023-11-01..2025-08-31), validation (2025-09-01..2026-06-30) veya kilitli holdout/test (2026-07-01..2026-11-15) net getirisinin <= 0.0 olmasi.",
+        "Secili uygun profilin herhangi bir donemde (research, validation, holdout/test) veya birlesik izlemede max_drawdown > 0.25 olmasi, herhangi bir barda brut maruziyetin > 1.00 olmasi veya hesap tasfiyesi yasanmasi.",
+        "Gercek ileriye bakma (look-ahead), available_ts zamanlama ihlali, eksik veya yanlis ucret/kayma/fonlama hesabi, dondurulmus spec'ten uygulama sapmasi veya veri/politika/kod kimlik uyusmazligi saptanmasi."
+      ],
+      "gate_profile": "default",
+      "evidence_protocol": {
+        "eligible_variants": [
+          "p01",
+          "p02",
+          "p03"
+        ],
+        "observation": "exposure_block",
+        "block_days": 5,
+        "research_min": 60,
+        "validation_min": 30,
+        "holdout_min": 15,
+        "family_alpha": 0.05,
+        "rationale": "Politika: retrospective_archive / practical_historical_v1 (policy_id=f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32). Sabit split sinirlari: window_start=2023-11-01, research_end=2025-08-31, validation_end=2026-06-30, holdout_start=2026-07-01, window_end=2026-11-15 (tum profillerde ortak aktif baslangic 2024-03-01T00:00:00Z). Gozlem birimi ve bagimlilik: 8s karar donguleri 5g-10g yumusatma ve 60g histerezis nedeniyle seri bagimli oldugundan teshis amacli 5 gunluk aktif maruziyet bloklari (observation='exposure_block', block_days=5) ve pozisyon donemleri raporlanir; research_min=60, validation_min=30, holdout_min=15 ve family_alpha=0.05 yalnizca teshis/uyari referanslaridir, ASLA ret kapisi degildir. Uygun terfi havuzu: yalnizca binance_spot (hb_buy_volume/hb_sell_volume) ile 4-borsa hb_funding_rate ayrisma mekanizmasini kullanan p01 (L=15/5g), p02 (L=21/7g) ve p03 (L=30/10g). Terfi disi teshis kontrolleri (secilemez/terfi ettirilemez): p04..p06 (eslesik ufuklu yalniz binance_spot +phi_I), p07..p09 (eslesik ufuklu yalniz 4-borsa -phi_F), p10 (Hyblock'suz 1-e-1 klines_1m perp akis eksi native funding ikizi), p11 (Hyblock'suz yalniz native funding -phi_F_native), p12 (Hyblock'suz eslesik devirli 7g beta-duzeltilmis ETH-BTC fiyat momentumu), p13 (binance_spot eksi yalniz binance_perp_stable hb_funding_rate), p14 (co-movement rakip tezi +phi_I+phi_F), p15 (tam ters-isaret -phi_I+phi_F). Deterministik train-only secim: yalnizca research doneminde net_return > 0, max_drawdown <= 0.25, max_gross <= 1.00 ve 0 tasfiye saglayan eligible_variants icinden en yuksek research net getirisine sahip tek profil dondurulur (esitlikte daha dusuk research max_drawdown, sonra daha yavas ufuk p03>p02>p01). Kabul kosullari: dondurulmus secili profilin research, validation ve holdout/test net getirilerinin ayri ayri > 0 olmasi (taker_fee=0.0005/taraf, slippage=2 bps/taraf, gercek fonlama sonrasi), her donemde ve birlesik izlemede max_drawdown <= %25, brut maruziyet <= 1.0x, 0 tasfiye ve temiz uygulama/zamanlama/maliyet/kimlik denetimi. Sharpe, p-degeri, orneklem sayisi, 1.5x maliyet stresi, +1 bar gecikme stresi ve en iyi ay haric metrikleri yalnizca teshis ve siralama bilgisidir. Gecen sonuc qualified_historical ve historical_only olarak bildirilir; onceki test_exposure_count=3 seffafca korunur. Aday deneme sirasi: (1) statik/birim testler, (2) p01..p15 research+validation harness kosusu, (3) train-only tek profil dondurma ve p04..p15 raporlama, (4) bagimsiz audit-carbon/audit-neon, (5) kilitli holdout/test olcumu. Teknik retry (revizyon <=10, max 30 kombinasyon) yalnizca ekonomik kural degistirmeyen kod/API duzeltmesidir; isaret cevirme, yeni veri/esik veya teshis kolunu terfiye alma yeni bilimsel adaydir."
+      },
+      "notes_for_developer": [
+        "STRICT HARNESS STATIC RULE: Never use negative pandas .iloc/.iat indexing (e.g., iloc[-1]). Use positive .shift(n) lags or pure 1D NumPy arrays with strictly non-negative integer indices/slices (0..k).",
+        "DATASETS & ctx.hyblock API: Declare DATASETS = ['hb_buy_volume@binance_spot', 'hb_sell_volume@binance_spot', 'hb_funding_rate@binance_perp_stable', 'hb_funding_rate@binance_perp_coin', 'hb_funding_rate@bybit_perp_coin', 'hb_funding_rate@okx_perp_coin', 'klines_1m', 'funding']. ALWAYS call ctx.hyblock() with the BASE dataset name ('hb_buy_volume', 'hb_sell_volume', 'hb_funding_rate') and filter rows['exchange'] explicitly. Guard empty DataFrames and check symbol presence before calling on_bars.",
+        "NaN-SAFE CORRUPTION GUARD: Inspect non-null rows BEFORE dropping NaNs. Flag (~np.isfinite(val)) | (val < 0.0) for volume tables and (~np.isfinite(val)) | (np.abs(val) > 5.0) for funding tables. Attach finite dummy _flag = 1.0 on corrupt rows, aggregate with on_bars(..., '_flag', 'sum'), and wrap with np.nan_to_num(..., nan=0.0) so clean bars return 0.0 rather than NaN.",
+        "VOLUME ACTIVE-MINUTE COUNTING: On valid finite non-negative rows for variant in bucket_1..7, deduplicate on (symbol, exchange, variant, available_ts) with keep='last'. For active-minute count, take strictly positive rows (val > 0.0), union buy and sell (symbol, available_ts), deduplicate on (symbol, available_ts), attach _min_flag = 1.0, aggregate to 1h via on_bars(..., '_min_flag', 'sum') + nan_to_num(0.0). Because on_bars partitions available_ts strictly into disjoint 1h bars, summing bars [t-7..t] gives exact distinct positive minutes in the 8h block (require >= 240, corrupt_8h == 0, B_8h + S_8h > 0 for both ETHUSDT and BTCUSDT).",
+        "FUNDING EXTRACTION: Do NOT drop :00 boundary minutes. Keep variant=='native', check corruption on non-null rows, deduplicate valid rows on (symbol, exchange, available_ts) with keep='last', extract 1h last via on_bars(..., 'funding_rate', 'last') and count via on_bars(..., '_cnt_flag', 'sum') + nan_to_num(0.0). At 8h post-settlement closes (01:00, 09:00, 17:00 UTC), require cnt_1h >= 1 and corrupt_1h == 0 on ALL 4 exchanges for BOTH symbols.",
+        "CURRENT-CYCLE FINITE RULE & NO NESTED MEAN SUBTRACTION: Never emit rolling mean M_I[c] or M_F[c] if the current cycle raw input is NaN. Compute causal RMS_180 = sqrt(mean(x^2)) over trailing up to 540 calendar 8h cycles (min_valid=90) without subtracting a rolling mean; apply economic scale floors s_I >= 0.02, s_F >= 0.003 (s_px >= 0.002 for p12).",
+        "FAST O(1) HELD-WEIGHT VOLATILITY: Precompute 6 causal 1D NumPy arrays on the 1h grid (rolling 120h and 480h joint-valid sample Var(r_ETH), Var(r_BTC), Cov(r_ETH, r_BTC), requiring min_valid 60 and 240) plus 1440h causal OLS beta (min_valid=720). Evaluate sigma_eff(t; u_E, u_B) in O(1) at every hour.",
+        "NATIVE FUNDING FOR p10/p11 & PRICE MOMENTUM FOR p12: From ctx funding (only rows with settlement_ts < bar_close_ts), at each 8h decision close c (01:00/09:00/17:00 UTC), collect settlements with (c - 28800000) < settlement_ts < c, convert each via 100.0 * funding_rate * (8.0 / funding_interval_hours), require >=1 finite row with |val| <= 5.0 for both symbols, and average if multiple. For p12, compute causal 8h spread return d_px(c) = log(C_ETH(c)/C_ETH(c-1)) - hat_beta(c-1) * log(C_BTC(c)/C_BTC(c-1)) using strictly lagged hat_beta(c-1)."
+      ]
+    },
+    "evidence": [
+      {
+        "claim": "hb_buy_volume ve hb_sell_volume tablolari binance_spot uzerinde BTCUSDT ve ETHUSDT icin 2023-12-19 tarihinden arsiv sonuna kadar bucket_1..7 kovalariyla mevcuttur (available_ts = ts + 1 min); arsivde data bolgesinde 2, locked bolgesinde 8 eksik gun bulunur ve bunlar model tahmini degil gerceklesmis islemlerdir.",
+        "kind": "repository",
+        "reference": "catalog + archive_inventory (hb_buy_volume, hb_sell_volume)"
+      },
+      {
+        "claim": "hb_funding_rate tablosu BTCUSDT ve ETHUSDT icin binance_perp_stable (2023-11-27+), binance_perp_coin (2023-12-14+), bybit_perp_coin (2023-11-27+) ve okx_perp_coin (2023-11-27+) borsalarinda variant='native', sutun='funding_rate' (yuzde birimi, available_ts = ts + 1 min) olarak bulunur ve kilitli test bolgesinde (2026-07..2026-11) tam 0 eksik gune sahiptir.",
+        "kind": "repository",
+        "reference": "catalog + archive_inventory (hb_funding_rate)"
+      },
+      {
+        "claim": "Kayitli 31 hipotezin (H-0001..H-0031) hicbirinde binance_spot agresif hacim akisi ile cok-borsali perp fonlamasi birlikte kullanilmamistir; ayrica H-0027, H-0028, H-0030 ve H-0031 yonsel BTC+ETH tasarimlaridir.",
+        "kind": "repository",
+        "reference": "history_index + coverage + recent_hypotheses (H-0001..H-0031)"
+      },
+      {
+        "claim": "H-0028'de binance_perp_stable agresif hacmini terslemek (-I_perp p06: -%34.13 arastirma net) agir zarar vermis, spot-eksi-perp farkini (D = I_spot - I_perp) bozmus; buna karsin +I_spot (p05) arastirmada +%28.90 ve dogrulamada +%2.68 uretmistir. H-0030'da ise yonsel COIN-M eksi USDT-M fonlama yayilimi ortak fonlama duzeyini sadelestirerek sifir civarina inmis, tek-bacak +F_coin arastirmada +%13.13 sonra dogrulamada -%13.72'ye donmustur.",
+        "kind": "repository",
+        "reference": "native_lessons (task-9b96a3e83885051995ae20a390ff9cf1, task-9ccf29aab94110a33b8efbd869375f24)"
+      },
+      {
+        "claim": "Harness islem maliyeti taraf basina %0.05 taker ucreti + 2 bps kaymadir (birim brut basina 14 bps gidis-donus); tipik ETH-BTC betasi ~1.25 iken (u_ETH ~ 0.444) birim brut maliyeti beta-duzeltilmis ETH-BTC yayiliminda yaklasik 31.5 bps gidis-donus esigine karsilik gelir.",
+        "kind": "inference",
+        "reference": "catalog (How trades are simulated) + trading config (taker_fee=0.0005, slippage_bps=2.0)"
+      },
+      {
+        "claim": "Cash-and-carry arbitraj akislari yalnizca pozitif fonlama yuksekken spot alip perp sattigi icin, goreli spot akisindan goreli cok-borsali perp fonlamasini cikarmak (phi(M_I) - phi(M_F)) arbitraj karisikligini azaltirken gercek unleveraged spot birikimini ve spot-desteksiz kaldirac kopugunu izole eder; ancak bu etkinin 5g-10g ufkunda ~31.5 bps yayilim maliyetini ve ETH-BTC beta kaymasini her uc tarihsel donemde asip asmayacagi henuz olculmemis bir varsayimdir.",
+        "kind": "assumption",
+        "reference": "hypothesis mechanism (to be measured by harness across p01..p15)"
+      },
+      {
+        "claim": "Onayli muhendislik kurallari: negatif pandas .iloc/.iat yasaktir; on_bars bozukluk sayiminda NaN-guvenli dummy bayrak (_flag=1.0 + nan_to_num) kullanilmalidir; yerlesik fonlama icin :00 siniri korunarak 1s uzlasma sonrasi barlarda (01:00/09:00/17:00 UTC) on_bars(...,'last') + cnt>=1 kullanilmalidir; tek-bar hacim yankisini onlemek icin 8s blok basi boyutsuz oranlar esit agirlikli ortalanmalidir; mevcut dongu sonlu olmadan pencere sinyali uretilmemeli ve ic ice 60g ortalama-icinde-60g-sira adim ters-donusu yapilmamalidir.",
+        "kind": "repository",
+        "reference": "native_lessons (task-9ac434c4, task-d3f30aac, task-7e872c9d, task-e55588dd)"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "H-0028 (-I_perp ters trend ve cash-and-carry katlamasi) ve H-0030 (COIN-M eksi USDT-M ortak fonlama sadelesmesi) deneysel bulgularindan cikarilan temel sentez: binance_spot agresif akisini perp hacmiyle degil cok-borsali perp fonlamasiyla karsilastirmak (delta_I vs delta_F) hem cash-and-carry arbitrajini cebirsel olarak bastirir hem de her iki yonde fonlama tasimasini pozisyon lehine hizalar.",
+      "ETH eksi BTC goreli fonlama farkinda (F_ETH - F_BTC) dort 8s borsanin +%0.01 baz faiz kilidi ozdes olarak sifirlanir; her bacagi ic ice 60g ortalama cikarmadan yavas 180g sifir-merkezli RMS olcegiyle (ve 0.003% ekonomik fonlama tabaniyla) tanh uzayina esleyip tek asamali 60g siki kuyruk siralamasi uygulamak hem olu-bant gurultu patlamasini hem de sabit-adim ters-donusu hatasini ayni anda giderir.",
+      "Son bes native turun dordunde (H-0027, H-0028, H-0030, H-0031) yonsel BTC+ETH sablonu kullanildiktan sonra, cok-tablolu spot-akis x fonlama etkilesimini 1s yuksek hassasiyetli (1440s beta, 120/480s oynaklik, saatlik >=1.50x kirpma) beta-notr ETH-BTC ciftine tasimak hem kampanya cesitliligini artirir hem de boga/ayi piyasa suruklenmesini ve %25 azami dusus riskini yapisal olarak sinirlar.",
+      "H-0029 dersine uygun olarak uygun terfi havuzundaki her ufuk (L in {15, 21, 30}) icin bire bir eslesik tek-bilesen ablasyonlari (p04..p06 yalniz spot, p07..p09 yalniz fonlama) ile ortak takvimli Hyblock'suz ikiz (p10), yerli fonlama (p11), eslesik 7g beta-duzeltilmis fiyat trendi (p12), tek-borsa fonlama (p13), co-movement (p14) ve ters-isaret (p15) teshisleri bastan terfi disi olarak donduruldu."
+    ]
+  }
+}
