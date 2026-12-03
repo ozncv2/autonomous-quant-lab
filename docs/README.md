@@ -4,7 +4,7 @@ Bu klasör projeyi ilk kez okuyan birine (insan ya da ajan) sistemi baştan sona
 `README.md` (kök) ve kaynak dosyalar kullanılır. B'nin canlı işletim durumu `lab native doctor/status`,
 araştırma kayıtları `STATUS.md` ile okunur; tarihsel A kayıtları B'nin çalıştığı kanıtı değildir.
 
-Son güncelleme: 2026-11-30
+Son güncelleme: 2026-12-03
 
 `antigravity-native` branch'ini çalıştırmak için [güncel tek controller işletim sözleşmesini](14-antigravity-otonom-isletim.md) ve [tek devam prompt'unu](../ANTIGRAVITY_START.md) okuyun. Varsayılan `execution_mode=controller`, tek normal Gemini konuşması ve sınırlı custom worker kullanır; altı ayrı App projesi kurmaz. Belgeler 1–9 ortak çekirdek/A geçmişidir. Belgeler 10, 11 ve 13 eski lane mimarisini korur; bunlardaki model/izin/konuşma kurulum adımları controller moduna uygulanmaz. Sabit Hyblock arşivi ve üç dönemde net karlılık hedefleri belge 14'te korunur.
 
@@ -24,6 +24,7 @@ Son güncelleme: 2026-11-30
 | 12 | [12-antigravity-dogrulama.md](12-antigravity-dogrulama.md) | Önceki teslimin tarihli test kaydı; yeni kodun veya canlı App'in doğrulaması değildir |
 | 13 | [13-antigravity-son-adimlar.md](13-antigravity-son-adimlar.md) | Önceki altı proje native kabulünün tarihsel devam kılavuzu |
 | 14 | [14-antigravity-otonom-isletim.md](14-antigravity-otonom-isletim.md) | Güncel tek controller, gerçek native başlangıç, sınırlı worker, bakım/commit/push ve sürekli araştırma |
+| 15 | [15-uzaktan-vm-baglanti-ve-takip.md](15-uzaktan-vm-baglanti-ve-takip.md) | Başka bilgisayardan GCP VM'e (IAP SSH / Antigravity SSH / tarayıcı / GitHub) bağlanma ve ilerleme takibi |
 
 ## Bu belgeleri güncel tutmak
 
