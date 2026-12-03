@@ -1,0 +1,27 @@
+{
+  "task_id": "task-a345d88b0094423047797483162efcc6",
+  "kind": "developer",
+  "lane": "developer-neon",
+  "payload_hash": "aab64c18f0e6aa8743619c357974294d364241d540f6f8650e0ce321fe460802",
+  "hashes": {
+    "context_sha256": "eaef3355067ca67c098ba02d6d70415eb70a1cee405016a00769320c7b1f8112",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "outcome": "clarification_required",
+    "source": "",
+    "assumptions": [],
+    "deviations": [],
+    "data_anomalies": [],
+    "question": "The frozen spec requires evaluating a stream-specific flat_db guard inside sig_valid == True using tail_len = max(15, 2*H) and len(valid_tail) >= 2 guards strictly on each profile's active raw streams (spec.signal, pseudocode, exit_rules, notes_for_developer), but does not specify the exact flatness predicate, numeric tolerance, or multi-venue liquidation aggregation rule. Which exact flat_db definition should be implemented?",
+    "options": [
+      "Option 1 (ptp <= 1e-12, active raw streams, venue-resilient core3): On tail = [eval_c - tail_len + 1 .. eval_c] with tail_len = max(15, 2*H), define is_flat(arr) = (len(valid) >= 2) and (max(valid) - min(valid) <= 1e-12) where valid = arr[isfinite(arr)] (False when len(valid) < 2). Combine active raw streams with logical OR: need_spot -> is_flat(X_spot[tail]); need_liq -> apply Bybit reset mask when eval_close_ts >= BYBIT_RESET_MS, test T_v[tail] per active venue v in A (and S_v[tail] - L_v[tail] for liq_dir_only), and flag liq_flat iff fewer than min_venues active venues in A are non-flat (preserving 2/3 resilience for core3); need_ret -> is_flat(r_8h[tail]); need_rv -> is_flat(rv_8h[tail]); need_klp -> is_flat(I_kl_perp[tail]).",
+      "Option 2 (std_ddof1 <= 1e-6, active raw streams, strict any-venue-flat for core3): On tail = [eval_c - tail_len + 1 .. eval_c], define is_flat(arr) = (len(valid) >= 2) and (std(valid, ddof=1) <= 1e-6) (matching the sd_tau > 1e-6 stuck-feed guard). Combine active raw streams with logical OR as in Option 1, except flag liq_flat iff ANY active venue v in A has is_flat(T_v[tail]) (or S_v[tail] - L_v[tail] for liq_dir_only).",
+      "Option 3 (ptp <= 1e-12, active raw streams + M tail, venue-resilient core3): Same is_flat(arr) = (len(valid) >= 2) and (max(valid) - min(valid) <= 1e-12) and venue-resilient < min_venues rule as Option 1 (testing T_v[tail], plus S_v[tail] - L_v[tail] whenever phi_L is used in confirm_only/absorb_only/liq_dir_only), and additionally OR with is_flat(M[W_cal][-tail_len:]).",
+      "Option 4 (ptp <= 1e-12 on post-venue aggregated stream for liq): Same is_flat(arr) = (len(valid) >= 2) and (max(valid) - min(valid) <= 1e-12) combined with logical OR over active streams: X_spot[tail] (need_spot), aggregated z_tau[tail] (need_liq when w_liq/w_liq_unshifted is used) and/or phi_L[tail] (when phi_L is used), r_8h[tail] (need_ret), rv_8h[tail] (need_rv), and I_kl_perp[tail] (need_klp)."
+    ]
+  }
+}
