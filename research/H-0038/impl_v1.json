@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0038",
+  "spec_version": 1,
+  "created": "2026-12-03T05:03:04Z",
+  "files": [
+    "research/H-0038/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Implemented all 30 profiles (p01..p30) of frozen spec H-0038 v1 in float64 with strict lazy dataset loading: p01..p13 and p20..p29 load hb_funding_rate and hb_open_interest (enforcing J_v sample parity for p04..p09), p30 loads hb_open_interest only, p14..p16 load native funding and metrics_5m only, and p17..p19 load klines close only.",
+    "For native_twin (p14..p16, SHIFT_POST_MS=-3600000), ctx.funding_rate[sym] is sampled per post-settlement block (block_start_ts, block_close_ts] by taking the last non-null bar value in the block scaled by 100.0 (requiring finite and |rate_pct| <= 5.0); this works identically whether ctx.funding_rate is sparse on settlement bars or forward-filled by the harness without falsely rejecting repeated identical settled rates (e.g. 0.01% to 0.01%).",
+    "Causal >=3 consecutive finite block stuck guards (stuck_oi and stuck_s across pre, level_excess_honest, post_settle_hb, and native_twin) reset their run counter on non-finite blocks and track pre-masked raw values so streaks of length >= 3 stay masked until the underlying value changes.",
+    "Strictly avoided .open attribute access, open() calls, comments, docstrings, emojis, dunder names, negative shifts, and non-numeric/OS imports; verified bit-for-bit sign-flip symmetry between p02 and p13, Priority 2a exit independence from sigma_eff finiteness, every-1h-bar Priority 2b calendar outage guard outside the 8h boundary check, and defensive <= 1.0x portfolio gross clamp."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
