@@ -247,7 +247,8 @@ def refresh_supervisor(root: Path) -> dict:
     startup = status["startup"]
     record = startup.get("record") or {}
     if (not startup.get("process_verified") or status["service_observation"]["broker_process_verified"]
-            or status["queue"]["active_lanes"] or record.get("pid") == os.getpid()
+            or status["queue"]["active_lanes"] or status["queue"].get("active_batch")
+            or status["queue"].get("controller_busy") or record.get("pid") == os.getpid()
             or record.get("code_hash") == source_identity(root)["source_hash"]):
         return {"restart_requested": False}
     os.kill(record["pid"], signal.SIGTERM)

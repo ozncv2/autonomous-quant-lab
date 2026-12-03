@@ -1,10 +1,13 @@
 [runtime]
 enabled = true
 system_id = "antigravity-native"
-branch = "antigravity-native"
+branch = "antigravity-native-fast"
 directory = ".native-runtime"
 execution_mode = "controller"
 max_active = 1
+llm_parallelism = 2
+developer_static_retry = true
+verify_backtest_enabled = true
 max_pending_hypotheses = 2
 history_index_limit = 300
 poll_seconds = 10
@@ -25,12 +28,12 @@ max_drawdown = 0.25
 max_gross_exposure = 1.0
 
 [paths]
-data_dir = "H:/algoritmic_hyblock_agy_data"
-locked_dir = "H:/algoritmic_hyblock_agy_locked"
+data_dir = "/mnt/hyblock-data/hyblock_fast_data"
+locked_dir = "/mnt/hyblock-data/hyblock_fast_locked"
 
 [bootstrap]
-source_data_dir = "H:/algoritmic_hyblock_data"
-source_locked_dir = "H:/algoritmic_hyblock_locked"
+source_data_dir = "/mnt/hyblock-data/hyblock_data"
+source_locked_dir = "/mnt/hyblock-data/hyblock_locked"
 
 [lanes.analysis-carbon]
 model = "gemini-4-carbon"

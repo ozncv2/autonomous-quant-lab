@@ -7,11 +7,11 @@ import threading
 import time
 
 from lab.native.apply import apply_result, validate_result
-from lab.native.contracts import TerminalEvidence
+from lab.native.contracts import BatchReceipt, TerminalEvidence
 from lab.native.planner import plan
 from lab.native.processes import WorkerPool
 from lab.native.queue import ConflictError, QueueError, StaleAttemptError
-from lab.native.settings import assert_branch, controller_enabled, file_hash, lane_dir, runtime_dir, settings, source_identity
+from lab.native.settings import assert_branch, controller_enabled, file_hash, lane_dir, llm_parallelism, runtime_dir, settings, source_identity
 from lab.native.tasks import queue_for, remember
 from lab.native_host import native_process_environment
 from lab.paths import paths_for
@@ -91,9 +91,130 @@ class Broker:
                                        "attempt_id": attempt.attempt_id, "state": "ambiguous"})
             return
 
+    def _batch_recovery(self, batch) -> None:
+        if paths_for(self.root).stop.is_file():
+            return
+        marker = runtime_dir(self.root) / "recovery_requests" / f"{batch.batch_id}.json"
+        if marker.is_file() and time.time() - read_json(marker)["sent_at"] < 1800:
+            return
+        batch_dir = runtime_dir(self.root) / "batches" / batch.batch_id
+        receipt_target = str(batch_dir / "batch_receipt.json")
+        members = self.queue.batch_members(batch.batch_id)
+        member_summary = ", ".join(
+            f"(ordinal={m['ordinal']}, lane={m['lane']}, task={m['task_id']}, attempt={m['attempt_id']}, payload_hash={m['payload_hash']})"
+            for m in members
+        )
+        prompt = (
+            "Reconcile this native parallel batch using the installed native conversation/task status capability, "
+            "without launching another model worker or reading transcripts. Batch=" + batch.batch_id
+            + " manifest_hash=" + batch.manifest_hash + " invocation_nonce=" + batch.invocation_nonce
+            + " members=[" + member_summary + "]. "
+            "A lease or transport timeout does not prove termination. First reconcile any unresolved member receipts "
+            "in their lane outbox directories using source=native_metadata. Only when real native metadata proves "
+            "every member is terminal (and for not_started, proves the original pending invocation cannot start later), "
+            "atomically write a BatchReceipt JSON with version=1, source=native_metadata, matching batch_id, manifest_hash, "
+            "controller_id, source_hash, workflow_sha256, invocation_nonce, and exact member receipt/result SHA256 hashes to "
+            + receipt_target + ". If still active or unknown, leave the batch open and do not fabricate verification."
+        )
+        atomic_write_json(marker, {"sent_at": time.time(), "batch_id": batch.batch_id, "state": "dispatching"})
+        try:
+            self.transport(batch.controller_id, prompt)
+            atomic_write_json(marker, {"sent_at": time.time(), "batch_id": batch.batch_id, "state": "delivered"})
+        except (OSError, RuntimeError, subprocess.SubprocessError):
+            atomic_write_json(marker, {"sent_at": time.time(), "batch_id": batch.batch_id, "state": "ambiguous"})
+            return
+
+    def _safe_batch_dir(self, batch_id: str) -> Path:
+        base = runtime_dir(self.root)
+        target = base / "batches" / batch_id
+        for path in (target, target.parent):
+            if path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction()):
+                raise ValueError("Native batch directory cannot contain symlinks")
+        return target
+
+    def _collect_active_batch(self, events: list[dict]) -> None:
+        batch = self.queue.active_batch()
+        if batch is None:
+            return
+        if batch.state == "RESERVED":
+            self.queue.abort_batch_unsent(batch.batch_id, "Recovered unsent batch reservation before send intent")
+            events.append({"batch_id": batch.batch_id, "outcome": "aborted_unsent"})
+            return
+        try:
+            batch_dir = self._safe_batch_dir(batch.batch_id)
+            receipt_path = batch_dir / "batch_receipt.json"
+            if receipt_path.is_file():
+                raw = read_native_json(receipt_path)
+                evidence = BatchReceipt.model_validate(raw)
+                if evidence.metadata.get("conversation_id") not in (None, batch.controller_id):
+                    raise ValueError("Batch receipt conversation identity mismatch")
+                if evidence.source == "workflow_return" and evidence.metadata.get("conversation_id") != batch.controller_id:
+                    raise ValueError("Workflow batch receipt lacks controller conversation identity")
+                for member in evidence.members:
+                    outbox = lane_dir(self.root, member.lane) / "outbox" / member.task_id / member.attempt_id
+                    child_receipt = outbox / "receipt.json"
+                    if not child_receipt.is_file() or file_hash(child_receipt) != member.receipt_sha256:
+                        raise ValueError("Batch member receipt file hash mismatch")
+                    if member.terminal_state == "completed":
+                        child_result = outbox / "result.json"
+                        if not child_result.is_file() or file_hash(child_result) != member.result_sha256:
+                            raise ValueError("Batch member result file hash mismatch")
+                self.queue.close_batch(batch.batch_id, evidence)
+                events.append({"batch_id": batch.batch_id, "outcome": "batch_closed"})
+                return
+        except (OSError, ValueError, KeyError, QueueError) as error:
+            self.queue.mark_batch_reconciling(batch.batch_id, f"Untrusted batch receipt: {error}")
+            events.append({"batch_id": batch.batch_id, "outcome": "batch_receipt_rejected", "error": str(error)})
+            self._batch_recovery(self.queue.get_batch(batch.batch_id))
+            return
+
+        members = self.queue.batch_members(batch.batch_id)
+        attempts = [self.queue.get_attempt(item["attempt_id"]) for item in members]
+        all_terminal = bool(attempts) and all((not item.active) and (item.terminal_evidence is not None) for item in attempts)
+        any_needs_recovery = False
+        for item in members:
+            job = self.queue.get(item["task_id"])
+            error_file = lane_dir(self.root, item["lane"]) / "outbox" / item["task_id"] / item["attempt_id"] / "error.json"
+            if job.state == "WAITING_NATIVE_TERMINATION" or error_file.is_file():
+                any_needs_recovery = True
+                break
+        if all_terminal:
+            batch_dir = self._safe_batch_dir(batch.batch_id)
+            recovered = {
+                "version": 1,
+                "source": "broker_reconstruction",
+                "batch_id": batch.batch_id,
+                "manifest_hash": batch.manifest_hash,
+                "controller_id": batch.controller_id,
+                "invocation_nonce": batch.invocation_nonce,
+                "reconstructed_at": time.time(),
+                "members": [
+                    {
+                        "ordinal": item["ordinal"],
+                        "task_id": item["task_id"],
+                        "attempt_id": item["attempt_id"],
+                        "lane": item["lane"],
+                        "terminal_state": attempt.terminal_evidence.terminal_state if attempt.terminal_evidence else None,
+                    }
+                    for item, attempt in zip(members, attempts, strict=True)
+                ],
+            }
+            atomic_write_json(batch_dir / "recovered_manifest.json", recovered)
+            self.queue.mark_batch_reconciling(batch.batch_id, "All batch members terminated without final batch_receipt.json")
+            events.append({"batch_id": batch.batch_id, "outcome": "batch_missing_final_receipt"})
+            self._batch_recovery(self.queue.get_batch(batch.batch_id))
+        elif any_needs_recovery or batch.state == "RECONCILING":
+            if batch.state != "RECONCILING":
+                self.queue.mark_batch_reconciling(batch.batch_id, "Batch member requires native terminal reconciliation")
+            self._batch_recovery(self.queue.get_batch(batch.batch_id))
+
     def collect(self) -> list[dict]:
         events = []
         self.queue.reap_expired()
+        early_batch = self.queue.active_batch()
+        if early_batch is not None and early_batch.state == "RESERVED":
+            self.queue.abort_batch_unsent(early_batch.batch_id, "Recovered unsent batch reservation before send intent")
+            events.append({"batch_id": early_batch.batch_id, "outcome": "aborted_unsent"})
         states = ["DISPATCHED", "RUNNING", "WAITING_NATIVE_TERMINATION", "RESULT_READY"]
         for job in self.queue.list_jobs(states=states, limit=10000):
             if not job.attempt_id:
@@ -145,7 +266,12 @@ class Broker:
                 elif job.state == "WAITING_NATIVE_TERMINATION" or (directory / "error.json").is_file():
                     if job.state != "WAITING_NATIVE_TERMINATION":
                         self.queue.defer(job.task_id, "WAITING_NATIVE_TERMINATION", "Native workflow requires terminal recovery")
-                    self._recovery(self.queue.get(job.task_id), attempt)
+                    member_batch = self.queue.batch_for_attempt(attempt.attempt_id)
+                    if member_batch is not None and member_batch.active:
+                        if member_batch.state in ("SEND_INTENT", "INFLIGHT"):
+                            self.queue.mark_batch_reconciling(member_batch.batch_id, "Batch member requires native terminal recovery")
+                    else:
+                        self._recovery(self.queue.get(job.task_id), attempt)
             except (OSError, ValueError, KeyError, QueueError) as error:
                 events.append({"task_id": job.task_id, "outcome": "receipt_rejected", "error": str(error)})
                 if self.queue.get(job.task_id).state not in {"DONE", "APPLYING", "FAILED"}:
@@ -154,7 +280,13 @@ class Broker:
                     except QueueError:
                         pass
                 if attempt.active:
-                    self._recovery(self.queue.get(job.task_id), attempt)
+                    member_batch = self.queue.batch_for_attempt(attempt.attempt_id)
+                    if member_batch is not None and member_batch.active:
+                        if member_batch.state in ("SEND_INTENT", "INFLIGHT"):
+                            self.queue.mark_batch_reconciling(member_batch.batch_id, f"Batch member receipt rejected: {error}")
+                    else:
+                        self._recovery(self.queue.get(job.task_id), attempt)
+        self._collect_active_batch(events)
         return events
 
     def apply_ready(self) -> list[dict]:
@@ -184,9 +316,151 @@ class Broker:
                 return self._dispatch()
         return self._dispatch()
 
+    def _select_batch_pair(self, ready_jobs: list) -> tuple[str, str, list] | None:
+        if not controller_enabled(self.root) or llm_parallelism(self.root) < 2 or len(ready_jobs) < 2:
+            return None
+        first = ready_jobs[0]
+        if first.kind in {"idea", "critique"}:
+            partners = {"analysis-carbon": "analysis-neon", "analysis-neon": "analysis-carbon"}
+            other_lane = partners.get(first.lane)
+            round_id = first.payload.get("round_id")
+            if other_lane and round_id:
+                for candidate in ready_jobs[1:]:
+                    if (candidate.kind == first.kind and candidate.lane == other_lane
+                            and candidate.payload.get("round_id") == round_id):
+                        pair = sorted([first, candidate], key=lambda item: 0 if item.lane == "analysis-carbon" else 1)
+                        return first.kind, round_id, pair
+        elif first.kind == "audit":
+            partners = {"audit-carbon": "audit-neon", "audit-neon": "audit-carbon"}
+            other_lane = partners.get(first.lane)
+            hid = first.payload.get("hid")
+            cid = first.payload.get("hashes", {}).get("candidate_id")
+            if other_lane and hid and cid:
+                for candidate in ready_jobs[1:]:
+                    if (candidate.kind == "audit" and candidate.lane == other_lane
+                            and candidate.payload.get("hid") == hid
+                            and candidate.payload.get("hashes", {}).get("candidate_id") == cid):
+                        pair = sorted([first, candidate], key=lambda item: 0 if item.lane == "audit-carbon" else 1)
+                        return "audit", f"{hid}:{cid}", pair
+        return None
+
+    def _dispatch_batch(self, pair_kind: str, group_key: str, jobs: list) -> list[dict]:
+        events = []
+        current_source = source_identity(self.root)["source_hash"]
+        canonical_workflow = file_hash(self.root / "workflows/native_task.py")
+        rejected = False
+        for job in jobs:
+            workspace = lane_dir(self.root, job.lane)
+            try:
+                workflow = workspace / "workflows/native_task.py"
+                if any(path.is_symlink() for path in (workspace, workflow.parent, workflow)):
+                    raise ValueError("Pinned lane workflow cannot traverse symlinks")
+                if file_hash(workflow) != job.payload["hashes"]["workflow_sha256"] or canonical_workflow != job.payload["hashes"]["workflow_sha256"]:
+                    raise ValueError("Pinned lane workflow must be refreshed before dispatch")
+                expected_source = job.payload["hashes"].get("source_hash")
+                if expected_source and expected_source != current_source:
+                    raise ValueError("Framework source changed before dispatch; a fresh task is required")
+            except (OSError, ValueError, KeyError) as error:
+                self.queue.defer(job.task_id, "FAILED", "Lane workflow is unavailable before native dispatch: " + str(error))
+                events.append({"task_id": job.task_id, "lane": job.lane,
+                               "outcome": "dispatch_rejected", "error": str(error)})
+                rejected = True
+        if rejected or paths_for(self.root).stop.is_file():
+            return events
+        controller = self.queue.read_controller()
+        if controller is None:
+            return events
+        acceptance_sha = controller.metadata["acceptance_sha256"]
+        batch, attempts = self.queue.claim_batch(
+            [job.task_id for job in jobs],
+            pair_kind=pair_kind,
+            group_key=group_key,
+            source_hash=current_source,
+            workflow_sha256=canonical_workflow,
+            acceptance_sha256=acceptance_sha,
+            lease_seconds=int(self.config.get("lease_seconds", 7200)),
+            max_batch=llm_parallelism(self.root),
+        )
+        sent_intent = False
+        try:
+            for job, attempt in zip(jobs, attempts, strict=True):
+                workspace = lane_dir(self.root, job.lane)
+                if file_hash(workspace / "workflows/native_task.py") != job.payload["hashes"]["workflow_sha256"]:
+                    raise ValueError("Lane workflow differs from the pinned task workflow")
+                relative = f"inbox/{job.task_id}/{attempt.attempt_id}/task.json"
+                target = workspace / relative
+                for path in [target, *target.parents]:
+                    if path == workspace.parent:
+                        break
+                    if path.is_symlink():
+                        raise ValueError("Native inbox cannot contain symlinks")
+                packet = {
+                    "task_id": job.task_id,
+                    "attempt_id": attempt.attempt_id,
+                    "lease_token": attempt.lease_token,
+                    "payload_hash": job.payload_hash,
+                    "workflow_sha256": job.payload["hashes"]["workflow_sha256"],
+                    "payload": job.payload,
+                }
+                atomic_write_json(target, packet)
+            batch_dir = self._safe_batch_dir(batch.batch_id)
+            manifest_path = batch_dir / "manifest.json"
+            atomic_write_json(manifest_path, batch.manifest)
+            if paths_for(self.root).stop.is_file():
+                self.queue.abort_batch_unsent(batch.batch_id, "STOP appeared before batch send intent")
+                events.append({"batch_id": batch.batch_id, "outcome": "aborted_unsent"})
+                return events
+            self.queue.mark_batch_send_intent(batch.batch_id)
+            sent_intent = True
+            batch_rel = manifest_path.relative_to(self.root).as_posix()
+            control_rel = (runtime_dir(self.root) / "control/controller.json").relative_to(self.root).as_posix()
+            member_desc = ", ".join(f"{j.lane}:{j.task_id}/{a.attempt_id}" for j, a in zip(jobs, attempts, strict=True))
+            prompt = (
+                "Use ag-native-task in this registered B controller. Run the unchanged canonical "
+                "workflows/native_task.py with native run_workflow, explicit Cwd=" + json.dumps(str(self.root))
+                + " and args=" + json.dumps({"batch_file": batch_rel, "control_file": control_rel}) + ". "
+                "Batch=" + batch.batch_id + " members=[" + member_desc + "]. "
+                "The script runs both independent workers in parallel using their pinned research/data custom profiles "
+                "with separate clean contexts and writes per-child results/receipts followed by final batch_receipt.json. "
+                "Do not execute strategies yourself, mix peer outputs, include parent history, or ask the user. "
+                "Report only batch/task/attempt IDs; results go directly to the deterministic controller. "
+                "On a native error first reconcile actual native task status and terminal evidence; never clear an unknown batch."
+            )
+            delivery = self.transport(batch.controller_id, prompt)
+            atomic_write_json(batch_dir / "dispatch.json", {"delivered_at": time.time(), **delivery})
+            self.queue.mark_batch_inflight(batch.batch_id)
+            events.append({
+                "batch_id": batch.batch_id,
+                "pair_kind": pair_kind,
+                "group_key": group_key,
+                "members": [{"task_id": j.task_id, "attempt_id": a.attempt_id, "lane": j.lane} for j, a in zip(jobs, attempts, strict=True)],
+            })
+        except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, QueueError) as error:
+            if not sent_intent:
+                self.queue.abort_batch_unsent(batch.batch_id, f"Aborted unsent batch before send intent: {error}")
+                events.append({"batch_id": batch.batch_id, "outcome": "aborted_unsent", "error": str(error)})
+            else:
+                self.queue.mark_batch_reconciling(batch.batch_id, f"Ambiguous batch delivery: {error}")
+                for job in jobs:
+                    if self.queue.get(job.task_id).state not in {"DONE", "APPLYING", "FAILED", "WAITING_NATIVE_TERMINATION"}:
+                        try:
+                            self.queue.defer(job.task_id, "WAITING_NATIVE_TERMINATION", f"Ambiguous batch delivery: {error}")
+                        except QueueError:
+                            pass
+                events.append({"batch_id": batch.batch_id, "outcome": "reconciling", "error": str(error)})
+        return events
+
     def _dispatch(self) -> list[dict]:
         events = []
-        for job in self.queue.ready():
+        if paths_for(self.root).stop.is_file() or self.queue.active_batch() is not None:
+            return events
+        ready_jobs = self.queue.ready()
+        if not ready_jobs:
+            return events
+        pair = self._select_batch_pair(ready_jobs)
+        if pair is not None:
+            return self._dispatch_batch(*pair)
+        for job in ready_jobs:
             if paths_for(self.root).stop.is_file():
                 break
             active = self.queue.status()["active_lanes"]

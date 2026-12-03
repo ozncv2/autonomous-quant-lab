@@ -40,8 +40,16 @@ def system(tmp_root, monkeypatch):
         name = line.partition("=")[0].strip()
         if name == "execution_mode":
             lines[index] = 'execution_mode = "lanes"'
+        elif name == "branch":
+            lines[index] = 'branch = "antigravity-native"'
         elif name == "max_active":
             lines[index] = "max_active = 2"
+        elif name == "llm_parallelism":
+            lines[index] = "llm_parallelism = 1"
+        elif name == "developer_static_retry":
+            lines[index] = "developer_static_retry = false"
+        elif name == "verify_backtest_enabled":
+            lines[index] = "verify_backtest_enabled = false"
         elif name in {"data_dir", "locked_dir"}:
             lines[index] = name + " = " + json.dumps(str(root / ("data" if name == "data_dir" else "locked")))
     configuration.write_text("\n".join(lines) + "\n")

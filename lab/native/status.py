@@ -82,6 +82,13 @@ def render_native_status(root: Path) -> str:
         lines.extend(f"| {_inline(state)} | {count} |" for state, count in populated.items())
     else:
         lines.append("Kayıtlı native görev yok.")
+    active_batch = observed["queue"].get("active_batch")
+    if active_batch:
+        lines.extend([
+            "",
+            f"Aktif paralel batch: `{_inline(active_batch['batch_id'])}` ({_inline(active_batch['state'])}, "
+            f"{_inline(active_batch['pair_kind'])} / {_inline(active_batch['group_key'])}).",
+        ])
     lines.extend(["", "Kuyruktaki RUNNING/DISPATCHED etiketi tek başına canlı model kanıtı değildir. "
                   "Terminal kanıtı bilinmeyen görev, tamamlanmış veya yeniden kullanılabilir sayılmaz.",
                   "", "## Son native kararlar", ""])

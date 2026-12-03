@@ -2,8 +2,10 @@ from pathlib import Path
 
 from lab.native.apply import aggregate_audits, blocking_question
 from lab.native.context import related_evidence
-from lab.native.settings import digest, file_hash, runtime_dir, settings
-from lab.native.tasks import hypothesis_context, node, owned, remember, round_context
+from lab.harness.source_contract import P4A_CONTRACT_VERSION, p4a_eligibility
+from lab.native.settings import developer_static_retry_enabled, digest, file_hash, runtime_dir, settings, verify_backtest_enabled
+from lab.schemas import Spec
+from lab.native.tasks import hypothesis_context, lookup, node, owned, remember, round_context
 from lab.paths import paths_for
 from lab.registry import load_card, transition
 from lab.store import append_jsonl, atomic_write_json, read_json, read_jsonl
@@ -46,6 +48,56 @@ def _failure(root: Path, hid: str, result: dict) -> None:
         _retire(root, hid, reason)
 
 
+def _repair_count(root: Path, hid: str) -> int:
+    return sum(
+        1 for row in read_jsonl(paths_for(root).state / "native_lessons.jsonl")
+        if row.get("hypothesis_id") == hid and row.get("key", "").startswith(("worker:", "implementation:"))
+    )
+
+
+def _resolve_developer_tip(root: Path, queue, hid: str, version: int, root_key: str):
+    job = node(root, queue, key=root_key, kind="developer", lane="developer-neon", hid=hid,
+               context=hypothesis_context(root, hid, "developer"))
+    max_repairs = int(settings(root)["runtime"].get("max_implementation_repairs", 3))
+    max_steps = max_repairs + 2
+    visited = set()
+    for _ in range(max_steps):
+        if job.task_id in visited:
+            raise ValueError("Developer mechanical repair chain cycle detected")
+        visited.add(job.task_id)
+        if job.state != "DONE":
+            return job, None
+        applied = queue.get_apply(job.task_id).receipt
+        if (applied.get("outcome") == "implementation_rejected"
+                and applied.get("mechanical_retry")
+                and not applied.get("repair_exhausted")):
+            parent_id = applied.get("parent_task_id")
+            if parent_id is not None and parent_id != job.task_id:
+                raise ValueError("Developer mechanical repair receipt parent mismatch")
+            next_key = f"developer:{hid}:{version}:repair:{job.task_id}:{digest(applied)[:16]}"
+            existing = lookup(queue, next_key)
+            if existing is None:
+                if _repair_count(root, hid) >= max_repairs:
+                    return job, applied | {"repair_exhausted": True}
+                if not developer_static_retry_enabled(root):
+                    return job, applied
+            previous_output = queue.get_result(job.task_id)["output"]
+            repair_context = hypothesis_context(root, hid, "developer")
+            repair_context["previous_implementation_failure"] = {
+                "parent_task_id": job.task_id,
+                "spec_version": version,
+                "source_sha256": applied.get("source_sha256"),
+                "spec_sha256": applied.get("spec_sha256"),
+                "errors": list(applied.get("errors", [])),
+                "previous_source": (previous_output.get("source", "").rstrip() + "\n") if previous_output.get("source") else "",
+            }
+            job = node(root, queue, key=next_key, kind="developer", lane="developer-neon", hid=hid,
+                       context=repair_context)
+            continue
+        return job, applied
+    raise ValueError("Developer mechanical repair chain exceeded bounded depth")
+
+
 def plan_candidate(root: Path, queue, workers, hid: str) -> None:
     card = load_card(root, hid)
     version = card.current_spec_version
@@ -60,25 +112,45 @@ def plan_candidate(root: Path, queue, workers, hid: str) -> None:
     if status == "spec_ready":
         questions = read_jsonl(paths_for(root).questions_path(hid))
         key = f"developer:{hid}:{version}:{digest(questions)}"
-        job = node(root, queue, key=key, kind="developer", lane="developer-neon", hid=hid,
-                   context=hypothesis_context(root, hid, "developer"))
+        job, applied = _resolve_developer_tip(root, queue, hid, version, key)
         if job.state == "FAILED":
             _retire(root, hid, "Developer could not deliver a valid implementation after bounded retries")
         elif job.state == "DONE":
-            applied = queue.get_apply(job.task_id).receipt
             if applied.get("repair_exhausted"):
                 _retire(root, hid, "Repeated native implementation defects exhausted the repair budget")
             elif applied.get("outcome") == "implemented_source":
-                identity = {"version": version, "developer_task": job.task_id,
-                            "source_sha256": applied["source_sha256"]}
-                result = workers.request("leakcheck", hid, identity)
-                if result and not result["handled"]:
-                    if result.get("ok"):
-                        if load_card(root, hid).status == "spec_ready":
-                            transition(root, hid, "implemented", "Trusted native leakcheck passed", "developer")
-                    else:
-                        _failure(root, hid, result)
-                    workers.handled(result["operation_id"])
+                use_verify = False
+                spec_path = paths_for(root).spec_path(hid, version)
+                strategy_path = paths_for(root).hypothesis_dir(hid) / f"strategy_v{version}.py"
+                if verify_backtest_enabled(root) and spec_path.is_file() and strategy_path.is_file():
+                    spec_obj = Spec.model_validate(read_json(spec_path))
+                    use_verify, _ = p4a_eligibility(root, spec_obj, strategy_path.read_text(encoding="utf-8"))
+                if use_verify:
+                    identity = {
+                        "version": version,
+                        "developer_task": job.task_id,
+                        "source_sha256": applied["source_sha256"],
+                        "spec_sha256": file_hash(spec_path),
+                        "p4a_contract": P4A_CONTRACT_VERSION,
+                    }
+                    result = workers.request("verify_backtest", hid, identity)
+                    if result and not result["handled"]:
+                        if not result.get("ok"):
+                            _failure(root, hid, result)
+                        elif load_card(root, hid).status == "spec_ready":
+                            _failure(root, hid, result | {"error": "Worker returned without the required lifecycle transition"})
+                        workers.handled(result["operation_id"])
+                else:
+                    identity = {"version": version, "developer_task": job.task_id,
+                                "source_sha256": applied["source_sha256"]}
+                    result = workers.request("leakcheck", hid, identity)
+                    if result and not result["handled"]:
+                        if result.get("ok"):
+                            if load_card(root, hid).status == "spec_ready":
+                                transition(root, hid, "implemented", "Trusted native leakcheck passed", "developer")
+                        else:
+                            _failure(root, hid, result)
+                        workers.handled(result["operation_id"])
             elif load_card(root, hid).status == "spec_ready":
                 blocking_question(root, hid, "Native developer application needs correction: " + str(applied), task_id=job.task_id)
         return

@@ -33,6 +33,27 @@ def controller_enabled(root: Path) -> bool:
     return mode == "controller"
 
 
+def llm_parallelism(root: Path) -> int:
+    value = settings(root).get("runtime", {}).get("llm_parallelism", 1)
+    if type(value) is not int or value < 1 or value > 2:
+        raise ValueError("runtime.llm_parallelism must be an integer between 1 and 2")
+    return value
+
+
+def developer_static_retry_enabled(root: Path) -> bool:
+    value = settings(root).get("runtime", {}).get("developer_static_retry", False)
+    if type(value) is not bool:
+        raise ValueError("runtime.developer_static_retry must be a boolean")
+    return value
+
+
+def verify_backtest_enabled(root: Path) -> bool:
+    value = settings(root).get("runtime", {}).get("verify_backtest_enabled", False)
+    if type(value) is not bool:
+        raise ValueError("runtime.verify_backtest_enabled must be a boolean")
+    return value
+
+
 def runtime_dir(root: Path) -> Path:
     root = resolve_allowed_path(root, label="native checkout")
     value = settings(root).get("runtime", {}).get("directory", ".native-runtime")

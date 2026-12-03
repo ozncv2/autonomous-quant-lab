@@ -13,7 +13,8 @@ from uuid import uuid4
 from pydantic import TypeAdapter
 
 from lab.native.contracts import (
-    ApplyReceipt, Attempt, Job, LaneName, LaneReceipt, ResultEnvelope, SafeId,
+    ApplyReceipt, Attempt, BatchManifest, BatchMemberContract, BatchReceipt, DispatchBatch,
+    Job, LaneName, LaneReceipt, ResultEnvelope, SafeId,
     STATES, TaskPayload, TaskState, TerminalEvidence, canonical_json, json_hash,
 )
 
@@ -80,6 +81,33 @@ class NativeQueue:
                     state TEXT NOT NULL, started_at REAL NOT NULL, updated_at REAL NOT NULL,
                     steps TEXT NOT NULL DEFAULT '{}', receipt TEXT
                 );
+                CREATE TABLE IF NOT EXISTS dispatch_batches (
+                    batch_id TEXT PRIMARY KEY,
+                    controller_id TEXT NOT NULL,
+                    state TEXT NOT NULL,
+                    active INTEGER NOT NULL,
+                    manifest_hash TEXT NOT NULL,
+                    invocation_nonce TEXT NOT NULL,
+                    pair_kind TEXT NOT NULL,
+                    group_key TEXT NOT NULL,
+                    manifest TEXT NOT NULL,
+                    created_at REAL NOT NULL,
+                    updated_at REAL NOT NULL,
+                    close_evidence TEXT,
+                    reason TEXT
+                );
+                CREATE UNIQUE INDEX IF NOT EXISTS active_batch ON dispatch_batches(controller_id) WHERE active = 1;
+                CREATE TABLE IF NOT EXISTS batch_members (
+                    batch_id TEXT NOT NULL REFERENCES dispatch_batches(batch_id),
+                    ordinal INTEGER NOT NULL,
+                    task_id TEXT NOT NULL REFERENCES jobs(task_id),
+                    attempt_id TEXT NOT NULL REFERENCES attempts(attempt_id),
+                    lane TEXT NOT NULL,
+                    payload_hash TEXT NOT NULL,
+                    PRIMARY KEY(batch_id, ordinal),
+                    UNIQUE(batch_id, task_id),
+                    UNIQUE(attempt_id)
+                );
             """)
 
     @contextmanager
@@ -126,6 +154,41 @@ class NativeQueue:
                                "receipt": json.loads(row["receipt"]) if row["receipt"] else None})
 
     @staticmethod
+    def _batch(row: sqlite3.Row) -> DispatchBatch:
+        return DispatchBatch(
+            batch_id=row["batch_id"],
+            controller_id=row["controller_id"],
+            state=row["state"],
+            active=bool(row["active"]),
+            manifest_hash=row["manifest_hash"],
+            invocation_nonce=row["invocation_nonce"],
+            pair_kind=row["pair_kind"],
+            group_key=row["group_key"],
+            manifest=json.loads(row["manifest"]),
+            created_at=row["created_at"],
+            updated_at=row["updated_at"],
+            close_evidence=json.loads(row["close_evidence"]) if row["close_evidence"] else None,
+            reason=row["reason"],
+        )
+
+    @staticmethod
+    def _batch_summary(row: sqlite3.Row | None) -> dict[str, Any] | None:
+        if row is None:
+            return None
+        return {
+            "batch_id": row["batch_id"],
+            "controller_id": row["controller_id"],
+            "state": row["state"],
+            "pair_kind": row["pair_kind"],
+            "group_key": row["group_key"],
+            "manifest_hash": row["manifest_hash"],
+        }
+
+    @staticmethod
+    def _has_active_batch(db: sqlite3.Connection) -> bool:
+        return db.execute("SELECT 1 FROM dispatch_batches WHERE active = 1 LIMIT 1").fetchone() is not None
+
+    @staticmethod
     def _row(db: sqlite3.Connection, task_id: str) -> sqlite3.Row:
         TypeAdapter(SafeId).validate_python(task_id)
         row = db.execute("SELECT * FROM jobs WHERE task_id = ?", (task_id,)).fetchone()
@@ -145,6 +208,11 @@ class NativeQueue:
                 return receipt
             if db.execute("SELECT 1 FROM attempts WHERE lane = ? AND active = 1", (lane,)).fetchone():
                 raise ConflictError("Cannot replace an active lane registration")
+            if db.execute(
+                "SELECT 1 FROM batch_members bm JOIN dispatch_batches b ON bm.batch_id=b.batch_id "
+                "WHERE bm.lane = ? AND b.active = 1 LIMIT 1", (lane,)
+            ).fetchone():
+                raise ConflictError("Cannot replace a lane with an open native batch")
             occupied = db.execute("SELECT name FROM lanes WHERE conversation_id = ? AND name != ?",
                                   (receipt.conversation_id, lane)).fetchone()
             if occupied:
@@ -164,8 +232,8 @@ class NativeQueue:
             old = db.execute("SELECT receipt FROM controller WHERE singleton=1").fetchone()
             if old and old["receipt"] == encoded:
                 return receipt
-            if db.execute("SELECT 1 FROM attempts WHERE active=1").fetchone():
-                raise ConflictError("Cannot replace the controller while a native attempt is unresolved")
+            if db.execute("SELECT 1 FROM attempts WHERE active=1").fetchone() or self._has_active_batch(db):
+                raise ConflictError("Cannot replace the controller while a native attempt or batch is unresolved")
             db.execute("INSERT INTO controller VALUES (1, ?, ?) ON CONFLICT(singleton) DO UPDATE SET "
                        "receipt=excluded.receipt, updated_at=excluded.updated_at", (encoded, self._now()))
         return receipt
@@ -234,7 +302,8 @@ class NativeQueue:
     def ready(self, limit: int = 100) -> list[Job]:
         self.reap_expired()
         with self._connection() as db:
-            if db.execute("SELECT count(*) FROM attempts WHERE active = 1").fetchone()[0] >= self.max_active:
+            if (db.execute("SELECT count(*) FROM attempts WHERE active = 1").fetchone()[0] >= self.max_active
+                    or self._has_active_batch(db)):
                 return []
             shared = db.execute("SELECT 1 FROM controller WHERE singleton=1").fetchone()
             if shared and self.max_active != 1:
@@ -262,6 +331,8 @@ class NativeQueue:
             lane = shared or db.execute("SELECT * FROM lanes WHERE name = ?", (row["lane"],)).fetchone()
             if not lane or not lane["verified"]:
                 raise UnverifiedLaneError("Native registration requires operator or native metadata verification")
+            if self._has_active_batch(db):
+                raise NotReadyError("Native controller has an open batch")
             if db.execute("SELECT 1 FROM attempts WHERE lane = ? AND active = 1", (row["lane"],)).fetchone():
                 raise NotReadyError("Native lane is still occupied")
             if db.execute("SELECT count(*) FROM attempts WHERE active = 1").fetchone()[0] >= self.max_active:
@@ -276,6 +347,284 @@ class NativeQueue:
             db.execute("""UPDATE jobs SET state='DISPATCHED', attempt_id=?, updated_at=?,
                           retry_after=NULL, resume_state=NULL, reason=NULL WHERE task_id=?""", (attempt_id, now, task_id))
             return self._attempt(db.execute("SELECT * FROM attempts WHERE attempt_id=?", (attempt_id,)).fetchone())
+
+    def active_batch(self) -> DispatchBatch | None:
+        with self._connection() as db:
+            row = db.execute("SELECT * FROM dispatch_batches WHERE active = 1 LIMIT 1").fetchone()
+            return self._batch(row) if row else None
+
+    def get_batch(self, batch_id: str) -> DispatchBatch:
+        TypeAdapter(SafeId).validate_python(batch_id)
+        with self._connection() as db:
+            row = db.execute("SELECT * FROM dispatch_batches WHERE batch_id = ?", (batch_id,)).fetchone()
+            if row is None:
+                raise QueueError(f"Unknown batch: {batch_id}")
+            return self._batch(row)
+
+    def batch_members(self, batch_id: str) -> list[dict[str, Any]]:
+        TypeAdapter(SafeId).validate_python(batch_id)
+        with self._connection() as db:
+            rows = db.execute(
+                "SELECT batch_id, ordinal, task_id, attempt_id, lane, payload_hash "
+                "FROM batch_members WHERE batch_id = ? ORDER BY ordinal",
+                (batch_id,),
+            ).fetchall()
+            return [dict(row) for row in rows]
+
+    def batch_for_attempt(self, attempt_id: str) -> DispatchBatch | None:
+        TypeAdapter(SafeId).validate_python(attempt_id)
+        with self._connection() as db:
+            row = db.execute(
+                "SELECT b.* FROM dispatch_batches b JOIN batch_members bm ON b.batch_id = bm.batch_id "
+                "WHERE bm.attempt_id = ?",
+                (attempt_id,),
+            ).fetchone()
+            return self._batch(row) if row else None
+
+    def claim_batch(
+        self,
+        task_ids: list[str],
+        *,
+        pair_kind: str,
+        group_key: str,
+        source_hash: str,
+        workflow_sha256: str,
+        acceptance_sha256: str,
+        lease_seconds: float = 300,
+        max_batch: int = 2,
+    ) -> tuple[DispatchBatch, list[Attempt]]:
+        if not math.isfinite(lease_seconds) or lease_seconds <= 0:
+            raise ValueError("Lease duration must be positive and finite")
+        if max_batch < 1 or max_batch > 2 or not (1 <= len(task_ids) <= max_batch):
+            raise ValueError("Batch width out of supported range")
+        if len(set(task_ids)) != len(task_ids):
+            raise ValueError("Batch task IDs must be unique")
+        if pair_kind not in {"idea", "critique", "audit"}:
+            raise ValueError("Unsupported batch pair kind")
+        self.reap_expired()
+        now = self._now()
+        with self._connection(write=True) as db:
+            shared = db.execute("SELECT receipt FROM controller WHERE singleton=1").fetchone()
+            if shared is None or self.max_active != 1:
+                raise ConflictError("Batch dispatch requires a registered shared controller with max_active=1")
+            controller_receipt = LaneReceipt.model_validate_json(shared["receipt"])
+            if db.execute("SELECT 1 FROM attempts WHERE active = 1 LIMIT 1").fetchone():
+                raise NotReadyError("Native controller has an active attempt")
+            if self._has_active_batch(db):
+                raise NotReadyError("Native controller already has an open batch")
+            rows = [self._row(db, task_id) for task_id in task_ids]
+            lanes = set()
+            member_specs = []
+            for ordinal, row in enumerate(rows):
+                if row["state"] not in ("READY", "WAITING_QUOTA") or (
+                    row["retry_after"] is not None and row["retry_after"] > now
+                ):
+                    raise NotReadyError("Batch member task is not ready")
+                if row["lane"] in lanes:
+                    raise ConflictError("Batch members must occupy distinct lanes")
+                lanes.add(row["lane"])
+                payload = json.loads(row["payload"])
+                hashes = payload.get("hashes", {})
+                if row["kind"] != pair_kind:
+                    raise ConflictError("Batch member kind mismatch")
+                if pair_kind in {"idea", "critique"}:
+                    if payload.get("round_id") != group_key:
+                        raise ConflictError("Batch members must belong to the same research round")
+                elif f"{payload.get('hid')}:{hashes.get('candidate_id')}" != group_key:
+                    raise ConflictError("Batch audit members must bind the same candidate")
+                if hashes.get("workflow_sha256") != workflow_sha256:
+                    raise ConflictError("Batch member workflow hash mismatch")
+                profile_sha = hashes.get("worker_profile_sha256")
+                if not profile_sha:
+                    raise ConflictError("Batch member lacks worker_profile_sha256")
+                number = db.execute("SELECT count(*) FROM attempts WHERE task_id = ?", (row["task_id"],)).fetchone()[0] + 1
+                attempt_id, token = f"attempt-{uuid4().hex}", uuid4().hex
+                member_specs.append((ordinal, row, number, attempt_id, token, profile_sha))
+            batch_id = f"batch-{uuid4().hex}"
+            nonce = uuid4().hex
+            manifest = BatchManifest(
+                batch_id=batch_id,
+                controller_id=controller_receipt.conversation_id,
+                acceptance_sha256=acceptance_sha256,
+                source_hash=source_hash,
+                workflow_sha256=workflow_sha256,
+                invocation_nonce=nonce,
+                pair_kind=pair_kind,
+                group_key=group_key,
+                members=[
+                    BatchMemberContract(
+                        ordinal=ordinal,
+                        task_id=row["task_id"],
+                        attempt_id=attempt_id,
+                        lane=row["lane"],
+                        task_file=f"inbox/{row['task_id']}/{attempt_id}/task.json",
+                        payload_hash=row["payload_hash"],
+                        workflow_sha256=workflow_sha256,
+                        worker_profile_sha256=profile_sha,
+                    )
+                    for ordinal, row, _, attempt_id, _, profile_sha in member_specs
+                ],
+            )
+            manifest_dump = manifest.model_dump()
+            manifest_encoded = canonical_json(manifest_dump)
+            manifest_hash = json_hash(manifest_dump)
+            db.execute(
+                """INSERT INTO dispatch_batches (
+                       batch_id, controller_id, state, active, manifest_hash, invocation_nonce,
+                       pair_kind, group_key, manifest, created_at, updated_at
+                   ) VALUES (?, ?, 'RESERVED', 1, ?, ?, ?, ?, ?, ?, ?)""",
+                (batch_id, controller_receipt.conversation_id, manifest_hash, nonce,
+                 pair_kind, group_key, manifest_encoded, now, now),
+            )
+            attempts = []
+            for ordinal, row, number, attempt_id, token, _ in member_specs:
+                db.execute(
+                    """INSERT INTO attempts (attempt_id, task_id, lane, number, lease_token,
+                       lease_until, payload_hash, lane_receipt, state, active, created_at, updated_at)
+                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'DISPATCHED', 1, ?, ?)""",
+                    (attempt_id, row["task_id"], row["lane"], number, token, now + lease_seconds,
+                     row["payload_hash"], shared["receipt"], now, now),
+                )
+                db.execute(
+                    """UPDATE jobs SET state='DISPATCHED', attempt_id=?, updated_at=?,
+                       retry_after=NULL, resume_state=NULL, reason=NULL WHERE task_id=?""",
+                    (attempt_id, now, row["task_id"]),
+                )
+                db.execute(
+                    """INSERT INTO batch_members (batch_id, ordinal, task_id, attempt_id, lane, payload_hash)
+                       VALUES (?, ?, ?, ?, ?, ?)""",
+                    (batch_id, ordinal, row["task_id"], attempt_id, row["lane"], row["payload_hash"]),
+                )
+                attempts.append(self._attempt(db.execute("SELECT * FROM attempts WHERE attempt_id=?", (attempt_id,)).fetchone()))
+            batch = self._batch(db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone())
+            return batch, attempts
+
+    def mark_batch_send_intent(self, batch_id: str) -> DispatchBatch:
+        TypeAdapter(SafeId).validate_python(batch_id)
+        now = self._now()
+        with self._connection(write=True) as db:
+            row = db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone()
+            if row is None:
+                raise QueueError(f"Unknown batch: {batch_id}")
+            if row["state"] == "SEND_INTENT" and row["active"]:
+                return self._batch(row)
+            if not row["active"] or row["state"] != "RESERVED":
+                raise ConflictError("Batch send intent requires an active RESERVED batch")
+            db.execute("UPDATE dispatch_batches SET state='SEND_INTENT', updated_at=? WHERE batch_id=?", (now, batch_id))
+            return self._batch(db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone())
+
+    def mark_batch_inflight(self, batch_id: str) -> DispatchBatch:
+        TypeAdapter(SafeId).validate_python(batch_id)
+        now = self._now()
+        with self._connection(write=True) as db:
+            row = db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone()
+            if row is None:
+                raise QueueError(f"Unknown batch: {batch_id}")
+            if row["state"] == "INFLIGHT" and row["active"]:
+                return self._batch(row)
+            if not row["active"] or row["state"] != "SEND_INTENT":
+                raise ConflictError("Batch inflight transition requires an active SEND_INTENT batch")
+            db.execute("UPDATE dispatch_batches SET state='INFLIGHT', updated_at=? WHERE batch_id=?", (now, batch_id))
+            members = db.execute("SELECT task_id, attempt_id FROM batch_members WHERE batch_id=?", (batch_id,)).fetchall()
+            for member in members:
+                attempt = db.execute("SELECT state, active, invalidated, result_hash FROM attempts WHERE attempt_id=?",
+                                     (member["attempt_id"],)).fetchone()
+                if attempt and attempt["active"] and not attempt["invalidated"] and not attempt["result_hash"] and attempt["state"] == "DISPATCHED":
+                    db.execute("UPDATE attempts SET state='RUNNING', updated_at=? WHERE attempt_id=?",
+                               (now, member["attempt_id"]))
+                    db.execute("UPDATE jobs SET state='RUNNING', updated_at=? WHERE task_id=? AND state='DISPATCHED'",
+                               (now, member["task_id"]))
+            return self._batch(db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone())
+
+    def mark_batch_reconciling(self, batch_id: str, reason: str) -> DispatchBatch:
+        TypeAdapter(SafeId).validate_python(batch_id)
+        now = self._now()
+        with self._connection(write=True) as db:
+            row = db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone()
+            if row is None:
+                raise QueueError(f"Unknown batch: {batch_id}")
+            if not row["active"] or row["state"] not in ("SEND_INTENT", "INFLIGHT", "RECONCILING"):
+                raise ConflictError("Only active post-intent batches can enter reconciliation")
+            db.execute("UPDATE dispatch_batches SET state='RECONCILING', reason=?, updated_at=? WHERE batch_id=?",
+                       (reason, now, batch_id))
+            return self._batch(db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone())
+
+    def abort_batch_unsent(self, batch_id: str, reason: str) -> DispatchBatch:
+        TypeAdapter(SafeId).validate_python(batch_id)
+        now = self._now()
+        with self._connection(write=True) as db:
+            row = db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone()
+            if row is None:
+                raise QueueError(f"Unknown batch: {batch_id}")
+            if row["state"] == "ABORTED_UNSENT" and not row["active"]:
+                return self._batch(row)
+            if not row["active"] or row["state"] != "RESERVED":
+                raise ConflictError("Cannot abort a batch as unsent after send intent")
+            members = db.execute("SELECT task_id, attempt_id FROM batch_members WHERE batch_id=?", (batch_id,)).fetchall()
+            for member in members:
+                db.execute(
+                    "UPDATE attempts SET active=0, invalidated=1, state='ABORTED_UNSENT', updated_at=? WHERE attempt_id=?",
+                    (now, member["attempt_id"]),
+                )
+                db.execute(
+                    "UPDATE jobs SET state='READY', attempt_id=NULL, reason=?, updated_at=? WHERE task_id=? AND attempt_id=?",
+                    (reason, now, member["task_id"], member["attempt_id"]),
+                )
+            db.execute(
+                "UPDATE dispatch_batches SET state='ABORTED_UNSENT', active=0, reason=?, updated_at=? WHERE batch_id=?",
+                (reason, now, batch_id),
+            )
+            return self._batch(db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone())
+
+    def close_batch(self, batch_id: str, receipt: BatchReceipt | dict[str, Any]) -> DispatchBatch:
+        TypeAdapter(SafeId).validate_python(batch_id)
+        evidence = BatchReceipt.model_validate(receipt)
+        encoded = canonical_json(evidence.model_dump())
+        now = self._now()
+        with self._connection(write=True) as db:
+            row = db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone()
+            if row is None:
+                raise QueueError(f"Unknown batch: {batch_id}")
+            if row["state"] == "CLOSED" and not row["active"]:
+                if row["close_evidence"] != encoded:
+                    raise ConflictError("Conflicting batch close evidence")
+                return self._batch(row)
+            if not row["active"] or row["state"] not in ("SEND_INTENT", "INFLIGHT", "RECONCILING"):
+                raise ConflictError("Batch is not open for closing")
+            manifest = json.loads(row["manifest"])
+            if (evidence.batch_id != batch_id
+                    or evidence.manifest_hash != row["manifest_hash"]
+                    or evidence.controller_id != row["controller_id"]
+                    or evidence.invocation_nonce != row["invocation_nonce"]
+                    or evidence.source_hash != manifest["source_hash"]
+                    or evidence.workflow_sha256 != manifest["workflow_sha256"]):
+                raise ConflictError("Batch receipt identity mismatch")
+            members = db.execute(
+                "SELECT ordinal, task_id, attempt_id, lane, payload_hash FROM batch_members WHERE batch_id=? ORDER BY ordinal",
+                (batch_id,),
+            ).fetchall()
+            if len(evidence.members) != len(members):
+                raise ConflictError("Batch receipt member count mismatch")
+            for db_member, rec_member in zip(members, evidence.members, strict=True):
+                if (rec_member.ordinal != db_member["ordinal"]
+                        or rec_member.task_id != db_member["task_id"]
+                        or rec_member.attempt_id != db_member["attempt_id"]
+                        or rec_member.lane != db_member["lane"]
+                        or rec_member.payload_hash != db_member["payload_hash"]):
+                    raise ConflictError("Batch receipt member identity mismatch")
+                attempt = db.execute(
+                    "SELECT active, invalidated, terminal_state, result_hash FROM attempts WHERE attempt_id=?",
+                    (db_member["attempt_id"],),
+                ).fetchone()
+                if attempt is None or attempt["active"] or attempt["terminal_state"] != rec_member.terminal_state:
+                    raise ConflictError("All batch members must have confirmed matching terminal states before closing")
+                if rec_member.terminal_state == "completed" and not attempt["invalidated"] and not attempt["result_hash"]:
+                    raise ConflictError("Completed batch member lacks a durable result in queue")
+            db.execute(
+                "UPDATE dispatch_batches SET state='CLOSED', active=0, close_evidence=?, updated_at=? WHERE batch_id=?",
+                (encoded, now, batch_id),
+            )
+            return self._batch(db.execute("SELECT * FROM dispatch_batches WHERE batch_id=?", (batch_id,)).fetchone())
 
     def get_attempt(self, attempt_id: str) -> Attempt:
         TypeAdapter(SafeId).validate_python(attempt_id)
@@ -426,11 +775,37 @@ class NativeQueue:
 
     def next_result(self) -> Job | None:
         with self._connection() as db:
-            row = db.execute("""SELECT j.* FROM jobs j JOIN attempts a ON j.attempt_id=a.attempt_id
+            rows = db.execute("""SELECT j.* FROM jobs j JOIN attempts a ON j.attempt_id=a.attempt_id
                 WHERE j.state IN ('RESULT_READY', 'APPLYING') AND a.invalidated=0
                 AND a.terminal_state='completed' AND a.result IS NOT NULL
-                ORDER BY j.created_at, j.rowid LIMIT 1""").fetchone()
-            return self._job(row) if row else None
+                ORDER BY j.created_at, j.rowid""").fetchall()
+            for row in rows:
+                member = db.execute(
+                    "SELECT batch_id, ordinal FROM batch_members WHERE attempt_id=?",
+                    (row["attempt_id"],),
+                ).fetchone()
+                if member is not None and member["ordinal"] > 0:
+                    earlier = db.execute(
+                        """SELECT j.state AS job_state, a.active, a.invalidated, a.terminal_state
+                           FROM batch_members bm
+                           JOIN jobs j ON bm.task_id = j.task_id
+                           JOIN attempts a ON bm.attempt_id = a.attempt_id
+                           WHERE bm.batch_id = ? AND bm.ordinal < ?
+                           ORDER BY bm.ordinal""",
+                        (member["batch_id"], member["ordinal"]),
+                    ).fetchall()
+                    blocked = False
+                    for prev in earlier:
+                        if prev["job_state"] in ("DONE", "FAILED"):
+                            continue
+                        if not prev["active"] and prev["invalidated"] and prev["terminal_state"] is not None:
+                            continue
+                        blocked = True
+                        break
+                    if blocked:
+                        continue
+                return self._job(row)
+            return None
 
     def get_apply(self, task_id: str) -> ApplyReceipt | None:
         with self._connection() as db:
@@ -492,4 +867,13 @@ class NativeQueue:
             counts = dict.fromkeys(STATES, 0)
             counts.update({row["state"]: row["n"] for row in db.execute("SELECT state, count(*) AS n FROM jobs GROUP BY state")})
             active = {row["lane"]: row["attempt_id"] for row in db.execute("SELECT lane, attempt_id FROM attempts WHERE active=1")}
-            return {"counts": counts, "active_lanes": active, "max_active": self.max_active, "total": sum(counts.values())}
+            batch_row = db.execute("SELECT * FROM dispatch_batches WHERE active=1 LIMIT 1").fetchone()
+            active_batch = self._batch_summary(batch_row)
+            return {
+                "counts": counts,
+                "active_lanes": active,
+                "active_batch": active_batch,
+                "controller_busy": bool(active or active_batch is not None),
+                "max_active": self.max_active,
+                "total": sum(counts.values()),
+            }

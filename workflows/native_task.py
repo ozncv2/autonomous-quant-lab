@@ -1,9 +1,20 @@
+import asyncio
 import hashlib
 import json
 import os
 import re
 import tempfile
 from pathlib import Path, PurePosixPath, PureWindowsPath
+
+
+VALID_LANES = {
+    "analysis-carbon",
+    "analysis-neon",
+    "developer-neon",
+    "audit-carbon",
+    "audit-neon",
+    "data-neon",
+}
 
 
 def _canonical_bytes(value):
@@ -68,22 +79,24 @@ def _hex_digest(value):
     return value
 
 
-def _execution_context(workflow_args):
-    if not isinstance(workflow_args, dict):
-        raise ValueError("invalid_workflow_args")
-    canonical = Path.cwd().resolve()
-    if "lane" not in workflow_args:
-        return canonical, None
-    lane = workflow_args["lane"]
-    if lane not in {"analysis-carbon", "analysis-neon", "developer-neon", "audit-carbon", "audit-neon", "data-neon"}:
-        raise ValueError("invalid_logical_lane")
+def _verify_controller(canonical, workflow_args):
     relative = workflow_args.get("control_file", ".native-runtime/control/controller.json")
     controller = _read_json(_lane_path(canonical, relative))
-    if (controller.get("root") != str(canonical) or controller.get("accepted") is not True
-            or controller.get("conversation_id") != str(CONVERSATION_ID)
-            or controller.get("execution_mode") != "controller"
-            or controller.get("runtime_relative", "") + "/control/controller.json" != relative):
+    runtime_relative = controller.get("runtime_relative", "")
+    if (
+        controller.get("root") != str(canonical)
+        or controller.get("accepted") is not True
+        or controller.get("conversation_id") != str(CONVERSATION_ID)
+        or controller.get("execution_mode") != "controller"
+        or runtime_relative + "/control/controller.json" != relative
+    ):
         raise ValueError("unregistered_native_controller")
+    return controller, runtime_relative
+
+
+def _lane_workspace(canonical, lane):
+    if lane not in VALID_LANES:
+        raise ValueError("invalid_logical_lane")
     workspace = canonical.with_name(canonical.name + "_lanes") / lane
     for path in (workspace, *workspace.parents):
         if path.is_symlink() or (hasattr(path, "is_junction") and path.is_junction()):
@@ -91,7 +104,17 @@ def _execution_context(workflow_args):
     ownership = _read_json(workspace.parent / "native_ownership.json")
     if ownership.get("canonical_root") != str(canonical):
         raise ValueError("native_spool_ownership_mismatch")
-    return workspace.resolve(), canonical
+    return workspace.resolve()
+
+
+def _execution_context(workflow_args):
+    if not isinstance(workflow_args, dict):
+        raise ValueError("invalid_workflow_args")
+    canonical = Path.cwd().resolve()
+    if "lane" not in workflow_args:
+        return canonical, None
+    _verify_controller(canonical, workflow_args)
+    return _lane_workspace(canonical, workflow_args["lane"]), canonical
 
 
 def _atomic_json(root, relative, value):
@@ -229,6 +252,24 @@ def _existing_terminal(root, relative, task):
     return receipt["terminal_state"]
 
 
+def _verified_member_evidence(root, relative, task):
+    receipt_file = _lane_path(root, relative + "/receipt.json")
+    result_file = _lane_path(root, relative + "/result.json")
+    terminal = _existing_terminal(root, relative, task)
+    if terminal is None:
+        return None
+    receipt = _read_json(receipt_file)
+    if receipt.get("metadata", {}).get("conversation_id") != str(CONVERSATION_ID):
+        return None
+    receipt_sha = _digest(receipt_file.read_bytes())
+    result_sha = _digest(result_file.read_bytes()) if terminal == "completed" else None
+    return {
+        "terminal_state": terminal,
+        "receipt_sha256": receipt_sha,
+        "result_sha256": result_sha,
+    }
+
+
 def _inline_schema(schema):
     def has_refs(node):
         if isinstance(node, list):
@@ -273,27 +314,53 @@ def _inline_schema(schema):
     return walk(schema, frozenset())
 
 
-async def _run_native_task():
-    workflow_args = globals().get("args", {})
-    root, canonical = _execution_context(workflow_args)
-    task = _packet(root, workflow_args)
-    worker_type = "self"
-    if canonical is not None:
-        worker_type = "hyblock-data-worker" if task["payload"].get("kind") == "data" else "hyblock-research-worker"
-        profile = _lane_path(canonical, ".agents/agents/" + worker_type + ".md")
-        if _digest(profile.read_bytes()) != task["payload"]["hashes"].get("worker_profile_sha256"):
-            raise ValueError("native_worker_profile_identity_mismatch")
+def _worker_type(canonical, task):
+    if canonical is None:
+        return "self"
+    worker_type = "hyblock-data-worker" if task["payload"].get("kind") == "data" else "hyblock-research-worker"
+    profile = _lane_path(canonical, ".agents/agents/" + worker_type + ".md")
+    if _digest(profile.read_bytes()) != task["payload"]["hashes"].get("worker_profile_sha256"):
+        raise ValueError("native_worker_profile_identity_mismatch")
+    return worker_type
+
+
+async def _run_child(root, canonical, task, *, lane=None, ordinal=None, isolate_error=False):
+    worker_type = _worker_type(canonical, task)
     relative = "outbox/{}/{}".format(task["task_id"], task["attempt_id"])
     terminal = _existing_terminal(root, relative, task)
     if terminal is not None:
         log("native_task_replayed", task["task_id"], task["attempt_id"], task["payload_hash"], terminal)
-        return
+        evidence = _verified_member_evidence(root, relative, task)
+        return {
+            "ordinal": ordinal,
+            "task_id": task["task_id"],
+            "attempt_id": task["attempt_id"],
+            "lane": lane,
+            "payload_hash": task["payload_hash"],
+            "terminal_state": terminal,
+            "native_return_observed": True,
+            "receipt_sha256": evidence["receipt_sha256"] if evidence else None,
+            "result_sha256": evidence["result_sha256"] if evidence else None,
+        }
     directory = _lane_path(root, relative)
     directory.mkdir(parents=True, exist_ok=True)
     lock = _lane_path(root, relative + "/running.lock")
     try:
         descriptor = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     except FileExistsError:
+        if isolate_error:
+            return {
+                "ordinal": ordinal,
+                "task_id": task["task_id"],
+                "attempt_id": task["attempt_id"],
+                "lane": lane,
+                "payload_hash": task["payload_hash"],
+                "terminal_state": None,
+                "native_return_observed": False,
+                "error_type": "RuntimeError",
+                "receipt_sha256": None,
+                "result_sha256": None,
+            }
         raise RuntimeError("native_attempt_unresolved") from None
     with os.fdopen(descriptor, "wb") as stream:
         stream.write(_canonical_bytes({"task_id": task["task_id"], "attempt_id": task["attempt_id"]}))
@@ -307,8 +374,20 @@ async def _run_native_task():
         if terminal is not None:
             terminal_recorded = True
             log("native_task_replayed", task["task_id"], task["attempt_id"], task["payload_hash"], terminal)
-            return
-        phase("Native task")
+            evidence = _verified_member_evidence(root, relative, task)
+            return {
+                "ordinal": ordinal,
+                "task_id": task["task_id"],
+                "attempt_id": task["attempt_id"],
+                "lane": lane,
+                "payload_hash": task["payload_hash"],
+                "terminal_state": terminal,
+                "native_return_observed": True,
+                "receipt_sha256": evidence["receipt_sha256"] if evidence else None,
+                "result_sha256": evidence["result_sha256"] if evidence else None,
+            }
+        if not isolate_error:
+            phase("Native task")
         log("native_task_started", task["task_id"], task["attempt_id"], task["payload_hash"])
         worker_started = True
         schema = _inline_schema(task["payload"]["output_schema"])
@@ -360,11 +439,39 @@ async def _run_native_task():
         }
         result_sha256 = _atomic_json(root, relative + "/result.json", result)
         metadata = {"result_sha256": result_sha256, "conversation_id": str(CONVERSATION_ID)}
-        _atomic_json(root, relative + "/receipt.json", _receipt(task, "completed", metadata))
+        receipt_sha256 = _atomic_json(root, relative + "/receipt.json", _receipt(task, "completed", metadata))
         terminal_recorded = True
         log("native_task_completed", task["task_id"], task["attempt_id"], result_sha256)
         del output, result
-    except BaseException as error:
+        return {
+            "ordinal": ordinal,
+            "task_id": task["task_id"],
+            "attempt_id": task["attempt_id"],
+            "lane": lane,
+            "payload_hash": task["payload_hash"],
+            "terminal_state": "completed",
+            "native_return_observed": True,
+            "receipt_sha256": receipt_sha256,
+            "result_sha256": result_sha256,
+        }
+    except (asyncio.CancelledError, KeyboardInterrupt, SystemExit) as error:
+        error_record = {
+            "source": "workflow_error",
+            "task_id": task["task_id"],
+            "attempt_id": task["attempt_id"],
+            "payload_hash": task["payload_hash"],
+            "error_type": type(error).__name__,
+            "native_return_observed": worker_returned,
+            "cancelled_observed": isinstance(error, asyncio.CancelledError),
+        }
+        try:
+            _atomic_json(root, relative + "/error.json", error_record)
+        except Exception:
+            pass
+        if isinstance(error, asyncio.CancelledError):
+            raise asyncio.CancelledError("native_task_incomplete:{}:{}".format(task["task_id"], task["attempt_id"])) from None
+        raise
+    except Exception as error:
         error_record = {
             "source": "workflow_error",
             "task_id": task["task_id"],
@@ -373,14 +480,28 @@ async def _run_native_task():
             "error_type": type(error).__name__,
             "native_return_observed": worker_returned,
         }
+        receipt_sha256 = None
         try:
             _atomic_json(root, relative + "/error.json", error_record)
             if worker_returned and not terminal_recorded:
                 metadata = {"error_type": type(error).__name__, "conversation_id": str(CONVERSATION_ID)}
-                _atomic_json(root, relative + "/receipt.json", _receipt(task, "failed", metadata))
+                receipt_sha256 = _atomic_json(root, relative + "/receipt.json", _receipt(task, "failed", metadata))
                 terminal_recorded = True
-        except BaseException:
+        except Exception:
             pass
+        if isolate_error:
+            return {
+                "ordinal": ordinal,
+                "task_id": task["task_id"],
+                "attempt_id": task["attempt_id"],
+                "lane": lane,
+                "payload_hash": task["payload_hash"],
+                "terminal_state": "failed" if terminal_recorded else None,
+                "native_return_observed": worker_returned,
+                "error_type": type(error).__name__,
+                "receipt_sha256": receipt_sha256,
+                "result_sha256": None,
+            }
         raise RuntimeError("native_task_incomplete:{}:{}".format(task["task_id"], task["attempt_id"])) from None
     finally:
         if terminal_recorded or not worker_started:
@@ -388,6 +509,201 @@ async def _run_native_task():
                 lock.unlink()
             except FileNotFoundError:
                 pass
+
+
+def _validate_batch_manifest(canonical, runtime_relative, batch_file):
+    path = _lane_path(canonical, batch_file)
+    relative = path.relative_to(canonical)
+    runtime_parts = tuple(PurePosixPath(runtime_relative).parts)
+    if (
+        len(relative.parts) != len(runtime_parts) + 3
+        or relative.parts[:len(runtime_parts)] != runtime_parts
+        or relative.parts[len(runtime_parts)] != "batches"
+        or relative.parts[-1] != "manifest.json"
+    ):
+        raise ValueError("invalid_batch_manifest_path")
+    batch_id_dir = _identity(relative.parts[-2])
+    manifest = _read_json(path)
+    required = {
+        "version", "batch_id", "controller_id", "acceptance_sha256",
+        "source_hash", "workflow_sha256", "invocation_nonce",
+        "pair_kind", "group_key", "members",
+    }
+    if not isinstance(manifest, dict) or set(manifest) != required:
+        raise ValueError("invalid_batch_manifest")
+    if manifest["version"] != 1:
+        raise ValueError("unsupported_batch_manifest_version")
+    batch_id = _identity(manifest["batch_id"])
+    if batch_id != batch_id_dir:
+        raise ValueError("batch_path_identity_mismatch")
+    if manifest["controller_id"] != str(CONVERSATION_ID):
+        raise ValueError("batch_controller_mismatch")
+    _hex_digest(manifest["acceptance_sha256"])
+    _hex_digest(manifest["source_hash"])
+    workflow_sha = _hex_digest(manifest["workflow_sha256"])
+    canonical_workflow = _lane_path(canonical, "workflows/native_task.py")
+    if _digest(canonical_workflow.read_bytes()) != workflow_sha:
+        raise ValueError("batch_workflow_hash_mismatch")
+    if not isinstance(manifest["invocation_nonce"], str) or not manifest["invocation_nonce"]:
+        raise ValueError("missing_batch_nonce")
+    if manifest["pair_kind"] not in {"idea", "critique", "audit"}:
+        raise ValueError("invalid_batch_pair_kind")
+    if not isinstance(manifest["group_key"], str) or not manifest["group_key"]:
+        raise ValueError("missing_batch_group_key")
+    members = manifest["members"]
+    if not isinstance(members, list) or not (1 <= len(members) <= 2):
+        raise ValueError("invalid_batch_member_count")
+    seen_lanes, seen_tasks, seen_attempts = set(), set(), set()
+    prepared = []
+    for index, item in enumerate(members):
+        if not isinstance(item, dict) or set(item) != {
+            "ordinal", "task_id", "attempt_id", "lane", "task_file",
+            "payload_hash", "workflow_sha256", "worker_profile_sha256",
+        }:
+            raise ValueError("invalid_batch_member")
+        if item["ordinal"] != index:
+            raise ValueError("invalid_batch_ordinal")
+        task_id = _identity(item["task_id"])
+        attempt_id = _identity(item["attempt_id"])
+        lane = item["lane"]
+        if lane in seen_lanes or task_id in seen_tasks or attempt_id in seen_attempts:
+            raise ValueError("duplicate_batch_member_identity")
+        seen_lanes.add(lane)
+        seen_tasks.add(task_id)
+        seen_attempts.add(attempt_id)
+        workspace = _lane_workspace(canonical, lane)
+        task = _packet(workspace, {"task_file": item["task_file"]})
+        if (
+            task["task_id"] != task_id
+            or task["attempt_id"] != attempt_id
+            or task["payload_hash"] != _hex_digest(item["payload_hash"])
+            or task["workflow_sha256"] != workflow_sha
+            or item["workflow_sha256"] != workflow_sha
+            or task["payload"]["hashes"].get("worker_profile_sha256") != _hex_digest(item["worker_profile_sha256"])
+        ):
+            raise ValueError("batch_member_packet_mismatch")
+        _worker_type(canonical, task)
+        prepared.append({
+            "ordinal": index,
+            "lane": lane,
+            "workspace": workspace,
+            "task": task,
+            "relative_outbox": "outbox/{}/{}".format(task_id, attempt_id),
+        })
+    manifest_hash = _digest(_canonical_bytes(manifest))
+    batch_dir_rel = relative.parent.as_posix()
+    return manifest, manifest_hash, batch_dir_rel, prepared
+
+
+def _existing_batch_receipt(canonical, batch_dir_rel, manifest, manifest_hash, prepared):
+    receipt_path = _lane_path(canonical, batch_dir_rel + "/batch_receipt.json")
+    if not receipt_path.exists():
+        return False
+    receipt = _read_json(receipt_path)
+    if (
+        not isinstance(receipt, dict)
+        or receipt.get("version") != 1
+        or receipt.get("source") != "workflow_return"
+        or receipt.get("batch_id") != manifest["batch_id"]
+        or receipt.get("manifest_hash") != manifest_hash
+        or receipt.get("controller_id") != manifest["controller_id"]
+        or receipt.get("source_hash") != manifest["source_hash"]
+        or receipt.get("workflow_sha256") != manifest["workflow_sha256"]
+        or receipt.get("invocation_nonce") != manifest["invocation_nonce"]
+        or not isinstance(receipt.get("members"), list)
+        or len(receipt["members"]) != len(prepared)
+    ):
+        raise RuntimeError("unverified_existing_batch_receipt")
+    for item, rec in zip(prepared, receipt["members"]):
+        evidence = _verified_member_evidence(item["workspace"], item["relative_outbox"], item["task"])
+        if (
+            evidence is None
+            or rec.get("ordinal") != item["ordinal"]
+            or rec.get("task_id") != item["task"]["task_id"]
+            or rec.get("attempt_id") != item["task"]["attempt_id"]
+            or rec.get("lane") != item["lane"]
+            or rec.get("payload_hash") != item["task"]["payload_hash"]
+            or rec.get("terminal_state") != evidence["terminal_state"]
+            or rec.get("receipt_sha256") != evidence["receipt_sha256"]
+            or rec.get("result_sha256") != evidence["result_sha256"]
+        ):
+            raise RuntimeError("existing_batch_member_integrity_mismatch")
+    return True
+
+
+async def _run_native_batch(canonical, workflow_args):
+    _, runtime_relative = _verify_controller(canonical, workflow_args)
+    manifest, manifest_hash, batch_dir_rel, prepared = _validate_batch_manifest(
+        canonical, runtime_relative, workflow_args["batch_file"]
+    )
+    if _existing_batch_receipt(canonical, batch_dir_rel, manifest, manifest_hash, prepared):
+        log("native_batch_replayed", manifest["batch_id"], manifest_hash)
+        return
+    phase("Native batch")
+    log("native_batch_started", manifest["batch_id"], manifest_hash, len(prepared))
+
+    async def _run_member(item):
+        return await _run_child(
+            item["workspace"],
+            canonical,
+            item["task"],
+            lane=item["lane"],
+            ordinal=item["ordinal"],
+            isolate_error=True,
+        )
+
+    parallel_fn = globals().get("parallel")
+    if parallel_fn is not None:
+        await parallel_fn(prepared, _run_member)
+    else:
+        await asyncio.gather(*(_run_member(item) for item in prepared))
+
+    member_receipts = []
+    for item in prepared:
+        evidence = _verified_member_evidence(item["workspace"], item["relative_outbox"], item["task"])
+        if evidence is None:
+            log("native_batch_incomplete", manifest["batch_id"], item["task"]["task_id"], item["task"]["attempt_id"])
+            raise RuntimeError("native_batch_incomplete:" + manifest["batch_id"])
+        member_receipts.append({
+            "ordinal": item["ordinal"],
+            "task_id": item["task"]["task_id"],
+            "attempt_id": item["task"]["attempt_id"],
+            "lane": item["lane"],
+            "payload_hash": item["task"]["payload_hash"],
+            "terminal_state": evidence["terminal_state"],
+            "receipt_sha256": evidence["receipt_sha256"],
+            "result_sha256": evidence["result_sha256"],
+        })
+    batch_receipt = {
+        "version": 1,
+        "source": "workflow_return",
+        "batch_id": manifest["batch_id"],
+        "manifest_hash": manifest_hash,
+        "controller_id": manifest["controller_id"],
+        "source_hash": manifest["source_hash"],
+        "workflow_sha256": manifest["workflow_sha256"],
+        "invocation_nonce": manifest["invocation_nonce"],
+        "members": member_receipts,
+        "metadata": {
+            "conversation_id": str(CONVERSATION_ID),
+            "member_count": len(member_receipts),
+            "pair_kind": manifest["pair_kind"],
+            "group_key": manifest["group_key"],
+        },
+    }
+    _atomic_json(canonical, batch_dir_rel + "/batch_receipt.json", batch_receipt)
+
+
+async def _run_native_task():
+    workflow_args = globals().get("args", {})
+    if not isinstance(workflow_args, dict):
+        raise ValueError("invalid_workflow_args")
+    if "batch_file" in workflow_args:
+        await _run_native_batch(Path.cwd().resolve(), workflow_args)
+        return
+    root, canonical = _execution_context(workflow_args)
+    task = _packet(root, workflow_args)
+    await _run_child(root, canonical, task, lane=workflow_args.get("lane"), isolate_error=False)
 
 
 await _run_native_task()

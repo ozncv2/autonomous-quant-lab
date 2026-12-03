@@ -52,7 +52,7 @@ _PACKAGE_CACHE: dict[tuple[str, str], tuple[tuple, dict[str, Any]]] = {}
 
 def _branch(root: Path) -> str:
     branch = assert_branch(root)
-    if branch != "antigravity-native":
+    if branch != "antigravity-native" and not branch.startswith("antigravity-native-"):
         raise ValueError("Publication is restricted to antigravity-native")
     return branch
 

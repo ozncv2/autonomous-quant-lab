@@ -274,7 +274,7 @@ class WorkerPool:
         return resolve_oom_operations(self.root, incident_id=incident_id)
 
     def request(self, action: str, hid: str, identity: dict) -> dict | None:
-        if action not in {"leakcheck", "backtest", "holdout"}:
+        if action not in {"leakcheck", "backtest", "verify_backtest", "holdout"}:
             raise ValueError("Unsupported trusted worker action")
         manifest = paths_for(self.root).data_dir / "manifest.jsonl"
         bound = identity | {"execution": {"source_hash": source_identity(self.root)["source_hash"],

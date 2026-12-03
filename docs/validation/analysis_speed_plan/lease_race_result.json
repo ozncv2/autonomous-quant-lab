@@ -1,0 +1,16 @@
+{
+  "probe": "durable_uncollected_result_does_not_survive_lease_as_accepted_result",
+  "fixture_only": true,
+  "production_state_modified": false,
+  "source_functions": [
+    "NativeQueue.reap_expired",
+    "NativeQueue.confirm_terminal",
+    "NativeQueue.submit_result"
+  ],
+  "result_written_before_expiry": true,
+  "db_result_unsubmitted_at_expiry": true,
+  "attempt_invalidated_after_expiry": true,
+  "late_submission_rejected": true,
+  "raw_files_preserved": true,
+  "passed": true
+}

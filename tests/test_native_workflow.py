@@ -245,7 +245,8 @@ def test_interrupted_native_await_does_not_fabricate_terminal_receipt(native_lan
         calls.append(True)
         raise exception
 
-    with pytest.raises(RuntimeError, match="native_task_incomplete") as caught:
+    expected = asyncio.CancelledError if isinstance(exception, asyncio.CancelledError) else RuntimeError
+    with pytest.raises(expected, match="native_task_incomplete") as caught:
         _execute(lane, worker, {"task_file": relative})
     output_dir = lane / "outbox/task-1/attempt-1"
     assert "PRIVATE_NATIVE_ERROR" not in str(caught.value)

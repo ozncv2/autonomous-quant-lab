@@ -200,7 +200,7 @@ TURN_WRAPPER_RESERVE = 768
 PRIMARY_FINAL_KEYS = frozenset({
     "proposals", "independent_critiques", "card", "spec", "source",
     "request", "origin", "candidate_id", "candidate_binding",
-    "previous_task_failure", "round_id", "split", "trading",
+    "previous_implementation_failure", "previous_task_failure", "round_id", "split", "trading",
     "implementation_limits", "policy", "policy_id", "user_guidance",
     "test_exposure_count",
 })
@@ -208,7 +208,7 @@ PRIMARY_CONTEXT_KEYS = (
     "proposals", "independent_critiques", "related_history", "card", "spec", "source",
     "implementation", "results", "audit", "leakcheck", "questions", "previous_audits",
     "strategy_contract", "context_api", "request", "origin", "candidate_id",
-    "candidate_binding", "previous_task_failure", "round_id", "split", "trading",
+    "candidate_binding", "previous_implementation_failure", "previous_task_failure", "round_id", "split", "trading",
     "implementation_limits", "policy", "policy_id", "user_guidance", "free_sources",
     "catalog", "coverage", "archive_inventory", "native_lessons", "test_exposure_count",
     "history_total_count", "history_index_scope", "history_index_limit",

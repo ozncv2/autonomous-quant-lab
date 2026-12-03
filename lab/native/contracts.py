@@ -153,3 +153,112 @@ class ApplyReceipt(NativeContract):
     updated_at: float
     steps: dict[str, Any] = Field(default_factory=dict)
     receipt: dict[str, Any] | None = None
+
+
+BatchState = Literal[
+    "RESERVED", "SEND_INTENT", "INFLIGHT", "RECONCILING", "CLOSED", "ABORTED_UNSENT",
+]
+BATCH_STATES = (
+    "RESERVED", "SEND_INTENT", "INFLIGHT", "RECONCILING", "CLOSED", "ABORTED_UNSENT",
+)
+
+
+class BatchMemberContract(NativeContract):
+    ordinal: int = Field(ge=0)
+    task_id: SafeId
+    attempt_id: SafeId
+    lane: LaneName
+    task_file: Nonempty
+    payload_hash: Digest
+    workflow_sha256: Digest
+    worker_profile_sha256: Digest
+
+
+class BatchManifest(NativeContract):
+    version: Literal[1] = 1
+    batch_id: SafeId
+    controller_id: Nonempty
+    acceptance_sha256: Digest
+    source_hash: Digest
+    workflow_sha256: Digest
+    invocation_nonce: Nonempty
+    pair_kind: Literal["idea", "critique", "audit"]
+    group_key: Nonempty
+    members: list[BatchMemberContract]
+
+    @model_validator(mode="after")
+    def valid_members(self) -> Self:
+        if not 1 <= len(self.members) <= 2:
+            raise ValueError("Batch manifest requires one or two members")
+        if [item.ordinal for item in self.members] != list(range(len(self.members))):
+            raise ValueError("Batch member ordinals must be sequential from zero")
+        if len({item.task_id for item in self.members}) != len(self.members):
+            raise ValueError("Batch member task IDs must be unique")
+        if len({item.attempt_id for item in self.members}) != len(self.members):
+            raise ValueError("Batch member attempt IDs must be unique")
+        if len({item.lane for item in self.members}) != len(self.members):
+            raise ValueError("Batch members must occupy distinct lanes")
+        if any(item.workflow_sha256 != self.workflow_sha256 for item in self.members):
+            raise ValueError("Batch member workflow hash mismatch")
+        return self
+
+
+class BatchMemberReceipt(NativeContract):
+    ordinal: int = Field(ge=0)
+    task_id: SafeId
+    attempt_id: SafeId
+    lane: LaneName
+    payload_hash: Digest
+    terminal_state: Literal["completed", "failed", "cancelled", "not_started"]
+    receipt_sha256: Digest
+    result_sha256: Digest | None = None
+
+    @model_validator(mode="after")
+    def completed_has_result(self) -> Self:
+        if self.terminal_state == "completed" and self.result_sha256 is None:
+            raise ValueError("Completed batch member receipt requires result_sha256")
+        return self
+
+
+class BatchReceipt(NativeContract):
+    version: Literal[1] = 1
+    source: Literal["workflow_return", "native_metadata", "operator_verified"]
+    batch_id: SafeId
+    manifest_hash: Digest
+    controller_id: Nonempty
+    source_hash: Digest
+    workflow_sha256: Digest
+    invocation_nonce: Nonempty
+    members: list[BatchMemberReceipt]
+    metadata: dict[str, Any] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def valid_receipt(self) -> Self:
+        if not 1 <= len(self.members) <= 2:
+            raise ValueError("Batch receipt requires one or two members")
+        if [item.ordinal for item in self.members] != list(range(len(self.members))):
+            raise ValueError("Batch receipt member ordinals must be sequential from zero")
+        if len({item.task_id for item in self.members}) != len(self.members):
+            raise ValueError("Batch receipt task IDs must be unique")
+        if len({item.attempt_id for item in self.members}) != len(self.members):
+            raise ValueError("Batch receipt attempt IDs must be unique")
+        if len({item.lane for item in self.members}) != len(self.members):
+            raise ValueError("Batch receipt lanes must be unique")
+        canonical_json(self.metadata)
+        return self
+
+
+class DispatchBatch(NativeContract):
+    batch_id: SafeId
+    controller_id: Nonempty
+    state: BatchState
+    active: bool
+    manifest_hash: Digest
+    invocation_nonce: Nonempty
+    pair_kind: Nonempty
+    group_key: Nonempty
+    manifest: dict[str, Any]
+    created_at: float
+    updated_at: float
+    close_evidence: dict[str, Any] | None = None
+    reason: str | None = None

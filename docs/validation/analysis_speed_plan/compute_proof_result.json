@@ -1,0 +1,465 @@
+{
+  "created_utc": "2026-12-03T16:34:11.274409+00:00",
+  "reviewed_git_sha": "f7157b7f42cd3993ba3ecf67f291fd1e94653300",
+  "environment": {
+    "python": "3.13.5",
+    "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+    "no_site": true,
+    "numpy": "2.5.5",
+    "pandas": "3.1.1",
+    "pydantic": "2.14.4",
+    "pyarrow": "26.0.1",
+    "pytest": "9.2.0"
+  },
+  "source_sha256": {
+    "lab/harness/leak.py": "dca7a76f9e571353c2cd1eed1f6aa4fb5301857067e663a62a5feeff03a44a20",
+    "lab/harness/api.py": "5ad9a18514f975960991640b6be6faee03b94beb09ae092a1bca3571beaa9cb6",
+    "lab/harness/runner.py": "e1819657759f0828cbc029680da588a0e7a98febe8d815142387dcb6ad7bd802",
+    "lab/native/worker.py": "4134e9121cbf94233a046866c31219ff9c921e128b7f668826ed8f7a69439f21",
+    "lab/harness/simulate.py": "6806f6d79ea96da83218ae888377b716f54e5320af91a768ca2dab64146e496a",
+    "config/system.toml": "f89b38fd9abe8ee5718cccd8fee5ac771419c7a40dc2f27c47cad758c2bc2441"
+  },
+  "scope": "Actual repository validators on synthetic contexts, in sequential fresh processes.",
+  "limitations": [
+    "Not a VM/native App acceptance test and not a speed benchmark.",
+    "No full _checks data loader, candidate freeze, simulation, ledger or holdout run.",
+    "This proves the listed counterexamples, not universal equivalence of any new implementation."
+  ],
+  "assertions": {
+    "deterministic_control_passes_and_matches": true,
+    "prefix_checks_do_not_prove_cross_process_determinism": true,
+    "same_source_can_pass_then_fail_independent_checks": true,
+    "per_call_rng_positive_control_is_detected": true
+  },
+  "all_assertions_pass": true,
+  "probes": [
+    {
+      "all_tested_checks_pass": true,
+      "case": "deterministic_causal",
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "environment": {
+        "no_site": true,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "pyarrow": "26.0.1",
+        "pydantic": "2.14.4",
+        "pytest": "9.2.0",
+        "python": "3.13.5"
+      },
+      "first_weight": 0.0197375320224904,
+      "guarded_import_and_calls_passed": true,
+      "hyblock_dependency_errors": [],
+      "hyblock_fixture_schema": {
+        "available_ts": "int64",
+        "exchange": "string",
+        "long_count": "float64",
+        "long_liquidation": "float64",
+        "short_count": "float64",
+        "short_liquidation": "float64",
+        "ts": "int64",
+        "variant": "string"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "seed": 0,
+      "source_sha256": "399e3c816fdbc10cf641e762af5de3b2b5d563ee7eb0fedd65eaa4df6fde0b41",
+      "static_errors": [],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "714591742e712fe6ad37c0dd7487f2e4e3f58c4b018d8d012bc22bd1a025311f"
+    },
+    {
+      "all_tested_checks_pass": true,
+      "case": "deterministic_causal",
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "environment": {
+        "no_site": true,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "pyarrow": "26.0.1",
+        "pydantic": "2.14.4",
+        "pytest": "9.2.0",
+        "python": "3.13.5"
+      },
+      "first_weight": 0.0197375320224904,
+      "guarded_import_and_calls_passed": true,
+      "hyblock_dependency_errors": [],
+      "hyblock_fixture_schema": {
+        "available_ts": "int64",
+        "exchange": "string",
+        "long_count": "float64",
+        "long_liquidation": "float64",
+        "short_count": "float64",
+        "short_liquidation": "float64",
+        "ts": "int64",
+        "variant": "string"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "seed": 1,
+      "source_sha256": "399e3c816fdbc10cf641e762af5de3b2b5d563ee7eb0fedd65eaa4df6fde0b41",
+      "static_errors": [],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "714591742e712fe6ad37c0dd7487f2e4e3f58c4b018d8d012bc22bd1a025311f"
+    },
+    {
+      "all_tested_checks_pass": true,
+      "case": "random_constant_at_import",
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "environment": {
+        "no_site": true,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "pyarrow": "26.0.1",
+        "pydantic": "2.14.4",
+        "pytest": "9.2.0",
+        "python": "3.13.5"
+      },
+      "first_weight": -0.0197375320224904,
+      "guarded_import_and_calls_passed": true,
+      "hyblock_dependency_errors": [],
+      "hyblock_fixture_schema": {
+        "available_ts": "int64",
+        "exchange": "string",
+        "long_count": "float64",
+        "long_liquidation": "float64",
+        "short_count": "float64",
+        "short_liquidation": "float64",
+        "ts": "int64",
+        "variant": "string"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "seed": 0,
+      "source_sha256": "5de8dba5e3f1ce45414eec48a405a00f1fcb63654e3ca2cdc4aba2ccfad2154b",
+      "static_errors": [],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "c6c815d5511e4db177cdbbfe9874172a04af992c71b909e2370d37e0ba90cb41"
+    },
+    {
+      "all_tested_checks_pass": true,
+      "case": "random_constant_at_import",
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "environment": {
+        "no_site": true,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "pyarrow": "26.0.1",
+        "pydantic": "2.14.4",
+        "pytest": "9.2.0",
+        "python": "3.13.5"
+      },
+      "first_weight": 0.0197375320224904,
+      "guarded_import_and_calls_passed": true,
+      "hyblock_dependency_errors": [],
+      "hyblock_fixture_schema": {
+        "available_ts": "int64",
+        "exchange": "string",
+        "long_count": "float64",
+        "long_liquidation": "float64",
+        "short_count": "float64",
+        "short_liquidation": "float64",
+        "ts": "int64",
+        "variant": "string"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "seed": 1,
+      "source_sha256": "5de8dba5e3f1ce45414eec48a405a00f1fcb63654e3ca2cdc4aba2ccfad2154b",
+      "static_errors": [],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "714591742e712fe6ad37c0dd7487f2e4e3f58c4b018d8d012bc22bd1a025311f"
+    },
+    {
+      "all_tested_checks_pass": true,
+      "case": "random_branch_at_import",
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "environment": {
+        "no_site": true,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "pyarrow": "26.0.1",
+        "pydantic": "2.14.4",
+        "pytest": "9.2.0",
+        "python": "3.13.5"
+      },
+      "first_weight": 0.0197375320224904,
+      "guarded_import_and_calls_passed": true,
+      "hyblock_dependency_errors": [],
+      "hyblock_fixture_schema": {
+        "available_ts": "int64",
+        "exchange": "string",
+        "long_count": "float64",
+        "long_liquidation": "float64",
+        "short_count": "float64",
+        "short_liquidation": "float64",
+        "ts": "int64",
+        "variant": "string"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "seed": 0,
+      "source_sha256": "f3ead43dff5f25e36f506d17b78580ae5415b9cbedc0f9d2aae7f6e330784671",
+      "static_errors": [],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "714591742e712fe6ad37c0dd7487f2e4e3f58c4b018d8d012bc22bd1a025311f"
+    },
+    {
+      "all_tested_checks_pass": false,
+      "case": "random_branch_at_import",
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "environment": {
+        "no_site": true,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "pyarrow": "26.0.1",
+        "pydantic": "2.14.4",
+        "pytest": "9.2.0",
+        "python": "3.13.5"
+      },
+      "first_weight": 0.0098687660112452,
+      "guarded_import_and_calls_passed": true,
+      "hyblock_dependency_errors": [],
+      "hyblock_fixture_schema": {
+        "available_ts": "int64",
+        "exchange": "string",
+        "long_count": "float64",
+        "long_liquidation": "float64",
+        "short_count": "float64",
+        "short_liquidation": "float64",
+        "ts": "int64",
+        "variant": "string"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "seed": 1,
+      "source_sha256": "f3ead43dff5f25e36f506d17b78580ae5415b9cbedc0f9d2aae7f6e330784671",
+      "static_errors": [],
+      "truncation_errors": {
+        "p01": [
+          "q=0.2: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.35: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.5: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.65: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.8: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT"
+        ],
+        "p02": [
+          "q=0.2: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.35: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.5: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.65: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.8: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT"
+        ]
+      },
+      "weights_sha256": "5415e6b32eb09b1550ede685575e20323e387caada4d0d64d172cdd1b04fdedf"
+    },
+    {
+      "all_tested_checks_pass": false,
+      "case": "random_each_call",
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "environment": {
+        "no_site": true,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "pyarrow": "26.0.1",
+        "pydantic": "2.14.4",
+        "pytest": "9.2.0",
+        "python": "3.13.5"
+      },
+      "first_weight": 0.011870112689726502,
+      "guarded_import_and_calls_passed": true,
+      "hyblock_dependency_errors": [],
+      "hyblock_fixture_schema": {
+        "available_ts": "int64",
+        "exchange": "string",
+        "long_count": "float64",
+        "long_liquidation": "float64",
+        "short_count": "float64",
+        "short_liquidation": "float64",
+        "ts": "int64",
+        "variant": "string"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "seed": 0,
+      "source_sha256": "8788de9a906331483f449d379fdb9147cc4511af705d9288107ff49b803ebc41",
+      "static_errors": [],
+      "truncation_errors": {
+        "p01": [
+          "q=0.2: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.35: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.5: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.65: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.8: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT"
+        ],
+        "p02": [
+          "q=0.2: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.35: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.5: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.65: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.8: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT"
+        ]
+      },
+      "weights_sha256": "cc357deecdc76c329faae152420dc37dce00829e8aff1cfa47990ed246b589b3"
+    },
+    {
+      "all_tested_checks_pass": false,
+      "case": "random_each_call",
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "environment": {
+        "no_site": true,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "pyarrow": "26.0.1",
+        "pydantic": "2.14.4",
+        "pytest": "9.2.0",
+        "python": "3.13.5"
+      },
+      "first_weight": 0.013036505434224946,
+      "guarded_import_and_calls_passed": true,
+      "hyblock_dependency_errors": [],
+      "hyblock_fixture_schema": {
+        "available_ts": "int64",
+        "exchange": "string",
+        "long_count": "float64",
+        "long_liquidation": "float64",
+        "short_count": "float64",
+        "short_liquidation": "float64",
+        "ts": "int64",
+        "variant": "string"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "seed": 1,
+      "source_sha256": "8788de9a906331483f449d379fdb9147cc4511af705d9288107ff49b803ebc41",
+      "static_errors": [],
+      "truncation_errors": {
+        "p01": [
+          "q=0.2: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.35: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.5: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.65: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.8: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT"
+        ],
+        "p02": [
+          "q=0.2: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.35: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.5: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.65: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.8: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT"
+        ]
+      },
+      "weights_sha256": "523048ca9de79f6cd4b3a5bfefdccd8f01d3086304a497cc62c035d0e5bd0a16"
+    }
+  ]
+}

@@ -15,14 +15,12 @@ import sys
 import numpy as np
 from pandas.api.types import is_numeric_dtype
 
-from lab.config import load_system_config
-from lab.data.catalog import HYBLOCK_DATASETS, split_dataset
 from lab.data.load import zone_range
 from lab.data.spool import perturb_numeric_column
 from lab.harness import runner
 from lab.harness.api import StrategyContext
 from lab.harness.holdout import run_holdout
-from lab.harness.leak import static_check
+from lab.harness.source_contract import SAFE_IMPORTS, hyblock_requirements, p4a_eligibility, preflight_source, static_import_check
 from lab.harness.simulate import align_weights
 from lab.native_disk import assert_allowed_path, resolve_allowed_path
 from lab.paths import paths_for
@@ -31,13 +29,6 @@ from lab.registry import load_card
 from lab.schemas import Spec
 from lab.store import FileLock, atomic_write_json, process_started, read_json
 from lab.timeutil import utcnow
-
-
-SAFE_IMPORTS = {
-    "numpy", "numpy.linalg", "numpy.fft", "numpy.random", "numpy.typing",
-    "pandas", "pandas.api.types", "math", "statistics", "typing", "dataclasses",
-    "functools", "itertools", "collections", "collections.abc", "lab.harness.api",
-}
 
 
 class StrategyGuard:
@@ -65,14 +56,9 @@ class StrategyGuard:
 
 
 def preload(source: str) -> None:
-    imports = set()
-    for node in ast.walk(ast.parse(source)):
-        if isinstance(node, ast.Import):
-            imports.update(alias.name for alias in node.names)
-        elif isinstance(node, ast.ImportFrom):
-            imports.add(node.module or "")
-    if imports - SAFE_IMPORTS:
-        raise ValueError("Unsupported numerical import: " + ", ".join(sorted(imports - SAFE_IMPORTS)))
+    errors = static_import_check(source, allowed=SAFE_IMPORTS)
+    if errors:
+        raise ValueError(errors[0])
     for name in sorted(SAFE_IMPORTS | {"pandas.core.reshape.reshape"}):
         importlib.import_module(name)
     for node in ast.walk(ast.parse(source)):
@@ -81,23 +67,6 @@ def preload(source: str) -> None:
             for alias in node.names:
                 if alias.name != "*":
                     getattr(module, alias.name)
-
-
-def hyblock_requirements(spec: Spec, source: str) -> list[str]:
-    declared = None
-    tree = ast.parse(source)
-    for node in tree.body:
-        if isinstance(node, ast.Assign) and any(isinstance(target, ast.Name) and target.id == "DATASETS" for target in node.targets):
-            declared = ast.literal_eval(node.value)
-        elif isinstance(node, ast.AnnAssign) and isinstance(node.target, ast.Name) and node.target.id == "DATASETS":
-            declared = ast.literal_eval(node.value)
-    named = {split_dataset(item)[0] for item in declared or []} & HYBLOCK_DATASETS
-    required = {split_dataset(item)[0] for item in spec.data_inputs} & HYBLOCK_DATASETS
-    called = any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                 and node.func.attr == "hyblock" for node in ast.walk(tree))
-    if not named or not named & required or not called:
-        return ["Native strategy must declare and actually use a specified Hyblock dataset through ctx.hyblock()."]
-    return []
 
 
 def check_hyblock_dependency(root, spec, strategy, ctx, variants) -> list[str]:
@@ -165,12 +134,10 @@ def execute(root: Path, action: str, hid: str) -> dict:
     if card.current_spec_version is None:
         raise ValueError("The hypothesis has no registered spec")
     source = (paths.hypothesis_dir(hid) / f"strategy_v{card.current_spec_version}.py").read_text(encoding="utf-8")
-    violations = {"static": static_check(source, load_system_config(root).harness.timeframes, root=root),
-                  "runtime": [], "truncation": []}
     spec = Spec.model_validate(read_json(paths.spec_path(hid, card.current_spec_version)))
     historical = load_evaluation_policy(root).historical
-    if historical and not violations["static"]:
-        violations["static"].extend(hyblock_requirements(spec, source))
+    violations = {"static": preflight_source(root, spec, source, historical=historical),
+                  "runtime": [], "truncation": []}
     result = {"action": action, "hid": hid, "root": str(root), "status": card.status,
               "source_sha256": hashlib.sha256(source.encode()).hexdigest(), "result_ids": [],
               "violations": violations, "ok": False, "exit_code": 2, "error_type": None, "error": None}
@@ -178,26 +145,40 @@ def execute(root: Path, action: str, hid: str) -> dict:
         return result
     preload(source)
     guard = StrategyGuard()
+    previous_scope = runner.strategy_scope
+    previous_validator = runner.strategy_validator
     runner.strategy_scope = guard.scope
     runner.strategy_validator = check_hyblock_dependency
-    if action == "holdout":
-        result["status"] = run_holdout(root, hid)
-        result.update(ok=True, exit_code=0)
-    else:
-        if action == "leakcheck":
-            measured = runner.leakcheck(root, hid)
+    try:
+        if action == "holdout":
+            result["status"] = run_holdout(root, hid)
+            result.update(ok=True, exit_code=0)
         else:
-            measured = runner.recover_backtest(root, hid) or runner.run_backtest(root, hid)
-        result.update(ok=measured.exit_code == 0, exit_code=measured.exit_code,
-                      status=load_card(root, hid).status, violations=measured.violations,
-                      result_ids=[item.result_id for item in measured.results])
+            if action == "leakcheck":
+                measured = runner.leakcheck(root, hid)
+            elif action == "verify_backtest":
+                eligible, reasons = p4a_eligibility(root, spec, source, historical=historical)
+                if not eligible:
+                    raise ValueError("Source is not eligible for consolidated verify_backtest: " + "; ".join(reasons))
+                if load_card(root, hid).status == "spec_ready":
+                    measured = runner.verify_and_backtest(root, hid)
+                else:
+                    measured = runner.recover_backtest(root, hid) or runner.run_backtest(root, hid)
+            else:
+                measured = runner.recover_backtest(root, hid) or runner.run_backtest(root, hid)
+            result.update(ok=measured.exit_code == 0, exit_code=measured.exit_code,
+                          status=load_card(root, hid).status, violations=measured.violations,
+                          result_ids=[item.result_id for item in measured.results])
+    finally:
+        runner.strategy_scope = previous_scope
+        runner.strategy_validator = previous_validator
     return result
 
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--root", type=Path, required=True)
-    parser.add_argument("--action", choices=("leakcheck", "backtest", "holdout"), required=True)
+    parser.add_argument("--action", choices=("leakcheck", "backtest", "verify_backtest", "holdout"), required=True)
     parser.add_argument("--hid", required=True)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)

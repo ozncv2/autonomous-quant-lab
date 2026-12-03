@@ -1,4 +1,4 @@
-import ast
+import hashlib
 import json
 from pathlib import Path
 
@@ -8,7 +8,8 @@ from lab.ids import next_hypothesis_id
 from lab.native.contracts import Job
 from lab.native.queue import NativeQueue
 from lab.native.results import AnalysisResult, AuditResult, DeveloperResult, ReviewResult, result_model
-from lab.native.settings import digest, file_hash, runtime_dir, settings, source_identity
+from lab.harness.source_contract import preflight_source
+from lab.native.settings import developer_static_retry_enabled, digest, file_hash, runtime_dir, settings, source_identity
 from lab.native.tasks import own, remember, schedule_data
 from lab.paths import paths_for
 from lab.policy import load_evaluation_policy
@@ -163,26 +164,28 @@ def _developer(root: Path, job: Job, result: DeveloperResult) -> dict:
         return {"outcome": result.outcome, "hid": hid, "repair_exhausted": exhausted}
     if card.status not in {"spec_ready", "needs_clarification"}:
         raise ValueError("Implementation can only be applied before measurement")
-    from lab.harness.leak import static_check
-    errors = static_check(result.source, load_system_config(root).harness.timeframes, root=root)
-    try:
-        tree = ast.parse(result.source)
-    except SyntaxError as error:
-        syntax = f"line {error.lineno}: {error.msg}"
-        if syntax not in errors:
-            errors.append(syntax)
-    else:
-        if not any(isinstance(node, ast.Call) and isinstance(node.func, ast.Attribute)
-                   and node.func.attr == "hyblock" for node in ast.walk(tree)):
-            errors.append("Hyblock must be read by the actual strategy")
+    paths = paths_for(root)
+    spec_file = paths.spec_path(hid, expected)
+    spec = Spec.model_validate(read_json(spec_file))
+    errors = preflight_source(root, spec, result.source, require_hyblock=True)
     if errors:
         text = "Implementation needs correction: " + "; ".join(errors)
         exhausted = _implementation_problem(root, job, hid, text)
-        if not exhausted:
+        retry_mode = developer_static_retry_enabled(root)
+        if not exhausted and not retry_mode:
             blocking_question(root, hid, text, ["Correct implementation against the current spec", "Revise ambiguous spec"],
                               task_id=job.task_id)
-        return {"outcome": "implementation_rejected", "hid": hid, "errors": errors, "repair_exhausted": exhausted}
-    paths = paths_for(root)
+        return {
+            "outcome": "implementation_rejected",
+            "hid": hid,
+            "version": expected,
+            "errors": errors,
+            "source_sha256": hashlib.sha256((result.source.rstrip() + "\n").encode("utf-8")).hexdigest(),
+            "spec_sha256": file_hash(spec_file),
+            "parent_task_id": job.task_id,
+            "mechanical_retry": bool(retry_mode and not exhausted),
+            "repair_exhausted": exhausted,
+        }
     source_path = paths.hypothesis_dir(hid) / f"strategy_v{expected}.py"
     atomic_write_text(source_path, result.source.rstrip() + "\n")
     note = ImplementationNote(hypothesis_id=hid, spec_version=expected, created=utcnow(),

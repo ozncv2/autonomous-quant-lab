@@ -68,11 +68,27 @@ def runtime_status(root: Path) -> dict:
     database = _safe_child(directory, "queue.sqlite3")
     counts = dict.fromkeys(STATES, 0)
     active, lanes, errors = {}, {}, []
+    active_batch = None
+    db_inspect_error = False
     if database.is_file():
         try:
             with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
                 counts.update(dict(connection.execute("SELECT state, count(*) FROM jobs GROUP BY state")))
                 active = dict(connection.execute("SELECT lane, attempt_id FROM attempts WHERE active=1"))
+                if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_batches'").fetchone():
+                    brow = connection.execute(
+                        "SELECT batch_id, controller_id, state, pair_kind, group_key, manifest_hash "
+                        "FROM dispatch_batches WHERE active=1 LIMIT 1"
+                    ).fetchone()
+                    if brow:
+                        active_batch = {
+                            "batch_id": brow[0],
+                            "controller_id": brow[1],
+                            "state": brow[2],
+                            "pair_kind": brow[3],
+                            "group_key": brow[4],
+                            "manifest_hash": brow[5],
+                        }
                 lanes = {name: LaneReceipt.model_validate_json(receipt).model_dump()
                          for name, receipt in connection.execute("SELECT name, receipt FROM lanes")}
                 if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='controller'").fetchone():
@@ -81,6 +97,7 @@ def runtime_status(root: Path) -> dict:
                         receipt = LaneReceipt.model_validate_json(row[0]).model_dump()
                         lanes = {name: receipt for name in LANES}
         except (OSError, ValueError, sqlite3.Error) as error:
+            db_inspect_error = True
             errors.append("Native runtime could not be inspected: " + str(error))
     service = None
     observed = {"broker_process_verified": False, "heartbeat_fresh": False, "heartbeat_age_seconds": None,
@@ -117,6 +134,8 @@ def runtime_status(root: Path) -> dict:
     from lab.native.maintenance import maintenance_status
     return {"stopped": stopped, "installed": _safe_child(root, "state/native_installation.json").is_file(),
             "queue_exists": database.is_file(), "queue": {"counts": counts, "active_lanes": active,
+                "active_batch": active_batch,
+                "controller_busy": bool(active or active_batch is not None or db_inspect_error),
                 "max_active": int(configuration.get("max_active", 2)), "total": sum(counts.values())},
             "lanes": lanes, "service": service, "service_observation": observed,
             "startup": startup, "maintenance": maintenance_status(root),
@@ -339,6 +358,9 @@ def _assert_idle(root: Path) -> None:
         exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='attempts'").fetchone()
         if exists and connection.execute("SELECT 1 FROM attempts WHERE active = 1 LIMIT 1").fetchone():
             raise ValueError("Finish or confirm active native attempts before changing workspaces")
+        batches = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_batches'").fetchone()
+        if batches and connection.execute("SELECT 1 FROM dispatch_batches WHERE active = 1 LIMIT 1").fetchone():
+            raise ValueError("Finish or confirm open native batches before changing workspaces")
 
 
 def _static_files(lane: str) -> set[str]:

@@ -74,10 +74,16 @@ def _controller(root: Path) -> dict | None:
 def _research_busy(root: Path) -> bool:
     database = resolve_allowed_path(runtime_dir(root) / "queue.sqlite3", label="native maintenance queue")
     if database.is_file():
-        with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
-            present = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='attempts'").fetchone()
-            if present and connection.execute("SELECT 1 FROM attempts WHERE active=1 LIMIT 1").fetchone():
-                return True
+        try:
+            with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+                present = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='attempts'").fetchone()
+                if present and connection.execute("SELECT 1 FROM attempts WHERE active=1 LIMIT 1").fetchone():
+                    return True
+                batches = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_batches'").fetchone()
+                if batches and connection.execute("SELECT 1 FROM dispatch_batches WHERE active=1 LIMIT 1").fetchone():
+                    return True
+        except sqlite3.Error:
+            return True
     directory = resolve_allowed_path(runtime_dir(root) / "operations", label="native numerical operations")
     if directory.is_dir():
         for child in directory.iterdir():

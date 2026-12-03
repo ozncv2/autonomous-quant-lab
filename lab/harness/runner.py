@@ -550,6 +550,115 @@ def _print_table(rows):
               f"{'PASS' if result.gate.passed else 'FAIL'}")
 
 
+def _execute_backtest_body(root: Path, hid: str, spec, strategy, bars, datasets, package) -> BacktestOutcome:
+    config = load_system_config(root)
+    profile = load_gate_profile(root, spec.gate_profile)
+    policy = load_evaluation_policy(root)
+    brackets = load_brackets(paths_for(root).data_dir / config.trading.brackets_file, bars.ctx.symbols)
+    current_spec, _, current_source = _inputs(root, hid)
+    if package.identity != candidate.freeze(
+            root, current_spec, current_source, bars.ctx.symbols, datasets, bars.ctx.timeframe,
+            frozen_locked=package.locked_partitions).identity:
+        raise ValueError("Aday girdileri veri yüklenirken değişti. Yeniden doğrulama gerekli.")
+    metadata = {"code_commit": _code_commit(root), "harness_hash": harness_hash(),
+                "data_snapshot": data_snapshot(root, datasets, bars.ctx.symbols), "datasets": datasets,
+                "market_release_id": package.release_id,
+                **evaluation_context(root, spec),
+                "locked_manifest_id": candidate.save_locked_commitment(root, hid, package.locked_partitions)}
+    research_bounds = zone_range(root, "research")
+    research_stop = bars.ctx.index.searchsorted(research_bounds[1], side="right")
+    valuation_stop = research_stop + 1
+    research_bars = replace(
+        bars, ctx=bars.ctx.copy(valuation_stop), mark_low=bars.mark_low.iloc[:valuation_stop],
+        mark_high=bars.mark_high.iloc[:valuation_stop],
+    )
+    protocol = spec.evidence_protocol
+    paths = paths_for(root)
+    trials = selection_trials(root, spec, (
+        RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)
+    )) if protocol is not None else 1
+    results, errors, rows = [], {}, []
+    cached, previous_errors = _cached_native_measurements(root, spec, package) if policy.historical else ({}, {})
+    for variant_id, params in _variants(spec):
+        if variant_id in cached:
+            results.append(cached[variant_id])
+            rows.append((variant_id, params, cached[variant_id], None))
+            continue
+        if variant_id in previous_errors:
+            errors[variant_id] = previous_errors[variant_id]
+            rows.append((variant_id, params, None, previous_errors[variant_id]))
+            continue
+        metrics, daily, stress, status, error = {}, {}, None, "ok", None
+        try:
+            research_ctx = bars.ctx.copy(research_stop)
+            research_weights, _ = align_weights(
+                strategy.target_weights(research_ctx, deepcopy(params)), research_ctx.index, research_ctx.symbols,
+            )
+            research_sim = simulate(research_bars, research_weights, brackets, config.trading, spec.leverage)
+            metrics["research"] = zone_metrics(research_sim, *research_bounds)
+            daily["research"] = daily_returns(research_sim, *research_bounds)
+            if protocol is not None:
+                metrics["research"].sample_evidence = measure_sample(
+                    research_sim, daily["research"], research_bounds, protocol, trials,
+                )
+            screened_out = metrics["research"].net_return <= (0.0 if policy.historical else profile.research_net_return_min)
+            if not screened_out:
+                weights, _ = align_weights(
+                    strategy.target_weights(bars.ctx.copy(), deepcopy(params)), bars.ctx.index, bars.ctx.symbols,
+                )
+                weights.iloc[:research_stop] = research_weights
+                base = simulate(bars, weights, brackets, config.trading, spec.leverage)
+                cost = simulate(bars, weights, brackets, config.trading, spec.leverage,
+                                cost_multiplier=profile.cost_stress_multiplier)
+                delay = simulate(bars, weights, brackets, config.trading, spec.leverage,
+                                 extra_delay=profile.delay_bars)
+                bounds = zone_range(root, "validation")
+                metrics["validation"] = zone_metrics(base, *bounds)
+                if policy.historical:
+                    metrics["combined"] = zone_metrics(base, research_bounds[0], bounds[1])
+                daily["validation"] = daily_returns(base, *bounds)
+                if protocol is not None:
+                    metrics["validation"].sample_evidence = measure_sample(
+                        base, daily["validation"], bounds, protocol, trials,
+                    )
+                stress = StressMetrics(cost_stress_net_return=zone_metrics(cost, *bounds).net_return,
+                                       delay_net_return=zone_metrics(delay, *bounds).net_return)
+        except Exception as exception:
+            status = "invalid" if isinstance(exception, InvalidWeights) else "crash"
+            error = f"{type(exception).__name__}: {exception}"
+            errors[variant_id] = error
+            metrics, daily, stress = {}, {}, None
+        variant_metadata = {**metadata, "candidate_id": package.variant(variant_id, params)}
+        result = _record_variant(root, spec, variant_id, params, bars, variant_metadata,
+                                 metrics, stress, daily, status, error, profile)
+        if result is not None:
+            results.append(result)
+        rows.append((variant_id, params, result, error))
+    passing = [result.result_id for result in results if result.gate.passed]
+    selected = eligible_result(results, protocol)
+    can_advance = selected is not None if protocol is not None else bool(passing)
+    if selected is not None:
+        reason = f"Pre-registered candidate: {selected.result_id} ({selected.variant_id})"
+    elif passing and protocol is not None:
+        reason = "Only control variants passed: " + ", ".join(passing)
+    elif passing:
+        reason = "Passing results: " + ", ".join(passing)
+    elif results:
+        best = best_result(results)
+        reason = f"Best variant {best.variant_id}: failed {', '.join(best.gate.failed)}"
+    else:
+        reason = "No valid variants: " + "; ".join(f"{key}: {value}" for key, value in errors.items())
+    transition(root, hid, "gate_passed" if can_advance else "gate_failed", reason, "harness")
+    screened_count = sum(result.validation is None for result in results)
+    message = f"Completed {len(rows)} variants, {len(errors)} errors, {screened_count} screened out"
+    _event(root, hid, "harness_run", message)
+    _event(root, hid, "gate_run", reason)
+    write_status(root)
+    _print_table(rows)
+    print(message)
+    return BacktestOutcome(0, results=results, errors=errors)
+
+
 def run_backtest(root: Path, hid: str) -> BacktestOutcome:
     if load_evaluation_policy(root).historical:
         recover_measurement_writes(root)
@@ -566,114 +675,29 @@ def run_backtest(root: Path, hid: str) -> BacktestOutcome:
                 for message in messages:
                     print(message)
             return BacktestOutcome(2, violations=violations)
-        config = load_system_config(root)
-        profile = load_gate_profile(root, spec.gate_profile)
-        policy = load_evaluation_policy(root)
-        brackets = load_brackets(paths_for(root).data_dir / config.trading.brackets_file, bars.ctx.symbols)
-        current_spec, _, current_source = _inputs(root, hid)
-        if package.identity != candidate.freeze(
-                root, current_spec, current_source, bars.ctx.symbols, datasets, bars.ctx.timeframe,
-                frozen_locked=package.locked_partitions).identity:
-            raise ValueError("Aday girdileri veri yüklenirken değişti. Yeniden doğrulama gerekli.")
-        metadata = {"code_commit": _code_commit(root), "harness_hash": harness_hash(),
-                    "data_snapshot": data_snapshot(root, datasets, bars.ctx.symbols), "datasets": datasets,
-                    "market_release_id": package.release_id,
-                    **evaluation_context(root, spec),
-                    "locked_manifest_id": candidate.save_locked_commitment(root, hid, package.locked_partitions)}
-        research_bounds = zone_range(root, "research")
-        research_stop = bars.ctx.index.searchsorted(research_bounds[1], side="right")
-        # The extra row is for valuation and settlement at the first validation open.
-        # The strategy receives only the research bars.
-        valuation_stop = research_stop + 1
-        research_bars = replace(
-            bars, ctx=bars.ctx.copy(valuation_stop), mark_low=bars.mark_low.iloc[:valuation_stop],
-            mark_high=bars.mark_high.iloc[:valuation_stop],
-        )
-        protocol = spec.evidence_protocol
-        paths = paths_for(root)
-        trials = selection_trials(root, spec, (
-            RunRecord.model_validate(row) for row in read_jsonl(paths.ledger)
-        )) if protocol is not None else 1
-        results, errors, rows = [], {}, []
-        cached, previous_errors = _cached_native_measurements(root, spec, package) if policy.historical else ({}, {})
-        for variant_id, params in _variants(spec):
-            if variant_id in cached:
-                results.append(cached[variant_id])
-                rows.append((variant_id, params, cached[variant_id], None))
-                continue
-            if variant_id in previous_errors:
-                errors[variant_id] = previous_errors[variant_id]
-                rows.append((variant_id, params, None, previous_errors[variant_id]))
-                continue
-            metrics, daily, stress, status, error = {}, {}, None, "ok", None
-            try:
-                research_ctx = bars.ctx.copy(research_stop)
-                research_weights, _ = align_weights(
-                    strategy.target_weights(research_ctx, deepcopy(params)), research_ctx.index, research_ctx.symbols,
-                )
-                research_sim = simulate(research_bars, research_weights, brackets, config.trading, spec.leverage)
-                metrics["research"] = zone_metrics(research_sim, *research_bounds)
-                daily["research"] = daily_returns(research_sim, *research_bounds)
-                if protocol is not None:
-                    metrics["research"].sample_evidence = measure_sample(
-                        research_sim, daily["research"], research_bounds, protocol, trials,
-                    )
-                screened_out = metrics["research"].net_return <= (0.0 if policy.historical else profile.research_net_return_min)
-                if not screened_out:
-                    weights, _ = align_weights(
-                        strategy.target_weights(bars.ctx.copy(), deepcopy(params)), bars.ctx.index, bars.ctx.symbols,
-                    )
-                    weights.iloc[:research_stop] = research_weights
-                    base = simulate(bars, weights, brackets, config.trading, spec.leverage)
-                    cost = simulate(bars, weights, brackets, config.trading, spec.leverage,
-                                    cost_multiplier=profile.cost_stress_multiplier)
-                    delay = simulate(bars, weights, brackets, config.trading, spec.leverage,
-                                     extra_delay=profile.delay_bars)
-                    bounds = zone_range(root, "validation")
-                    metrics["validation"] = zone_metrics(base, *bounds)
-                    if policy.historical:
-                        metrics["combined"] = zone_metrics(base, research_bounds[0], bounds[1])
-                    daily["validation"] = daily_returns(base, *bounds)
-                    if protocol is not None:
-                        metrics["validation"].sample_evidence = measure_sample(
-                            base, daily["validation"], bounds, protocol, trials,
-                        )
-                    stress = StressMetrics(cost_stress_net_return=zone_metrics(cost, *bounds).net_return,
-                                           delay_net_return=zone_metrics(delay, *bounds).net_return)
-            except Exception as exception:
-                status = "invalid" if isinstance(exception, InvalidWeights) else "crash"
-                error = f"{type(exception).__name__}: {exception}"
-                errors[variant_id] = error
-                metrics, daily, stress = {}, {}, None
-            variant_metadata = {**metadata, "candidate_id": package.variant(variant_id, params)}
-            result = _record_variant(root, spec, variant_id, params, bars, variant_metadata,
-                                     metrics, stress, daily, status, error, profile)
-            if result is not None:
-                results.append(result)
-            rows.append((variant_id, params, result, error))
-        passing = [result.result_id for result in results if result.gate.passed]
-        selected = eligible_result(results, protocol)
-        can_advance = selected is not None if protocol is not None else bool(passing)
-        if selected is not None:
-            reason = f"Pre-registered candidate: {selected.result_id} ({selected.variant_id})"
-        elif passing and protocol is not None:
-            reason = "Only control variants passed: " + ", ".join(passing)
-        elif passing:
-            reason = "Passing results: " + ", ".join(passing)
-        elif results:
-            best = best_result(results)
-            reason = f"Best variant {best.variant_id}: failed {', '.join(best.gate.failed)}"
-        else:
-            reason = "No valid variants: " + "; ".join(f"{key}: {value}" for key, value in errors.items())
-        transition(root, hid, "gate_passed" if can_advance else "gate_failed", reason, "harness")
-        screened_count = sum(result.validation is None for result in results)
-        message = f"Completed {len(rows)} variants, {len(errors)} errors, {screened_count} screened out"
-        _event(root, hid, "harness_run", message)
-        _event(root, hid, "gate_run", reason)
-        write_status(root)
-        _print_table(rows)
-        print(message)
-        return BacktestOutcome(0, results=results, errors=errors)
+        return _execute_backtest_body(root, hid, spec, strategy, bars, datasets, package)
+    finally:
+        if strategy is not None:
+            sys.modules.pop(strategy.__name__, None)
+
+
+def verify_and_backtest(root: Path, hid: str) -> BacktestOutcome:
+    if load_evaluation_policy(root).historical:
+        recover_measurement_writes(root)
+    spec, strategy, bars, datasets, violations, package = _checks(
+        root, hid, allowed=("spec_ready",), freeze_candidate=True
+    )
+    try:
+        if any(violations.values()):
+            paths = paths_for(root)
+            atomic_write_json(paths.hypothesis_dir(hid) / f"leak_v{spec.version}.json", violations)
+            for messages in violations.values():
+                for message in messages:
+                    print(message)
+            return BacktestOutcome(2, violations=violations)
+        if load_card(root, hid).status == "spec_ready":
+            transition(root, hid, "implemented", "Trusted native leakcheck passed", "developer")
+        return _execute_backtest_body(root, hid, spec, strategy, bars, datasets, package)
     finally:
         if strategy is not None:
             sys.modules.pop(strategy.__name__, None)

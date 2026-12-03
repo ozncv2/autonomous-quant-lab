@@ -244,7 +244,8 @@ def supervise(root: Path, *, once: bool = False) -> dict:
                 if (source_identity(root)["source_hash"] != code_hash
                         and not observed.get("running_observed") and not once):
                     from lab.native.bootstrap import runtime_status
-                    if not runtime_status(root)["queue"]["active_lanes"]:
+                    queue_state = runtime_status(root)["queue"]
+                    if not queue_state["active_lanes"] and not queue_state.get("active_batch") and not queue_state.get("controller_busy"):
                         return {**observed, "state": "restart_required"}
                 if observed["state"] == "research_handoff":
                     from lab.native.broker import run

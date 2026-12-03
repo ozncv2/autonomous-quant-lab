@@ -1,0 +1,453 @@
+{
+  "scope": "Synthetic contexts, real validators, two fresh processes per case; not a native/full-backtest acceptance test.",
+  "policy_emulation": "Only the in-memory SAFE_IMPORTS set is narrowed. The additional explicit-RNG AST screen is reported separately. No validator is mocked.",
+  "assertions": {
+    "deterministic_control_passes_and_matches": true,
+    "removing_safe_import_entry_does_not_block_np_random": true,
+    "explicit_rng_ban_misses_pandas_sample": true,
+    "same_source_can_pass_then_fail_without_explicit_random_reference": true
+  },
+  "all_assertions_pass": true,
+  "probes": [
+    {
+      "case": "deterministic_control",
+      "seed": 0,
+      "hyblock_fixture_schema": {
+        "ts": "int64",
+        "available_ts": "int64",
+        "exchange": "string",
+        "variant": "string",
+        "long_liquidation": "float64",
+        "short_liquidation": "float64",
+        "long_count": "float64",
+        "short_count": "float64"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "environment": {
+        "python": "3.13.5",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "no_site": false,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "pydantic": "2.14.4",
+        "pyarrow": "26.0.1",
+        "pytest": "9.2.0"
+      },
+      "source_sha256": "5a2cf5d228d69d57d57f9ce94d834d4b4b3c681f4fb1c29759b94a6d45c4e045",
+      "static_errors": [],
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "guarded_import_and_calls_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "hyblock_dependency_errors": [],
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "714591742e712fe6ad37c0dd7487f2e4e3f58c4b018d8d012bc22bd1a025311f",
+      "first_weight": 0.0197375320224904,
+      "all_tested_checks_pass": true,
+      "numpy_random_removed_from_safe_imports": true,
+      "additional_direct_rng_screen_errors": [],
+      "strategy_source": "import pandas as pd\nimport numpy as np\nfrom lab.harness.api import on_bars\nTIMEFRAME = '1h'\nDATASETS = ['hb_liquidation']\nSYMBOLS = ['BTCUSDT']\ndef target_weights(ctx, params):\n    rows = ctx.hyblock('hb_liquidation')\n    values = on_bars(ctx, rows, 'long_liquidation', how='sum')\n    out = np.tanh(values) * params['scale']\n    return out\n",
+      "reference_proof_sha256": "41ff2b6912628a7d26724c744c5972955994dbbcc78326f2e9423fd179ad4c00"
+    },
+    {
+      "case": "deterministic_control",
+      "seed": 1,
+      "hyblock_fixture_schema": {
+        "ts": "int64",
+        "available_ts": "int64",
+        "exchange": "string",
+        "variant": "string",
+        "long_liquidation": "float64",
+        "short_liquidation": "float64",
+        "long_count": "float64",
+        "short_count": "float64"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "environment": {
+        "python": "3.13.5",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "no_site": false,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "pydantic": "2.14.4",
+        "pyarrow": "26.0.1",
+        "pytest": "9.2.0"
+      },
+      "source_sha256": "5a2cf5d228d69d57d57f9ce94d834d4b4b3c681f4fb1c29759b94a6d45c4e045",
+      "static_errors": [],
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "guarded_import_and_calls_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "hyblock_dependency_errors": [],
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "714591742e712fe6ad37c0dd7487f2e4e3f58c4b018d8d012bc22bd1a025311f",
+      "first_weight": 0.0197375320224904,
+      "all_tested_checks_pass": true,
+      "numpy_random_removed_from_safe_imports": true,
+      "additional_direct_rng_screen_errors": [],
+      "strategy_source": "import pandas as pd\nimport numpy as np\nfrom lab.harness.api import on_bars\nTIMEFRAME = '1h'\nDATASETS = ['hb_liquidation']\nSYMBOLS = ['BTCUSDT']\ndef target_weights(ctx, params):\n    rows = ctx.hyblock('hb_liquidation')\n    values = on_bars(ctx, rows, 'long_liquidation', how='sum')\n    out = np.tanh(values) * params['scale']\n    return out\n",
+      "reference_proof_sha256": "41ff2b6912628a7d26724c744c5972955994dbbcc78326f2e9423fd179ad4c00"
+    },
+    {
+      "case": "numpy_random_via_root_import",
+      "seed": 0,
+      "hyblock_fixture_schema": {
+        "ts": "int64",
+        "available_ts": "int64",
+        "exchange": "string",
+        "variant": "string",
+        "long_liquidation": "float64",
+        "short_liquidation": "float64",
+        "long_count": "float64",
+        "short_count": "float64"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "environment": {
+        "python": "3.13.5",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "no_site": false,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "pydantic": "2.14.4",
+        "pyarrow": "26.0.1",
+        "pytest": "9.2.0"
+      },
+      "source_sha256": "1df0a9602e2ee7c6e3a44e2a9a731935a5f2cb1b9a60b2336761a5a038122d99",
+      "static_errors": [],
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "guarded_import_and_calls_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "hyblock_dependency_errors": [],
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "c6c815d5511e4db177cdbbfe9874172a04af992c71b909e2370d37e0ba90cb41",
+      "first_weight": -0.0197375320224904,
+      "all_tested_checks_pass": true,
+      "numpy_random_removed_from_safe_imports": true,
+      "additional_direct_rng_screen_errors": [
+        "explicit random attribute"
+      ],
+      "strategy_source": "import pandas as pd\nimport numpy as np\nfrom lab.harness.api import on_bars\nTIMEFRAME = '1h'\nDATASETS = ['hb_liquidation']\nSYMBOLS = ['BTCUSDT']\nSIGN = float(np.random.choice([-1.0, 1.0]))\ndef target_weights(ctx, params):\n    rows = ctx.hyblock('hb_liquidation')\n    values = on_bars(ctx, rows, 'long_liquidation', how='sum')\n    out = np.tanh(values) * params['scale']\n    return out * SIGN\n",
+      "reference_proof_sha256": "41ff2b6912628a7d26724c744c5972955994dbbcc78326f2e9423fd179ad4c00"
+    },
+    {
+      "case": "numpy_random_via_root_import",
+      "seed": 1,
+      "hyblock_fixture_schema": {
+        "ts": "int64",
+        "available_ts": "int64",
+        "exchange": "string",
+        "variant": "string",
+        "long_liquidation": "float64",
+        "short_liquidation": "float64",
+        "long_count": "float64",
+        "short_count": "float64"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "environment": {
+        "python": "3.13.5",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "no_site": false,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "pydantic": "2.14.4",
+        "pyarrow": "26.0.1",
+        "pytest": "9.2.0"
+      },
+      "source_sha256": "1df0a9602e2ee7c6e3a44e2a9a731935a5f2cb1b9a60b2336761a5a038122d99",
+      "static_errors": [],
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "guarded_import_and_calls_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "hyblock_dependency_errors": [],
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "714591742e712fe6ad37c0dd7487f2e4e3f58c4b018d8d012bc22bd1a025311f",
+      "first_weight": 0.0197375320224904,
+      "all_tested_checks_pass": true,
+      "numpy_random_removed_from_safe_imports": true,
+      "additional_direct_rng_screen_errors": [
+        "explicit random attribute"
+      ],
+      "strategy_source": "import pandas as pd\nimport numpy as np\nfrom lab.harness.api import on_bars\nTIMEFRAME = '1h'\nDATASETS = ['hb_liquidation']\nSYMBOLS = ['BTCUSDT']\nSIGN = float(np.random.choice([-1.0, 1.0]))\ndef target_weights(ctx, params):\n    rows = ctx.hyblock('hb_liquidation')\n    values = on_bars(ctx, rows, 'long_liquidation', how='sum')\n    out = np.tanh(values) * params['scale']\n    return out * SIGN\n",
+      "reference_proof_sha256": "41ff2b6912628a7d26724c744c5972955994dbbcc78326f2e9423fd179ad4c00"
+    },
+    {
+      "case": "pandas_sample_constant",
+      "seed": 0,
+      "hyblock_fixture_schema": {
+        "ts": "int64",
+        "available_ts": "int64",
+        "exchange": "string",
+        "variant": "string",
+        "long_liquidation": "float64",
+        "short_liquidation": "float64",
+        "long_count": "float64",
+        "short_count": "float64"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "environment": {
+        "python": "3.13.5",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "no_site": false,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "pydantic": "2.14.4",
+        "pyarrow": "26.0.1",
+        "pytest": "9.2.0"
+      },
+      "source_sha256": "51cc86809116cafa4d2fe267f3526b06310e59a60017092babb0437b9eff21be",
+      "static_errors": [],
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "guarded_import_and_calls_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "hyblock_dependency_errors": [],
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "714591742e712fe6ad37c0dd7487f2e4e3f58c4b018d8d012bc22bd1a025311f",
+      "first_weight": 0.0197375320224904,
+      "all_tested_checks_pass": true,
+      "numpy_random_removed_from_safe_imports": true,
+      "additional_direct_rng_screen_errors": [],
+      "strategy_source": "import pandas as pd\nimport numpy as np\nfrom lab.harness.api import on_bars\nTIMEFRAME = '1h'\nDATASETS = ['hb_liquidation']\nSYMBOLS = ['BTCUSDT']\nSIGN = float(pd.Series([-1.0, 1.0]).sample(n=1).iloc[0])\ndef target_weights(ctx, params):\n    rows = ctx.hyblock('hb_liquidation')\n    values = on_bars(ctx, rows, 'long_liquidation', how='sum')\n    out = np.tanh(values) * params['scale']\n    return out * SIGN\n",
+      "reference_proof_sha256": "41ff2b6912628a7d26724c744c5972955994dbbcc78326f2e9423fd179ad4c00"
+    },
+    {
+      "case": "pandas_sample_constant",
+      "seed": 1,
+      "hyblock_fixture_schema": {
+        "ts": "int64",
+        "available_ts": "int64",
+        "exchange": "string",
+        "variant": "string",
+        "long_liquidation": "float64",
+        "short_liquidation": "float64",
+        "long_count": "float64",
+        "short_count": "float64"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "environment": {
+        "python": "3.13.5",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "no_site": false,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "pydantic": "2.14.4",
+        "pyarrow": "26.0.1",
+        "pytest": "9.2.0"
+      },
+      "source_sha256": "51cc86809116cafa4d2fe267f3526b06310e59a60017092babb0437b9eff21be",
+      "static_errors": [],
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "guarded_import_and_calls_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "hyblock_dependency_errors": [],
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "c6c815d5511e4db177cdbbfe9874172a04af992c71b909e2370d37e0ba90cb41",
+      "first_weight": -0.0197375320224904,
+      "all_tested_checks_pass": true,
+      "numpy_random_removed_from_safe_imports": true,
+      "additional_direct_rng_screen_errors": [],
+      "strategy_source": "import pandas as pd\nimport numpy as np\nfrom lab.harness.api import on_bars\nTIMEFRAME = '1h'\nDATASETS = ['hb_liquidation']\nSYMBOLS = ['BTCUSDT']\nSIGN = float(pd.Series([-1.0, 1.0]).sample(n=1).iloc[0])\ndef target_weights(ctx, params):\n    rows = ctx.hyblock('hb_liquidation')\n    values = on_bars(ctx, rows, 'long_liquidation', how='sum')\n    out = np.tanh(values) * params['scale']\n    return out * SIGN\n",
+      "reference_proof_sha256": "41ff2b6912628a7d26724c744c5972955994dbbcc78326f2e9423fd179ad4c00"
+    },
+    {
+      "case": "pandas_sample_branch",
+      "seed": 0,
+      "hyblock_fixture_schema": {
+        "ts": "int64",
+        "available_ts": "int64",
+        "exchange": "string",
+        "variant": "string",
+        "long_liquidation": "float64",
+        "short_liquidation": "float64",
+        "long_count": "float64",
+        "short_count": "float64"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "environment": {
+        "python": "3.13.5",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "no_site": false,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "pydantic": "2.14.4",
+        "pyarrow": "26.0.1",
+        "pytest": "9.2.0"
+      },
+      "source_sha256": "e111fdf191f1d2418e45b8df16a148f4a2d8b47666eecd83365e7245119c7210",
+      "static_errors": [],
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "guarded_import_and_calls_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "hyblock_dependency_errors": [],
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "truncation_errors": {
+        "p01": [
+          "q=0.2: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.35: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.5: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.65: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.8: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT"
+        ],
+        "p02": [
+          "q=0.2: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.35: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.5: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.65: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT",
+          "q=0.8: weights differ at 2024-01-01T00:00:00+00:00, symbol=BTCUSDT"
+        ]
+      },
+      "weights_sha256": "5415e6b32eb09b1550ede685575e20323e387caada4d0d64d172cdd1b04fdedf",
+      "first_weight": 0.0098687660112452,
+      "all_tested_checks_pass": false,
+      "numpy_random_removed_from_safe_imports": true,
+      "additional_direct_rng_screen_errors": [],
+      "strategy_source": "import pandas as pd\nimport numpy as np\nfrom lab.harness.api import on_bars\nTIMEFRAME = '1h'\nDATASETS = ['hb_liquidation']\nSYMBOLS = ['BTCUSDT']\nUSE_FUTURE = bool(pd.Series([0, 1]).sample(n=1).iloc[0])\ndef target_weights(ctx, params):\n    rows = ctx.hyblock('hb_liquidation')\n    values = on_bars(ctx, rows, 'long_liquidation', how='sum')\n    out = np.tanh(values) * params['scale']\n    if USE_FUTURE:\n        return out * ctx.close / ctx.close.to_numpy().max()\n    return out\n",
+      "reference_proof_sha256": "41ff2b6912628a7d26724c744c5972955994dbbcc78326f2e9423fd179ad4c00"
+    },
+    {
+      "case": "pandas_sample_branch",
+      "seed": 1,
+      "hyblock_fixture_schema": {
+        "ts": "int64",
+        "available_ts": "int64",
+        "exchange": "string",
+        "variant": "string",
+        "long_liquidation": "float64",
+        "short_liquidation": "float64",
+        "long_count": "float64",
+        "short_count": "float64"
+      },
+      "hyblock_fixture_schema_validated": true,
+      "environment": {
+        "python": "3.13.5",
+        "platform": "Linux-6.18.64-x86_64-with-glibc2.41",
+        "no_site": false,
+        "numpy": "2.5.5",
+        "pandas": "3.1.1",
+        "pydantic": "2.14.4",
+        "pyarrow": "26.0.1",
+        "pytest": "9.2.0"
+      },
+      "source_sha256": "e111fdf191f1d2418e45b8df16a148f4a2d8b47666eecd83365e7245119c7210",
+      "static_errors": [],
+      "hyblock_requirement_errors": [],
+      "preload_passed": true,
+      "guarded_import_and_calls_passed": true,
+      "runtime_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "hyblock_dependency_errors": [],
+      "cut_fractions": [
+        0.2,
+        0.35,
+        0.5,
+        0.65,
+        0.8
+      ],
+      "truncation_errors": {
+        "p01": [],
+        "p02": []
+      },
+      "weights_sha256": "714591742e712fe6ad37c0dd7487f2e4e3f58c4b018d8d012bc22bd1a025311f",
+      "first_weight": 0.0197375320224904,
+      "all_tested_checks_pass": true,
+      "numpy_random_removed_from_safe_imports": true,
+      "additional_direct_rng_screen_errors": [],
+      "strategy_source": "import pandas as pd\nimport numpy as np\nfrom lab.harness.api import on_bars\nTIMEFRAME = '1h'\nDATASETS = ['hb_liquidation']\nSYMBOLS = ['BTCUSDT']\nUSE_FUTURE = bool(pd.Series([0, 1]).sample(n=1).iloc[0])\ndef target_weights(ctx, params):\n    rows = ctx.hyblock('hb_liquidation')\n    values = on_bars(ctx, rows, 'long_liquidation', how='sum')\n    out = np.tanh(values) * params['scale']\n    if USE_FUTURE:\n        return out * ctx.close / ctx.close.to_numpy().max()\n    return out\n",
+      "reference_proof_sha256": "41ff2b6912628a7d26724c744c5972955994dbbcc78326f2e9423fd179ad4c00"
+    }
+  ]
+}
