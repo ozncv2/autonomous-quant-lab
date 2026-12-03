@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0041",
+  "spec_version": 1,
+  "created": "2026-12-03T13:31:03Z",
+  "files": [
+    "research/H-0041/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Mapped the frozen spec pseudocode entrypoint strategy(ctx, params) to the harness strategy contract entrypoint target_weights(ctx, params) and declared top-level TIMEFRAME = '1h', SYMBOLS = ['BTCUSDT', 'ETHUSDT'], and DATASETS = ['hb_bid_ask@binance_spot', 'hb_bid_ask_ratio@binance_perp_stable', 'metrics_5m'].",
+    "Defaulted profile lookup to 'p01' only if params is empty or omits 'profile', while preserving exact KeyError behavior for unknown profile names and exact PROFILES[params['profile']] selection for all 30 registered profiles p01..p30.",
+    "Added defensive guards for missing BTCUSDT/ETHUSDT columns in ctx.close and non-matching index alignment on ctx.metric() frames (reindexing to ctx.index only when needed) without altering behavior on standard StrategyContext inputs.",
+    "Preserved all AST safety invariants: zero .open attribute references, zero logging imports/usage, zero dunder attribute/method accesses, zero comments or emojis, and strictly causal indexing throughout."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
