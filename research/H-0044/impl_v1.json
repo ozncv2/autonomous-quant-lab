@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0044",
+  "spec_version": 1,
+  "created": "2026-12-03T20:48:52Z",
+  "files": [
+    "research/H-0044/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Exposed target_weights(ctx, params) per the harness strategy contract (replacing the spec pseudocode placeholder name strategy(ctx, params)), defaulting missing or None params['profile'] to 'p01' and raising ValueError on unknown profiles.",
+    "Imported only numpy and pandas; declared literal SYMBOLS list, TIMEFRAME='1h', and CORE3 @exchange-scoped DATASETS; lazy-loaded ctx.hyblock('hb_liquidation') only when need_liq is True, ctx.hyblock('hb_open_interest') only for p22..p23, and ctx.metric(...) only for p09..p10.",
+    "Added exact int64 fast-paths for integer ctx.index and integer ts/available_ts columns (preventing float64 precision loss on nanosecond indices while retaining full pandas 1.x/2.x DatetimeIndex and non-integer fallbacks).",
+    "Implemented single-pass Categorical/factorize mapping for symbol, exchange, and variant keys, combined row-index slicing before numeric column extraction, and (available_ts, variant) monotonicity fast-path with np.lexsort((ts_ok, var_ok, av_ok)) keep-last deduplication plus O(N) sorted-key bit-packed minute counting; all transformations are mathematically equivalent to the frozen spec and bitwise truncation-invariant."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
