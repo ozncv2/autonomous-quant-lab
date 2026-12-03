@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0039",
+  "spec_version": 1,
+  "created": "2026-12-03T09:36:39Z",
+  "files": [
+    "research/H-0039/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Exposed module constants TIMEFRAME = \"1h\", DATASETS = [\"hb_open_interest\", \"metrics_5m\"], SYMBOLS = [\"BTCUSDT\", \"ETHUSDT\"], and entry point target_weights(ctx, params) per the strategy contract (mapping pseudocode strategy(ctx, params) to target_weights(ctx, params)).",
+    "Implemented collateral-balanced 50/50 pooling, equal pooling, and causal fixed-kernel exponential decay M(k) via equivalent vectorized NumPy array arithmetic and causal np.convolve(mode=\"full\")[w90_offset:ext_len] for runtime efficiency across all 30 profiles while preserving exact causal truncation invariance, bit-for-bit w_p01 == w_p04 + w_p05 additivity, and bit-for-bit w_p01 == -w_p30 polarity symmetry.",
+    "Used .to_numpy(dtype=float, na_value=np.nan) defensively when reading close and metric float columns so nullable pandas float dtypes convert cleanly to float64 NaN without changing standard float64 behavior.",
+    "Defaulted omitted params[\"profile\"] to \"p01\" via (params or {}).get(\"profile\", \"p01\") while preserving KeyError on unknown profile identifiers."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
