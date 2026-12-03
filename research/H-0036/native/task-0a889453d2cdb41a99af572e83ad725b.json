@@ -1,0 +1,70 @@
+{
+  "task_id": "task-0a889453d2cdb41a99af572e83ad725b",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "75aa380289fda4759450ffc8c88621083696465d146b6cc50764fa4a4935a3b2",
+  "hashes": {
+    "candidate_id": "55dde50a773330ea4849fc567fe1e0bec3bd5705fa18aa62eb59adff627ffda2",
+    "context_sha256": "4e42af7fbb0a5234481f66aaef2a6f33973da0f650aa86f7eb413b6ec642fd32",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "candidate_id": "55dde50a773330ea4849fc567fe1e0bec3bd5705fa18aa62eb59adff627ffda2",
+    "summary": "Independent pre-holdout audit of H-0036 spec v2, frozen strategy_v2.py, and bound candidate p01 (candidate_id=55dde50a773330ea4849fc567fe1e0bec3bd5705fa18aa62eb59adff627ffda2; RC-0254; runs R-000404/R-000405; result_sha256=32c66894e0bfc2d385329649b1a4ee4d11fae1ebf29ca2bdbd82c7269d6514b3) finds zero critical or major defects in spec fidelity, causal timing, leakage, math/cost accounting, or risk/exposure limits. All 29 profiles, constants, warm-up timestamps (RAW_START=2023-12-22T08:00Z, MEAN_START=2024-01-01T00:00Z, ACTIVE_START=2024-04-01T00:00Z), lazy per-profile data loading (p01..p03 never call ctx.metric), ingestion/corruption/deduplication rules, single-pass W_90/W_90 standardization with 0.20 composite floor, cap-pin-free beta-neutral sizing (<=0.50x gross <=1.0x), ratchet-free 25% beta re-anchor, and hourly 1.50x vol-surge trim faithfully match frozen spec v2. Deterministic train-only winner selection among eligible_variants ['p01','p02','p03'] is properly bound to p01 (research net return +8.52% > p02 +7.82% > p03 +2.12%). Bound p01 passes all required practical_historical_v1 research and validation checks (research +8.52%, MaxDD 6.09%, max gross 0.50x; validation +2.14%, MaxDD 2.21%, max gross 0.50x; combined +10.85%, MaxDD 6.09%, 0 liquidations), retains +1.94% under 1.5x cost stress and +2.06% (+1h) / +2.20% (p21 +8h) under delay stress, shows exact 17-digit directional symmetry on p02 vs p24 and tight ingestion parity on p10 vs p15, and demonstrates genuine COIN-M hb_global_accounts governance over metrics_5m (p14..p16), price-spread (p17..p20), and single-leg (p28..p29) controls. Six minor findings and non-veto diagnostic warnings are recorded; locked holdout (2026-07-01..2026-11-15) has not yet been measured, and automated leakcheck/source-hash verification was not embedded in this packet and should be confirmed by the trusted controller before holdout evaluation.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "Automated harness leakcheck results and source/spec SHA-256 digests are not embedded in this audit packet (implementation.tests still lists 'Pending trusted native leakcheck and historical harness'), even though candidate_binding provides result_sha256=32c66894e0bfc2d385329649b1a4ee4d11fae1ebf29ca2bdbd82c7269d6514b3 for RC-0254/R-000405 and all 29 results share consistent policy_id, protocol_id, and split_id. Independent line-by-line static inspection of frozen strategy_v2.py confirms strict causal timing (bar_close_ts = bar_start_ts + 3600000, clamped searchsorted same-8h-block filter enforcing available_ts <= bar_close_ts, strictly backward rolling slices, next-bar-open weights only, and no unsafe accessors), but the trusted controller must confirm automated leakcheck passed against the exact frozen strategy_v2.py hash before locked holdout."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 186,
+        "quote": "var_x = vx / (n_obs - 1)\ncov_xy = cxy / (n_obs - 1)\nif math.isfinite(var_x) and math.isfinite(cov_xy) and var_x > 1e-12 and cov_xy > 0.0:",
+        "issue": "Minor internal spec discrepancy in get_hat_beta resolved cleanly in favor of the prose contract: spec.pseudocode tests sum-of-squares 'vx > 1e-12', whereas spec.position_sizing, spec.entry_rules, and spec.notes_for_developer require sample variance 'Var(r_BTC) > 1e-12'. strategy_v2.py implements sample variance var_x = vx / (n_obs - 1) > 1e-12 and cov_xy = cxy / (n_obs - 1) > 0.0 (documented in implementation.assumptions). Because cov_xy / var_x == cxy / vx identically and BTCUSDT 1h return variance (~3e-5) is orders of magnitude above 1e-12, there is no material impact on historical results."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 691,
+        "quote": "if (b_close % BLOCK_MS == 0) and (b_close >= ACTIVE_START_MS):",
+        "issue": "Implementation edge case in Priority 2b outage-buffer flattening: because eval_signal and elapsed >= 4 checks run only when b_close % BLOCK_MS == 0, if an exchange klines gap completely omits the 8h boundary bar at T + 32h from ctx.index (rather than emitting a NaN close, which Priority 1 flattens immediately) while subsequent intra-block 1h bars resume with valid prices, flattening an open position during a Hyblock outage is deferred by 8h to the next present 8h boundary bar (T + 40h). This matches spec.pseudocode and spec.exit_rules Priority 2b literally, and 1h price integrity plus hourly 1.50x volatility surge trim remain active on all present hourly bars."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 94,
+        "quote": "profile = \"p02\" if not params else str(params.get(\"profile\", \"p02\"))",
+        "issue": "Default fallback profile when params is empty or omits 'profile' is 'p02' rather than the post-selection bound winner 'p01'. While benign inside the harness because candidate_id cryptographically binds explicit params={'profile': 'p01'} and the code was written prior to research selection, any downstream runner invoking target_weights without explicit params would silently execute p02 instead of the bound candidate p01."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": null,
+        "quote": "hourly 1.50x vol-trim does not fire during smooth low-volatility adverse ETH-BTC trends, so <=0.50x gross widens the <=25% MaxDD cushion without guaranteeing it if persistently wrong-signed.",
+        "issue": "Exposure, cost sensitivity, and risk-margin profile of bound candidate p01 (RC-0254): gross exposure is well below the 1.0x ceiling (0.500x max across research/validation/combined; 0 liquidations; max drawdown 6.09% research / 2.21% validation <= 25%), fees align closely with turnover at 7 bps/side (0.774% research, 0.391% validation, 1.165% combined; 1.5x validation cost stress retains +1.943% or 90.7%), and funding was a small tailwind (-0.122% research, -0.043% validation). However, validation ex-best-month net return is thin (+0.468%, best_month_share 75.5%) relative to validation fees (0.391%), and between 25% beta re-anchors residual directional market beta and unhedged funding carry (proportional to (F_ETH - beta*F_BTC)/(1+beta)) remain exposed; smooth low-volatility adverse ETH-BTC trends also will not trigger the hourly 1.50x vol-surge trim."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "Hyblock governance is verified against horizon-matched Hyblock-free native metrics_5m (p14..p16) and beta-adjusted klines price-spread controls (p17..p20) plus full +8h delays (p21..p23).",
+        "issue": "Diagnostic ablation and coverage observations: bound p01 (+8.52% research / +2.14% validation, 6.24x turnover) outperforms matched Hyblock-free metrics_5m p14 (+6.09% / +1.38%, ex-best-month val -0.32%, 8.09x turnover), pure non-Binance COIN-2 p04..p06 pass strongly (+7.30%..+1.41% res / +4.03%..+4.91% val), and all price-spread controls (p17..p20) and single-leg decompositions (p28..p29) fail—confirming genuine hb_global_accounts pair governance. At the same time, p02 and p11 (strict 3/3 quorum) are identical to 17 significant digits (0.07821649178255075 res / 0.020248940627851653 val), showing the 2/3 missing-venue fallback path was never exercised on research+validation; standalone binance_perp_coin validation is weak (p07 +0.29%, ex-best-month -1.35%); the 180d standardization variant fails validation (p26 -0.42%); and amplitude-equalized p13 halves L=21 research return (+3.65% vs p02 +7.82%) while preserving validation (+2.12% vs +2.02%), consistent with partial (std_ETH - std_BTC) amplitude-mismatch contribution during research."
+      }
+    ],
+    "warnings": [
+      "Pre-holdout audit only: locked holdout (2026-07-01..2026-11-15) has not been measured yet; only research (R-000404) and validation (R-000405) results are present.",
+      "Automated harness leakcheck report and frozen strategy_v2.py / spec v2 SHA-256 digests were not embedded in the packet; controller must confirm automated leakcheck passed on the exact frozen file hash before holdout.",
+      "Repeated historical archive exposure (test_exposure_count=5, trials_at_time=254, selection_trials=282, deflated_sharpe=0.000584); historical tests are not untouched independent evidence, and any holdout-passing outcome must be labeled qualified_historical and historical_only (backfilled Hyblock archive without a verified live feed).",
+      "Small sample size and modest validation Sharpe (non-veto diagnostics): p01 has 40 total leg-trades / 20 episodes (12 leg-trades / 6 episodes / 5 observations in validation), validation Sharpe 0.624 (combined 0.777), and binomial 14d block sign-test p_value 0.588 in validation (10/20 positive blocks) and 0.696 in research (16/34 positive blocks).",
+      "Validation return concentration (non-veto diagnostic): best_month_share is 75.5% in validation (ex_best_month_net_return = +0.468%), leaving a narrow ex-best-month margin relative to validation fees (0.391%) if transaction costs rise or funding carry reverses from its in-sample tailwind (-0.164% combined).",
+      "Pair-leg PnL offset and unexercised fallback path: BTCUSDT drove research PnL (best_symbol_share 1.29) while ETHUSDT drove validation PnL (best_symbol_share 6.50), confirming full reliance on two-leg beta hedging (p28/p29 single-leg diagnostics fail), and p02 == p11 (strict 3/3 quorum) across research+validation so the 2/3 venue-outage fallback was verified statically in code rather than triggered historically."
+    ]
+  }
+}
