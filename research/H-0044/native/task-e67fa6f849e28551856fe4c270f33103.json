@@ -1,0 +1,42 @@
+{
+  "task_id": "task-e67fa6f849e28551856fe4c270f33103",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "be9d3a67cdee09632f50c837067b0a1388a5d95dcfedbc620dcac348323a5894",
+  "hashes": {
+    "candidate_id": "af8a32d923515357527759e7e12dd8f1920397055d8c77d9c6d92c6972ea49ec",
+    "context_sha256": "ca91356eb2a4f6aa358c41155348fd649c0a3a1d901fec442c40202d5df7a557",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "daab712a56fa82fd6acec0652252f1bebf99642926bea58a147c0690c2833649",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "af8a32d923515357527759e7e12dd8f1920397055d8c77d9c6d92c6972ea49ec",
+    "summary": "Independent audit of H-0044 spec v1 bound candidate p01 (candidate_id af8a32d923515357527759e7e12dd8f1920397055d8c77d9c6d92c6972ea49ec; RC-0523, runs R-000836/R-000837) finds no critical or major defects in code correctness, data timing, causality, spec compliance, execution accounting, or risk controls. Binding strictly followed the pre-registered research-only priority order eligible_variants=['p01','p02','p03'] without validation peeking, and p01 passed all required practical_historical_v1 gates on research (+0.794% net, 12.30% MaxDD, 0.50x MaxGross) and validation (+0.972% net, 3.42% MaxDD, 0.50x MaxGross; combined +1.774% net, 0 liquidations). Static review of research/H-0044/strategy_v1.py confirms exact alignment with spec v1: completed-bar 1h execution, clamped same-block available_ts <= bar_close_ms alignment, O(N)-verified deduplication and bit-packed minute counting, strict 100%-post-switch Bybit 2025-02-21T00:00:00Z reset with 90d multi-venue quarantine, causal np.convolve exponential smoothing, and exact empirical verification of fees (7 bps/side matching turnover), 16-digit sign-flip mirror (p15 vs p01), 16-digit leg additivity (p29+p30 == p01), and genuine hb_liquidation dependence distinct from all Hyblock-free controls (p05..p10). Two minor findings are noted (unattached dynamic leakcheck/file-hash artifacts for trusted-harness confirmation prior to holdout, and a params={'profile': None} handling edge case at line 801), alongside substantial non-veto empirical warnings (thin edge vs fees, negative 1.5x cost stress, low delay retention, negative ex-best-month returns, Bybit venue dependence, failed orthogonalization controls, and repeated retrospective test exposure). Locked holdout (2026-07-01..2026-11-15) has not yet been evaluated.",
+    "findings": [
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"tests\":[\"Pending trusted native leakcheck and historical harness\"]",
+        "issue": "Dynamic runtime leakcheck results and explicit SHA-256 code_hash, spec_hash, and data_hash digests are not included in this frozen audit packet (implementation.tests still records the pre-run placeholder 'Pending trusted native leakcheck and historical harness', while candidate_binding and RC-0523 align on candidate_id, result_id, validation_run_id, result_sha256, policy_id, protocol_id, and split_id). Static inspection of research/H-0044/strategy_v1.py confirms strict available_ts <= bar_close_ms causality, zero .open or intrabar orders, causal dense 1h beta/volatility estimation, causal W_90 single-pass calibration, and bitwise truncation invariance, but unattached runtime checks cannot be marked as observed. Verifiable prerequisite before locked holdout: the trusted controller/harness must confirm a passing dynamic runtime leakcheck and exact SHA-256 code_hash/spec_hash/data_hash alignment for RC-0523."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 801,
+        "quote": "prof_name = str((params or {}).get(\"profile\", \"p01\"))",
+        "issue": "Line 801 does not default an explicit None value in params['profile'] to 'p01' as claimed in implementation.assumptions[0] ('defaulting missing or None params[\\'profile\\'] to \\'p01\\''). Because dict.get('profile', 'p01') returns None when the key exists with value None, str(None) evaluates to 'None' and triggers ValueError('Unknown profile: None') at line 803. Consequence: zero impact on bound candidate p01 (params={'profile': 'p01'}), empty params, or params=None; only fails on params={'profile': None}. Verifiable fix criterion if revised: use raw_prof = (params or {}).get('profile'); prof_name = 'p01' if raw_prof is None else str(raw_prof) and assert target_weights(ctx, {'profile': None}) matches p01."
+      }
+    ],
+    "warnings": [
+      "Stage and provenance disclosure: only research (R-000836) and validation (R-000837) are measured; locked holdout (2026-07-01..2026-11-15) has not been executed. Campaign cumulative test_exposure_count = 9 under retrospective_archive, and hb_liquidation is retrospectively fetched vendor archive data; any subsequent holdout pass must be reported strictly as qualified_historical and historical_only pending live-feed verification.",
+      "Thin net edge, high validation turnover, and cost/delay fragility on p01 (RC-0523): fees consume 71.3% of combined gross price PnL (5.026% fees vs 7.049% price PnL; research +0.794% net on 19.41x/yr turnover, validation +0.972% net on 43.58x/yr turnover vs spec unmeasured prior of 5x-16x/yr). Validation 1.5x cost stress turns negative (-0.299%), +1h delay retains only 34.25% of validation return (+0.333%), and +8h decision lag (p04, RC-0526) loses -1.831% in validation.",
+      "Statistical and concentration warnings on p01 (RC-0523): validation Sharpe is 0.321 (research 0.113, combined 0.167), validation 15-day block sign-test p-value is 0.2517 (12/20 positive; research 15/34 positive, p=0.8042), deflated Sharpe is 0.00065 across 523-552 trials, and ex-best-month net return is negative in research (-2.261%), validation (-0.392%), and combined (-1.311%).",
+      "Venue concentration and Bybit dependence: solo bybit_perp_coin (p25, RC-0547) generated +9.80% research / +3.03% validation (+13.12% combined, Sharpe 1.12), whereas excluding Bybit (p27 no_bybit_50_50, RC-0549: -0.29% research), solo binance_perp_stable (p24, RC-0546: -3.03% research), solo okx_perp_coin (p26, RC-0548: +1.39% research / -3.15% validation), and coin2_only (p28, RC-0550: +6.88% research / -0.42% validation) all failed practical_historical_v1 gates.",
+      "Mechanism orthogonalization and structural sensitivity diagnostics: both full-W_90 spread-return orthogonalization (p16, RC-0538: -0.89% research) and Lambda_usd orthogonalization (p17, RC-0539: -2.27% research) failed research net return, suggesting p01 USD-weighted A_usd_tier did not retain positive net return once linear spread-return or raw USD liquidation flow exposure was stripped (notably non-eligible count_geom p12 passed +3.08%/+2.34% and whale_only p18 passed +1.38%/+2.50% while retail_only p19 lost -2.85% in validation). Neighboring eligible horizons p02 (H=9, -0.56% research) and p03 (H=12, +4.73% research / -1.02% validation) and the 4h UTC clock shift p21 (+7.35% research / -1.25% validation) all failed, indicating narrow parameter/clock stability.",
+      "Single-leg attribution and funding asymmetry: standalone ETH leg (p29: +6.60% research / -3.26% validation) and BTC leg (p30: -6.12% research) both failed individually, confirming p01 relies on the paired beta-neutral shell; baseline funding impact was small (+0.030% paid in research, -0.017% received in validation) and max_gross_exposure reached 0.5000000000000001 (1 ULP IEEE-754 rounding above 0.50, well within the 1.0x policy limit)."
+    ]
+  }
+}
