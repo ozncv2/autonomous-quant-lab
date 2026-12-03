@@ -1,0 +1,23 @@
+{
+  "hypothesis_id": "H-0037",
+  "spec_version": 3,
+  "created": "2026-12-03T08:21:31Z",
+  "files": [
+    "research/H-0037/strategy_v3.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Implements frozen H-0037 spec v3 verbatim across all 30 profiles (p01..p30), preserving identical signal, exit, sizing, flat_db, Bybit causal reset, and defensive gross clamp logic to spec v2 (v3 reconciles only candidate selection prose to pre-registered priority order p01 < p02 < p03).",
+    "Top-level plain unannotated literals declare SYMBOLS=['BTCUSDT','ETHUSDT'], TIMEFRAME='1h', DATASETS=['hb_buy_volume@binance_spot','hb_liquidation','hb_sell_volume@binance_spot'], and LEVERAGE=1.0; Hyblock tables are lazy-loaded strictly for modes that require them (p19..p21 load zero Hyblock tables; p10..p12 and p22 skip hb_liquidation; p13..p15 and p23 skip hb_buy_volume and hb_sell_volume).",
+    "Uses strictly completed-bar ctx.close prices (no .open accessors, no dunders, no logging, no comments/emojis), explicit contiguous 1h UTC calendar grids for 2d/20d volatility sizing and 8h realized volatility, uniform ceiling block_cid(ts)=(ts-1)//28800000+1 with clamped causal same-block searchsorted filtering, 481-slot block-safe minute mapping, stable mergesort ['available_ts','ts'] + keep='last' deduplication before pre-null corruption checks, 7-bucket G_common intersection without partial-block upscaling, and exact Q-0006 raw-stream flat_db guard.",
+    "If params omits 'profile', defaults safely to 'p01'; unknown profile values raise ValueError. Local execution and leakcheck are deferred to the trusted controller harness."
+  ],
+  "data_anomalies": [
+    "Bybit coin-margined liquidation feed (bybit_perp_coin) undergoes a documented causal reset at BYBIT_RESET_MS=1740096000000 (2025-02-21T00:00:00Z): pre-reset blocks are masked to NaN over W_cal, W_ext, and flat_db tail whenever block_close_ts[eval_c] >= BYBIT_RESET_MS, allowing 2/3 CORE3 resilience while Bybit re-accumulates >=90 post-reset blocks.",
+    "hb_liquidation may contain signed values (H-0021); pre-null corruption flags strictly non-null non-finite entries before applying abs() and filling blank/null entries to 0.0, while hb_buy_volume and hb_sell_volume flag non-null non-finite or negative values prior to NaN->0.0 filling.",
+    "Empty Hyblock slices during early truncated prefix leakcheck runs (prior to 2023-12-19 binance_spot coverage start) and missing 1h/8h bars are handled cleanly via NaN propagation and the 1h-checked Priority 2b 24h calendar outage guard."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
