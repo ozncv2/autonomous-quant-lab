@@ -1,0 +1,86 @@
+{
+  "result_id": "RC-0472",
+  "created": "2026-12-03T16:51:20Z",
+  "hypothesis_id": "H-0042",
+  "spec_version": 2,
+  "variant_id": "p10",
+  "candidate_id": "28efbf028c6bd0dbcc3169a312e3338a7896e264628c9fc938bef0bc5f0064c6",
+  "evaluation_mode": "retrospective_archive",
+  "gate_policy": "practical_historical_v1",
+  "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+  "protocol_id": "5e3b8b6dd9d7d704f5369a557ed8e59be543e28f488cd9508ea44f21e3be7f9a",
+  "split_id": "fe668e75968c098c560ea384ee61cd1bc8e372428d8bfe11d53dac05037bddbb",
+  "run_ids": [
+    "R-000764"
+  ],
+  "research": {
+    "net_return": -0.010842739562897163,
+    "cagr": -0.0059215205413181765,
+    "sharpe": -0.052041096894080145,
+    "sortino": -0.07830852516524466,
+    "max_drawdown": 0.08755671957003486,
+    "max_gross_exposure": 0.2750899250550672,
+    "trades": 89,
+    "closed_trades": 88,
+    "sample_evidence": {
+      "observations": 27,
+      "active_blocks": 39,
+      "positive_blocks": 18,
+      "p_value": 0.7388013097515795,
+      "selection_trials": 492
+    },
+    "win_rate": 0.3977272727272727,
+    "profit_factor": 0.9476508203194841,
+    "exposure": 0.6853233830845771,
+    "turnover": 9.912084764346298,
+    "fees_paid": 0.012736350012269627,
+    "funding_paid": 0.0037469575953446767,
+    "liquidations": 0,
+    "ex_best_month_net_return": -0.04471876779384254,
+    "price_pnl": 0.009794265719591706,
+    "entry_bars": 82,
+    "episodes": 33,
+    "best_month_share": null,
+    "best_symbol": null,
+    "best_symbol_share": null
+  },
+  "validation": null,
+  "combined": null,
+  "stress": null,
+  "gate": {
+    "profile": "practical_historical_v1",
+    "passed": false,
+    "checks": [
+      {
+        "name": "research_net_return",
+        "value": -0.010842739562897163,
+        "threshold": 0.0,
+        "op": ">",
+        "passed": false,
+        "severity": "required"
+      },
+      {
+        "name": "research_max_drawdown",
+        "value": 0.08755671957003486,
+        "threshold": 0.25,
+        "op": "<=",
+        "passed": true,
+        "severity": "required"
+      },
+      {
+        "name": "research_max_gross_exposure",
+        "value": 0.2750899250550672,
+        "threshold": 1.0,
+        "op": "<=",
+        "passed": true,
+        "severity": "required"
+      }
+    ],
+    "failed": [
+      "research_net_return"
+    ],
+    "warnings": []
+  },
+  "deflated_sharpe": null,
+  "trials_at_time": 472
+}
