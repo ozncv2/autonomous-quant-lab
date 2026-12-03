@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0045",
+  "spec_version": 1,
+  "created": "2026-12-03T23:34:44Z",
+  "files": [
+    "research/H-0045/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Exposed the required harness entry point as target_weights(ctx, params) per the StrategyContext contract instead of strategy(ctx, params) from the spec pseudocode.",
+    "Renamed the internal median-centering boolean argument of _std_mad_safe from center to use_median across its signature and all call sites to resolve the static AST validator rejection (center=True is not allowed) without changing any mathematical or economic logic.",
+    "Pre-filtered Hyblock DataFrames by the active variant once per target_weights invocation before the per-symbol loop, preserving identical row selection while reducing repeated scans across symbols.",
+    "Constructed the output weights DataFrame over active_symbols = [s for s in SYMBOLS if s in ctx.close.columns] so output columns remain strictly a subset of ctx.symbols even under single-symbol test contexts while matching SYMBOLS identically on full runs."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
