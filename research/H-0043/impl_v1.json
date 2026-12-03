@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0043",
+  "spec_version": 1,
+  "created": "2026-12-03T19:38:35Z",
+  "files": [
+    "research/H-0043/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Exposed the harness-required entry point target_weights(ctx, params) (instead of pseudocode's strategy(ctx, params)) with a fallback to 'p01' only if params omits 'profile', preserving strict PROFILES key lookup for all 30 registered profiles p01..p30.",
+    "Implemented the frozen formula max_hold_ms = (7 + ceil(0.50 * l_flow) + delay) * 14400000 across all 30 profiles (yielding 40h for p01..p03, 32h for p11, 44h for p26, 48h for p27, and 52h for p25 where l_flow=12 rather than the parenthetical 48h wording in spec.exit_rules).",
+    "Used pandas 2.x/nullable-dtype-safe conversions (to_numpy with explicit dtype and na_value), explicit named groupby .agg reductions, and int64-indexed np.bincount(b_keep[bad], minlength=n_b) corruption counters with defensive index/column guards while preserving bit-for-bit identical economic logic, strict causality, and exact additive parity w(p28) + w(p29) == w(p01).",
+    "No code execution, static validation, leakcheck, or backtesting was performed by this isolated worker; all verification relies on the deterministic controller harness."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
