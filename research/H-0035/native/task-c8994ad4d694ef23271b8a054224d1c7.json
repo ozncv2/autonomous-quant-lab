@@ -1,0 +1,62 @@
+{
+  "task_id": "task-c8994ad4d694ef23271b8a054224d1c7",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "126336d93abf7c91b9fc17c20604785e3d063522c1996f150e8a2b1b11bd4ab1",
+  "hashes": {
+    "candidate_id": "ddcfa8ec9b6e8a4ebc57340ad2dd27b6e6a73cc65e59ec5cd249efb0396c0fef",
+    "context_sha256": "98394cac8ca191ea9dbc2042c10e12ccf7b25574170cc4c74bea7e508f09baef",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "candidate_id": "ddcfa8ec9b6e8a4ebc57340ad2dd27b6e6a73cc65e59ec5cd249efb0396c0fef",
+    "summary": "Independent pre-holdout audit of H-0035 spec v2 variant p01 (candidate_id=ddcfa8ec9b6e8a4ebc57340ad2dd27b6e6a73cc65e59ec5cd249efb0396c0fef, RC-0224, runs R-000357/R-000358, policy_id=f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32, protocol_id=02f0cd39760f80e21c680e4ba14e2c45759bffc5eaa593ba8aee575a7f62ab8b, split_id=fe668e75968c098c560ea384ee61cd1bc8e372428d8bfe11d53dac05037bddbb) found ZERO critical or major defects in timing, data availability, causality, execution accounting, AST/close-only compliance, or risk bounds. All timestamps, uniform ceiling 8h block IDs, boundary-clamped searchsorted filters, recorded-event available_ts alignment (hb_liquidation and hb_open_interest across CORE3 venues), close-to-close r_8h, intra-block close-only delta_o, causal stuck_oi, causal 2025-02-21 Bybit reset, W_180 two-step linear-median orthogonalization, fixed-kernel valid-weight EMA convolution, calm-flat dual-protection gating, 24h calendar outage buffer, and hourly cap-pinned-safe vol down-trim match spec v2 cleanly with zero .open accessors, zero dunders, and zero look-ahead. Accounting reconciles to full float precision: combined_net_return (+28.61%) equals (1+0.12393580622167644)*(1+0.14429725235897561)-1; fees_paid matches 7 bps/side * annualized turnover * (670/365 research, 303/365 validation); and p01 vs p28 (RC-0251) exhibits bit-exact identical trades/turnover/fees/max_gross_exposure and opposite price_pnl (+0.14584215877010379 vs -0.14584215877010379) and funding_paid (+0.000566410828016417 vs -0.000566410828016417). Genuine Hyblock impact is confirmed (p01 +12.39% research / +14.43% validation, Sharpe 0.94/1.84 vs Hyblock-free proxy p22 +9.86%/+1.24%, Sharpe 0.79/0.24 and price trend p19 +8.24%/+3.52%, Sharpe 0.60/0.47), and p01 uniquely wins deterministic train-only selection over p02 (+7.12%) and p03 (+8.97%). All pre-holdout practical_historical_v1 required checks pass (research +12.39%, validation +14.43%, maxDD 6.13%/4.94%/6.13% <= 25%, max gross 0.355/0.387 <= 1.0x, 0 liquidations); locked holdout (2026-07-01..2026-11-15) is NOT yet measured. Five minor non-blocking findings and diagnostic warnings are recorded, including verifying controller-side runtime truncation-invariance leakcheck and file SHA-256 bindings before holdout evaluation.",
+    "findings": [
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "Automated runtime truncation-invariance (leakcheck) output and explicit source/spec/dataset SHA-256 digests are not attached in the frozen audit packet (implementation.tests still contains the developer worker's pre-execution placeholder). Static line-by-line review of research/H-0035/strategy_v2.py confirms strict causality across block_cid_val, clamped same-block searchsorted filtering, close-to-close r_8h, intra-block close-only delta_o, causal stuck_oi, causal 2025-02-21 Bybit reset, W_180 orthogonalization, valid-weight EMA convolution, and calendar-contiguous 1h sigma_eff, and RC-0224 vs RC-0251 confirms bit-exact p01/p28 opposite PnL/funding symmetry. However, per audit protocol an unattached runtime check cannot be marked observed; before holdout evaluation, the controller should verify its runtime truncation-invariance leakcheck receipt and confirm source/spec/dataset SHA-256 hashes match candidate_id ddcfa8ec9b6e8a4ebc57340ad2dd27b6e6a73cc65e59ec5cd249efb0396c0fef and result_sha256 8de1cf7ed6cff136760f2f2dac03cc181bd5546c140d2f2dc96cc0f149d1d006."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pre-audit single-winner binding commitment: before audit/holdout binding, freeze spec.evidence_protocol.eligible_variants = [p_star] via technical binding alignment so controller binding matches p_star unambiguously.",
+        "issue": "spec.evidence_protocol.eligible_variants remains [\"p01\", \"p02\", \"p03\"] instead of being narrowed to [\"p01\"] as committed in spec.evidence_protocol.rationale. This is a non-blocking housekeeping mismatch because p01 uniquely wins the deterministic train-only selection rule among p01..p03 (research_net_return 0.123936 > p03 0.089656 > p02 0.071217, all within drawdown/exposure/liquidation bounds) and candidate_binding already locks RC-0224 / R-000358 / candidate_id ddcfa8ec9b6e8a4ebc57340ad2dd27b6e6a73cc65e59ec5cd249efb0396c0fef unambiguously."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 7,
+        "quote": "DATASETS = [\n    'hb_liquidation@binance_perp_stable',\n    'hb_liquidation@bybit_perp_coin',\n    'hb_liquidation@okx_perp_coin',\n    'hb_open_interest@binance_perp_stable',\n    'hb_open_interest@bybit_perp_coin',\n    'hb_open_interest@okx_perp_coin',\n    'metrics_5m',\n]",
+        "issue": "Module-level DATASETS in research/H-0035/strategy_v2.py omits 'klines_1m', whereas spec.notes_for_developer listed 'klines_1m' inside DATASETS. This deviation was explicitly documented in implementation.deviations and has zero behavioral impact because the harness always loads klines_1m into ctx (ctx.close, ctx.quote_volume, ctx.taker_buy_quote_volume) and all 30 profiles (RC-0224..RC-0253) executed cleanly."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 48,
+        "quote": "'p01': (6, 'core_4q', CORE3, 2, ALL7, 'linear_med', 1, 0),",
+        "issue": "Diagnostic ablations show notable structural sensitivities (non-veto): (1) delaying the 8h decision block by a full +8h (p16, RC-0239) turns research_net_return negative (-0.82%, Sharpe -0.03) even though harness +1h bar delay stress retains 86.6% of validation return (+12.50% vs +14.43%); (2) standalone washout_only (p07..p09: -3.60% to -6.07%) and oi_only (p13..p15: -6.30% to -12.03%) lose money in research, whereas liq_only (p10: +9.71% research / +12.75% validation, +23.70% combined) captures most of p01's +28.61% combined return; and (3) single-venue coin-margined Bybit (p29: -6.42%) and OKX (p30: -11.15%) are negative in research, while Binance-only (p27: +18.41% / +7.44%) and no-Bybit (p26: +5.80% / +21.21%) carry the core performance."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": 748,
+        "quote": "if eff_now >= TRIM_RATIO * locked_sigma:\n                        w_raw = min(SYM_CAP, VOL_TARGET / eff_now)\n                        locked_w = min(locked_w, w_raw, locked_w * (locked_sigma / eff_now))\n                        locked_sigma = eff_now",
+        "issue": "Portfolio gross exposure is structurally capped at <=0.40x (0.20 per symbol, defensive clamp <=1.0x; measured max_gross_exposure is 0.3547 research and 0.3870 validation/combined), and measured max_drawdown is well inside the 25% limit (6.13% research/combined, 4.94% validation). As honestly noted in the spec, however, BTCUSDT and ETHUSDT liquidation regimes are correlated and the hourly >=1.50x volatility-surge down-trim does not fire during smooth low-volatility adverse trends, so the <=0.40x gross cap supports rather than mathematically guarantees <=25% drawdown across all future regimes."
+      }
+    ],
+    "warnings": [
+      "Locked holdout (2026-07-01 to 2026-11-15) has NOT yet been measured; current practical_historical_v1 pass covers research and validation only.",
+      "Statistical confidence warning (non-veto): RC-0224 fails warning-level validation_block_p_value (p=0.5522 across 29/58 positive 5-day active blocks vs Bonferroni threshold 0.000198 at selection_trials=253; research p=0.4617 across 55/108 blocks; deflated_sharpe=0.0136 at trials_at_time=224). Profits are skew-driven (50.0% validation win rate, profit factor 2.15, Sortino 3.34).",
+      "Repeated historical campaign exposure and retrospective archive caveat: test_exposure_count=4, selection_trials=253, and dual-proposal convergence reflects shared anchoring on round-000009/000010 notes. Hyblock archive rows were fetched retrospectively and no live Hyblock stream is connected, so any candidate passing holdout must be classified strictly as qualified_historical and historical_only pending live-stream verification.",
+      "Decision-lag and mechanism decomposition warnings (non-veto): full +8h decision-block lag (p16) is negative in research (-0.82%, though +1h execution lag retains 86.6% of validation profit); standalone washout_only (p07..p09: -3.60% to -6.07%), oi_only (p13..p15: -6.30% to -12.03%), Bybit-only (p29: -6.42%), and OKX-only (p30: -11.15%) are negative in research, while liq_only (p10: +23.70% combined) accounts for most of p01's +28.61% combined return. Validation best_month_share is 46.7% (ex_best_month_net_return remains positive at +7.34% validation, +20.64% combined).",
+      "Controller verification reminder: no runtime truncation-invariance leakcheck report or raw source/spec/dataset SHA-256 digests were attached in this frozen audit packet (implementation.tests retains pre-execution placeholder text); confirm controller-side leakcheck and hash bindings before holdout evaluation."
+    ]
+  }
+}
