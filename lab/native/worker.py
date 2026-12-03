@@ -18,6 +18,7 @@ from pandas.api.types import is_numeric_dtype
 from lab.config import load_system_config
 from lab.data.catalog import HYBLOCK_DATASETS, split_dataset
 from lab.data.load import zone_range
+from lab.data.spool import perturb_numeric_column
 from lab.harness import runner
 from lab.harness.api import StrategyContext
 from lab.harness.holdout import run_holdout
@@ -122,21 +123,25 @@ def check_hyblock_dependency(root, spec, strategy, ctx, variants) -> list[str]:
             used = accessed & set(research._hyblock)
             if not used:
                 continue
+            mmap_dir = runner.hyblock_mmap_dir(root)
             for perturbation in ("zero", "reverse"):
-                changed = {name: frame.copy(deep=True) for name, frame in research._hyblock.items()}
+                changed = dict(research._hyblock)
                 altered = False
                 for name in used:
-                    frame = changed[name]
+                    frame = research._hyblock[name].copy(deep=False)
+                    frame_altered = False
                     for column in frame.columns:
                         if column in {"ts", "available_ts", "symbol", "exchange", "variant", "side"} or not is_numeric_dtype(frame[column]):
                             continue
-                        values = frame[column].to_numpy(copy=True)
-                        finite = np.isfinite(values)
-                        if finite.any():
-                            values[finite] = 0 if perturbation == "zero" else values[finite][::-1]
-                            frame[column] = values
-                            altered = True
+                        perturbed, did_alter = perturb_numeric_column(frame[column], perturbation, mmap_dir=mmap_dir)
+                        if did_alter and perturbed is not None:
+                            frame[column] = perturbed
+                            frame_altered = True
+                    if frame_altered:
+                        changed[name] = frame
+                        altered = True
                 if not altered:
+                    del changed
                     continue
                 altered_ctx = replace(research.copy(), _hyblock=changed)
                 try:
@@ -147,6 +152,8 @@ def check_hyblock_dependency(root, spec, strategy, ctx, variants) -> list[str]:
                         return []
                 except Exception:
                     continue
+                finally:
+                    del altered_ctx, changed
     finally:
         StrategyContext.hyblock = original
     return ["Hyblock access was not shown to affect eligible target weights in the research sample."]

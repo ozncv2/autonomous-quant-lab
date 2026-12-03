@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 import hashlib
 import importlib.util
 from itertools import product
+import os
 from pathlib import Path
 from types import SimpleNamespace
 import subprocess
@@ -23,6 +24,7 @@ from lab.data.convert import SCHEMAS, month_starts, write_parquet
 from lab.data.external import is_external
 from lab.data.load import load, zone_range
 from lab.data.manifest import read_latest
+from lab.data.spool import concat_and_sort_hyblock, finalize_hyblock_frame
 from lab.evidence import selection_trials
 from lab.gate import best_result, eligible_result, evaluate
 from lab.harness import candidate
@@ -259,28 +261,47 @@ def _data_range(root, allow_holdout):
     return start, end
 
 
+def hyblock_mmap_dir(root: Path) -> Path:
+    native_runtime = root / ".native-runtime"
+    if native_runtime.is_dir():
+        return native_runtime / "tmp"
+    for var in ("TMPDIR", "TEMP", "TMP"):
+        value = os.environ.get(var)
+        if value and Path(value).is_dir():
+            return Path(value)
+    return paths_for(root).data_dir / "cache" / "tmp"
+
+
 def _attach_hyblock(root, bars, selections, start, end, allow_holdout):
     if not selections:
         return bars
     coins = set(load_data_config(root).hyblock_coins.values())
     symbols = [symbol for symbol in bars.ctx.symbols if symbol in coins]
+    mmap_dir = hyblock_mmap_dir(root)
     raw = {}
     for dataset, exchanges in selections.items():
         selected = [None] if None in exchanges else exchanges
+        cols = ["symbol", *SCHEMAS[dataset]]
         if len(selected) == 1:
-            frame = load(root, dataset, symbols, start, end, allow_holdout=allow_holdout, exchange=selected[0])
+            frame = load(
+                root, dataset, symbols, start, end,
+                allow_holdout=allow_holdout, exchange=selected[0],
+                columns=cols, categorical_strings=True,
+                mmap_dir=mmap_dir, order_by="available_ts",
+            )
+            frame = finalize_hyblock_frame(frame, cols, mmap_dir=mmap_dir)
         else:
-            frame = pd.concat([
-                load(root, dataset, symbols, start, end, allow_holdout=allow_holdout, exchange=exchange)
+            parts = [
+                load(
+                    root, dataset, symbols, start, end,
+                    allow_holdout=allow_holdout, exchange=exchange,
+                    columns=cols, categorical_strings=True,
+                    mmap_dir=mmap_dir, order_by="available_ts",
+                )
                 for exchange in selected
-            ], ignore_index=True)
-        frame = frame.loc[:, ["symbol", *SCHEMAS[dataset]]]
-        strings = {name: "category" for name, dtype in frame.dtypes.items() if isinstance(dtype, pd.StringDtype)}
-        frame = frame.astype(strings)
-        if frame["available_ts"].is_monotonic_increasing:
-            frame = frame.reset_index(drop=True)
-        else:
-            frame = frame.sort_values("available_ts", kind="stable", ignore_index=True)
+            ]
+            frame = concat_and_sort_hyblock(parts, cols, mmap_dir=mmap_dir)
+            del parts
         raw[dataset] = frame
     return replace(bars, ctx=replace(bars.ctx, _hyblock=raw))
 
