@@ -1,0 +1,63 @@
+{
+  "task_id": "task-ffafca57e87fdf5f8a92f3845ab9256d",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "9e3ab86913288a4f74dc613a75ffc26260fc53647d86cd914318f85340ed502a",
+  "hashes": {
+    "candidate_id": "06c4e4496847c247beb7f1ac05c32208d56d8889f94bebd3ea1b51012ce9778b",
+    "context_sha256": "088253f4ed5397d608b15df7acbbd70885ba2c3f8845445a7125409736baf80e",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "daab712a56fa82fd6acec0652252f1bebf99642926bea58a147c0690c2833649",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "06c4e4496847c247beb7f1ac05c32208d56d8889f94bebd3ea1b51012ce9778b",
+    "summary": "Independent pre-holdout audit of H-0043 v1 bound candidate p02 (candidate_id 06c4e4496847c247beb7f1ac05c32208d56d8889f94bebd3ea1b51012ce9778b, result RC-0494, runs R-000794/R-000795, result_sha256 48565703c7e334f604b21d819027e4085ef3a1d09aed3680c7b52b39f53bd004) found NO critical or major correctness, leakage, timing, execution-accounting, spec, or risk defects. Identity bindings (hypothesis/spec version, policy_id f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32, protocol_id 62b8728782dca6e2baf627c31f45b7be7053fab0629e1e46c710ebdccd36d510, split_id fe668e75968c098c560ea384ee61cd1bc8e372428d8bfe11d53dac05037bddbb) and deterministic train-only priority binding (p01 failed research at -5.11%, binding cleanly to p02) are consistent. Static inspection confirms strict causality: ctx.close only (zero .open accessors), completed 4h UTC decisions executed at next 1h bar open, available_ts same-block alignment (av <= block_close_ms), strictly prior [eval_b-42 : eval_b] trailing exit channels, causal W_60/W_ext standardization, causal 48h/480h dense-1h volatility sizing with <=0.35x gross cap and defensive <=1.0x clamp, and verified active Hyblock impact (hb_buy_volume@binance_spot, hb_sell_volume@binance_spot). Accounting checks pass across the matrix: 7 bps/side fee+slippage scaling matches research and validation turnover exactly, p02 combined net return (+11.5386%) equals exact compounding of research (+2.1573%) and validation (+9.1832%), w(p28)+w(p29)==w(p01) matches to 15-16 digits, and p12 reproduces H-0042 p28 (RC-0490). Under practical_historical_v1, p02 passes all required research and validation checks (research +2.16%, validation +9.18%, MaxDD 6.72% res / 4.98% val / 6.72% comb <= 25%, max gross 0.305x res / 0.313x val <= 1.0x, 0 liquidations); locked holdout (2026-07-01..2026-11-15) has NOT yet been evaluated. Before holdout unlock, the controller must confirm passing dynamic leakcheck and exact code/spec/dataset SHA-256 bindings (not embedded in this packet). Key non-veto warnings: matched Hyblock-free 4h-return control p05 strictly dominates p02 in both splits (+8.77%/+13.12%), only 1 of 3 eligible Hyblock horizons passed research, research Sharpe is weak (0.194) with negative ex-best-month (-0.51%), validation block p-value is 0.808 (9/21 positive 14d blocks), campaign test_exposure_count=9 (494 trials), and any passing holdout outcome must be reported strictly as qualified_historical and historical_only.",
+    "findings": [
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"tests\":[\"Pending trusted native leakcheck and historical harness\"]",
+        "issue": "Static line-by-line inspection of research/H-0043/strategy_v1.py found zero look-ahead, banned .open accessor, or timestamp-causality defects, but the frozen audit packet contains no dynamic leakcheck report/outcome and no explicit file-level SHA-256 digests for strategy_v1.py, the frozen spec, or the archive dataset snapshot (only candidate_id, policy_id, protocol_id, split_id, and candidate_binding.result_sha256), while implementation.tests still states leakcheck is pending. Consequence: dynamic truncation-invariance leakcheck and code/spec/data-to-result hash binding cannot be marked as independently verified from this packet alone. Verification criterion: the trusted controller must confirm a passing dynamic leakcheck for candidate 06c4e4496847c247beb7f1ac05c32208d56d8889f94bebd3ea1b51012ce9778b and verify exact code/spec/dataset SHA-256 parity with runs R-000794 and R-000795 prior to locked holdout evaluation."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 460,
+        "quote": "max_hold_ms = (7 + int(math.ceil(0.50 * cfg[\"l_flow\"])) + cfg[\"delay\"]) * BLOCK_MS",
+        "issue": "Internal arithmetic mismatch in spec.exit_rules parenthetical prose for diagnostic profile p25: spec.exit_rules states 'define max_hold_ms = (7 + ceil(0.50 * L_flow) + delay_blocks) * 14400000 (...; 48h for p25 L=12 and p27 delay=2)', whereas evaluating the frozen formula for p25 (l_flow=12, delay=0) yields (7 + 6 + 0) * 4h = 52h as implemented in both spec.pseudocode and strategy_v1.py line 460 (and disclosed in implementation.assumptions). Consequence: zero impact on bound candidate p02 (l_flow=6, delay=0 -> 40h matches both formula and prose); affects only non-eligible diagnostic p25 (RC-0517). Fix criterion (if ever revised): update the spec.exit_rules parenthetical text for p25 from 48h to 52h to match the frozen formula."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 436,
+        "quote": "cfg = PROFILES[str((params or {}).get(\"profile\", \"p01\"))]",
+        "issue": "strategy_v1.py line 436 introduces a silent fallback to profile 'p01' when params is None or omits 'profile', whereas spec.pseudocode requires strict lookup cfg = PROFILES[str(params[\"profile\"])] (disclosed in implementation.assumptions). Consequence: zero impact on RC-0493..RC-0522 where the harness passed explicit profile parameters, including 'p02' for RC-0494, but an accidental missing 'profile' key in downstream invocation would silently execute failed variant p01 rather than failing fast with KeyError or running bound candidate p02. Fix criterion (if ever revised): enforce strict key lookup cfg = PROFILES[str(params[\"profile\"])]."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 44,
+        "quote": "\"p02\": dict(sig=\"spot_i_all\", n_exit=42, l_flow=6, theta=1.00, exit_mode=\"trail_only\", opp_mode=\"none\", use_rearm=True, center=\"zero\", sign=1.0, delay=0, leg=0, inside_n=0, n_entry=0),",
+        "issue": "Bound candidate p02 (spot_i_all, N_exit=42, RC-0494: +2.16% research / +9.18% validation / +11.54% combined, Sharpe 0.56, MaxDD 6.72%, research ex-best-month -0.51%) is the only variant in eligible_variants ['p01','p02','p03'] to pass research (p01 N_exit=30 = -5.11%; p03 N_exit=21 = -3.49%) and is strictly dominated in both research and validation by its exact horizon-matched Hyblock-free 4h-return control p05 (RC-0497: +8.77% research / +13.12% validation / +23.05% combined, Sharpe 0.97, MaxDD 6.01%, ex-best-month +4.56% res / +8.80% val, cost stress +12.75%, delay +12.27%), while the Hyblock-free control family p04..p06 passed both splits at all three trailing horizons. Consequence: triggers the hypothesis's own pre-registered empirical caveat on momentum/benchmark redundancy and single-horizon fragility, though under practical_historical_v1 this is a diagnostic robustness/theory warning rather than a rejection gate because p02 actively uses hb_buy_volume@binance_spot and hb_sell_volume@binance_spot and satisfies all required net-return and risk limits."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": 59,
+        "quote": "\"p17\": dict(sig=\"spot_orth\", n_exit=30, l_flow=6, theta=1.00, exit_mode=\"trail_only\", opp_mode=\"none\", use_rearm=True, center=\"zero\", sign=1.0, delay=0, leg=0, inside_n=0, n_entry=0),",
+        "issue": "All pre-registered causal attribution diagnostics (p12..p30, including return-orthogonalized p17 [-3.16%], +4h/+8h lags p26..p27 [-5.55%/-6.94%], additive long/short legs p28..p29, and inside-10d-range early entry p30 [-5.55%]) were fixed at N_exit=30 (matching failed p01) rather than bound candidate p02's N_exit=42, and harness results omit full per-symbol PnL/fee/funding splits, exit-reason counts, and data-hygiene counter telemetry requested in spec.evidence_protocol.rationale. Consequence: no code defect or practical_historical_v1 violation (exact additive parity w(p28)+w(p29)==w(p01) and RC-0490 reproduction via p12 both hold cleanly), but direct return-orthogonalized, +4h/+8h lag, and long/short-leg attribution for bound candidate p02 at N_exit=42 remain unmeasured. Verification criterion: if incremental Hyblock alpha at N_exit=42 is investigated further, treat it as a separate diagnostic without altering the frozen candidate or policy."
+      }
+    ],
+    "warnings": [
+      "Pre-holdout stage only: research (+2.16%, R-000794) and validation (+9.18%, R-000795) are measured; locked holdout (2026-07-01..2026-11-15) has NOT been run and must not be assumed to pass.",
+      "Dynamic leakcheck evidence and file-level code/spec/dataset SHA-256 hashes are not present in the audit packet (implementation.tests still lists leakcheck as pending); the trusted controller must verify passing dynamic leakcheck and hash integrity before holdout evaluation.",
+      "Repeated historical exposure and retrospective archive provenance: campaign test_exposure_count=9 (trials_at_time=494, selection_trials=522, deflated_sharpe=0.0066) with shared round-000020 anchoring to H-0042 (RC-0490), and hb_buy_volume/hb_sell_volume are retrospectively fetched archive tables without live-feed verification; any eventual holdout pass must be reported strictly as qualified_historical and historical_only.",
+      "Statistical and concentration diagnostics (non-veto): validation 14d block sign-test p_value=0.8083 (9/21 positive blocks; 35.7% trade win rate, 1.78 profit factor), weak research Sharpe (0.194 vs 1.247 in validation, a 6.4x jump), and research ex_best_month_net_return=-0.51% (best_month_share=101.8%; validation ex_best_month=+5.25%, combined=+7.52%).",
+      "Hyblock-free benchmark dominance and horizon fragility (non-veto): matched Hyblock-free 4h-return control p05 (+8.77% res / +13.12% val / +23.05% comb, Sharpe 0.97, MaxDD 6.01%) outperformed bound Hyblock p02 across every reported metric in both splits, and only 1 of 3 eligible Hyblock variants (p02, N_exit=42) passed research while p04..p06 passed at all three horizons (N_exit=30/42/21).",
+      "Venue concentration and execution assumptions: p02 depends on a single cash venue (binance_spot, 2 missing historical days, 0 missing holdout 1m grid rows), assumes static 2 bps slippage during aggressive impulse bursts (though validation 1.5x cost stress +8.68% and +1h delay stress +7.94% [86.4% retained] remain positive), and trades two ~0.75-0.85 correlated assets (though both BTCUSDT and ETHUSDT were net positive in both splits, with ETHUSDT share 54.7% research and 61.3% validation)."
+    ]
+  }
+}
