@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0037",
+  "spec_version": 2,
+  "created": "2026-12-03T03:34:12Z",
+  "files": [
+    "research/H-0037/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Implemented frozen spec H-0037 v2 (with Q-0006 flat_db resolution) verbatim using top-level unannotated plain literals SYMBOLS, TIMEFRAME, DATASETS, LEVERAGE and entrypoint target_weights(ctx, params).",
+    "Lazy-loaded Hyblock tables strictly per profile mode: skips all three in p19..p21, skips hb_liquidation in p10..p12 and p22, and skips hb_buy_volume/hb_sell_volume in p13..p15 and p23, while defensively filtering exchange == binance_spot on spot volume rows.",
+    "Implemented exact stable mergesort on [available_ts, ts] and keep=last deduplication on [symbol, exchange, variant, available_ts] per (symbol, exchange) via int64 NumPy mergesort prior to pre-null corruption checks, with block-safe minute slot mapping slot = c_idx * 481 + (available_ts // 60000 - (cid - 1) * 480) ensuring zero cross-block minute mixing.",
+    "In diagnostic p23 (kl_perp_liq), paired non-corrupt 1h kline bars where both volume and taker_buy_volume are non-null and non-corrupt are summed into V_8h and TBV_8h under the exact pre-null corruption formula from notes_for_developer.",
+    "Clamped rolling window starts (W_cal, W_ext, tail) at index 0 to prevent negative-index wraparound on short/truncated contexts, and preserved strict NaN propagation in confirm_only and absorb_only whenever any input term is non-finite."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
