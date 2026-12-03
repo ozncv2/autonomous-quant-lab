@@ -1,0 +1,19 @@
+{
+  "hypothesis_id": "H-0042",
+  "spec_version": 2,
+  "created": "2026-12-03T15:53:25Z",
+  "files": [
+    "research/H-0042/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Declared top-level TIMEFRAME = '1h', DATASETS as a Python list literal with single-@exchange scoped Hyblock datasets plus metrics_5m (omitting klines_1m), SYMBOLS = ['BTCUSDT', 'ETHUSDT'] as a Python list literal (resolving Q-0007), and strategy entrypoint target_weights(ctx, params) per the strategy contract.",
+    "Vectorized dense-calendar 1h/4h close mapping, consecutive log-return computation, 48h/480h rolling sample standard deviations (ddof=1, min_periods=24/240, masked for h < 480), and Stage 2 l_flow sliding-window averaging to preserve bit-equivalent causal semantics and truncated-context equivalence while keeping 30-profile runtime fast.",
+    "Lazy-loaded ctx.hyblock(...) and ctx.metric(...) strictly within profiles that require them and guarded empty/None feeds with explicit int64/float64 dtypes and ctx.index reindexing.",
+    "Defaulted params['profile'] to 'p01' only if 'profile' is omitted from params; all 30 pre-registered profiles p01..p30 are supported identically to frozen spec v2."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
