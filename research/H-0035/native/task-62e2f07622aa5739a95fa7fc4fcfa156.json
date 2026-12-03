@@ -1,0 +1,64 @@
+{
+  "task_id": "task-62e2f07622aa5739a95fa7fc4fcfa156",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "31f5cc02109ff038ae32e0a4ffb8182b73436d93766c3d38bf5140e65e6852b7",
+  "hashes": {
+    "candidate_id": "ddcfa8ec9b6e8a4ebc57340ad2dd27b6e6a73cc65e59ec5cd249efb0396c0fef",
+    "context_sha256": "98394cac8ca191ea9dbc2042c10e12ccf7b25574170cc4c74bea7e508f09baef",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "b24859347876c49bc6e69a3afa4a1e1c269469c8fb8de842deab1d7d72d10ceb",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "candidate_id": "ddcfa8ec9b6e8a4ebc57340ad2dd27b6e6a73cc65e59ec5cd249efb0396c0fef",
+    "summary": "Independent pre-holdout audit of H-0035 spec v2 candidate p01 (candidate_id ddcfa8ec9b6e8a4ebc57340ad2dd27b6e6a73cc65e59ec5cd249efb0396c0fef; RC-0224; runs R-000357 research and R-000358 validation; result_sha256 8de1cf7ed6cff136760f2f2dac03cc181bd5546c140d2f2dc96cc0f149d1d006) finds NO critical or major correctness, leakage, timing, cost/funding, exposure, identity-binding, or material spec-fidelity defects. Code review of research/H-0035/strategy_v2.py verifies AST-safe close-only execution (zero .open accessors, zero dunders, zero intrabar orders), strict causality across available_ts boundary-clamped searchsorted alignment, exact 8h close-to-close r_8h, cadence-safe intra-block close-only hb_open_interest delta_o, causal stuck-OI masking, causal 2025-02-21 Bybit W_180 reset, unbiased fixed-kernel exponential decay over the common 514-block span, dual-protection calm-flat gating, calendar-contiguous 1h volatility targeting with cap-pinned-safe ratchet-free hourly down-trimming, and defensive <=1.0x gross clamping. All practical_historical_v1 required gates pass in measured research (+12.39% net, 6.13% MaxDD, 0.355x max gross, 0 liquidations) and validation (+14.43% net, 4.94% MaxDD, 0.387x max gross, 0 liquidations; combined +28.61%, 6.13% MaxDD); p01 is the unique deterministic train-only winner among p01..p03 (all three positive in research and validation); cost/turnover arithmetic matches the 7 bps/side harness model (~18.8x-19.0x turnover, 95.6% validation profit retained at 1.5x cost stress); exact bit-for-bit opposite symmetry between p01 and p28 (+0.145842 vs -0.145842 price_pnl, identical trades/turnover/fees/exposure) is verified; and genuine Hyblock dependence is confirmed against Hyblock-free controls p19 (+8.24%/+3.52%) and p22 (+9.86%/+1.24%). Only five minor findings are logged (non-narrowed eligible_variants text vs unambiguous RC-0224 binding, documented omission of klines_1m from DATASETS, missing-8h-bar edge case in the outage-buffer flatten guard, full +8h lag sensitivity in p16, and negative standalone washout/Bybit/OKX ablations). Locked holdout (2026-07-01 to 2026-11-15) remains unmeasured and controller-level leakcheck/source-hash verification is required prior to holdout binding.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pre-audit single-winner binding commitment: before audit/holdout binding, freeze spec.evidence_protocol.eligible_variants = [p_star] via technical binding alignment so controller binding matches p_star unambiguously.",
+        "issue": "Frozen spec v2 still declares spec.evidence_protocol.eligible_variants = ['p01', 'p02', 'p03'] rather than narrowing it to ['p01'] as stated in spec.evidence_protocol.rationale. This does not create a winner-selection or binding defect because candidate_binding unambiguously pins RC-0224 / R-000358 / candidate_id ddcfa8ec9b6e8a4ebc57340ad2dd27b6e6a73cc65e59ec5cd249efb0396c0fef (variant p01), which is the exact unique deterministic train-only winner under the research_net_return rule (p01 +12.39% > p03 +8.97% > p02 +7.12%). Modifying the frozen spec post-run without re-execution would break protocol_id integrity; retain frozen binding as-is and treat as a minor protocol-text discrepancy only."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 7,
+        "quote": "DATASETS = [\n    'hb_liquidation@binance_perp_stable',\n    'hb_liquidation@bybit_perp_coin',\n    'hb_liquidation@okx_perp_coin',\n    'hb_open_interest@binance_perp_stable',\n    'hb_open_interest@bybit_perp_coin',\n    'hb_open_interest@okx_perp_coin',\n    'metrics_5m',\n]",
+        "issue": "spec.notes_for_developer instructed including 'klines_1m' in module-level DATASETS, whereas research/H-0035/strategy_v2.py declares only the 6 Hyblock @exchange datasets plus 'metrics_5m' (explicitly documented in implementation.deviations). Because the harness always populates ctx.close, ctx.quote_volume, and ctx.taker_buy_quote_volume from klines_1m and all 30 profiles (RC-0224..RC-0253) executed cleanly, this deviation has zero behavioral effect."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": 543,
+        "quote": "if (c_ts % BLOCK_MS == 0) and (c_ts >= ACTIVE_START_MS):",
+        "issue": "The Priority 2b outage-buffer flatten guard (elapsed >= 4 blocks at lines 738-743) is nested inside the 8h UTC close gate at line 543 (c_ts % BLOCK_MS == 0). If a kline feed outage omits an 8h boundary bar (00:00, 08:00, or 16:00 UTC) and resumes mid-block after >=32h without valid Hyblock decisions, an open position remains held for up to 7 additional hours until the next present 8h boundary bar (unless Priority 1 price guard triggers on non-finite/<=0 close). Priority 1 price guard and Priority 3 hourly >=1.50x volatility down-trim still operate on every present 1h bar, so impact is confined to rare multi-day kline gaps ending off an 8h boundary."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 63,
+        "quote": "'p16': (6, 'core_4q', CORE3, 2, ALL7, 'linear_med', 1, 1),",
+        "issue": "Full +8h decision-block lag sensitivity: although p01 (RC-0224) is robust to 1.5x cost stress (+13.80% validation, 95.6% retained) and harness +1 bar (+1h) delay (+12.50% validation, 86.6% retained), delaying decisions by one full 8h block (p16, RC-0239) collapses research net return from +12.39% to -0.82% (Sharpe -0.03, failing research gate; p17 drops +7.12% to +0.87% and p18 drops +8.97% to +1.25%). This shows research edge is heavily concentrated in the first 8 hours after block close, making timely post-close execution and exact available_ts integrity operationally critical (diagnostic sensitivity only, not a practical_historical_v1 veto)."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": 54,
+        "quote": "'p07': (6, 'washout_only', CORE3, 2, ALL7, 'linear_med', 1, 0),",
+        "issue": "Mechanism and venue decomposition caveats: standalone washout quadrants fail research across all three horizons (p07 -3.60%, p08 -4.39%, p09 -6.07%), oi_only fails across all horizons (p13 -12.03%, p14 -7.76%, p15 -6.30%), and single-venue Bybit (p29 -6.42%) and OKX (p30 -11.15%) fail research standalone, whereas liq_only is positive in both research and validation across all three horizons (p10 +9.71%/+12.75%, p11 +14.55%/+8.97%, p12 +4.28%/+9.66%) and Binance-only carries research (p27 +18.41%/+7.44%) while no-Bybit leads validation (p26 +5.80%/+21.21%). Empirically, p01 acts primarily as a Hyblock liquidation-flow continuation signal modulated/filtered by excess-OI residuals (still cleanly beating Hyblock-free price_trend p19 +8.24%/+3.52% and native proxy p22 +9.86%/+1.24%), rather than two independently profitable overhang and washout legs. Diagnostic observation only, not a veto."
+      }
+    ],
+    "warnings": [
+      "Locked holdout (2026-07-01 to 2026-11-15) has not been executed or measured at this pre-holdout audit stage; only research (R-000357, +12.39% net) and validation (R-000358, +14.43% net) are observed.",
+      "Statistical diagnostics warning (non-veto under practical_historical_v1): RC-0224 reports validation_block_p_value = 0.5522 (29/58 positive 5-day blocks; research p_value = 0.4617 across 55/108 blocks) and deflated_sharpe = 0.0136 at trials_at_time = 224 (selection_trials = 253) across 23 validation episodes (62 research episodes).",
+      "Repeated historical archive exposure and vendor-data caveat: campaign test_exposure_count = 4 with prior H-0017..H-0026 outcomes visible, dual-proposal convergence reflects shared anchoring on round-000009/000010 notes, and Hyblock data was backfilled retrospectively; any passing outcome must be labeled qualified_historical and historical_only pending live-feed verification, never untouched prospective evidence.",
+      "Verification boundary: explicit prefix-truncation leakcheck logs and source/spec SHA-256 hashes are not attached in this packet (implementation.tests still reads 'Pending trusted native leakcheck and historical harness', though RC-0224..RC-0253 carry consistent candidate_id/policy_id/protocol_id/split_id/result_sha256); static code inspection confirms strict causality and exact p01/p28 symmetry, and the deterministic controller must verify recorded leakcheck pass and source-file hash binding before holdout execution.",
+      "Full +8h decision-block lag sensitivity: p01 retains 95.6% of validation profit under 1.5x cost stress (+13.80%) and 86.6% under harness +1h (+1 bar) delay (+12.50%), but a full +8h block delay (p16, RC-0239) turns research net return from +12.39% to -0.82%, showing front-loaded post-close alpha sensitivity.",
+      "Correlated BTC/ETH exposure and holdout archive gaps: max_gross_exposure reaches 0.355x (research) / 0.387x (validation) against the 0.40x structural cap and 1.0x policy limit, BTC and ETH liquidation waves can trigger concurrently, hourly >=1.50x volatility down-trimming does not fire during smooth low-volatility adverse trends, and locked holdout contains 10 missing hb_liquidation / 8 missing hb_open_interest days that may trigger 24h outage-buffer holds or >=32h flattens.",
+      "Mechanism and venue concentration diagnostics: standalone washout_only (p07..p09: -3.60% to -6.07% research), oi_only (p13..p15: -6.30% to -12.03% research), and single-venue Bybit/OKX (p29 -6.42%, p30 -11.15% research) lose money in research, while Binance-only (p27 +18.41%/+7.44%), no-Bybit (p26 +5.80%/+21.21%), and liq_only (p10 +9.71%/+12.75%) drive the majority of historical performance."
+    ]
+  }
+}
