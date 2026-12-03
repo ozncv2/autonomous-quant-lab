@@ -104,6 +104,50 @@ class _BoundCandidate:
     card: dict[str, Any]
     audit: dict[str, Any]
     native_audits: dict[str, dict[str, Any]]
+    engine_id: str
+
+
+def _sealed_engine_id(root: Path, hid: str, candidate_id: str) -> str | None:
+    if not isinstance(candidate_id, str) or re.fullmatch(r"[a-f0-9]{64}", candidate_id) is None:
+        return None
+    products_root = root / "products"
+    target = products_root / hid / candidate_id
+    if not target.exists() and not target.is_symlink():
+        return None
+    for ancestor in (products_root, products_root / hid, target):
+        if ancestor.is_symlink():
+            raise ValueError("Published evidence must not follow symbolic links")
+    if not target.resolve().is_relative_to(products_root) or not target.is_dir():
+        raise ValueError("Product destination escapes the publication directory")
+    package_path = target / "package.json"
+    reproduction_path = target / "reproduction.json"
+    if package_path.is_symlink() or reproduction_path.is_symlink():
+        raise ValueError("Published evidence must not follow symbolic links")
+    if not package_path.is_file() or not reproduction_path.is_file():
+        return None
+    summary_bytes = _safe_file(root, package_path)
+    reproduction_bytes = _safe_file(root, reproduction_path)
+    try:
+        summary = json.loads(summary_bytes)
+        reproduction = json.loads(reproduction_bytes)
+    except ValueError:
+        return None
+    if not isinstance(summary, dict) or not isinstance(reproduction, dict):
+        return None
+    if (summary.get("hypothesis_id") != hid or summary.get("candidate_id") != candidate_id
+            or summary.get("qualification") != "qualified_historical"):
+        return None
+    recorded_files = summary.get("files")
+    if not isinstance(recorded_files, dict):
+        return None
+    if recorded_files.get("reproduction.json") != hashlib.sha256(reproduction_bytes).hexdigest():
+        return None
+    engine_id = reproduction.get("engine_id")
+    if (reproduction.get("candidate_id") != candidate_id
+            or not isinstance(engine_id, str)
+            or re.fullmatch(r"[a-f0-9]{64}", engine_id) is None):
+        return None
+    return engine_id
 
 
 def _bound_candidate(root: Path, hid: str) -> _BoundCandidate:
@@ -137,8 +181,11 @@ def _bound_candidate(root: Path, hid: str) -> _BoundCandidate:
         raise ValueError("The selected candidate has no matching aggregate audit")
     if any(item.get("severity") in {"critical", "major"} for item in audit.get("findings", [])):
         raise ValueError("The aggregate audit still contains serious findings")
+    sealed_engine = _sealed_engine_id(root, hid, exam.candidate_id)
+    engine_id = candidate._engine_id() if sealed_engine is None else sealed_engine
     package = candidate.freeze(root, spec, source, validation.symbols, validation.datasets,
-                               validation.timeframe, frozen_locked=candidate.locked_commitment(root, validation))
+                               validation.timeframe, frozen_locked=candidate.locked_commitment(root, validation),
+                               engine_id=sealed_engine)
     candidate.require_variant(package, validation)
     if (package.release_id != exam.market_release_id or exam.params != validation.params
             or exam.locked_manifest_id != validation.locked_manifest_id):
@@ -164,7 +211,7 @@ def _bound_candidate(root: Path, hid: str) -> _BoundCandidate:
         raise ValueError("Both independent native audit artifacts are required")
     return _BoundCandidate(spec, source, source_path, result, exam, validation, package,
                            [row for row in records if row.run_id in {*result.run_ids, exam.run_id}],
-                           card.model_dump(mode="json"), audit, native_audits)
+                           card.model_dump(mode="json"), audit, native_audits, engine_id)
 
 
 def package_candidate(root: Path, hid: str) -> dict[str, Any]:
@@ -195,7 +242,7 @@ def package_candidate(root: Path, hid: str) -> dict[str, Any]:
         reproduction = {
             "command": command, "working_directory": "B repository checkout",
             "required_data": "Original immutable data roots referenced by manifest_refs.json",
-            "candidate_id": exam.candidate_id, "engine_id": candidate._engine_id(), "windows": windows,
+            "candidate_id": exam.candidate_id, "engine_id": bound.engine_id, "windows": windows,
             "decision_time": "Completed-bar close; external inputs only from available_ts",
             "execution_time": "Next bar open under the frozen trading cost model",
             "writes_scientific_records": False, "code_commit_at_measurement": exam.code_commit,

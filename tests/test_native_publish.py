@@ -415,3 +415,69 @@ def test_reproduction_guard_blocks_import_time_io_and_restores_previous_scope(qu
     with pytest.raises(PermissionError, match="blocked"):
         reproduce_candidate(root, hid)
     assert runner.strategy_scope is old_scope
+
+
+def test_sealed_product_verifies_after_engine_upgrade_while_still_catching_tampering(qualified, monkeypatch):
+    root, hid, identity = qualified
+    module = import_module("lab.native.publish")
+    product = package_candidate(root, hid)
+    target = root / product["path"]
+    original_engine = read_json(target / "reproduction.json")["engine_id"]
+    upgraded_engine = "a" * 64
+    assert upgraded_engine != original_engine
+
+    monkeypatch.setattr(candidate, "_engine_id", lambda: upgraded_engine)
+    monkeypatch.setattr(candidate, "_LOADED_ENGINE", upgraded_engine)
+    module._PACKAGE_CACHE.clear()
+
+    assert package_candidate(root, hid) == product
+    assert read_json(target / "reproduction.json")["engine_id"] == original_engine
+
+    with monkeypatch.context() as patch:
+        patch.setattr(module, "_bound_candidate", lambda *a, **kw: pytest.fail("Cache should serve unchanged sealed product"))
+        assert package_candidate(root, hid) == product
+
+    reproduced = reproduce_candidate(root, hid)
+    assert reproduced["candidate_id"] == identity and reproduced["historical_only"]
+
+    # Tampering with any sealed product file is still rejected after engine upgrade.
+    product_strategy = target / "strategy.py"
+    original_product_strategy = product_strategy.read_bytes()
+    product_strategy.write_text("tampered\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="different contents"):
+        package_candidate(root, hid)
+    product_strategy.write_bytes(original_product_strategy)
+
+    # Tampering with reproduction.json engine_id is still rejected.
+    repro_path = target / "reproduction.json"
+    original_repro = repro_path.read_bytes()
+    tampered_repro = read_json(repro_path)
+    tampered_repro["engine_id"] = "b" * 64
+    atomic_write_json(repro_path, tampered_repro)
+    with pytest.raises(ValueError, match="kimliği"):
+        package_candidate(root, hid)
+    repro_path.write_bytes(original_repro)
+
+    # Symlink in sealed product is still rejected.
+    repro_path.unlink()
+    repro_path.symlink_to(root / "README.md")
+    with pytest.raises(ValueError, match="symbolic links"):
+        package_candidate(root, hid)
+    repro_path.unlink()
+    repro_path.write_bytes(original_repro)
+
+    # Tampering with the underlying research source is still rejected after engine upgrade.
+    research_strategy = paths_for(root).hypothesis_dir(hid) / "strategy_v1.py"
+    research_strategy.write_text(research_strategy.read_text(encoding="utf-8") + "tampered = True\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="kimliği"):
+        package_candidate(root, hid)
+
+
+def test_unpackaged_qualified_candidate_still_requires_current_engine(qualified, monkeypatch):
+    root, hid, _ = qualified
+    upgraded_engine = "b" * 64
+    monkeypatch.setattr(candidate, "_engine_id", lambda: upgraded_engine)
+    monkeypatch.setattr(candidate, "_LOADED_ENGINE", upgraded_engine)
+    with pytest.raises(ValueError, match="kimliği"):
+        package_candidate(root, hid)
+    assert not (root / "products").exists()

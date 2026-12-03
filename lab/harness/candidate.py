@@ -104,7 +104,8 @@ def locked_commitment(root: Path, row: RunRecord) -> dict[str, str]:
 
 
 def freeze(root: Path, spec: Spec, source: str, symbols, datasets, timeframe: str,
-           *, frozen_locked: dict[str, str] | None = None) -> Package:
+           *, frozen_locked: dict[str, str] | None = None,
+           engine_id: str | None = None) -> Package:
     paths = paths_for(root)
     data = load_data_config(root)
     system = load_system_config(root)
@@ -136,9 +137,12 @@ def freeze(root: Path, spec: Spec, source: str, symbols, datasets, timeframe: st
     for key, expected in frozen_locked.items():
         if closed.get(key) != expected:
             raise ValueError(f"Adayın kilitli veri bölümü değişti: {key}")
-    engine = _engine_id()
-    if engine != _LOADED_ENGINE:
+    current_engine = _engine_id()
+    if current_engine != _LOADED_ENGINE:
         raise ValueError("Yüklü ölçüm kodu diskteki sürümden farklı, süreci yeniden başlatın.")
+    if engine_id is not None and (not isinstance(engine_id, str) or not engine_id):
+        raise ValueError("Geçersiz ölçüm motoru kimliği.")
+    engine = current_engine if engine_id is None else engine_id
     identity = digest({
         "format": 1, "spec": spec.model_dump(mode="json"), "strategy": source, "engine": engine,
         "runtime": [list(sys.version_info[:3]), numpy.__version__, pandas.__version__,
