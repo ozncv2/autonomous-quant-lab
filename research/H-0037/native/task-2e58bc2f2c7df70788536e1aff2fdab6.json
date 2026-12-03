@@ -1,0 +1,43 @@
+{
+  "task_id": "task-2e58bc2f2c7df70788536e1aff2fdab6",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "61c1396135cee1eaea8b57019274283d7df757db997dbfa4c90bc0da318381b7",
+  "hashes": {
+    "candidate_id": "227856b6dcaa56ef2051b3678a6fcb6bcda6621ebc381e2b372d9ba6be516915",
+    "context_sha256": "8b5847e5a20c8d2231fa503bceec0316db9424da1f3975ec7334f5e31fa4a125",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "0cdafed4eb9f8eeb5e66303eee4c9b38eb6513f457c62d8b4bfe98371270fbca",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "a750a0bc97672d77bf48a0711bf5f77a2a9c594ae6a10eafd71f0d83844d993a"
+  },
+  "output": {
+    "candidate_id": "227856b6dcaa56ef2051b3678a6fcb6bcda6621ebc381e2b372d9ba6be516915",
+    "summary": "Independent audit of H-0037 (spec v2, research/H-0037/strategy_v2.py, bound candidate_id 227856b6dcaa56ef2051b3678a6fcb6bcda6621ebc381e2b372d9ba6be516915 / RC-0283 / p01). Static code, timing, causality, spec-to-code fidelity, and execution accounting are clean: strategy_v2.py implements all 30 profiles (including Q-0006 exact flat_db, Bybit causal reset at 2025-02-21T00:00:00Z, common-minute binance_spot cohort divergence, CORE3 liquidation gating, single-pass W_90/W_ext calibration, 2d/20d hourly vol sizing/trimming, 1h-checked 24h outage guard, and <=1.0x defensive gross clamp) with zero detected look-ahead, zero AST/sandbox violations, exact 7 bps/side (5 bps fee + 2 bps slippage) accounting, exact compounding consistency, bit-exact p01 vs p30 mirror symmetry, and verified genuine Hyblock input impact over Hyblock-free controls (p19..p21). However, one major spec/identity defect blocks promotion of the current binding: candidate_binding binds p01 (RC-0283, research.net_return = +15.41%), which violates spec.evidence_protocol.rationale's deterministic train-only selection rule mandating p_star = argmax research_net_return = p03 (RC-0285, research.net_return = +18.07%, validation.net_return = +4.98%, candidate_id = 6afdbf0b27ca07b10937182005408a3c880553907fc6921503946704d0b4a49c). Additionally, dynamic leakcheck and code/spec/data hash attestation artifacts are absent from the audit packet (minor finding) and locked holdout (2026-07-01..2026-11-15) has not yet been evaluated.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "major",
+        "line": null,
+        "quote": "filter eligible_variants strictly on research zone to research_net_return > 0, research_max_drawdown <= 0.25, research_max_gross_exposure <= 1.0, zero liquidations, zero integrity defects; select unique p_star maximizing research_net_return with deterministic tie-breakers (1) lowest research_max_drawdown, (2) lowest research_annualized_turnover, (3) lexicographical profile ID (p01 < p02 < p03). Bind p_star for audit and holdout strictly via cryptographic candidate_binding",
+        "issue": "Candidate binding violates the frozen spec's deterministic train-only selection protocol. Under spec.evidence_protocol.rationale (and spec.kill_criteria referencing the single bound train-only winner p_star), all three eligible_variants (p01, p02, p03) pass the research-zone filter (research_net_return > 0, max_drawdown <= 0.25, max_gross_exposure <= 1.0, liquidations == 0) and pass practical_historical_v1 (gate.passed == true): p01 (RC-0283) has research.net_return = 0.154072, p02 (RC-0284) has 0.166464, and p03 (RC-0285) has 0.180658. Maximizing research_net_return uniquely selects p_star = p03 (RC-0285, candidate_id = 6afdbf0b27ca07b10937182005408a3c880553907fc6921503946704d0b4a49c, validation_run_id = R-000464, validation.net_return = 0.049836, validation.max_drawdown = 0.021276). However, candidate_binding instead binds p01 (RC-0283, candidate_id = 227856b6dcaa56ef2051b3678a6fcb6bcda6621ebc381e2b372d9ba6be516915, validation_run_id = R-000460), which has the lowest research_net_return among the three eligible variants. Consequence: the wrong candidate_id is bound for audit and locked holdout, breaching the immutable train-only selection contract (and creating risk of validation-informed or post-hoc variant selection if p01 was preferred over p03 due to p03's non-veto trade-count warnings). Verifiable fix: without modifying research/H-0037/strategy_v2.py or editing spec.evidence_protocol.eligible_variants, re-bind candidate_binding to the frozen spec's deterministic train-only winner p03 (RC-0285, candidate_id = 6afdbf0b27ca07b10937182005408a3c880553907fc6921503946704d0b4a49c, validation_run_id = R-000464) and record the updated cryptographic binding before any holdout release."
+      },
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "Dynamic leakcheck output and file-level hash attestations are absent from the frozen audit packet. Static line-by-line review of research/H-0037/strategy_v2.py (lines 1-1023) finds strict completed-bar causality, clamped available_ts same-block filtering (_causal_same_block_filter), backward-only rolling calibration and exponential convolution, and exact spec fidelity; however, implementation.tests only records \"Pending trusted native leakcheck and historical harness\", and the packet includes neither a dynamic prefix-truncation/future-perturbation leakcheck report nor explicit code_hash/spec_hash/data_hash digests linking the inspected source text to RC-0283..RC-0312. Consequence: dynamic leakcheck passage and source-to-run hash identity cannot be independently certified from this packet alone. Verifiable fix: trusted controller must verify and record the passing dynamic leakcheck artifact and SHA-256 code_hash/spec_hash/data_hash attestation matching research/H-0037/strategy_v2.py (H-0037 spec v2) prior to holdout release."
+      }
+    ],
+    "warnings": [
+      "Pre-holdout stage only: only research (2023-11-01..2025-08-31, active 2024-04-01+) and validation (2025-09-01..2026-06-30) have been measured; locked holdout (2026-07-01..2026-11-15) is untested and cannot be assumed positive.",
+      "Repeated retrospective archive exposure (campaign test_exposure_count = 6) and retrospective vendor archive fetch caveat: any eventual passing result must be labeled qualified_historical and historical_only (never untouched independent evidence) and re-verified on live feeds.",
+      "Statistical & sample-size diagnostics (non-veto under practical_historical_v1): bound p01 (RC-0283) has validation_block_p_value = 0.5747 (14/28 positive 10-day blocks) and deflated_sharpe = 0.00226 at selection_trials = 312 (trials_at_time = 283); spec winner p03 (RC-0285) has validation_block_p_value = 0.5000 (14/27 positive blocks), trades_total = 82 (<100), trades_validation = 27 (<30), and deflated_sharpe = 0.00324.",
+      "Validation best-month concentration (non-veto): p01 has validation best_month_share = 81.4% (ex_best_month_net_return = +0.71%); p03 has validation best_month_share = 70.4% (ex_best_month_net_return = +1.41%).",
+      "Ablation diagnostic on hb_liquidation vs realized volatility and multi-venue dependence (non-veto): p22 (spot_x_rvol, replacing hb_liquidation with Hyblock-free 8h realized volatility) outperforms both p01 and p03 (+18.45% research / +5.53% validation / +24.99% combined, Sharpe 1.76), while p24 (binance_only liquidation) turns negative in validation (-0.84%), indicating heavy reliance on Bybit/OKX coin-margined liquidation feeds rather than Binance liquidation alone.",
+      "Ablation diagnostic on Q3/Q4 absorption quadrant (non-veto): absorb_only (p07..p09) loses in research (p07 -0.40%) or validation (p08 -5.74%, p09 -8.42%), whereas confirm_only (p04..p06) achieves stronger validation performance (+9.11% / +6.12% / +5.45%, Sharpe 1.20-1.86) than full (p01..p03: +4.24% / +4.78% / +4.98%), indicating Q3/Q4 dilution in validation.",
+      "Confirm trusted-harness dynamic leakcheck passage and SHA-256 code_hash/spec_hash/data_hash matching research/H-0037/strategy_v2.py (spec v2) before any holdout release."
+    ]
+  }
+}
