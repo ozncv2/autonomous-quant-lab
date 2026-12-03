@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0040",
+  "spec_version": 1,
+  "created": "2026-12-03T12:08:55Z",
+  "files": [
+    "research/H-0040/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Mapped spec.pseudocode entry point strategy(ctx, params) to the required harness contract TIMEFRAME = \"4h\", DATASETS = [\"hb_best_bid_ask\", \"metrics_5m\"], SYMBOLS = [\"BTCUSDT\", \"ETHUSDT\"], and target_weights(ctx, params), defaulting missing params[\"profile\"] to priority-1 profile \"p01\".",
+    "Pre-filtered hb_best_bid_ask once per call on symbol in SYMBOLS, exchange in cfg[\"venues\"], variant == \"quote\", available_ts.notna(), and available_ts <= max_close_ms, then grouped by [\"symbol\", \"exchange\"] with sort=False and observed=True to preserve exact intra-group row order without rescanning the raw table per venue.",
+    "Used stable np.lexsort((ts_ok, avail_ok)) followed by contiguous last-occurrence selection on sorted available_ts within each single-(symbol, exchange) group, mathematically equivalent to pandas mergesort on [\"available_ts\", \"ts\"] and drop_duplicates(subset=[\"symbol\", \"exchange\", \"available_ts\"], keep=\"last\") while avoiding string-column copies.",
+    "Enforced lazy per-profile loading so p04..p07 make zero ctx.hyblock() and zero ctx.metric() calls, p08 calls only ctx.metric(\"taker_buy_sell_ratio\"), and Hyblock modes call only ctx.hyblock(\"hb_best_bid_ask\").",
+    "Used nullable-dtype-safe boolean and float64 conversions (.fillna(False).to_numpy(dtype=bool) and .to_numpy(dtype=np.float64, na_value=np.nan)) and strictly avoided .open/open(), logging, dunder attributes, comments, and emojis. No local execution or backtest verification was performed by this isolated worker."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
