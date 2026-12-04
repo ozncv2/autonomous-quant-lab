@@ -1,0 +1,30 @@
+{
+  "hypothesis_id": "H-0062",
+  "spec_version": 1,
+  "created": "2026-12-04T23:25:43Z",
+  "files": [
+    "research/H-0062/strategy_v1.py"
+  ],
+  "deviations": [
+    "ctx.hyblock(dataset) takes only the dataset name, so the pseudocode's ctx.hyblock(table, sym) cannot be called. Each table is read once. Rows are split by symbol and exchange using categorical code lookup tables (built once, with code -1 masked out), in 2M-row chunks. The resulting per-symbol, per-venue data is the same.",
+    "The 'gc' module is not an allowed import, so gc.collect() is left out. Large references are released with del only.",
+    "The entry point is target_weights(ctx, params), not strategy(ctx, params). The output DataFrame uses ctx.close.index and only the SYMBOLS columns that exist in ctx.close.",
+    "PROFILES is not built with module-level _base_cfg() calls, because those would break P4A. Instead there is a pure literal BASE_CFG and a pure literal PROFILE_OVERRIDES, merged inside target_weights with a copied dict. The resulting configs match the pseudocode exactly.",
+    "The pseudocode de-duplicates within each chunk and then again across chunks. This version does a single de-duplication per (symbol, venue) on (block or hour, available_ts), ordered by ts and then row order, keeping the last row. Blank rows are still dropped only after de-duplication. The kept rows are the same.",
+    "The per-block positioning medians and liveness counts, and the per-hour OI medians, ptp freeze checks and final-15m medians, are computed with sorted group statistics instead of Python loops. The median is the mean of the two middle values, as np.median does, so values and thresholds are the same.",
+    "The 1h, 12h and 3-in-a-row zero-change freeze scans, plus the r_1h, ln_close_blk and r_12h calculations, are vectorized. Their conditions match the pseudocode loops: calendar adjacency, finiteness, a tolerance of 1e-12, the >=6 frozen-hours rule inside a block, and NaN assigned only after each scan finishes. np.log can differ from math.log in the last bit.",
+    "The pseudocode's # comments are left out, as the generated-source rules require."
+  ],
+  "assumptions": [
+    "Implementation note: profile p01 is the only eligible variant. It uses hb_top_trader_accounts and hb_global_accounts on COIN2 for Axis 1 and hb_open_interest on CORE4 for Axis 2. Both directly drive entries, and Axis 1 also drives exits.",
+    "ctx.index and ctx.close.index are int64 UTC millisecond bar opens, as the strategy contract says. Bar close is computed as bar_start + 3,600,000. There is a datetime fallback in case the index is not integer.",
+    "Hyblock ts and available_ts are already int64 milliseconds, so they are used directly. The spec's _col_to_utc_ms heuristic only runs if a column is not int64.",
+    "params is a dict-like object with an optional 'profile' key. None or a missing key means p01.",
+    "ctx.metric(name) returns frames aligned to the bars with symbols as columns. These are reindexed to ctx.close.index, as in the pseudocode. Only p05 and p06 use them.",
+    "Rows are not filtered by the Hyblock variant column, because the spec does not filter by variant. The catalogue lists one variant per table: native for positioning, none for open interest."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
