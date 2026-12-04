@@ -1,0 +1,58 @@
+{
+  "id": "H-0056",
+  "title": "BTC ve ETH'de 23:00 UTC COIN3 perakende konumlanma ve uzlasma oncesi fonlama zirve kapisi (1s/1g)",
+  "created": "2026-12-04T15:01:43Z",
+  "updated": "2026-12-04T15:01:43Z",
+  "status": "spec_ready",
+  "family": "basis",
+  "mechanism": "In BTCUSDT and ETHUSDT perpetual futures, multi-week directional returns reflect the interaction of two distinct, live-recorded Hyblock market-structure timescales absent from native Binance spot/USDT-M feeds: (1) slow multi-venue COIN-M retail disposition positioning (hb_global_accounts across binance_perp_coin, bybit_perp_coin, and okx_perp_coin, where physical coin-margined retail accounts systematically sell early into sustained rallies and buy dips against downtrends), and (2) imminent 1-hour pre-settlement funding-rate blowouts across USDT-M and COIN-M venues (hb_funding_rate.indicative_funding_rate across CORE3_F = binance_perp_stable, binance_perp_coin, bybit_perp_coin in the 22:00-23:00 UTC window right before 00:00 UTC settlement). Prior repository evidence shows why naive linear summation fails: holdout-rejected H-0051 summed trend-aligned return with contrarian funding symmetrically (0.5*(phi_R + phi_B)), causing moderate positive bull-market funding to choke long entries and drag its long leg (-3.86% validation), while in-flight H-0055 tests funding-only cross-venue dispersion without positioning. Replacing symmetric cancellation with a dead-zone asymmetric pre-settlement climax gate (dead zone |Z_f| <= 1.25 where funding penalty is exactly zero; climax exit and entry veto at |Z_f| >= 1.50 driven with 60.3% immediate impulse weight on the 22:00-23:00 UTC window) preserves healthy bull-market longs through moderate positive funding and +0.01% calm deadbands while flattening vulnerable positions 1 hour before punishing funding settlements and overcrowded reversals, and boosting contrarian entries only when retail crowding and extreme carry align.",
+  "data_inputs": [
+    "funding",
+    "hb_funding_rate",
+    "hb_global_accounts",
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "timeframes": [
+    "1d",
+    "1h"
+  ],
+  "universe": "BTCUSDT, ETHUSDT",
+  "direction": "both",
+  "signal_components": [
+    "coin3_hb_global_accounts_contrarian_daily_positioning_z_pos_(h_pos=4d_ema,_joint_subset_reachability)",
+    "conservative_1h_volatility_targeted_directional_sizing_shell_(6%_target_vol,_15%_floor,_0.175/symbol_cap,_<=0.35x_gross,_hourly_>=1.50x_downward_trim)",
+    "core3_f_hb_funding_rate_imminent_22:00_23:00_utc_+_8h_cycle_ema_(h_cyc=3)_climax_score_z_f_(~60.3%_immediate_weight)",
+    "dead_zone_funding_climax_excess_g_f_(|z_f|_>_1.25)_and_asymmetric_pre_settlement_climax_exit/veto_gate_(|z_f|_>=_1.50)"
+  ],
+  "entry_logic": [
+    "axis_1_(coin3_positioning,_hb_global_accounts_on_binance_perp_coin,_bybit_perp_coin,_okx_perp_coin;_quorum_>=2_live_unfrozen_coin_m_venues):_deduplicate_5m_slots_by_(available_ts,_ts)_keep='last'_before_finiteness_checks,_compute_daily_median_long_pct_(fallback_100*ls/(1+ls)),_quarantine_intraday_flat_or_3_day_flat_feeds_to_nan,_apply_causal_w90_(min_45)_5%_95%_winsorized_median/mad_safe_tanh(_(x_med)/(2*sc))_with_floor_g=0.25,_average_across_the_joint_active_subset,_run_a_clip_free_h_pos=4d_ema_on_the_joint_subset_mask,_and_rms_normalize_(floor_rms_pos=0.15)_to_z_pos.",
+    "axis_2_(core3_f_imminent_pre_settlement_funding,_hb_funding_rate.indicative_funding_rate_on_binance_perp_stable,_binance_perp_coin,_bybit_perp_coin;_quorum_>=2_live_unfrozen_venues_including_>=1_coin_m):_deduplicate_1m_slots_in_each_1h_pre_settlement_window_(06_07,_14_15,_22_23_utc)_by_(available_ts,_ts)_keep='last'_before_finiteness_checks,_take_slot_median_(>=10_valid_prints,_<=10%_anomalies),_quarantine_15_slot_(5d)_non_deadband_flat_feeds_to_nan_(retaining_+0.01%/0.00%_deadbands),_standardize_causally_over_w90=270_8h_slots_(min_135,_floor_f=0.002%)_via_3*tanh((f_med)/(3*sc)),_average_over_the_joint_subset,_run_an_h_cyc=3_(24h)_8h_cycle_ema_m_f,_form_imminent_climax_score_c_f_=_0.5*u_bar(22_23_utc)_+_0.5*m_f(22_23_utc)_(~60.3%_immediate_impulse_weight_on_22_23_utc),_and_rms_normalize_over_w90_daily_observations_(floor_rms_f=0.25)_to_z_f.",
+    "dead_zone_funding_climax_excess_g_f_=_max(0,_z_f_1.25)_max(0,_z_f_1.25)_is_identically_zero_in_calm_+0.01%_deadbands_and_moderate_healthy_trends;_net_conviction_z_eff_=_z_pos_0.50*g_f._enter/flip_long_(+1)_at_next_bar_open_(23:00_utc)_when_z_eff_>=_+0.85,_z_pos_>=_+0.35,_and_z_f_<_+1.50;_enter/flip_short_(_1)_when_z_eff_<=_0.85,_z_pos_<=_0.35,_and_z_f_>_1.50.",
+    "run_on_1h_utc_bars_(bar_ms=3_600_000)_with_causal_24h_daily_blocks_closing_at_23:00_utc_(shift_h=_1,_1h_pre_settlement)_and_3_aligned_8h_pre_settlement_cycles_(07:00,_15:00,_23:00_utc);_map_timestamps_strictly_by_available_ts_<=_block_close_ms_and_activate_only_from_2024_05_01t23:00:00z."
+  ],
+  "exit_logic": [
+    "confirmed_frozen_feed_priority:_if_either_required_axis_has_a_confirmed_live_frozen_feed_collapsing_its_quorum_(even_during_an_outage_on_the_other_axis),_flatten_immediately_to_0.0_at_next_bar_open.",
+    "exit_long_(+1_>_0)_at_23:00_utc_next_bar_open_when_net_conviction_normalizes_(z_eff_<=_0.00)_or_an_imminent_pre_settlement_euphoria_funding_blowout_fires_(z_f_>=_+1.50,_exiting_1h_before_00:00_utc_settlement);_mirror_for_short_(_1_>_0)_on_z_eff_>=_0.00_or_z_f_<=_1.50.",
+    "outage_guards_(priority_2b_pre/post):_hold_existing_weight_across_short_unconfirmed_gaps,_but_flatten_to_0.0_if_signal_outage_reaches_>=72h_or_kline_bar_staleness_reaches_>=96h;_hourly_downward_only_vol_spike_trim_reduces_open_weight_if_trailing_168h_realized_vol_reaches_>=1.50x_entry_vol."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "4204850676ccf8b4",
+  "similar_to": [],
+  "novelty_note": "First 0/55-tested cross-table COIN3 hb_global_accounts x CORE3_F imminent 22:00-23:00 UTC hb_funding_rate dead-zone climax gate on BTCUSDT and ETHUSDT. Structurally decoupled from in-flight H-0055 (funding-only dispersion, zero positioning), holdout-rejected H-0051 (klines return + symmetric linear funding sum with bull long-leg drag), and qualified H-0034/H-0049 (8h positioning without funding or okx_perp_coin), while avoiding OOM-prone 64.7M-row OI+spot ingestion (~21.6M data / ~2.99M locked rows, 0 missing locked holdout days on both Hyblock tables).",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "basis",
+    "btc_eth",
+    "coin3",
+    "core3_f",
+    "daily_23utc",
+    "dead_zone_gate",
+    "hb_funding_rate",
+    "hb_global_accounts",
+    "historical_only",
+    "pre_settlement_climax"
+  ]
+}
