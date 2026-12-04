@@ -1,0 +1,24 @@
+{
+  "hypothesis_id": "H-0058",
+  "spec_version": 1,
+  "created": "2026-12-04T16:39:29Z",
+  "files": [
+    "research/H-0058/strategy_v1.py"
+  ],
+  "deviations": [
+    "Final defensive np.where(isfinite) guard: it maps any non-finite weight to 0.0 after the gross clamp and post-transform. By construction, weights are always finite (dir_state times a finite locked_w), so the guard never changes a valid output, and the p26 and p29/p30 invariants are kept.",
+    "_index_to_utc_ms now checks for missing values with np.any(pd.isna(...)) instead of .isna().any(). The output is identical and the check works for both numpy arrays and Index objects.",
+    "_quarantine_fund_4of5 builds its mask with np.zeros(out.shape, dtype=bool) instead of np.zeros_like. The result is identical."
+  ],
+  "assumptions": [
+    "Implementation note: the source follows the frozen spec v1 pseudocode closely. The entry point is target_weights(ctx, params), as the strategy contract requires, in place of the pseudocode's strategy(ctx, params). The default profile is p01, and an unknown or empty profile name raises ValueError.",
+    "Each Hyblock table is read with exactly one ctx.hyblock call, using the base name ('hb_top_trader_positions' and 'hb_funding_rate'). The calls are made only for Hyblock profiles. Rows are streamed in 2M-row chunks, filtered with the masked _factorize_map, split into small arrays per (symbol, exchange), and the raw frame is released afterwards.",
+    "ctx.index holds int64 UTC millisecond bar opens. Bar close is open + 3,600,000, which matches the bar_close_ts the harness uses for Hyblock rows with available_ts <= close.",
+    "All comments from the pseudocode were removed, as the no-comments rule requires. The logic itself is unchanged.",
+    "_flat_state() is a pure refactoring helper that returns (0, 0.0, nan) for the state reset. It does not change any state transition."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
