@@ -1,0 +1,57 @@
+{
+  "task_id": "task-0507918d6b22c8b7060ff570c0378749",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "76248a714b6d03869c0e650e22fe38fecc298f85a6bc8b38fd9a0cca6b322eff",
+  "hashes": {
+    "candidate_id": "9f0564657a53b1d0fc67c821ddc2aae7ea43583e69af7fbded745eeb48887baa",
+    "context_sha256": "ba32eee781d202b94e79e20c4a21f6f849cdad678d82c37f3c25f355721f0326",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "20f96e3bd6a94307b5edf3c3c958e350649b4b4dfc9204bd6626c9ff79aae519",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "9f0564657a53b1d0fc67c821ddc2aae7ea43583e69af7fbded745eeb48887baa",
+    "summary": "Independent audit of H-0057 spec v1, variant p01 (result RC-0913, runs R-001439/R-001440). The candidate, policy, protocol and split IDs match across the binding, the results and the card. I found no critical or major correctness, timing, cost, exposure or spec defect. Timing: Hyblock OI rows are kept only if ts <= available_ts <= the last bar close. Each row is placed in the bar with bar_open < available_ts <= bar_close. 1h snapshots and the 4h do_4h use only rows inside the hour or block that has already closed. gamma_hat uses r_1h/do_1h up to and including the gate hour. The EMA uses causal convolution (mode='full'[:n]), and the freeze/zero guards only look forward. Donchian channels use the prior blocks [eval_b-N, eval_b-1]. Decisions are made at completed 1h/4h block closes, and the harness executes the weights at the next bar open. Exposure: the per-symbol cap is min(0.175, 0.06/max(sigma,0.15)), so gross is at most 0.35, plus a defensive row clamp at 1.0. Measured max gross is 0.278 (research) and 0.314 (validation), so the 1x limit holds. Costs check out: fees_paid matches about 7 bps/side times annualized turnover (research 6.627*1.83y*0.0007≈0.0085; validation 10.518*0.83y*0.0007≈0.0061). Combined return equals the compounded zones ((1.0483)(1.0867)-1≈0.1392). The accounting identities hold in the reported numbers. p21 has exactly the negated price_pnl and funding of p01 with the same fees. In research, p29+p30 price_pnl (0.0896-0.0259), fees (0.00571+0.00280) and funding (0.00696-0.00119) add up to p01's values. The Hyblock input really changes decisions: p01 has 54 research trades versus 85 for the Hyblock-free p06, and p18 without unit adjustment gives a different result. So the ctx.hyblock('hb_open_interest') call does receive the four @exchange-scoped tables. The code's departures from the pseudocode are mechanical and disclosed: the target_weights name, a copy of the close data, empty-input guards, and output columns limited to those present. Train (+4.83%) and validation (+8.67%) net returns are positive, drawdowns are at most 6.6%, and the required gate checks pass. The test (holdout) zone has NOT been measured. This audit makes no claim about it, and a pass requires a separate positive test result. My approval is conditional on the trusted prefix-invariance leakcheck, which the packet does not contain.",
+    "findings": [
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "The packet has no prefix-invariance leakcheck result, only a 'pending' note. Reading the code, I found no look-ahead path: every window ends at the current completed bar or block, and Hyblock rows are filtered on available_ts <= bar_close. But a check that has not been run cannot be counted as passed. To fix: attach the harness leakcheck pass for p01 (prefix-truncated weights identical on overlapping bars) before final promotion."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": null,
+        "quote": "p01 is falsified as a Hyblock mechanism if it fails to beat wave-onset pure Donchian (p06)",
+        "issue": "The card's own primary falsifier, that p01 must beat the Hyblock-free controls, is not clearly met. Pure wave-onset Donchian p06 earned more in research (0.0611 vs 0.0483) and essentially the same combined (0.13896 vs 0.13919). The metrics_5m.oi control p08 (0.0683) and solo binance_perp_stable p25 (0.0860) also beat p01 in research. The hb_ input does change trades (54 vs 85 research trades), so the hb_ usage rule is met. But the evidence does not show that the Hyblock OI gate adds return over plain Donchian. This is a diagnostic, not a veto under practical_historical_v1. It should be reported as unproven Hyblock incremental value."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"p04\": mk(delay_b=1),",
+        "issue": "Delay sensitivity is concentrated in research. Lagging the decision block by +4h (p04) cuts research net from 0.0483 to 0.0068, and +8h (p05) turns it negative (-0.0071). The harness delay stress only checks validation (0.0833, 96% kept), which hides this decay in train. This is a warning only. It suggests the edge depends on exact onset timing."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": null,
+        "quote": "locked_w = min(0.175, 0.06 / eff)",
+        "issue": "Return and carry are concentrated. Research best_symbol_share=1.27 (ETH) means the BTC leg lost money net in research. Research best_month_share=0.687 and ex-best-month research net is only 0.0136. Funding paid by longs costs 0.58% in research. Drawdown and gross limits are still comfortably met (6.6% MDD, 0.31 gross). This is not a defect; it is a concentration warning."
+      }
+    ],
+    "warnings": [
+      "The test/holdout zone (2026-07-01..2026-11-15) is not measured in this packet. Passing requires a separately measured positive test net return, with MDD <= 25% and gross <= 1x.",
+      "This is a repeated historical test: cumulative retrospective test_exposure_count=14 is disclosed (H-0039/H-0040/H-0042/H-0052/H-0054 p09). Do not present the result as untouched independent evidence. If it passes, report it as qualified_historical and historical_only, because Hyblock fetched the data after the fact and has no verified live feed.",
+      "Statistical diagnostics only: validation block p=0.41, research p=0.93, deflated Sharpe 0.0076, 942 selection trials, total trades 91 < 100.",
+      "Effective research is 2024-05-15..2025-08-31 because of warmup. The research zone from 2023-11-01 to 2024-05-14 is not traded.",
+      "Validation ended with one open trade (37 trades, 36 closed).",
+      "Disclosed mechanical changes from the pseudocode (entry point renamed target_weights, close data copied, output columns limited to SYMBOLS present) do not change the economics.",
+      "Live slippage on breakouts may exceed the static 2 bps. Cost stress x1.5 kept validation at +8.34%."
+    ]
+  }
+}
