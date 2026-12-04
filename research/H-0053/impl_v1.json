@@ -1,0 +1,28 @@
+{
+  "hypothesis_id": "H-0053",
+  "spec_version": 1,
+  "created": "2026-12-04T09:48:31Z",
+  "files": [
+    "research/H-0053/strategy_v1.py"
+  ],
+  "deviations": [
+    "Purely mechanical safety changes; none of them changes the strategy's economics:",
+    "- The factorize code maps and the cross-day bin counts are built as int64. Bin counts are trimmed to n_days. Each factorize map has at least one element, so an empty uniques set cannot cause an indexing error.",
+    "- The px_adj_w90 log10 input (diagnostic p06 only) has its NaN values replaced before np.log10. This avoids runtime warnings, and the NaN mask is still applied afterwards.",
+    "- If the fallback baseline mu0_w90 is not finite, the venue is now treated as quiet/flat; the pseudocode would have let the NaN pass through. If z_m is not finite, the code moves on to the next venue subset, just as it does for the other failed checks inside that loop.",
+    "- _subsets_desc moved to module level with no change in behaviour. In _eval_non_liq_signal, a missing metrics array is now treated as an outage.",
+    "- The empty-close guard returns a frame indexed by ctx.index[:0] rather than a bare pd.Index([]). The f-string in the unsupported-profile error was replaced by string concatenation.",
+    "- All comments from the pseudocode were removed, as instructed."
+  ],
+  "assumptions": [
+    "Implementation note: the strategy follows the frozen H-0053 v1 pseudocode line for line. The entry point is target_weights(ctx, params) instead of the pseudocode's strategy(ctx, params). The module constants TIMEFRAME, SYMBOLS, LEVERAGE and DATASETS (three hb_liquidation@exchange entries plus metrics_5m) are the literal values from the spec.",
+    "ctx.hyblock('hb_liquidation') is called once, with the base dataset name and no @exchange suffix. This follows the strategy contract. I assume the harness merges the three declared @exchange streams into that one base-name frame.",
+    "ctx.close.index holds int64 UTC millisecond bar-open times, as the strategy contract states. The DatetimeIndex and datetime64 branches are kept only to stay safe.",
+    "The params value 'profile' selects one of p01..p30, and p01 is the default when params is None. Only p01 is meant for production (eligible_variants=['p01']).",
+    "Code and tests were not run. Whether it compiles, the harness results and all metrics depend on the deterministic control layer."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
