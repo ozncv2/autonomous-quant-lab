@@ -19,6 +19,7 @@ Custom profil artık eski kota gerekçesiyle yasak değildir: issue #1890'daki e
 | Tek normal Gemini controller | Sabit native workflow'u başlatır; B bakım olaylarını çözer. |
 | `hyblock-research-worker` | Verilen paket üzerinde analiz, protokol, sentez, kod veya audit üretir; dosya/terminal/MCP araçları yoktur. |
 | `hyblock-data-worker` | Yalnız `search_web` ve `read_url_content` ile ücretsiz kaynak araştırır; bildirimli kaynak tanımı döndürür. |
+| `hyblock-developer-cli` / `hyblock-auditor-cli` | `[agy_cli]` bayrakları açıkken yalnız `developer-neon` ve `audit-neon` işlerini resmi `agy` CLI üzerinde yalnız `finish` aracıyla yürütür. |
 | Sabit native workflow'lar | Gerçek native çağrı, şemalı `finish`, task/attempt kimliği ve teslim akışını yönetir. |
 | Broker/harness | Paketi hazırlar, sonucu doğrular, kodu uygular, veriyi ve backtest'i işler. |
 | Tek App sidecar/supervisor | Başlangıç kabulünü, araştırma sevkini, heartbeat'i ve bakım olaylarını takip eder. |
@@ -34,7 +35,17 @@ Custom Markdown tanımındaki araç listesi izin verilen araçları belirler; na
 
 Controller normal Gemini konuşmasıdır. Tercih hesapta erişilebilir en güçlü Gemini/Neon Extra ayarıdır; seçimi yalnız kurulu native yetenek gerçekten destekliyorsa otomatik yap. Çocuklar `model="inherit"` kullanır. Hook'un verdiği model kimliği gözlem olarak saklanır; ayrı effort alanı yoksa efor `unknown/unreported` kalır. Modelin kendini tanıtması, lane adı veya tercih edilen ayar doğrulama receipt'i değildir. Eksik efor metadata'sı kullanıcıya altı model arayüz turu yaptırmaz.
 
-Araştırma profili `tools: []`, boş MCP ve skill/plugin bağımlılıkları kullanır. Gerekli rol skill içeriği görev paketindedir. Data profili yalnız resmi web araçlarına sahiptir; veri indirme/doğrulama ve adaptör uygulama deterministik katmandadır. Claude/Codex CLI, dış model API'si veya yeni headless model servisi çağrılmaz.
+Araçsız araştırma profili `tools: []`, boş MCP ve skill/plugin bağımlılıkları kullanır. Gerekli rol skill içeriği görev paketindedir. Data profili yalnız resmi web araçlarına sahiptir; veri indirme/doğrulama ve adaptör uygulama deterministik katmandadır. Harici Claude/Codex CLI, üçüncü parti model API'si veya A sistemine dönüş yasağı korunur.
+
+### 3.1 Dar resmi `agy` CLI istisnası (`developer-neon` ve seri `audit-neon`)
+
+Kurulu Antigravity'de Dynamic Workflow alt ajanları yalnızca Gemini model sınıflarını kabul ettiği için, strateji kodlama (`developer-neon`, mekanik hata düzeltmeleri dahil) ve isteğe bağlı çapraz-model ikinci denetim (`audit-neon`) için resmi Antigravity CLI (`agy`) üzerinden dar, izin listeli bir istisna tanımlıdır. Bu özellik `config/native.toml` içindeki `[agy_cli]` tablosuyla yönetilir ve varsayılan olarak kapalıdır (`developer_enabled = false`, `audit_enabled = false`):
+
+- **Rol sınırı:** Yalnız `("developer", "developer-neon")` -> `hyblock-developer-cli` ve `("audit", "audit-neon")` -> `hyblock-auditor-cli` izin listelidir. Diğer bütün roller (`idea`, `critique`, `synthesis`, `review`, `data`, `audit-carbon`) mevcut Gemini controller workflow'unda kalır.
+- **Araçsızlık ve kriptografik hook bağlama:** CLI profilleri yalnız `finish` aracını içerir (`commandExecutionPolicy: "off"`, boş MCP/skill/plugin). Broker her CLI denemesi için tek kullanımlık kriptografik nonce (`HYBLOCK_OPUS_NONCE`) ve `cli_sessions/<attempt_id>.json` oturumu yazar. `scripts/native_hook.py` `PreInvocation` adımında yalnız aktif oturum, nonce SHA256, `/antigravity-cli/` transkript yolu, model eşleşmesi ve Linux'ta `systemd-run --user --scope` cgroup birimi doğrulandığında Opus'a geçiş verir; `PreToolUse` adımında `finish` dışındaki tüm araçları reddeder.
+- **Seri çapraz-model audit:** `audit_enabled = true` iken iki audit paralel native batch yerine seri yürütülür (`audit-carbon` Gemini native, `audit-neon` Opus CLI). İki denetçinin birbirinin raporunu görmeme ve tam kapsamlı denetim kuralları korunur; geçerli olumsuz Opus denetimi fallback tetiklemez.
+- **Ortak kota kapısı, otomatik fallback ve bellek koruması:** Broker, `agy usage --json` çıktısındaki `Claude and GPT models` kovalarını (`3p-5h`, `3p-weekly`) ortak `opus_state.json` cooldown kaydıyla izler. Kota düşükse (proaktif) veya CLI `quota`/`auth`/`binary_missing`/`oom` hatası verirse (reaktif), fallback açıksa iş aynı `task_id`/`payload_hash` ile atomik olarak Gemini controller'a (`preferred_backend = "native"`) devredilir ve `max_task_attempts` deneme bütçesini tüketmez. Cooldown süresi dolduğunda yeni işler otomatik olarak Opus'a döner. Linux'ta CLI alt süreci `systemd-run --user --scope` bellek tavanı (`memory_max_gb = 4`) ve `MemAvailable` eşiği (`min_available_memory_gb = 2`) ile korunur.
+- **Anında geri dönüş:** `[agy_cli]` bayrakları `false` yapıldığında kuyruk, sonuçlar veya hafıza bozulmadan sistem anında mevcut Gemini controller + paralel 2-Gemini audit batch düzenine döner.
 
 Workspace hook'ları native konuşma/araç/model gözlemini kaydeder ve controller dışındaki araç kullanımını sınırlar. Controller bakım için B kapsamındaki olağan araç politikasına tabidir; açık platform deny kuralları korunur. Hook ortak payload'ı `conversationId`, `workspacePaths` ve `modelName` sağlar; belgelenmemiş parent ID, agent adı veya effort alanı varsayılmaz. [Hooks](https://antigravity.google/docs/hooks)
 

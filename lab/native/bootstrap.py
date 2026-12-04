@@ -1,3 +1,4 @@
+from contextlib import closing
 from datetime import UTC, datetime, time
 import hashlib
 import json
@@ -72,7 +73,7 @@ def runtime_status(root: Path) -> dict:
     db_inspect_error = False
     if database.is_file():
         try:
-            with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+            with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
                 counts.update(dict(connection.execute("SELECT state, count(*) FROM jobs GROUP BY state")))
                 active = dict(connection.execute("SELECT lane, attempt_id FROM attempts WHERE active=1"))
                 if connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='dispatch_batches'").fetchone():
@@ -354,7 +355,7 @@ def _assert_idle(root: Path) -> None:
     database = _safe_child(runtime_dir(root), "queue.sqlite3")
     if not database.is_file():
         return
-    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+    with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
         exists = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='attempts'").fetchone()
         if exists and connection.execute("SELECT 1 FROM attempts WHERE active = 1 LIMIT 1").fetchone():
             raise ValueError("Finish or confirm active native attempts before changing workspaces")
@@ -809,7 +810,7 @@ def preflight(root: Path, strict: bool = False) -> dict:
     try:
         database = _safe_child(runtime_dir(root), "queue.sqlite3")
         if database.is_file():
-            with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+            with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
                 for name, receipt in connection.execute("SELECT name, receipt FROM lanes"):
                     registrations[name] = LaneReceipt.model_validate_json(receipt)
     except (OSError, ValueError, sqlite3.Error) as error:

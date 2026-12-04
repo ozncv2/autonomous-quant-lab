@@ -36,6 +36,12 @@ HOOK_NAME = "hyblock-native-control"
 MAX_INPUT_BYTES = 1_048_576
 MAX_RECORD_BYTES = 131_072
 WORKER_TOOLS = frozenset({"finish", "search_web", "read_url_content"})
+CLI_WORKER_TOOLS = frozenset({"finish"})
+CLI_NONCE_ENV = "HYBLOCK_OPUS_NONCE"
+CLI_ALLOWED_ROLES = {
+    ("developer", "developer-neon"): "hyblock-developer-cli",
+    ("audit", "audit-neon"): "hyblock-auditor-cli",
+}
 MALFORMED_DRIVE = re.compile(r"^[\\/]{2,}([A-Za-z]:[\\/].*)$")
 MODEL_NAME = re.compile(r"[A-Za-z0-9][A-Za-z0-9 ._()/:-]{0,159}\Z")
 LOCAL_SUFFIXES = (".localhost", ".local", ".internal", ".localdomain", ".lan", ".home", ".test", ".invalid")
@@ -351,9 +357,76 @@ def _model_name(payload):
     return value
 
 
-def _observation(root, directory, event, conversation_id, model, binding, tool_name, decision):
+def _is_cli_transcript(value):
+    if not isinstance(value, str) or not value:
+        return False
+    normalized = value.replace("\\", "/").casefold()
+    return "/antigravity-cli/" in normalized
+
+
+def _cgroup_contains(unit):
+    if not unit or sys.platform != "linux":
+        return True
+    cgroup_file = Path("/proc/self/cgroup")
+    if not cgroup_file.is_file():
+        return False
+    try:
+        return unit in cgroup_file.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return False
+
+
+def _authorized_cli_session(root, directory, payload, model):
+    nonce = os.environ.get(CLI_NONCE_ENV, "")
+    if not isinstance(nonce, str) or len(nonce) < 16 or len(nonce) > 256:
+        return None
+    if not _is_cli_transcript(payload.get("transcriptPath")):
+        return None
+    sessions = resolve_allowed_path(directory / "cli_sessions", label="native hook cli sessions")
+    if not sessions.is_dir():
+        return None
+    nonce_sha = hashlib.sha256(nonce.encode("utf-8")).hexdigest()
+    matched = None
+    for entry in sessions.iterdir():
+        if entry.suffix != ".json":
+            continue
+        try:
+            record = _read_record(entry)
+        except (OSError, ValueError):
+            continue
+        if record.get("nonce_sha256") != nonce_sha:
+            continue
+        if not _lexical_same(record.get("root"), str(root)):
+            continue
+        if record.get("state") not in {"launching", "running"}:
+            continue
+        expected_profile = CLI_ALLOWED_ROLES.get((record.get("kind"), record.get("lane")))
+        if not expected_profile or record.get("profile") != expected_profile:
+            continue
+        if model and record.get("model") != model:
+            continue
+        scope_unit = record.get("scope_unit")
+        if scope_unit and not _cgroup_contains(scope_unit):
+            continue
+        if matched is not None:
+            return None
+        matched = {
+            "attempt_id": record.get("attempt_id"),
+            "task_id": record.get("task_id"),
+            "kind": record.get("kind"),
+            "lane": record.get("lane"),
+            "model": record.get("model"),
+            "profile": record.get("profile"),
+            "nonce_sha256": nonce_sha,
+        }
+    return matched
+
+
+def _observation(root, directory, event, conversation_id, model, binding, tool_name, decision, cli_session=None):
     path = resolve_allowed_path(directory / "observations" / (conversation_id + ".json"), label="native hook observation")
     events = set()
+    previous_model = None
+    previous_cli = {}
     if path.is_file():
         old = _read_record(path)
         if old.get("root") != str(root) or old.get("conversation_id") != conversation_id or old.get("source") != "native_hook":
@@ -362,16 +435,28 @@ def _observation(root, directory, event, conversation_id, model, binding, tool_n
         if not isinstance(previous_events, list) or any(item not in EVENTS for item in previous_events):
             raise ValueError("Native hook observation history is malformed")
         events.update(previous_events)
+        previous_model = old.get("observed_model")
+        for key in ("cli_attempt_id", "cli_task_id", "cli_nonce_sha256", "cli_lane"):
+            if key in old:
+                previous_cli[key] = old[key]
     events.add(event)
+    effective_model = model if model is not None else previous_model
     record = {
         "version": 1, "source": "native_hook", "event": event, "events_seen": sorted(events),
-        "root": str(root), "conversation_id": conversation_id, "observed_model": model,
+        "root": str(root), "conversation_id": conversation_id, "observed_model": effective_model,
         "workspace_binding": binding, "observed_at": datetime.now(UTC).isoformat(),
         "observation_only": True, "model_effort_verified": False, "permissions_verified": False,
     }
     if tool_name is not None:
         record["tool_name"] = tool_name
         record["tool_decision"] = decision
+    if cli_session is not None:
+        record["cli_attempt_id"] = cli_session["attempt_id"]
+        record["cli_task_id"] = cli_session["task_id"]
+        record["cli_nonce_sha256"] = cli_session["nonce_sha256"]
+        record["cli_lane"] = cli_session["lane"]
+    elif previous_cli:
+        record.update(previous_cli)
     _atomic_json(path, record)
 
 
@@ -388,13 +473,15 @@ def handle_event(root, event, payload):
         model = _model_name(payload)
         directory = _control_directory(root)
         controller_id = _controller_id(root, directory)
+        cli_session = _authorized_cli_session(root, directory, payload, model)
         response = _default_response(event)
         tool_name = None
         if event == "PreInvocation" and model and not model.casefold().startswith("gemini"):
-            response = {
-                "terminationBehavior": "terminate",
-                "injectSteps": [{"errorMessage": {"userMessage": "Native B requires a Gemini model; the observed model is not Gemini."}}],
-            }
+            if cli_session is None:
+                response = {
+                    "terminationBehavior": "terminate",
+                    "injectSteps": [{"errorMessage": {"userMessage": "Native B requires a Gemini model; the observed model is not Gemini."}}],
+                }
         if event == "PreToolUse":
             call = payload.get("toolCall")
             if not isinstance(call, dict) or not isinstance(call.get("args"), dict):
@@ -402,7 +489,10 @@ def handle_event(root, event, payload):
             tool_name = call.get("name")
             if not isinstance(tool_name, str) or not re.fullmatch(r"[A-Za-z0-9_./:-]{1,160}", tool_name):
                 raise ValueError("Native tool name is malformed")
-            if controller_id is not None and conversation_id != controller_id:
+            if cli_session is not None:
+                if tool_name not in CLI_WORKER_TOOLS:
+                    response = {"decision": "deny", "reason": "Authorized Hyblock CLI workers may only call finish."}
+            elif controller_id is not None and conversation_id != controller_id:
                 onboarding = (_onboarding_read(root, directory, tool_name, call["args"])
                               or _onboarding_workflow(root, directory, tool_name, call["args"]))
                 if tool_name not in WORKER_TOOLS and not onboarding:
@@ -415,7 +505,7 @@ def handle_event(root, event, payload):
                 if overwrite is not None:
                     response = {"decision": "allow", "overwrite": overwrite,
                                 "reason": "Corrected only this B repository's malformed local Cwd; existing permission rules still apply."}
-        _observation(root, directory, event, conversation_id, model, binding, tool_name, response.get("decision"))
+        _observation(root, directory, event, conversation_id, model, binding, tool_name, response.get("decision"), cli_session=cli_session)
         return response
     except (OSError, ValueError, TypeError, KeyError, RecursionError):
         return _safe_failure(event)

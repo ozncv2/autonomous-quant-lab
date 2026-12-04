@@ -90,7 +90,7 @@ class LaneReceipt(NativeContract):
 
 
 class TerminalEvidence(NativeContract):
-    source: Literal["workflow_return", "native_metadata", "operator_verified"]
+    source: Literal["workflow_return", "native_metadata", "operator_verified", "agy_cli"]
     task_id: SafeId
     attempt_id: SafeId
     payload_hash: Digest
@@ -102,6 +102,20 @@ class TerminalEvidence(NativeContract):
     def workflow_identity(self) -> Self:
         if self.source == "workflow_return" and self.workflow_sha256 is None:
             raise ValueError("Workflow return evidence requires workflow_sha256")
+        if self.source == "agy_cli":
+            if self.workflow_sha256 is not None:
+                raise ValueError("CLI evidence must not claim a native workflow_sha256")
+            if self.metadata.get("backend") != "agy_cli":
+                raise ValueError("CLI terminal evidence requires metadata.backend=agy_cli")
+            for key in ("cli_profile", "cli_profile_sha256", "cli_runner_sha256"):
+                value = self.metadata.get(key)
+                if not isinstance(value, str) or not value:
+                    raise ValueError(f"CLI terminal evidence requires metadata.{key}")
+            if self.terminal_state == "completed":
+                for key in ("conversation_id", "observed_model", "result_sha256"):
+                    value = self.metadata.get(key)
+                    if not isinstance(value, str) or not value:
+                        raise ValueError(f"Completed CLI terminal evidence requires metadata.{key}")
         canonical_json(self.metadata)
         return self
 
@@ -143,6 +157,8 @@ class Attempt(NativeContract):
     invalidated: bool
     result_hash: Digest | None = None
     terminal_evidence: TerminalEvidence | None = None
+    backend: Literal["native", "agy_cli"] = "native"
+    attempt_metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class ApplyReceipt(NativeContract):

@@ -1,7 +1,7 @@
 [runtime]
 enabled = true
 system_id = "antigravity-native"
-branch = "antigravity-native-fast"
+branch = "antigravity-native-fast-opus"
 directory = ".native-runtime"
 execution_mode = "controller"
 max_active = 1
@@ -58,3 +58,21 @@ effort = "xhigh"
 [lanes.data-neon]
 model = "gemini-4-neon"
 effort = "xhigh"
+
+[agy_cli]
+developer_enabled = false
+audit_enabled = false
+model = "claude-opus-5-5-high"
+developer_profile = "hyblock-developer-cli"
+audit_profile = "hyblock-auditor-cli"
+fallback_to_controller = true
+audit_fallback_to_controller = true
+proactive_quota_check = true
+min_remaining_fraction = 0.02
+usage_cache_seconds = 60
+usage_timeout_seconds = 10
+quota_backoff_seconds = 1800
+timeout_seconds = 1800
+memory_max_gb = 4
+memory_swap_max_gb = 0
+min_available_memory_gb = 2

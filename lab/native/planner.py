@@ -172,7 +172,13 @@ def plan_candidate(root: Path, queue, workers, hid: str) -> None:
         jobs = [node(root, queue, key=f"audit:{hid}:{version}:{context['candidate_id']}:{lane}",
                      kind="audit", lane=lane, hid=hid, context=context)
                 for lane in ("audit-carbon", "audit-neon")]
-        if any(job.state == "FAILED" for job in jobs):
+        infra_markers = ("quota", "cli execution failed", "cli launch error", "oom", "timeout")
+        real_failures = [
+            job for job in jobs
+            if job.state == "FAILED"
+            and not any(marker in (job.reason or "").casefold() for marker in infra_markers)
+        ]
+        if real_failures:
             _retire(root, hid, "Independent audit delivery failed after bounded retries")
         elif all(job.state == "DONE" for job in jobs):
             aggregate_audits(root, hid, jobs, queue)

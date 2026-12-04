@@ -6,12 +6,31 @@ import subprocess
 import threading
 import time
 
+from lab.native.agy_cli import (
+    CliPool,
+    FALLBACK_ELIGIBLE_ERRORS,
+    has_memory_headroom,
+    profile_sha256,
+    quota_gate,
+    record_opus_cooldown,
+    runner_sha256,
+)
 from lab.native.apply import apply_result, validate_result
 from lab.native.contracts import BatchReceipt, TerminalEvidence
 from lab.native.planner import plan
 from lab.native.processes import WorkerPool
 from lab.native.queue import ConflictError, QueueError, StaleAttemptError
-from lab.native.settings import assert_branch, controller_enabled, file_hash, lane_dir, llm_parallelism, runtime_dir, settings, source_identity
+from lab.native.settings import (
+    agy_cli_role_config,
+    assert_branch,
+    controller_enabled,
+    file_hash,
+    lane_dir,
+    llm_parallelism,
+    runtime_dir,
+    settings,
+    source_identity,
+)
 from lab.native.tasks import queue_for, remember
 from lab.native_host import native_process_environment
 from lab.paths import paths_for
@@ -40,11 +59,13 @@ def read_native_json(path: Path) -> dict:
 
 
 class Broker:
-    def __init__(self, root: Path, *, transport=None, workers=None):
+    def __init__(self, root: Path, *, transport=None, workers=None, cli_pool=None, quota_query=None):
         self.root = root.resolve()
         self.queue = queue_for(self.root)
         self.workers = workers or WorkerPool(self.root)
         self.transport = transport or self._send
+        self.cli_pool = cli_pool or CliPool(self.root)
+        self.quota_query = quota_query
         self.config = settings(self.root)["runtime"]
         self.last_publish = 0.0
 
@@ -208,6 +229,94 @@ class Broker:
                 self.queue.mark_batch_reconciling(batch.batch_id, "Batch member requires native terminal reconciliation")
             self._batch_recovery(self.queue.get_batch(batch.batch_id))
 
+    def _verify_cli_observation(self, attempt, evidence: dict) -> None:
+        meta = evidence.get("metadata") or {}
+        expected_model = attempt.attempt_metadata.get("model")
+        observed_model = meta.get("observed_model")
+        if expected_model and observed_model != expected_model:
+            raise ValueError("CLI receipt observed model mismatch")
+        conv_id = meta.get("conversation_id")
+        if not isinstance(conv_id, str) or not conv_id:
+            raise ValueError("Completed CLI receipt lacks conversation_id")
+        obs_path = runtime_dir(self.root) / "control" / "observations" / f"{conv_id}.json"
+        if obs_path.is_file():
+            obs = read_json(obs_path)
+            if obs.get("source") != "native_hook" or obs.get("conversation_id") != conv_id:
+                raise ValueError("CLI hook observation identity mismatch")
+            if expected_model and obs.get("observed_model") != expected_model:
+                raise ValueError("CLI hook observed model does not match expected model")
+            if obs.get("cli_attempt_id") != attempt.attempt_id:
+                raise ValueError("CLI hook observation belongs to another attempt")
+            nonce_sha = meta.get("nonce_sha256")
+            if nonce_sha and obs.get("cli_nonce_sha256") != nonce_sha:
+                raise ValueError("CLI hook observation nonce mismatch")
+
+    def _collect_cli_attempt(self, job, attempt, directory: Path, receipt_path: Path, result_path: Path, events: list[dict]) -> None:
+        self.cli_pool.reconcile(job, attempt)
+        if not receipt_path.is_file():
+            return
+        evidence = TerminalEvidence.model_validate(read_native_json(receipt_path)).model_dump()
+        if evidence["source"] != "agy_cli":
+            raise ValueError("CLI attempt requires agy_cli terminal evidence")
+        if evidence["terminal_state"] == "completed":
+            self._verify_cli_observation(attempt, evidence)
+            if not result_path.is_file():
+                raise ValueError("Completed CLI receipt lacks its result")
+            if evidence.get("metadata", {}).get("result_sha256") != file_hash(result_path):
+                raise ValueError("CLI result file hash mismatch")
+            envelope = read_native_json(result_path)
+            if attempt.invalidated:
+                self.queue.confirm_terminal(job.task_id, attempt.attempt_id, evidence)
+                if self.queue.non_quota_attempt_count(job.task_id) >= int(self.config.get("max_task_attempts", 3)):
+                    self.queue.defer(job.task_id, "FAILED", "Repeated expired CLI executions")
+                else:
+                    self.queue.defer(job.task_id, "WAITING_QUOTA", "Expired CLI execution retired safely",
+                                     time.time() + int(self.config.get("quota_backoff_seconds", 1800)))
+                events.append({"task_id": job.task_id, "outcome": "late_result_retired"})
+                return
+            self.queue.confirm_terminal(job.task_id, attempt.attempt_id, evidence)
+            try:
+                validate_result(self.root, job, envelope["output"])
+                self.queue.submit_result(job.task_id, attempt.attempt_id, attempt.lease_token, envelope)
+            except (ValueError, KeyError, QueueError) as error:
+                self.queue.defer(job.task_id, "FAILED", f"Invalid CLI result: {error}")
+                events.append({"task_id": job.task_id, "outcome": "result_rejected", "error": str(error)})
+            return
+        meta = evidence.get("metadata") or {}
+        error_class = str(meta.get("error_class") or "transport")
+        if error_class == "quota":
+            record_opus_cooldown(self.root, query_fn=self.quota_query, reason="opus_quota_exhausted")
+        role_cfg = agy_cli_role_config(self.root, job.kind, job.lane)
+        routing = self.queue.get_job_routing(job.task_id)
+        fallback_allowed = (role_cfg["fallback"] if role_cfg else True) and routing["fallback_count"] == 0
+        if error_class in FALLBACK_ELIGIBLE_ERRORS and fallback_allowed:
+            self.queue.record_backend_fallback(
+                job.task_id,
+                attempt.attempt_id,
+                evidence,
+                f"Opus CLI {error_class}; falling back to Gemini controller",
+            )
+            events.append({
+                "task_id": job.task_id,
+                "attempt_id": attempt.attempt_id,
+                "outcome": "cli_fallback_to_native",
+                "error_class": error_class,
+            })
+            return
+        self.queue.confirm_terminal(job.task_id, attempt.attempt_id, evidence)
+        if error_class == "quota":
+            state_data = quota_gate(self.root, query_fn=self.quota_query)
+            retry_at = state_data.get("cooldown_until") or (time.time() + int(self.config.get("quota_backoff_seconds", 1800)))
+            self.queue.defer(job.task_id, "WAITING_QUOTA", "Opus CLI quota exhausted without fallback", retry_at)
+            events.append({"task_id": job.task_id, "attempt_id": attempt.attempt_id, "outcome": "cli_waiting_quota"})
+            return
+        if self.queue.non_quota_attempt_count(job.task_id) >= int(self.config.get("max_task_attempts", 3)):
+            self.queue.defer(job.task_id, "FAILED", f"CLI execution failed after bounded retries ({error_class})")
+        else:
+            self.queue.defer(job.task_id, "WAITING_QUOTA", f"CLI execution ended without a result ({error_class})",
+                             time.time() + int(self.config.get("quota_backoff_seconds", 1800)))
+        events.append({"task_id": job.task_id, "attempt_id": attempt.attempt_id, "outcome": "cli_failed", "error_class": error_class})
+
     def collect(self) -> list[dict]:
         events = []
         self.queue.reap_expired()
@@ -230,6 +339,9 @@ class Broker:
                         break
                     if path.is_symlink():
                         raise ValueError("Native outbox cannot contain symlinks")
+                if attempt.backend == "agy_cli":
+                    self._collect_cli_attempt(job, attempt, directory, receipt_path, result_path, events)
+                    continue
                 if receipt_path.is_file():
                     evidence = TerminalEvidence.model_validate(read_native_json(receipt_path)).model_dump()
                     if evidence.get("metadata", {}).get("conversation_id") != attempt.lane_receipt.conversation_id:
@@ -242,7 +354,7 @@ class Broker:
                         envelope = read_native_json(result_path)
                         if attempt.invalidated:
                             self.queue.confirm_terminal(job.task_id, attempt.attempt_id, evidence)
-                            if attempt.number >= int(self.config.get("max_task_attempts", 3)):
+                            if self.queue.non_quota_attempt_count(job.task_id) >= int(self.config.get("max_task_attempts", 3)):
                                 self.queue.defer(job.task_id, "FAILED", "Repeated expired native executions")
                             else:
                                 self.queue.defer(job.task_id, "WAITING_QUOTA", "Expired execution retired safely",
@@ -258,7 +370,7 @@ class Broker:
                             events.append({"task_id": job.task_id, "outcome": "result_rejected", "error": str(error)})
                     else:
                         self.queue.confirm_terminal(job.task_id, attempt.attempt_id, evidence)
-                        if attempt.number >= int(self.config.get("max_task_attempts", 3)):
+                        if self.queue.non_quota_attempt_count(job.task_id) >= int(self.config.get("max_task_attempts", 3)):
                             self.queue.defer(job.task_id, "FAILED", "Native execution failed after bounded retries")
                         else:
                             self.queue.defer(job.task_id, "WAITING_QUOTA", "Native execution ended without a result",
@@ -279,7 +391,7 @@ class Broker:
                         self.queue.defer(job.task_id, "FAILED", f"Untrusted terminal receipt: {error}")
                     except QueueError:
                         pass
-                if attempt.active:
+                if attempt.active and attempt.backend != "agy_cli":
                     member_batch = self.queue.batch_for_attempt(attempt.attempt_id)
                     if member_batch is not None and member_batch.active:
                         if member_batch.state in ("SEND_INTENT", "INFLIGHT"):
@@ -341,6 +453,13 @@ class Broker:
                             and candidate.payload.get("hid") == hid
                             and candidate.payload.get("hashes", {}).get("candidate_id") == cid):
                         pair = sorted([first, candidate], key=lambda item: 0 if item.lane == "audit-carbon" else 1)
+                        neon_job = pair[1]
+                        if agy_cli_role_config(self.root, "audit", "audit-neon") is not None:
+                            routing = self.queue.get_job_routing(neon_job.task_id)
+                            if routing["preferred_backend"] != "native":
+                                gate = quota_gate(self.root, query_fn=self.quota_query)
+                                if gate["allow"]:
+                                    return None
                         return "audit", f"{hid}:{cid}", pair
         return None
 
@@ -469,6 +588,101 @@ class Broker:
             if job.lane in active:
                 continue
             workspace = lane_dir(self.root, job.lane)
+            role_cfg = agy_cli_role_config(self.root, job.kind, job.lane) if controller_enabled(self.root) else None
+            routing = self.queue.get_job_routing(job.task_id)
+            use_cli = role_cfg is not None and routing["preferred_backend"] != "native"
+            fallback_reason = None
+            if use_cli:
+                headroom_ok, avail_gb = has_memory_headroom(self.root)
+                if not headroom_ok:
+                    events.append({"task_id": job.task_id, "lane": job.lane, "outcome": "deferred_low_memory", "available_gb": avail_gb})
+                    continue
+                gate = quota_gate(self.root, query_fn=self.quota_query)
+                if not gate["allow"]:
+                    if role_cfg["fallback"]:
+                        use_cli = False
+                        fallback_reason = gate["reason"]
+                    else:
+                        self.queue.defer(job.task_id, "WAITING_QUOTA", "Opus CLI quota cooldown active", gate.get("cooldown_until"))
+                        events.append({"task_id": job.task_id, "lane": job.lane, "outcome": "cli_waiting_quota", "reason": gate["reason"]})
+                        continue
+            if use_cli:
+                try:
+                    expected_source = job.payload["hashes"].get("source_hash")
+                    if expected_source and expected_source != source_identity(self.root)["source_hash"]:
+                        raise ValueError("Framework source changed before dispatch; a fresh task is required")
+                    p_sha = profile_sha256(self.root, role_cfg["profile"])
+                    r_sha = runner_sha256(self.root)
+                except (OSError, ValueError, KeyError) as error:
+                    self.queue.defer(job.task_id, "FAILED", "CLI runner or profile is unavailable before dispatch: " + str(error))
+                    events.append({"task_id": job.task_id, "lane": job.lane, "outcome": "dispatch_rejected", "error": str(error)})
+                    continue
+                attempt = self.queue.claim(
+                    job.task_id,
+                    lease_seconds=int(self.config.get("lease_seconds", 7200)),
+                    backend="agy_cli",
+                    attempt_metadata={
+                        "backend": "agy_cli",
+                        "model": role_cfg["model"],
+                        "profile": role_cfg["profile"],
+                        "profile_sha256": p_sha,
+                        "runner_sha256": r_sha,
+                    },
+                )
+                relative = f"inbox/{job.task_id}/{attempt.attempt_id}/task.json"
+                target = workspace / relative
+                try:
+                    for path in [target, *target.parents]:
+                        if path == workspace.parent:
+                            break
+                        if path.is_symlink():
+                            raise ValueError("Native inbox cannot contain symlinks")
+                    packet = {
+                        "task_id": job.task_id,
+                        "attempt_id": attempt.attempt_id,
+                        "lease_token": attempt.lease_token,
+                        "payload_hash": job.payload_hash,
+                        "workflow_sha256": job.payload["hashes"]["workflow_sha256"],
+                        "payload": job.payload,
+                    }
+                    atomic_write_json(target, packet)
+                    delivery = self.cli_pool.start(job, attempt, role_cfg)
+                    atomic_write_json(target.parent / "dispatch.json", {"delivered_at": time.time(), **delivery})
+                    self.queue.mark_running(job.task_id, attempt.attempt_id, attempt.lease_token)
+                    events.append({"task_id": job.task_id, "attempt_id": attempt.attempt_id, "lane": job.lane, "backend": "agy_cli"})
+                except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, QueueError) as error:
+                    fail_evidence = {
+                        "source": "agy_cli",
+                        "task_id": job.task_id,
+                        "attempt_id": attempt.attempt_id,
+                        "payload_hash": job.payload_hash,
+                        "terminal_state": "failed",
+                        "workflow_sha256": None,
+                        "metadata": {
+                            "backend": "agy_cli",
+                            "requested_model": role_cfg["model"],
+                            "observed_model": "unreported",
+                            "cli_profile": role_cfg["profile"],
+                            "cli_profile_sha256": p_sha,
+                            "cli_runner_sha256": r_sha,
+                            "error_class": "binary_missing" if isinstance(error, FileNotFoundError) else "transport",
+                            "error": str(error)[:2000],
+                        },
+                    }
+                    if role_cfg["fallback"] and routing["fallback_count"] == 0:
+                        self.queue.record_backend_fallback(
+                            job.task_id,
+                            attempt.attempt_id,
+                            fail_evidence,
+                            f"Opus CLI launch error; falling back to Gemini controller: {error}",
+                        )
+                        events.append({"task_id": job.task_id, "attempt_id": attempt.attempt_id, "outcome": "cli_fallback_to_native", "error": str(error)})
+                    else:
+                        self.queue.confirm_terminal(job.task_id, attempt.attempt_id, fail_evidence)
+                        self.queue.defer(job.task_id, "WAITING_QUOTA", f"CLI launch error: {error}",
+                                         time.time() + int(self.config.get("quota_backoff_seconds", 1800)))
+                        events.append({"task_id": job.task_id, "attempt_id": attempt.attempt_id, "outcome": "cli_launch_failed", "error": str(error)})
+                continue
             try:
                 workflow = workspace / "workflows/native_task.py"
                 if any(path.is_symlink() for path in (workspace, workflow.parent, workflow)):
@@ -483,7 +697,17 @@ class Broker:
                 events.append({"task_id": job.task_id, "lane": job.lane,
                                "outcome": "dispatch_rejected", "error": str(error)})
                 continue
-            attempt = self.queue.claim(job.task_id, lease_seconds=int(self.config.get("lease_seconds", 7200)))
+            attempt_meta = {"backend": "native"}
+            if fallback_reason:
+                attempt_meta["fallback_reason"] = fallback_reason
+            elif routing["fallback_count"] > 0:
+                attempt_meta["fallback_reason"] = "opus_reactive_fallback"
+            attempt = self.queue.claim(
+                job.task_id,
+                lease_seconds=int(self.config.get("lease_seconds", 7200)),
+                backend="native",
+                attempt_metadata=attempt_meta,
+            )
             relative = f"inbox/{job.task_id}/{attempt.attempt_id}/task.json"
             target = workspace / relative
             try:
@@ -523,9 +747,12 @@ class Broker:
                         "maintenance incident and repair the B runtime with ag-native-maintain."
                     )
                 delivery = self.transport(attempt.lane_receipt.conversation_id, prompt)
-                atomic_write_json(target.parent / "dispatch.json", {"delivered_at": time.time(), **delivery})
+                dispatch_record = {"delivered_at": time.time(), **delivery}
+                if attempt_meta.get("fallback_reason"):
+                    dispatch_record["fallback_reason"] = attempt_meta["fallback_reason"]
+                atomic_write_json(target.parent / "dispatch.json", dispatch_record)
                 self.queue.mark_running(job.task_id, attempt.attempt_id, attempt.lease_token)
-                events.append({"task_id": job.task_id, "attempt_id": attempt.attempt_id, "lane": job.lane})
+                events.append({"task_id": job.task_id, "attempt_id": attempt.attempt_id, "lane": job.lane, "backend": "native"})
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, QueueError) as error:
                 self.queue.defer(job.task_id, "WAITING_NATIVE_TERMINATION", f"Ambiguous delivery: {error}")
                 events.append({"task_id": job.task_id, "outcome": "waiting_native_termination", "error": str(error)})

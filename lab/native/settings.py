@@ -54,6 +54,85 @@ def verify_backtest_enabled(root: Path) -> bool:
     return value
 
 
+def agy_cli_settings(root: Path) -> dict:
+    raw = settings(root).get("agy_cli", {})
+    if raw is None:
+        raw = {}
+    if not isinstance(raw, dict):
+        raise ValueError("agy_cli configuration must be a table")
+    defaults = {
+        "developer_enabled": False,
+        "audit_enabled": False,
+        "model": "claude-opus-5-5-high",
+        "developer_profile": "hyblock-developer-cli",
+        "audit_profile": "hyblock-auditor-cli",
+        "fallback_to_controller": True,
+        "audit_fallback_to_controller": True,
+        "proactive_quota_check": True,
+        "min_remaining_fraction": 0.02,
+        "usage_cache_seconds": 60,
+        "usage_timeout_seconds": 10,
+        "quota_backoff_seconds": 1800,
+        "timeout_seconds": 1800,
+        "memory_max_gb": 4,
+        "memory_swap_max_gb": 0,
+        "min_available_memory_gb": 2,
+    }
+    merged = {**defaults, **raw}
+    for key in (
+        "developer_enabled",
+        "audit_enabled",
+        "fallback_to_controller",
+        "audit_fallback_to_controller",
+        "proactive_quota_check",
+    ):
+        if type(merged[key]) is not bool:
+            raise ValueError(f"agy_cli.{key} must be a boolean")
+    for key in ("model", "developer_profile", "audit_profile"):
+        value = merged[key]
+        if not isinstance(value, str) or not value.strip():
+            raise ValueError(f"agy_cli.{key} must be a non-empty string")
+    if merged["developer_profile"] != "hyblock-developer-cli":
+        raise ValueError("agy_cli.developer_profile must be hyblock-developer-cli")
+    if merged["audit_profile"] != "hyblock-auditor-cli":
+        raise ValueError("agy_cli.audit_profile must be hyblock-auditor-cli")
+    fraction = merged["min_remaining_fraction"]
+    if isinstance(fraction, bool) or not isinstance(fraction, (int, float)) or not (0.0 <= float(fraction) < 1.0):
+        raise ValueError("agy_cli.min_remaining_fraction must be between 0.0 and 1.0")
+    merged["min_remaining_fraction"] = float(fraction)
+    for key in ("usage_cache_seconds", "usage_timeout_seconds", "quota_backoff_seconds", "timeout_seconds"):
+        value = merged[key]
+        if type(value) is not int or value < 1:
+            raise ValueError(f"agy_cli.{key} must be a positive integer")
+    for key in ("memory_max_gb", "memory_swap_max_gb", "min_available_memory_gb"):
+        value = merged[key]
+        if isinstance(value, bool) or not isinstance(value, (int, float)) or float(value) < 0:
+            raise ValueError(f"agy_cli.{key} must be a non-negative number")
+        merged[key] = float(value)
+    return merged
+
+
+def agy_cli_role_config(root: Path, kind: str, lane: str) -> dict | None:
+    cfg = agy_cli_settings(root)
+    if kind == "developer" and lane == "developer-neon" and cfg["developer_enabled"]:
+        return {
+            **cfg,
+            "kind": kind,
+            "lane": lane,
+            "profile": cfg["developer_profile"],
+            "fallback": cfg["fallback_to_controller"],
+        }
+    if kind == "audit" and lane == "audit-neon" and cfg["audit_enabled"]:
+        return {
+            **cfg,
+            "kind": kind,
+            "lane": lane,
+            "profile": cfg["audit_profile"],
+            "fallback": cfg["audit_fallback_to_controller"],
+        }
+    return None
+
+
 def runtime_dir(root: Path) -> Path:
     root = resolve_allowed_path(root, label="native checkout")
     value = settings(root).get("runtime", {}).get("directory", ".native-runtime")

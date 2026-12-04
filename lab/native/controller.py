@@ -1,3 +1,4 @@
+from contextlib import closing
 import importlib.util
 import json
 import os
@@ -9,7 +10,7 @@ import time
 from uuid import UUID
 
 from lab.native.contracts import LaneReceipt
-from lab.native.settings import controller_enabled, digest, file_hash, runtime_dir, settings, source_identity
+from lab.native.settings import agy_cli_settings, controller_enabled, digest, file_hash, runtime_dir, settings, source_identity
 from lab.native_disk import resolve_allowed_path
 from lab.store import FileLock, atomic_write_json, read_json
 
@@ -17,6 +18,10 @@ from lab.store import FileLock, atomic_write_json, read_json
 PROFILES = {
     "hyblock-research-worker": [],
     "hyblock-data-worker": ["search_web", "read_url_content"],
+}
+CLI_PROFILES = {
+    "hyblock-developer-cli": ["finish"],
+    "hyblock-auditor-cli": ["finish"],
 }
 
 
@@ -50,12 +55,47 @@ def profiles(root: Path) -> dict:
     return result
 
 
+def cli_profiles(root: Path) -> dict:
+    cfg = agy_cli_settings(root)
+    required = set()
+    if cfg["developer_enabled"]:
+        required.add(cfg["developer_profile"])
+    if cfg["audit_enabled"]:
+        required.add(cfg["audit_profile"])
+    result = {}
+    for name, tools in CLI_PROFILES.items():
+        path = resolve_allowed_path(root / ".agents/agents" / (name + ".md"), label="native cli profile")
+        if not path.is_file():
+            if name in required:
+                raise ValueError("Missing required native CLI profile: " + name)
+            continue
+        content = path.read_text(encoding="utf-8")
+        pieces = content.split("---", 2)
+        if len(pieces) != 3 or pieces[0].strip() or not pieces[2].strip():
+            raise ValueError("Invalid native CLI profile: " + name)
+        lines = [line.rstrip() for line in pieces[1].strip().splitlines()]
+        expected = ["name: " + name]
+        if len(lines) < 3 or not lines[1].startswith("description: "):
+            raise ValueError("Native CLI profile requires its description")
+        expected.append(lines[1])
+        expected += ["tools:", *("  - " + tool for tool in tools)] if tools else ["tools: []"]
+        expected += ["mainAgent: true", "subagent: false", "model: inherit", 'commandExecutionPolicy: "off"',
+                     "mcpServers: []", "skills: []", "plugins: []"]
+        if lines != expected:
+            raise ValueError("Native CLI capability profile changed: " + name)
+        result[name] = {"sha256": file_hash(path), "tools": tools, "path": str(path)}
+    return result
+
+
 def identity(root: Path, *, require_hooks: bool = True) -> dict:
+    all_profiles = {name: row["sha256"] for name, row in profiles(root).items()}
+    for name, row in cli_profiles(root).items():
+        all_profiles[name] = row["sha256"]
     value = {"source_hash": source_identity(root)["source_hash"],
              "start_workflow_sha256": file_hash(root / "workflows/native_start.py"),
              "task_workflow_sha256": file_hash(root / "workflows/native_task.py"),
              "hook_sha256": file_hash(root / "scripts/native_hook.py"),
-             "profiles": {name: row["sha256"] for name, row in profiles(root).items()}}
+             "profiles": all_profiles}
     if require_hooks:
         hook_file = resolve_allowed_path(root / ".agents/hooks.json", label="native hook configuration")
         hook = read_json(hook_file).get("hyblock-native-control", {})
@@ -214,6 +254,7 @@ def readiness(root: Path, *, strict: bool = True) -> dict:
         if settings(root)["runtime"].get("max_active") != 1:
             raise ValueError("Single-controller dispatch requires max_active=1")
         value["profiles"] = profiles(root)
+        value["cli_profiles"] = cli_profiles(root)
         if strict:
             current = read_json(_file(root, "controller.json"))
             receipt = read_json(_file(root, "acceptance.json"))
@@ -227,7 +268,7 @@ def readiness(root: Path, *, strict: bool = True) -> dict:
             _uuid(current["conversation_id"])
             _validate_probe(root, current, receipt, identity(root))
             database = resolve_allowed_path(runtime_dir(root) / "queue.sqlite3", label="native controller queue")
-            with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+            with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
                 row = connection.execute("SELECT receipt FROM controller WHERE singleton=1").fetchone()
             registration = LaneReceipt.model_validate_json(row[0]) if row else None
             if registration != _registration(current):

@@ -63,7 +63,8 @@ class NativeQueue:
                     dedupe_key TEXT NOT NULL UNIQUE, payload TEXT NOT NULL,
                     payload_hash TEXT NOT NULL, state TEXT NOT NULL, created_at REAL NOT NULL,
                     updated_at REAL NOT NULL, retry_after REAL, reason TEXT, attempt_id TEXT,
-                    resume_state TEXT
+                    resume_state TEXT, fallback_count INTEGER NOT NULL DEFAULT 0,
+                    preferred_backend TEXT, last_fallback_attempt_id TEXT
                 );
                 CREATE TABLE IF NOT EXISTS attempts (
                     attempt_id TEXT PRIMARY KEY, task_id TEXT NOT NULL REFERENCES jobs(task_id),
@@ -72,6 +73,8 @@ class NativeQueue:
                     state TEXT NOT NULL, active INTEGER NOT NULL, invalidated INTEGER NOT NULL DEFAULT 0,
                     result TEXT, result_hash TEXT, terminal_evidence TEXT, terminal_state TEXT,
                     created_at REAL NOT NULL, updated_at REAL NOT NULL,
+                    backend TEXT NOT NULL DEFAULT 'native',
+                    attempt_metadata TEXT NOT NULL DEFAULT '{}',
                     UNIQUE(task_id, number)
                 );
                 CREATE UNIQUE INDEX IF NOT EXISTS active_lane ON attempts(lane) WHERE active = 1;
@@ -109,6 +112,18 @@ class NativeQueue:
                     UNIQUE(attempt_id)
                 );
             """)
+            job_cols = {row["name"] for row in db.execute("PRAGMA table_info(jobs)").fetchall()}
+            if "fallback_count" not in job_cols:
+                db.execute("ALTER TABLE jobs ADD COLUMN fallback_count INTEGER NOT NULL DEFAULT 0")
+            if "preferred_backend" not in job_cols:
+                db.execute("ALTER TABLE jobs ADD COLUMN preferred_backend TEXT")
+            if "last_fallback_attempt_id" not in job_cols:
+                db.execute("ALTER TABLE jobs ADD COLUMN last_fallback_attempt_id TEXT")
+            attempt_cols = {row["name"] for row in db.execute("PRAGMA table_info(attempts)").fetchall()}
+            if "backend" not in attempt_cols:
+                db.execute("ALTER TABLE attempts ADD COLUMN backend TEXT NOT NULL DEFAULT 'native'")
+            if "attempt_metadata" not in attempt_cols:
+                db.execute("ALTER TABLE attempts ADD COLUMN attempt_metadata TEXT NOT NULL DEFAULT '{}'")
 
     @contextmanager
     def _connection(self, *, write: bool = False) -> Iterator[sqlite3.Connection]:
@@ -142,10 +157,16 @@ class NativeQueue:
 
     @staticmethod
     def _attempt(row: sqlite3.Row) -> Attempt:
-        data = {key: row[key] for key in Attempt.model_fields}
-        data.update(active=bool(row["active"]), invalidated=bool(row["invalidated"]),
-                    lane_receipt=json.loads(row["lane_receipt"]),
-                    terminal_evidence=json.loads(row["terminal_evidence"]) if row["terminal_evidence"] else None)
+        keys = set(row.keys())
+        data = {key: row[key] for key in Attempt.model_fields if key in keys}
+        data.update(
+            active=bool(row["active"]),
+            invalidated=bool(row["invalidated"]),
+            lane_receipt=json.loads(row["lane_receipt"]),
+            terminal_evidence=json.loads(row["terminal_evidence"]) if row["terminal_evidence"] else None,
+            backend=row["backend"] if "backend" in keys and row["backend"] else "native",
+            attempt_metadata=json.loads(row["attempt_metadata"]) if "attempt_metadata" in keys and row["attempt_metadata"] else {},
+        )
         return Attempt.model_validate(data)
 
     @staticmethod
@@ -316,9 +337,46 @@ class NativeQueue:
                 ORDER BY j.created_at, j.rowid LIMIT ?""", (self._now(), limit)).fetchall()
         return [self._job(row) for row in rows]
 
-    def claim(self, task_id: str, *, lease_seconds: float = 300) -> Attempt:
+    def get_job_routing(self, task_id: str) -> dict[str, Any]:
+        with self._connection() as db:
+            row = self._row(db, task_id)
+            return {
+                "fallback_count": int(row["fallback_count"] or 0),
+                "preferred_backend": row["preferred_backend"],
+                "last_fallback_attempt_id": row["last_fallback_attempt_id"],
+            }
+
+    def non_quota_attempt_count(self, task_id: str) -> int:
+        with self._connection() as db:
+            self._row(db, task_id)
+            rows = db.execute(
+                "SELECT terminal_evidence FROM attempts WHERE task_id = ?",
+                (task_id,),
+            ).fetchall()
+        count = 0
+        for row in rows:
+            raw = row["terminal_evidence"]
+            if raw:
+                ev = json.loads(raw)
+                meta = ev.get("metadata") or {}
+                if ev.get("source") == "agy_cli" and meta.get("fallback_exempt") is True:
+                    continue
+            count += 1
+        return count
+
+    def claim(
+        self,
+        task_id: str,
+        *,
+        lease_seconds: float = 300,
+        backend: str = "native",
+        attempt_metadata: dict[str, Any] | None = None,
+    ) -> Attempt:
         if not math.isfinite(lease_seconds) or lease_seconds <= 0:
             raise ValueError("Lease duration must be positive and finite")
+        if backend not in ("native", "agy_cli"):
+            raise ValueError("Unsupported attempt backend")
+        encoded_meta = canonical_json(attempt_metadata or {})
         self.reap_expired()
         now = self._now()
         with self._connection(write=True) as db:
@@ -340,10 +398,11 @@ class NativeQueue:
             number = db.execute("SELECT count(*) FROM attempts WHERE task_id = ?", (task_id,)).fetchone()[0] + 1
             attempt_id, token = f"attempt-{uuid4().hex}", uuid4().hex
             db.execute("""INSERT INTO attempts (attempt_id, task_id, lane, number, lease_token,
-                          lease_until, payload_hash, lane_receipt, state, active, created_at, updated_at)
-                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'DISPATCHED', 1, ?, ?)""",
+                          lease_until, payload_hash, lane_receipt, state, active, created_at, updated_at,
+                          backend, attempt_metadata)
+                          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'DISPATCHED', 1, ?, ?, ?, ?)""",
                        (attempt_id, task_id, row["lane"], number, token, now + lease_seconds,
-                        row["payload_hash"], lane["receipt"], now, now))
+                        row["payload_hash"], lane["receipt"], now, now, backend, encoded_meta))
             db.execute("""UPDATE jobs SET state='DISPATCHED', attempt_id=?, updated_at=?,
                           retry_after=NULL, resume_state=NULL, reason=NULL WHERE task_id=?""", (attempt_id, now, task_id))
             return self._attempt(db.execute("SELECT * FROM attempts WHERE attempt_id=?", (attempt_id,)).fetchone())
@@ -703,7 +762,15 @@ class NativeQueue:
                     or evidence.payload_hash != attempt["payload_hash"]):
                 raise ConflictError("Terminal evidence does not identify this attempt")
             expected_workflow = json.loads(job["payload"])["hashes"].get("workflow_sha256")
-            if expected_workflow and evidence.workflow_sha256 != expected_workflow:
+            if evidence.source == "agy_cli":
+                if attempt["backend"] != "agy_cli":
+                    raise ConflictError("CLI terminal evidence requires an agy_cli attempt")
+                attempt_meta = json.loads(attempt["attempt_metadata"] or "{}")
+                if attempt_meta.get("profile_sha256") and evidence.metadata.get("cli_profile_sha256") != attempt_meta["profile_sha256"]:
+                    raise ConflictError("CLI terminal evidence profile hash mismatch")
+                if attempt_meta.get("runner_sha256") and evidence.metadata.get("cli_runner_sha256") != attempt_meta["runner_sha256"]:
+                    raise ConflictError("CLI terminal evidence runner hash mismatch")
+            elif expected_workflow and evidence.workflow_sha256 != expected_workflow:
                 raise ConflictError("Terminal evidence has a different workflow identity")
             if attempt["terminal_evidence"]:
                 if attempt["terminal_evidence"] != encoded:
@@ -719,6 +786,52 @@ class NativeQueue:
                 target = job["resume_state"] or "READY"
                 db.execute("UPDATE jobs SET state=?, resume_state=NULL, updated_at=? WHERE task_id=?",
                            (target, self._now(), task_id))
+            return self._job(self._row(db, task_id))
+
+    def record_backend_fallback(
+        self,
+        task_id: str,
+        attempt_id: str,
+        evidence: TerminalEvidence | dict[str, Any],
+        reason: str,
+    ) -> Job:
+        raw = evidence.model_dump() if isinstance(evidence, TerminalEvidence) else dict(evidence)
+        meta = dict(raw.get("metadata") or {})
+        meta["fallback_exempt"] = True
+        raw["metadata"] = meta
+        validated = TerminalEvidence.model_validate(raw)
+        if validated.source != "agy_cli" or validated.terminal_state == "completed":
+            raise ConflictError("Backend fallback requires failed agy_cli terminal evidence")
+        encoded = canonical_json(validated.model_dump())
+        self.reap_expired()
+        now = self._now()
+        with self._connection(write=True) as db:
+            job = self._row(db, task_id)
+            attempt = db.execute("SELECT * FROM attempts WHERE attempt_id=? AND task_id=?", (attempt_id, task_id)).fetchone()
+            if (attempt is None or validated.task_id != task_id or validated.attempt_id != attempt_id
+                    or validated.payload_hash != attempt["payload_hash"] or attempt["backend"] != "agy_cli"):
+                raise ConflictError("Fallback terminal evidence does not identify this agy_cli attempt")
+            attempt_meta = json.loads(attempt["attempt_metadata"] or "{}")
+            if attempt_meta.get("profile_sha256") and validated.metadata.get("cli_profile_sha256") != attempt_meta["profile_sha256"]:
+                raise ConflictError("CLI terminal evidence profile hash mismatch")
+            if attempt_meta.get("runner_sha256") and validated.metadata.get("cli_runner_sha256") != attempt_meta["runner_sha256"]:
+                raise ConflictError("CLI terminal evidence runner hash mismatch")
+            if job["attempt_id"] != attempt_id:
+                raise StaleAttemptError("Fallback terminal evidence is for a superseded attempt")
+            if attempt["terminal_evidence"] and attempt["terminal_evidence"] != encoded:
+                raise ConflictError("Conflicting terminal evidence")
+            db.execute("""UPDATE attempts SET active=0, invalidated=1, terminal_evidence=?,
+                          terminal_state=?, state='TERMINATED', updated_at=? WHERE attempt_id=?""",
+                       (encoded, validated.terminal_state, now, attempt_id))
+            if job["last_fallback_attempt_id"] == attempt_id:
+                db.execute("""UPDATE jobs SET state='READY', retry_after=NULL, resume_state=NULL,
+                              preferred_backend='native', reason=?, updated_at=? WHERE task_id=?""",
+                           (reason, now, task_id))
+            else:
+                db.execute("""UPDATE jobs SET state='READY', retry_after=NULL, resume_state=NULL,
+                              preferred_backend='native', fallback_count=fallback_count + 1,
+                              last_fallback_attempt_id=?, reason=?, updated_at=? WHERE task_id=?""",
+                           (attempt_id, reason, now, task_id))
             return self._job(self._row(db, task_id))
 
     def reap_expired(self) -> list[Job]:

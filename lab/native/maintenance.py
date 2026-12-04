@@ -1,3 +1,4 @@
+from contextlib import closing
 import json
 import math
 import os
@@ -75,7 +76,7 @@ def _research_busy(root: Path) -> bool:
     database = resolve_allowed_path(runtime_dir(root) / "queue.sqlite3", label="native maintenance queue")
     if database.is_file():
         try:
-            with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
+            with closing(sqlite3.connect(database.as_uri() + "?mode=ro", uri=True)) as connection:
                 present = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='attempts'").fetchone()
                 if present and connection.execute("SELECT 1 FROM attempts WHERE active=1 LIMIT 1").fetchone():
                     return True
@@ -101,6 +102,21 @@ def _research_busy(root: Path) -> bool:
                     return True
                 if name == "worker.lock" and FileLock(item, stale_seconds=10**10, timeout=0).holder_alive() is not False:
                     return True
+                pid, started = record.get("pid"), record.get("started")
+                if type(pid) is int and pid > 0:
+                    actual = process_started(pid)
+                    if actual is not None and not (type(started) is int and started > 0
+                                                   and actual > 0 and started != actual):
+                        return True
+    cli_sessions = resolve_allowed_path(runtime_dir(root) / "control" / "cli_sessions", label="native cli sessions")
+    if cli_sessions.is_dir():
+        for entry in cli_sessions.iterdir():
+            if entry.suffix != ".json":
+                continue
+            record = read_json(entry)
+            if not isinstance(record, dict):
+                continue
+            if record.get("state") in {"launching", "running"}:
                 pid, started = record.get("pid"), record.get("started")
                 if type(pid) is int and pid > 0:
                     actual = process_started(pid)
