@@ -2,6 +2,7 @@
 
 import atexit
 from collections import deque
+from collections.abc import Iterable
 import mmap
 import os
 from pathlib import Path
@@ -47,6 +48,12 @@ def _open_spool_file(directory: Path) -> tuple[object, Path]:
         mode="w+b", dir=directory, prefix=".hyblock-mmap-", suffix=".bin", delete=False,
     )
     return handle, Path(handle.name)
+
+
+def _write_array(handle, array: np.ndarray, dtype: np.dtype) -> None:
+    contiguous = np.ascontiguousarray(array, dtype=dtype)
+    if contiguous.nbytes:
+        handle.write(memoryview(contiguous).cast("B"))
 
 
 def _finalize_mmap_file(handle, path: Path, dtype, count: int) -> np.ndarray:
@@ -176,12 +183,12 @@ class ColumnarBuilder:
                 m_handle, m_path = _open_spool_file(self.mmap_dir)
                 self._mask_files[name] = (m_handle, m_path)
                 for data_chunk, mask_chunk in self._mem[name]:
-                    handle.write(np.ascontiguousarray(data_chunk, dtype=self._np_dtypes[name]).tobytes())
-                    m_handle.write(np.ascontiguousarray(mask_chunk, dtype=np.bool_).tobytes())
+                    _write_array(handle, data_chunk, self._np_dtypes[name])
+                    _write_array(m_handle, mask_chunk, np.dtype(np.bool_))
             else:
                 target_dtype = self._np_dtypes[name]
                 for chunk in self._mem[name]:
-                    handle.write(np.ascontiguousarray(chunk, dtype=target_dtype).tobytes())
+                    _write_array(handle, chunk, target_dtype)
             self._mem[name].clear()
         self._spilled = True
 
@@ -251,10 +258,10 @@ class ColumnarBuilder:
                 handle = self._files[name][0]
                 if kind == "masked":
                     data_arr, mask_arr = item
-                    handle.write(np.ascontiguousarray(data_arr, dtype=self._np_dtypes[name]).tobytes())
-                    self._mask_files[name][0].write(np.ascontiguousarray(mask_arr, dtype=np.bool_).tobytes())
+                    _write_array(handle, data_arr, self._np_dtypes[name])
+                    _write_array(self._mask_files[name][0], mask_arr, np.dtype(np.bool_))
                 else:
-                    handle.write(np.ascontiguousarray(item, dtype=self._np_dtypes[name]).tobytes())
+                    _write_array(handle, item, self._np_dtypes[name])
             else:
                 self._mem[name].append(item)
         self.total_rows += count
@@ -264,6 +271,11 @@ class ColumnarBuilder:
         if count == 0:
             return
         constants = constants or {}
+        if count > CHUNK_ROWS:
+            for start in range(0, count, CHUNK_ROWS):
+                stop = min(count, start + CHUNK_ROWS)
+                self.append_frame(frame.iloc[start:stop], constants=constants)
+            return
         arrays = {}
         for name in self.columns:
             if name in constants:
@@ -370,7 +382,7 @@ class ColumnarBuilder:
                 valid = raw_chunk >= 0
                 if valid.any():
                     mapped[valid] = remap[raw_chunk[valid]]
-                new_handle.write(mapped.tobytes())
+                _write_array(new_handle, mapped, code_dtype)
                 raw_chunk = None
                 del mapped, valid
         except BaseException:
@@ -398,7 +410,7 @@ class ColumnarBuilder:
             for start in range(0, n, CHUNK_ROWS):
                 stop = min(n, start + CHUNK_ROWS)
                 chunk = np.ascontiguousarray(old_arr[order[start:stop]], dtype=dtype)
-                new_handle.write(chunk.tobytes())
+                _write_array(new_handle, chunk, dtype)
                 chunk = None
         except BaseException:
             new_handle.close()
@@ -538,18 +550,24 @@ def finalize_hyblock_frame(
 
 
 def concat_and_sort_hyblock(
-    frames: list[pd.DataFrame],
+    frames: Iterable[pd.DataFrame],
     columns: list[str],
     *,
     mmap_dir: Path | None = None,
     threshold: int | None = None,
 ) -> pd.DataFrame:
     """Concatenate Hyblock frames and stably sort by available_ts with low peak memory."""
-    schema, cat_cols = _schema_from_frames(frames, columns)
+    iterator = iter(frames)
+    first = next(iterator)
+    schema, cat_cols = _schema_from_frames([first], columns)
     with ColumnarBuilder(schema, categorical_columns=cat_cols, mmap_dir=mmap_dir, threshold=threshold) as builder:
-        for frame in frames:
+        if not first.empty:
+            builder.append_frame(first)
+        del first
+        for frame in iterator:
             if not frame.empty:
                 builder.append_frame(frame)
+            del frame
         order = None if builder.is_monotonic_increasing("available_ts") else builder.compute_order(["available_ts"])
         return builder.finalize(order=order)
 
@@ -602,7 +620,7 @@ def perturb_numeric_column(
                     stop = min(n, start + CHUNK_ROWS)
                     chunk = np.array(raw[start:stop], dtype=out_dtype, copy=True)
                     chunk[np.isfinite(chunk)] = 0
-                    handle.write(chunk.tobytes())
+                    _write_array(handle, chunk, out_dtype)
                     del chunk
             except BaseException:
                 handle.close()
@@ -650,7 +668,7 @@ def perturb_numeric_column(
                                 remaining = 0
                         chunk[finite_mask] = pieces[0] if len(pieces) == 1 else np.concatenate(pieces)
                         del pieces
-                    handle.write(chunk.tobytes())
+                    _write_array(handle, chunk, out_dtype)
                     del chunk, finite_mask
             except BaseException:
                 handle.close()

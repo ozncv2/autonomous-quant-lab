@@ -97,6 +97,34 @@ def _preserve_measurements(root: Path) -> bool:
         return False
 
 
+def _read_worker_phase(directory: Path) -> dict | None:
+    path = directory / "worker_phase.json"
+    if not path.is_file():
+        return None
+    try:
+        data = read_json(path)
+        return data if isinstance(data, dict) else None
+    except Exception:
+        return None
+
+
+def _is_strategy_memory_defect(operation: dict, phase: dict | None, limit_bytes: int | None) -> bool:
+    if operation.get("action") not in {"leakcheck", "backtest", "verify_backtest"}:
+        return False
+    if not isinstance(phase, dict) or phase.get("phase") != "strategy_execution":
+        return False
+    if phase.get("action") not in {None, operation.get("action")}:
+        return False
+    if phase.get("hid") not in {None, operation.get("hid")}:
+        return False
+    if not isinstance(limit_bytes, int) or isinstance(limit_bytes, bool) or limit_bytes <= 0:
+        return False
+    baseline = phase.get("baseline_rss_anon_bytes")
+    if not isinstance(baseline, int) or isinstance(baseline, bool) or baseline < 0:
+        return False
+    return baseline < int(limit_bytes * 0.5)
+
+
 def resolve_oom_operations(root: Path, incident_id: str | None = None) -> int:
     directory = runtime_dir(root) / "operations"
     if not directory.is_dir():
@@ -165,11 +193,51 @@ class WorkerPool:
         preserved = _preserve_measurements(self.root)
         limit_bytes = oom.get("memory_max_bytes") or operation.get("memory_max_bytes")
         peak_bytes = oom.get("memory_peak_bytes")
+        phase = _read_worker_phase(directory)
+        strategy_defect = _is_strategy_memory_defect(operation, phase, limit_bytes)
         details = []
         if isinstance(limit_bytes, int) and limit_bytes > 0:
             details.append(f"limit={limit_bytes / (1024**3):.2f}GiB")
         if isinstance(peak_bytes, int) and peak_bytes > 0:
             details.append(f"peak={peak_bytes / (1024**3):.2f}GiB")
+        if strategy_defect:
+            baseline_bytes = phase["baseline_rss_anon_bytes"]
+            details.append(f"pre_call_anon={baseline_bytes / (1024**3):.2f}GiB")
+            if isinstance(phase.get("call_count"), int):
+                details.append(f"calls={phase['call_count']}")
+            suffix = f" ({', '.join(details)})" if details else ""
+            message = (
+                f"Strategy exceeded worker memory limit during {operation['action']} for {operation['hid']}"
+                f" inside strategy_execution{suffix}; completed measurements preserved. "
+                "Refactor large Hyblock table ingestion (e.g., hb_liquidation) to process rows in bounded chunks "
+                "(2M-4M rows), read categorical .cat.codes / compact dtypes directly, and release intermediate arrays "
+                "instead of holding many full-length 64-bit copies simultaneously"
+            )
+            output = directory / "result.json"
+            if not output.is_file():
+                atomic_write_json(output, {
+                    "ok": False,
+                    "root": str(self.root),
+                    "action": operation["action"],
+                    "hid": operation["hid"],
+                    "exit_code": oom.get("exit_code", 137),
+                    "error_type": "StrategyMemoryLimitExceeded",
+                    "oom_killed": True,
+                    "oom_scope": "strategy_execution",
+                    "oom": oom,
+                    "worker_phase": phase,
+                    "measurements_preserved": preserved,
+                    "error": message,
+                })
+            operation["state"] = "finished"
+            operation["oom"] = oom
+            operation["oom_scope"] = "strategy_execution"
+            operation["worker_phase"] = phase
+            operation["measurements_preserved"] = preserved
+            operation["error"] = message
+            operation["oom_at"] = time.time()
+            atomic_write_json(directory / "operation.json", operation)
+            return
         suffix = f" ({', '.join(details)})" if details else ""
         message = (
             f"Worker OOM-killed by Linux cgroup v2 during {operation['action']} for {operation['hid']}"
@@ -186,11 +254,14 @@ class WorkerPool:
                 "error_type": "WorkerOOMKilled",
                 "oom_killed": True,
                 "oom": oom,
+                "worker_phase": phase,
                 "measurements_preserved": preserved,
                 "error": message,
             })
         operation["state"] = "oom_killed"
         operation["oom"] = oom
+        if phase is not None:
+            operation["worker_phase"] = phase
         operation["measurements_preserved"] = preserved
         operation["error"] = message
         operation["oom_at"] = time.time()
@@ -307,8 +378,14 @@ class WorkerPool:
             resolve_allowed_path(env[key], label="native worker " + key).mkdir(parents=True, exist_ok=True)
         attempt = operation.get("attempts", 0) + 1
         operation.update(state="launching", launched_at=time.time(), attempts=attempt)
-        for field in ("pid", "started", "cgroup_unit", "memory_max_bytes", "memory_swap_max_bytes", "oom"):
+        for field in ("pid", "started", "cgroup_unit", "memory_max_bytes", "memory_swap_max_bytes", "oom", "oom_scope", "worker_phase"):
             operation.pop(field, None)
+        phase_file = directory / "worker_phase.json"
+        if phase_file.is_file():
+            try:
+                phase_file.unlink()
+            except OSError:
+                pass
         record = directory / "operation.json"
         output = directory / "result.json"
         worker_argv = [sys.executable, "-E", "-s", "-B", "-m", "lab.native.worker", "--root", str(self.root),

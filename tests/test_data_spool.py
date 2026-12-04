@@ -77,17 +77,17 @@ def test_streaming_hyblock_load_matches_reference_bit_for_bit(
     actual = finalize_hyblock_frame(actual, cols, mmap_dir=mmap_dir, threshold=threshold)
     pd.testing.assert_frame_equal(actual, expected, check_exact=True)
 
-    # Multi-exchange union parity
+    # Multi-exchange union parity (including one-shot generator streaming & chunked append_frame)
     exchanges = ["bybit_perp_coin", "binance_perp_stable"]
     expected_union = _reference_hyblock(data_root, dataset, ["ETHUSDT", "BTCUSDT"], start, end, exchanges)
-    parts = [
+    parts_gen = (
         load(
             data_root, dataset, ["ETHUSDT", "BTCUSDT"], start, end,
             exchange=ex, columns=cols, categorical_strings=True, mmap_dir=mmap_dir, order_by="available_ts",
         )
         for ex in exchanges
-    ]
-    actual_union = concat_and_sort_hyblock(parts, cols, mmap_dir=mmap_dir, threshold=threshold)
+    )
+    actual_union = concat_and_sort_hyblock(parts_gen, cols, mmap_dir=mmap_dir, threshold=threshold)
     pd.testing.assert_frame_equal(actual_union, expected_union, check_exact=True)
 
     # On POSIX, mmap files are unlinked immediately so no stale temp files remain.

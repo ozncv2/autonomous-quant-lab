@@ -44,3 +44,10 @@ def long_liquidations(ctx):
 ```
 
 `on_bars` için işlemler `sum`, `last`, `first`, `max`, `min`, `mean` ve `count` değerleridir. Satırı olmayan bar ve semboller `NaN` kalır.
+
+## Bellek sınırı ve büyük Hyblock tabloları
+
+Deterministik worker süreçleri Linux cgroup v2 altında sabit bellek tavanıyla çalışır (varsayılan `12 GiB`, `MemorySwapMax=0`, `OOMPolicy=kill`). `hb_liquidation` gibi çok borsa/çok varyantlı ham Hyblock tabloları 50M–122M satır içerebilir ve harness tarafından salt okunur disk-destekli `mmap` + kategorik sütunlar olarak sağlanır.
+
+- Tüm 50M+ satır üzerinde aynı anda onlarca tam uzunlukta `int64`/`float64` NumPy kopyası (`pd.factorize`, art arda `np.where`/`np.flatnonzero`, tam tablo `np.lexsort` vb.) oluşturmayın; bu desen tek çağrıda 12 GiB sınırını aşarak `StrategyMemoryLimitExceeded` hatasına yol açar.
+- Büyük tabloları sınırlı satır dilimleriyle (ör. 2M–4M satırlık chunk döngüsüyle) okuyup bar/gün bazlı toplamlara indirgeyin; kategorik sütunlarda `pd.factorize` yerine doğrudan `.cat.codes` (`int8`/`int16`) + `.cat.categories` eşlemesini kullanın ve ara dizileri serbest bırakın. Hedef tepe anonim RAM kullanımını 2–3 GiB altında tutun.

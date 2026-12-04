@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 import re
 import sys
+import time
 
 import numpy as np
 from pandas.api.types import is_numeric_dtype
@@ -31,9 +32,43 @@ from lab.store import FileLock, atomic_write_json, process_started, read_json
 from lab.timeutil import utcnow
 
 
+def _rss_memory_bytes() -> dict[str, int | None]:
+    result: dict[str, int | None] = {"rss_anon_bytes": None, "rss_bytes": None}
+    if sys.platform != "linux":
+        return result
+    try:
+        text = Path("/proc/self/status").read_text(encoding="utf-8")
+    except OSError:
+        return result
+    for line in text.splitlines():
+        if line.startswith("RssAnon:"):
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdigit():
+                result["rss_anon_bytes"] = int(parts[1]) * 1024
+        elif line.startswith("VmRSS:"):
+            parts = line.split()
+            if len(parts) >= 2 and parts[1].isdigit():
+                result["rss_bytes"] = int(parts[1]) * 1024
+    return result
+
+
+def _write_phase(phase_path: Path | None, payload: dict) -> None:
+    if phase_path is None:
+        return
+    try:
+        atomic_write_json(phase_path, payload)
+    except OSError:
+        pass
+
+
 class StrategyGuard:
-    def __init__(self):
+    def __init__(self, phase_path: Path | None = None, *, action: str | None = None, hid: str | None = None):
         self.active = ContextVar("native_strategy_scope", default=False)
+        self.phase_path = phase_path
+        self.action = action
+        self.hid = hid
+        self._depth = 0
+        self.call_count = 0
         sys.addaudithook(self._audit)
 
     def _audit(self, event, args):
@@ -47,12 +82,37 @@ class StrategyGuard:
 
     @contextmanager
     def scope(self):
+        outer = self._depth == 0
+        self._depth += 1
+        if outer:
+            self.call_count += 1
+            mem = _rss_memory_bytes()
+            _write_phase(self.phase_path, {
+                "phase": "strategy_execution",
+                "action": self.action,
+                "hid": self.hid,
+                "pid": os.getpid(),
+                "call_count": self.call_count,
+                "baseline_rss_anon_bytes": mem["rss_anon_bytes"],
+                "baseline_rss_bytes": mem["rss_bytes"],
+                "updated_at": time.time(),
+            })
         token = self.active.set(True)
         try:
             with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
                 yield
         finally:
             self.active.reset(token)
+            self._depth -= 1
+            if outer:
+                _write_phase(self.phase_path, {
+                    "phase": "harness",
+                    "action": self.action,
+                    "hid": self.hid,
+                    "pid": os.getpid(),
+                    "call_count": self.call_count,
+                    "updated_at": time.time(),
+                })
 
 
 def preload(source: str) -> None:
@@ -128,7 +188,7 @@ def check_hyblock_dependency(root, spec, strategy, ctx, variants) -> list[str]:
     return ["Hyblock access was not shown to affect eligible target weights in the research sample."]
 
 
-def execute(root: Path, action: str, hid: str) -> dict:
+def execute(root: Path, action: str, hid: str, *, phase_path: Path | None = None) -> dict:
     card = load_card(root, hid)
     paths = paths_for(root)
     if card.current_spec_version is None:
@@ -144,7 +204,15 @@ def execute(root: Path, action: str, hid: str) -> dict:
     if violations["static"]:
         return result
     preload(source)
-    guard = StrategyGuard()
+    _write_phase(phase_path, {
+        "phase": "loading_context",
+        "action": action,
+        "hid": hid,
+        "pid": os.getpid(),
+        "call_count": 0,
+        "updated_at": time.time(),
+    })
+    guard = StrategyGuard(phase_path=phase_path, action=action, hid=hid)
     previous_scope = runner.strategy_scope
     previous_validator = runner.strategy_validator
     runner.strategy_scope = guard.scope
@@ -193,6 +261,7 @@ def main(argv=None) -> int:
             raise ValueError("Native worker output must remain inside the B checkout")
         lock_file = resolve_allowed_path(output.parent / "worker.lock", label="native worker lock")
         started_file = resolve_allowed_path(output.parent / "worker_started.json", label="native worker receipt")
+        phase_file = resolve_allowed_path(output.parent / "worker_phase.json", label="native worker phase")
     except (OSError, ValueError) as error:
         print(str(error), file=sys.stderr)
         return 4
@@ -214,7 +283,7 @@ def main(argv=None) -> int:
         log = io.StringIO()
         try:
             with redirect_stdout(log), redirect_stderr(log):
-                result = execute(root, args.action, args.hid)
+                result = execute(root, args.action, args.hid, phase_path=phase_file)
         except Exception as error:
             result = {"ok": False, "exit_code": 1, "action": args.action, "hid": args.hid,
                       "root": str(root), "status": None, "result_ids": [],

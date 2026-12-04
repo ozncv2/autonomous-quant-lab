@@ -291,7 +291,7 @@ def _attach_hyblock(root, bars, selections, start, end, allow_holdout):
             )
             frame = finalize_hyblock_frame(frame, cols, mmap_dir=mmap_dir)
         else:
-            parts = [
+            parts = (
                 load(
                     root, dataset, symbols, start, end,
                     allow_holdout=allow_holdout, exchange=exchange,
@@ -299,7 +299,7 @@ def _attach_hyblock(root, bars, selections, start, end, allow_holdout):
                     mmap_dir=mmap_dir, order_by="available_ts",
                 )
                 for exchange in selected
-            ]
+            )
             frame = concat_and_sort_hyblock(parts, cols, mmap_dir=mmap_dir)
             del parts
         raw[dataset] = frame

@@ -83,6 +83,9 @@ def test_real_worker_leakcheck_publishes_receipt_and_cached_result(harness_root,
     assert saved["violations"] == {"static": [], "runtime": [], "truncation": []}
     receipt = read_json(output.with_name("worker_started.json"))
     assert receipt["pid"] > 0 and receipt["started"] is not None
+    phase = read_json(output.with_name("worker_phase.json"))
+    assert phase["phase"] == "harness" and phase["action"] == "leakcheck" and phase["hid"] == hid
+    assert phase["call_count"] >= 2
     before, started = output.read_bytes(), output.with_name("worker_started.json").read_bytes()
     assert invoke(harness_root, hid, output).returncode == 0
     assert output.read_bytes() == before and output.with_name("worker_started.json").read_bytes() == started
@@ -141,6 +144,33 @@ assert blocked == 3 and path.read_text() == "trusted"
 ''' % str(tmp_path / "trusted.txt")
     result = subprocess.run([sys.executable, "-c", source], cwd=ROOT, capture_output=True, text=True, timeout=30)
     assert result.returncode == 0, result.stderr
+
+
+def test_scope_guard_records_strategy_execution_phase_and_baseline_rss(tmp_path):
+    phase_file = tmp_path / "worker_phase.json"
+    source = '''import json, pathlib, sys
+from lab.native.worker import StrategyGuard
+phase_path = pathlib.Path(%r)
+guard = StrategyGuard(phase_path=phase_path, action="leakcheck", hid="H-0053")
+seen_inside = None
+with guard.scope():
+    # Inside scope, strategy cannot open files, so verify audit hook still blocks open().
+    try:
+        phase_path.read_text()
+    except PermissionError:
+        seen_inside = "blocked"
+assert seen_inside == "blocked"
+after = json.loads(phase_path.read_text())
+assert after["phase"] == "harness" and after["call_count"] == 1
+''' % str(phase_file)
+    result = subprocess.run([sys.executable, "-c", source], cwd=ROOT, capture_output=True, text=True, timeout=30)
+    assert result.returncode == 0, result.stderr
+    # Also verify directly outside the audit hook that _rss_memory_bytes returns non-negative bytes on Linux.
+    from lab.native.worker import _rss_memory_bytes
+    mem = _rss_memory_bytes()
+    if sys.platform == "linux":
+        assert isinstance(mem["rss_anon_bytes"], int) and mem["rss_anon_bytes"] > 0
+        assert isinstance(mem["rss_bytes"], int) and mem["rss_bytes"] > 0
 
 
 def test_static_checker_rejects_dunder_and_reflective_escape():
