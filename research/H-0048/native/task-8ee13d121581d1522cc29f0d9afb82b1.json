@@ -1,0 +1,49 @@
+{
+  "task_id": "task-8ee13d121581d1522cc29f0d9afb82b1",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "a8d176c79bcba985679424b3f8a04514df4651b319536e5306fbab12667d14ba",
+  "hashes": {
+    "candidate_id": "8532aeb390d10e7f6aa954a8686453cbcd1d72c0a4d23f3453d74f9aa1188dc6",
+    "context_sha256": "29d80e924c86707181f84402dd25dcc6b55f626cf6fb41f2ced1ded6854afa26",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "daab712a56fa82fd6acec0652252f1bebf99642926bea58a147c0690c2833649",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "8532aeb390d10e7f6aa954a8686453cbcd1d72c0a4d23f3453d74f9aa1188dc6",
+    "summary": "BLOCKING SPEC/BINDING DEFECT: Candidate p02 (RC-0644, 8532aeb390d10e7f6aa954a8686453cbcd1d72c0a4d23f3453d74f9aa1188dc6) was bound in direct violation of the frozen spec's train/research-only priority-order binding contract and kill_criteria[0]. Under spec.evidence_protocol.rationale, p01 (RC-0643) satisfied all research criteria (+8.07% net return, 4.89% MaxDD, 0.50x gross, beating p02 across every research metric) and was therefore the bound candidate; p01 then failed validation (-1.98% <= 0.0), so re-binding p02 (+0.28% validation) constitutes post-validation selection snooping. Static code audit of research/H-0048/strategy_v1.py confirms exact parity with spec.pseudocode (including developer fast paths for non-USD monotonic-available_ts deduplication and boolean-table distinct-minute counting), strict completed-bar/next-bar-open causality, Bybit 2025-02-21 W_ext quarantine, genuine hb_liquidation decision impact (p02 +7.25%/+0.28% vs matched Hyblock-free p08 +5.23%/-9.74%), compliant exposure/drawdown (0.50x max gross <= 1.0x; 5.42%/3.76%/5.52% MaxDD <= 25%; 0 liquidations), exact fee/slippage accounting (7 bps/side confirmed to 6+ digits), and zero forbidden AST constructs. However, beyond the blocking binding violation, p02 exhibits wafer-thin validation profitability (+0.284% on 22 trades, Sharpe 0.126) that flips negative under 1.5x cost stress (-0.055%) and ex-best-month (-1.224%), lacks n_exit=21-matched venue/leg/drift diagnostics, lacks attached deterministic leakcheck/file-hash artifacts in this packet, and has not been evaluated on locked holdout (2026-07-01..2026-11-15).",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "critical",
+        "line": null,
+        "quote": "Binding rule: strict train/research-only priority-order binding over eligible_variants = ['p01', 'p02', 'p03'] (front-loaded liquidation-matched pair horizons N_exit in {15, 21, 9} 8h blocks = 5.0d/7.0d/3.0d): bind the FIRST eligible variant satisfying research net_return > 0.0, research max_drawdown <= 0.25, max_gross_exposure <= 1.0, and valid execution/timing/integrity; validation and locked test NEVER select, re-order, or re-bind candidates.",
+        "issue": "Direct violation of the frozen spec's train/research-only candidate binding contract and cross-split validation selection (validation snooping). Spec evidence_protocol.rationale and kill_criteria[0] mandate binding the FIRST variant in eligible_variants = ['p01', 'p02', 'p03'] that satisfies research-only criteria (research net_return > 0.0, research max_drawdown <= 0.25, max_gross_exposure <= 1.0, valid execution/timing/integrity) and explicitly forbid using validation to select, re-order, or re-bind candidates. Priority-1 variant p01 (RC-0643, candidate_id 0653791ef6a86a9c2c1a3356a613e47ec322d90640ff178be4162137bc37e75c) satisfied every research requirement (research.net_return = +0.080739 > 0.0, research.max_drawdown = 0.048859 <= 0.25, research.max_gross_exposure = 0.50 <= 1.0, 64 trades, 0 liquidations) and also dominated p02 across all research metrics (+8.07% vs +7.25% return, 0.948 vs 0.805 Sharpe, 4.89% vs 5.42% MaxDD). However, p01 failed validation (validation.net_return = -0.019783 <= 0.0), directly triggering spec.kill_criteria[0]. Binding p02 (RC-0644, 8532aeb390d10e7f6aa954a8686453cbcd1d72c0a4d23f3453d74f9aa1188dc6, validation.net_return = +0.002839) skips the failing first-priority candidate using validation outcomes. Verifiable remediation: enforce train-only priority binding to p01 and fail H-0048 v1 under kill_criteria[0]; do not promote p02 under H-0048 v1 (any strategy elevating n_exit=21 to priority #1 requires a new hypothesis ID with transparent disclosure of prior validation visibility)."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 57,
+        "quote": "\"p29\": dict(sig=\"count_geom\", exit=\"trail_only\", n_exit=15, h_init=6, delay=0, pool=\"core3\", rearm=True, sign=1, shift_h=0, leg=\"eth_only\"),",
+        "issue": "All non-lag, non-r_sp diagnostic profiles p12..p30 in PROFILES (including 5-subset venue attribution p23..p27, inverted polarity p22, nominal-price-adjusted p19, Lambda_cnt/M_r_sp orthogonalizations p20..p21, 4h phase shift p28, and additive ETH/BTC leg splits p29..p30) hardcode n_exit=15 (matched to p01) rather than n_exit=21 (bound candidate p02). Consequently, p02 has no matched venue attribution, polarity check, drift/orthogonalization control, phase-shift check, or additive leg decomposition (p29+p30 reproduces p01 to 15-16 digits, not p02), while all five n_exit=15 venue subsets p23..p27 failed validation. Verifiable remediation: if a future hypothesis binds n_exit=21 as primary, match the diagnostic/attribution controls to n_exit=21."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": 522,
+        "quote": "d_sp = (d_eth - last_beta * d_btc) / (1.0 + last_beta)",
+        "issue": "Tracking divergence edge case between the trailing-stop spread index p_sp and actual held pair exposure: p_sp updates last_beta = float(beta_1h[hc]) on every 8h block close (lines 522-528), whereas an open position holds locked_beta fixed until relative beta drift reaches >= 25% (line 1041). Across multi-week trades under p02's 7-day trailing horizon (n_exit=21), gradual beta drift below 25% causes the trailing channel [lo_exit, hi_exit] to reference a slightly different hedge ratio than the open portfolio's realized PnL. Matches spec.pseudocode literally, so this is not a spec deviation; verify impact if n_exit=21 is explored in future hypotheses."
+      }
+    ],
+    "warnings": [
+      "Severe cost sensitivity and low validation statistical power on p02 (RC-0644): validation net_return is +0.284% (CAGR +0.342%, Sharpe 0.126) across 22 validation trades (11 episodes; 80 combined trades; 6/16 positive 15-day validation exposure blocks, p_value = 0.895, deflated_sharpe = 2.74e-4 at 644 trials). Validation fees_paid (0.676%) plus funding_paid (+0.059%) consume 69.0% of gross price_pnl (+1.065%), and 1.5x cost stress (+3.5 bps/side) flips validation negative to -0.055%—an acute fragility because entries occur during forced-liquidation bursts where live slippage can exceed static 2 bps/side.",
+      "Heavy month and single-leg concentration on p02 (RC-0644): ex_best_month_net_return in validation is -1.224% (best_month_share = 4.71x), and BTCUSDT accounts for 7.70x of validation net return (1.67x combined), showing single-leg dependence in validation despite beta-neutral construction.",
+      "Horizon knife-edge and paradoxical +8h delay outperformance: among eligible horizons, only p02 (n_exit=21, +0.284% val) is positive while p01 (n_exit=15, -1.978%) and p03 (n_exit=9, -1.815%) fail. Lagging p02 by +8h (p05, delay=1, n_exit=21) raises validation net return ~9x to +2.492% (Sharpe 1.005, +2.148% cost stress, +0.750% ex-best-month), +8h lag also improves p01 (p04: +0.331%) and p03 (p06: -0.385%), and wide-hysteresis oscillator p13 (osc_000) earns +1.986% validation—indicating adverse immediate short-term mean-reversion/execution drag on delay=0 liquidation-burst entries.",
+      "Universal validation failure across all 5 venue subsets and drift/orthogonalization controls at n_exit=15: p23 coin2_only (-3.13%), p24 solo_binance (-9.32% research), p25 solo_bybit (-3.44%), p26 solo_okx (-4.49%), p27 no_bybit (-4.01%), p19 price_adj_cnt (-1.87%), p20 count_geom_lcnt_orth (-2.84%), p21 count_geom_r_sp_orth (-1.39%), p16 whale_only_cnt (-1.68%), p17 retail_only_cnt (-4.11%), and p28 shift_h=4 (-0.79%) all failed validation.",
+      "Missing verification artifacts in packet and pre-holdout status: implementation.tests states [\"Pending trusted native leakcheck and historical harness\"], and neither a deterministic leakcheck/prefix-invariance report nor source_sha256/spec_sha256/dataset-hash digests were attached in the packet (only candidate_binding.result_sha256, policy_id, protocol_id, split_id, and candidate_id were supplied). These checks must be verified by the trusted harness and are not treated as passed. Locked historical test (2026-07-01..2026-11-15) has not been evaluated.",
+      "Retrospective repeated-exposure and historical-only disclosure: evaluation runs under retrospective_archive / practical_historical_v1 with cumulative test_exposure_count = 12, round-000025 shared anchoring, prior visibility of H-0043, H-0044 p12, and H-0046 p15, and retrospective Hyblock archive data with no live feed (historical_only)."
+    ]
+  }
+}
