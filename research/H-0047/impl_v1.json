@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0047",
+  "spec_version": 1,
+  "created": "2026-12-04T01:18:27Z",
+  "files": [
+    "research/H-0047/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Replaced the three forbidden getattr calls in _ingest_native_funding from previous_implementation_failure with direct attribute access on ctx.funding_rate and ctx.funding_interval_hours guarded by try/except AttributeError, matching the exact StrategyContext properties in context_api and strategy_contract without altering any strategy economics or math.",
+    "Named the entrypoint target_weights(ctx, params=None) per strategy_contract while keeping all 30 profiles (p01..p30), constants, causal time-grid math, W_90 homogeneous quorum logic, and execution/risk shell identical to frozen spec v1.",
+    "Normalized ctx.index in _index_to_ms for both int64 UTC milliseconds (per strategy_contract) and tz-naive/tz-aware pandas DatetimeIndex (pandas 2.x safe), and converted numeric series via pd.to_numeric(..., errors='coerce').to_numpy(dtype=np.float64, na_value=np.nan) for nullable dtype safety.",
+    "Used float(np.max(x) - np.min(x)) on non-empty finite slices as an exact NumPy 2.x-safe equivalent to np.ptp(x), and used vocabulary integer mapping via Categorical/pd.factorize on hb_funding_rate to avoid full-frame string copies.",
+    "No local execution or unit tests were run by this isolated worker; compilation, static checks, causality checks, and backtest metrics remain to be verified by the deterministic controller harness."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
