@@ -1,0 +1,57 @@
+{
+  "task_id": "task-5c613032083c0ca88364905f0894f2c2",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "5c5f788cb196b4b1d764e53968cb0918e9f69cad56198e4de1b6c773f6b0ca45",
+  "hashes": {
+    "candidate_id": "88c3f91471908c3fa98c90a24b0fa509b13ede189a5d3f49a171e4c0cb7c1755",
+    "context_sha256": "563038251435084fc23056afe4e8120f70a96e0e2bcfcc8546faebec80251b02",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "20f96e3bd6a94307b5edf3c3c958e350649b4b4dfc9204bd6626c9ff79aae519",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "88c3f91471908c3fa98c90a24b0fa509b13ede189a5d3f49a171e4c0cb7c1755",
+    "summary": "Independent pre-holdout audit of H-0058 sole eligible variant p01 (candidate_id 88c3f91471908c3fa98c90a24b0fa509b13ede189a5d3f49a171e4c0cb7c1755, RC-0943, runs R-001493/R-001494) found ZERO critical or major correctness, leakage, timing, spec-parity, accounting, or risk defects. Static review confirms strict causality and prefix-invariance across calendar grid construction (bar_close_ms = bar_open_ms + 3_600_000, trailing 48h/480h dense-calendar vol), bounded 2M-row chunked Hyblock ingestion (available_ts <= bar_close_ms, non-straddling 1h pre-settlement windows 06-07/14-15/22-23 UTC strictly <= 07:00 UTC decision closes, causal 3-of-4-day / 4-of-5-day freeze quarantine), causal clip-free EMA convolution and W_90 scaling, completed-bar 07:00 UTC decisions executing at next 1h bar open (no intrabar orders), and 100% faithful parity with spec v1 (three documented defensive/refactoring deviations are no-ops; empirical results confirm exact 16-digit invariants w(p26)==-w(p01) and w(p29)+w(p30)==w(p01)). Hyblock inputs (hb_top_trader_positions@binance_perp_coin and CORE3_F hb_funding_rate.indicative_funding_rate) genuinely drive 100% of p01 entry/exit decisions. Under practical_historical_v1, p01 passes all required research (+0.365%, DD 6.20%, gross 0.200x), validation (+2.069%, DD 1.73%, gross 0.175x), and combined (+2.442%, DD 6.20%, gross 0.200x, 0 liquidations) checks with consistent 7 bps/side cost accounting. Locked holdout (2026-07-01..2026-11-15) has not yet been evaluated, and automated leakcheck/file-hash receipts are not attached in this packet (controller must verify). Major non-veto diagnostic caveats remain: very small sample size (13 trades, 3 in validation), thin funding-carry-dominated research return (+0.365% with closed-trade PF 0.980 and ex-best-month -3.076%), near-zero Q1 long activity (1 research / 0 validation trades), and outperformance by Hyblock-free native controls p05 (+7.765% combined) and p07 (+7.426% combined).",
+    "findings": [
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 133,
+        "quote": "keep[:-1] = av_s[:-1] != av_s[1:]",
+        "issue": "In _dedup_keep_last_av_ts, deduplication tests only av_s[:-1] != av_s[1:] after sorting by (av, ts), collapsing multiple rows that share the same available_ts even when their ts differs, whereas spec.entry_rules describes \"deduplicate exact (av, ts) keep='last'\". This matches spec.pseudocode verbatim and is harmless on standard Hyblock 1-minute tables where available_ts = ts + 60_000 is one-to-one, but if delayed rows ever shared available_ts with distinct ts and the later-ts row were blank, a valid earlier-ts print would be discarded. Verification/fix if revised: include (ts_s[:-1] != ts_s[1:]) in keep[:-1] if exact (av, ts) keying is intended."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": 26,
+        "quote": "STAT_BASE_PCT = 0.01",
+        "issue": "Because Axis 2 anchors funding at STAT_BASE_PCT = 0.01 (+0.01%/8h) rather than 0.00%, empirical behavior diverges sharply from card.mechanism's symmetric 2x2 carry-drag description (\"p01 structurally PAYS net funding carry\"). Across RC-0943, RC-0971 (p29 long_only), and RC-0972 (p30 short_only), Q1 longs fired only once in 22 months of research (1.79% exposure, -0.082% net return, funding_paid +0.035%) and zero times in 10 months of validation (p30 validation is bit-for-bit identical to p01: +2.069% net return, 3 trades, 67.75% exposure). Thus 12 of 13 combined trades (92.3%) and 100% of validation exposure came from Q3 shorts, which actually RECEIVED funding carry (funding_paid = -0.003629 research, -0.001063 validation, -0.004692 combined) whenever funding sat in (0.00%, +0.01%). Research net return (+0.365%, closed-trade profit_factor 0.980 with 1 open trade crossing the 2025-08-31/2025-09-01 boundary) derives almost entirely from received funding (+0.363%) rather than directional price edge (+0.252% before 0.137% fees/slippage). Non-veto diagnostic under practical_historical_v1."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 62,
+        "quote": "\"p05\": _make_cfg(mode=\"native_twin\"),",
+        "issue": "The candidate triggers its own primary Hyblock-redundancy falsifier stated in card.mechanism (\"p01 is falsified as a genuine Hyblock mechanism if it fails to beat 100% Hyblock-free Binance native twin metrics_5m(-P_usdt) x native funding (p05)...\"). Eligible variant p01 (RC-0943: +0.365% research / +2.069% validation / +2.442% combined, Sharpe 0.269, 13 trades) was beaten in both splits by 100% Hyblock-free p05 (RC-0947: +0.436% / +7.297% / +7.765% combined, validation Sharpe 2.064, 14 trades) and p07 (RC-0949: +2.649% / +4.654% / +7.426% combined, 35 trades), and trailed p08 (+6.715% combined) and p09 (+5.335% combined). Furthermore, solo USDT-M funding p16 (RC-0958) produced bit-for-bit identical validation results to 3-venue CORE3_F p01 (+2.0694589142058017%, 3 trades). Per practical_historical_v1 and spec.kill_criteria, p02..p30 comparisons are non-veto diagnostics rather than rejection gates, so this does not block technical validity, but it strongly weakens the case for incremental Hyblock alpha over native Binance feeds."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "The frozen audit packet binds candidate_id to RC-0943, R-001494, and result_sha256, and all 30 results share consistent hypothesis_id (H-0058), spec_version (1), policy_id, protocol_id, and split_id; however, no standalone automated leakcheck execution artifact or source/spec SHA-256 hash bindings are included in the packet, and implementation.tests predates harness execution. Static line-by-line review of source found zero look-ahead, prefix-invariance, or timing defects, but the trusted controller must verify recorded leakcheck pass evidence and source/spec SHA-256 hashes before any holdout evaluation rather than treating unattached checks as verified."
+      }
+    ],
+    "warnings": [
+      "Low sample size and weak statistical confidence (non-veto): p01 executed only 13 total trades (10 research, 3 validation; 9 episodes; 21 research and 16 validation 15-day exposure blocks vs 30/18 diagnostic thresholds), with validation Sharpe 0.752, research Sharpe 0.072, combined Sharpe 0.269, deflated Sharpe 0.00125 at 943 trials, and block p-values 0.808 (research) / 0.227 (validation).",
+      "Thin research margin and concentration (non-veto): research net return is +0.365% with closed-trade profit_factor 0.980 (1 open trade crossing the 2025-08-31/2025-09-01 split boundary), driven almost entirely by received short funding carry (+0.363%) rather than price edge (+0.252% gross before 0.137% fees/slippage), and ex-best-month net return is -3.076% in research (-1.071% combined; BTCUSDT 92.2% of research PnL, 67.4% combined).",
+      "Extreme leg asymmetry vs stated 2x2 mechanism (non-veto): Q1 long leg (p29) took only 1 trade (1.79% exposure, -0.082%) in research and 0 trades in validation (p30 short_only == p01 identically in validation), making p01 effectively a Q3 short-only strategy that receives funding carry below +0.01%/8h rather than paying carry.",
+      "Hyblock-free benchmarks outperform p01 (non-veto): 100% Hyblock-free p05 (metrics_5m + native funding: +0.436% research / +7.297% validation / +7.765% combined) and p07 (metrics_5m global LS: +2.649% / +4.654% / +7.426% combined) beat p01 in both splits, p08/p09 beat p01 combined, and solo USDT-M funding p16 is bit-for-bit identical to CORE3_F p01 in validation.",
+      "Clock and +24h lag sensitivity (non-veto): while p01 survives 1.5x cost stress (+2.044%) and +1h execution delay (+2.110%, 101.9% retained) in validation, +24h signal delay (p04) fails research (-1.110%) and 00:00 UTC execution (p28) fails validation (-0.783%), though 04:00 UTC (p27) remains positive (+0.941% / +0.710%).",
+      "Pre-holdout stage, retrospective provenance, and cumulative test exposure: locked holdout (2026-07-01..2026-11-15) has NOT been measured for this candidate; both Hyblock tables are retrospectively fetched vendor archives with no live feed, and cumulative retrospective campaign test_exposure_count = 14, so any passing holdout outcome must be labeled strictly qualified_historical and historical_only.",
+      "Unattached leakcheck receipt and file hashes: no standalone leakcheck execution log or source/spec SHA-256 hash bindings were attached in the audit packet (implementation.tests predates harness execution); controller must verify recorded leakcheck pass and source/spec hashes prior to holdout evaluation."
+    ]
+  }
+}
