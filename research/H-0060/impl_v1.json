@@ -1,0 +1,31 @@
+{
+  "hypothesis_id": "H-0060",
+  "spec_version": 1,
+  "created": "2026-12-04T20:55:52Z",
+  "files": [
+    "research/H-0060/strategy_v1.py"
+  ],
+  "deviations": [
+    "The pseudocode imports gc, but gc is not an allowed import, so the import and the gc.collect() calls were removed. The del statements on raw frames are kept. Results are unchanged.",
+    "The entry point is named target_weights(ctx, params) instead of strategy(ctx, params), as the developer contract requires.",
+    "For P4A module-level rules: PROFILE_CFG is now built inside _profiles(), which target_weights calls, instead of through module-level _cfg() calls. The frozenset COIN_SET is replaced by the tuple COIN_VENUES. ANN_1H = math.sqrt(8760) is computed inside the function. Profile values are identical.",
+    "Large-table ingestion reads column views with to_numpy(copy=False) and categorical codes in 2M-row slices, instead of iloc chunk slicing with pd.factorize and pd.to_numeric. Filtering order and per-row values match the pseudocode.",
+    "Per-block hourly medians and per-block value ranges are computed with pandas groupby instead of nested Python loops, using the same minimum print and minimum hour rules. Block means still use np.mean over the finite hours, as in the pseudocode.",
+    "price_flat_24h is computed with rolling count, max, min and median over a 24-hour dense window, keeping the hp >= 23 condition. bar_to_blk and blk_has_close are computed with array operations. Both are intended to give the same results as the loop versions.",
+    "Comments from the pseudocode are left out, as required. np.errstate guards were added around NaN comparisons. They only suppress warnings and do not change values."
+  ],
+  "assumptions": [
+    "Implementation note: the frozen H-0060 v1 pseudocode is implemented as target_weights(ctx, params), with params={'profile': ...} selecting p01..p30. If no profile is given, p01 is used, and an unknown profile raises ValueError.",
+    "ctx.close.index is assumed to be int64 UTC millisecond bar opens, as the contract says. A datetime index is still converted safely.",
+    "The hb_top_trader_accounts and hb_global_accounts rows are assumed to have the columns symbol, exchange, variant, ts, available_ts, long_pct, short_pct and ls_ratio, as the catalog lists. Categorical code lookup tables are built once per table from .cat.categories, with a codes >= 0 mask. Non-categorical or non-numeric columns fall back to per-chunk factorize or to_numeric.",
+    "metrics_5m is declared in DATASETS but only read inside p05 and p06. klines_1m is read through ctx.close and is not listed in DATASETS.",
+    "No tests or backtests were run here. Compilation, harness runs, invariants and metrics depend on the deterministic control layer."
+  ],
+  "data_anomalies": [
+    "The spec describes the first dedup as an exact 3-key (b, av, ts) keep='last', but the frozen pseudocode _dedup_last_3key keeps the last row per (b, av) after sorting by (b, av, ts). The code follows the pseudocode exactly. Because available_ts = ts + 1 min, the two rules should give the same result on this archive.",
+    "Several timestamp comments in the pseudocode do not match the constants. The constants say BASE_ACTIVE_START_MS = 2024-05-25T00:00Z plus the 6h shift, so 06:00Z. The constants are used exactly as given."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
