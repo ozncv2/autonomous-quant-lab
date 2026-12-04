@@ -1,0 +1,25 @@
+{
+  "hypothesis_id": "H-0055",
+  "spec_version": 1,
+  "created": "2026-12-04T13:42:04Z",
+  "files": [
+    "research/H-0055/strategy_v1.py"
+  ],
+  "deviations": [
+    "All comments from the pseudocode are removed, as the no-comments rule requires.",
+    "Added a fast path in _index_to_utc_ms for integer indexes, which reads int64 ms bar opens directly instead of going through float64. The result is the same.",
+    "Added an empty-uniques guard to each per-chunk factorize lookup, so a chunk with only null symbol, exchange or variant values is skipped instead of raising an index error. The economics are unchanged.",
+    "When there are no bars, the function returns an empty frame on ctx.close.index instead of an index-less frame."
+  ],
+  "assumptions": [
+    "The entry point is target_weights(ctx, params), as the strategy contract requires. The spec pseudocode called it strategy(ctx, params); the logic inside is unchanged.",
+    "The spec only has profile p01 as a production variant. Profiles p02 to p30 are kept as diagnostic controls that can be selected with params['profile'].",
+    "ctx.hyblock('hb_funding_rate') is called once with the base dataset name. The three '@exchange' entries in DATASETS limit which venues are loaded.",
+    "ctx.funding_rate and ctx.funding_interval_hours are assumed to be wide frames on the bar index, and are reindexed onto ctx.close.index. The decimal rate is converted to an 8h percent rate: rate * 100 * 8 / interval.",
+    "The weight for a decision bar that closes at 07:00, 15:00 or 23:00 UTC is filled by the harness at the next 1h bar open, one hour before settlement."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
