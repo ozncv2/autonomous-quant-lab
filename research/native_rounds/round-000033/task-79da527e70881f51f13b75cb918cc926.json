@@ -1,0 +1,49 @@
+{
+  "task_id": "task-79da527e70881f51f13b75cb918cc926",
+  "kind": "critique",
+  "lane": "analysis-neon",
+  "payload_hash": "fba5f3a4b55552a4efb47ad9d7e4809615c74bd5aeaed2c5c9c7205c0aa2ac8b",
+  "hashes": {
+    "context_sha256": "789f5c19f7a50d1bbd03a18a66cb3c1f97c83af4db3372fb9b560be63023dc64",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "20f96e3bd6a94307b5edf3c3c958e350649b4b4dfc9204bd6626c9ff79aae519",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "summary": "Recommendation: revise (full blind audit blocked by context compaction plus directly observed card defects). The 13-part round-000033 evidence packet (>1.08 MB across parts 4-13 plus dropped parts 1-3, driven in part by oversized ~130 KB and ~115 KB proposal cards) triggered runtime compaction before critique execution, truncating >99% of both proposals, the Hyblock data catalog, and campaign records; because this isolated worker cannot read files or transcripts, neither proposal can honestly be marked 'ready' or fairly killed as 'no_candidate'. Even from the visible card prefixes, two concrete issues already require revision: (1) Proposal 1's entry_logic[0] is underscore-mangled and strips minus operators ('(ts_shift_ms_1)' instead of '(ts - shift_ms - 1)'), while ingesting 4 high-frequency Hyblock tables (hb_buy_volume, hb_sell_volume, hb_open_interest, hb_open_interest_delta) plus klines_1m and metrics_5m near a p28/30 grid cap under a 12.00 GiB swapless RAM limit (H-0053 OOM precedent); and (2) Proposal 2's visible inputs (funding, hb_funding_rate, hb_global_accounts, klines_1m, metrics_5m) and '23:00 UTC pre-settlement' clock directly overlap in-flight H-0055 (07/15/23 UTC hb_funding_rate) and qualified H-0034/H-0049 (hb_global_accounts + metrics_5m), requiring explicit differentiation and Hyblock-vs-native ablation verification (per H-0034/H-0043). Repair Proposal 1's text corruption, condense both cards and the critique packet so no compaction occurs, re-run blind critique cleanly, and—subject to full audit—favor Proposal 1's more distinct OI+volume family over Proposal 2's crowded funding/positioning overlap while continuing to avoid 0/6-killed resting order-book depth.",
+    "concerns": [
+      {
+        "category": "correctness",
+        "issue": "Over 99% of both proposals (mechanisms, full entry/exit formulas, sizing, full parameter grids vs max_param_combinations=30, available_ts timing, Hyblock catalog/date coverage, and kill_criteria) could not be audited. Returning 'ready' without reading either specification would violate blind critique integrity, while returning 'no_candidate' would unfairly reject uninspected mechanisms.",
+        "evidence": "Runtime context compaction occurred before final critique synthesis: parts 1-3 of the 13-part round-000033 packet (role/catalog slices) were dropped entirely; parts 4-11 (~834 KB) were truncated to ~600-byte prefixes; proposals[0:1] (130,008 bytes truncated) and proposals[1:2] (114,528 bytes truncated) were cut off after ~800 bytes of entry_logic[0]; and even the compaction summary truncated mid-sentence ('solo OK'). This isolated worker has no file-read tools and may not inspect conversation logs.",
+        "remedy": "Trim the frozen critique packet in the deterministic harness (pass concise summaries of recent_hypotheses instead of ~120 KB prose slices and keep proposal cards concise) so the full packet fits cleanly within worker context without compaction, then re-run blind critique on both complete cards."
+      },
+      {
+        "category": "correctness",
+        "issue": "Proposal 1's entry_logic text was underscore-mangled and lowercased in a way that stripped both subtraction operators ('-') from '(ts - shift_ms - 1)', corrupting the daily causal block formula into '(ts_shift_ms_1)' and altering constant/identifier casing. If the same normalization affected the rest of the >130 KB card, subtraction signs, negative thresholds, sign conventions, and column identifiers are silently corrupted or ambiguous for protocol freeze and code generation.",
+        "evidence": "Directly visible in proposals[0:1].card.entry_logic[0]: \"1h_utc_execution_grid_(timeframe='1h',_bar_ms=3_600_000,_day_ms=86_400_000)...day_cid(ts,_shift_ms)_=_(ts_shift_ms_1)_//_day_ms_+_1_closing_at_00:00_utc...\", contrasted with Proposal 2's uncorrupted formula \"day_cid(ts, shift_ms) = (ts - shift_ms - 1) // DAY_MS + 1\".",
+        "remedy": "Repair Proposal 1's card fields to plain, unmangled ASCII text with exact algebraic operators and exact column/constant casing (restoring '(ts - shift_ms - 1) // DAY_MS + 1' and auditing every subsequent formula in the card) before protocol freeze or re-critique."
+      },
+      {
+        "category": "risk",
+        "issue": "Ingesting four high-frequency Hyblock tables simultaneously alongside klines_1m and metrics_5m poses a high OOM risk under the 12.00 GiB swapless RAM cap unless strictly streamed in bounded chunks. Additionally, referencing variant p28 indicates a grid near the 30-combination ceiling, and neither total grid size (<=30), exact anchor_1d/anchor_4h/anchor_1h reset causality (shift_h=0 vs shift_h=4), nor archive date/venue coverage could be verified due to truncation.",
+        "evidence": "Directly visible in proposals[0:1].card: data_inputs=[\"hb_buy_volume\",\"hb_open_interest\",\"hb_open_interest_delta\",\"hb_sell_volume\",\"klines_1m\",\"metrics_5m\"], plus references to hb_open_interest_delta anchor_1d/anchor_4h/anchor_1h UTC resets and \"phase_shift_p28_uses_shift_h=4_closing_at_04:00_utc_over_6_consecutive_anchor_4h_blocks\". Preserved campaign evidence notes a 12.00 GiB swapless worker RAM cap (H-0053 v1 OOMed during leakcheck on 57.6M preloaded rows) and max_param_combinations=30.",
+        "remedy": "Require explicit 2M-4M row chunked streaming, compact dtypes, and zero full-table materialization in Proposal 1's implementation spec; verify total parameter combinations <= 30 (pruning unnecessary variants); and complete a full uncompacted audit of hb_open_interest_delta anchor reset semantics, available_ts boundaries, and venue/date coverage across train/validation/holdout."
+      },
+      {
+        "category": "robustness",
+        "issue": "Proposal 2 overlaps directly in both data inputs and timing with in-flight H-0055 (hb_funding_rate pre-settlement 07/15/23 UTC) and qualified positioning strategies H-0034/H-0049 (hb_global_accounts + metrics_5m), making the '0/55-tested 23:00 UTC pre-settlement' novelty claim overstated relative to H-0055. Including native Hyblock-free funding and metrics_5m alongside hb_ inputs also creates a direct risk that apparent edge is driven by native tables rather than genuine hb_ contribution—unverifiable while >99% of the card is truncated.",
+        "evidence": "Directly visible in proposals[1:2].card: data_inputs=[\"funding\",\"hb_funding_rate\",\"hb_global_accounts\",\"klines_1m\",\"metrics_5m\"] and \"Sole pre-committed production variant p01 uses the 0/55-tested diurnal-invariant 23:00 UTC pre-settlement daily clock\". Preserved campaign evidence shows H-0055 (in-flight spec_ready/implemented) already trades hb_funding_rate.indicative_funding_rate at the 07/15/23 UTC pre-settlement clock; H-0049 (qualified_historical) already uses hb_global_accounts; and in H-0034 (qualified_historical, using GlobalAccounts_long_pct), Hyblock-free metrics_5m (+12.21% res / +11.41% val, +25.02% comb) beat every COIN-M variant (similarly H-0043 failed research at -3.16% once return-orthogonalized).",
+        "remedy": "In an uncompacted revision/re-critique of Proposal 2, verify substantive orthogonality to H-0055 and H-0034/H-0049, include explicit ablation checks proving incremental value of hb_funding_rate and hb_global_accounts over Hyblock-free funding + metrics_5m baselines, and audit full entry/exit/sizing algebra, available_ts synchronization, and policy-compliant kill_criteria (no statistical vetoes)."
+      },
+      {
+        "category": "data",
+        "issue": "Extreme proposal-card bloat degrades specification auditability, masks syntax/algebra corruption (such as Proposal 1's stripped minus signs), and causes downstream worker context overflow when bundled with catalog and campaign history.",
+        "evidence": "proposals[0:1] alone exceeded 130,008 bytes and proposals[1:2] exceeded 114,528 bytes (~245 KB for two cards), combining with ~834 KB in parts 4-11 (plus dropped parts 1-3) to exceed ~1.08 MB and trigger worker context compaction.",
+        "remedy": "Condense both proposal cards into clean, bounded specifications (concise formulas, exact catalog table/column/venue/date declarations, explicit <=30 parameter table, explicit available_ts rules, and policy-compliant kill_criteria). Once both cards are cleanly inspectable, prioritize campaign diversity toward Proposal 1's underexplored OI+volume family (hb_open_interest, hb_open_interest_delta, hb_buy_volume, hb_sell_volume) over Proposal 2's crowded hb_funding_rate + hb_global_accounts overlap, while continuing to avoid 0/6-killed resting order-book depth (H-0027..H-0054)."
+      }
+    ],
+    "recommendation": "revise"
+  }
+}
