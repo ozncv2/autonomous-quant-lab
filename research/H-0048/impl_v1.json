@@ -1,0 +1,18 @@
+{
+  "hypothesis_id": "H-0048",
+  "spec_version": 1,
+  "created": "2026-12-04T02:47:58Z",
+  "files": [
+    "research/H-0048/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Renamed the pseudocode entry function strategy(ctx, params) to target_weights(ctx, params) to match the required StrategyContext harness contract while preserving LEVERAGE = 1.0, SYMBOLS, TIMEFRAME, and DATASETS literally.",
+    "Used positional row indexing without intermediate full-DataFrame copies in _ingest_hb_liq, na_value=np.nan on numeric .to_numpy(dtype=np.float64) conversions for safe nullable-dtype compatibility, an equivalent O(N) monotonic-available_ts deduplication fast path for integer count columns (non-USD profiles), and an equivalent boolean-table distinct-minute counter for n_blk <= 50_000 (falling back to np.unique otherwise); all preserve exact spec mathematics, causality, and prefix invariance.",
+    "Added defensive guards for missing BTCUSDT/ETHUSDT columns in ctx.close and eval_c >= n_blk bounds in _eval_signal without changing behavior on valid data."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
