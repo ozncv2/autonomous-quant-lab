@@ -1,0 +1,58 @@
+{
+  "task_id": "task-87b64fde83e25d1d62dc6ef3b6f62c02",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "736e53c88929920abd5524b45fe0dea6af7160ac49a89a363aba94bbf3a065ad",
+  "hashes": {
+    "candidate_id": "ef7800db082cb5eb3967fb96791da9574cbff80ee566e4e543fc07cc0b973952",
+    "context_sha256": "900eb28b6ddaaf53f54a4531833d766ffd397586c8a543c0f82d30967c986d80",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "66b18b445c2c515f2d9b1655de7ad3094a23917d10b930676ad8ff064de61616",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "ef7800db082cb5eb3967fb96791da9574cbff80ee566e4e543fc07cc0b973952",
+    "summary": "Independent audit of H-0060 v1 p01 (RC-0973, runs R-001545/R-001546). The candidate ID and binding match, and p01 was the only pre-registered eligible variant (eligible_variants=['p01']), so swapping in a better-scoring variant such as p02/p08/p26 is not allowed. I found no critical or major defect. On timing: Hyblock rows are filtered to 0 < available_ts <= last bar close and available_ts >= ts. Each row goes on the first bar that closes at or after its available_ts, and rows that would fall into a later 12h block are dropped. Decisions happen only on 06:00/18:00 UTC block-close bars and take effect at the next 1h open. The EMAs use causal convolutions (mode='full'[:n]), and the scales, freeze checks and RMS normalizers look back only over the trailing W_90/W_ext windows. Sizing uses sigma_eff from the decision bar's close (min(0.175, 0.06/max(sigma,0.15))), so gross is at most 0.35x. Reported max gross is 0.27-0.29x and max drawdown 7.8% research / 5.4% validation / 10.1% combined, all within the 25% and 1x caps. p01's signal and exit come entirely from hb_top_trader_accounts and hb_global_accounts (the Hyblock input really drives the trades). metrics_5m and klines_1m are used only for the controls or for price integrity and sizing. The disclosed deviations do not change any values in my reading: no gc, target_weights entry point, profile config built inside a function, categorical-code chunking, groupby medians and ranges, rolling price_flat_24h, vectorized bar_to_blk. The reported metrics also confirm two deterministic invariants in research. First, p22 is the exact mirror of p01: its research price_pnl is -0.012779981790019664 against +0.012779981790019664 for p01, with funding of opposite sign and identical fees and trades. Second, p29+p30 add up to p01: price_pnl 0.0131397+(-0.0003598)=0.0127800, funding 0.0027783+(-0.0032352)=-0.0004569, fees 0.0025543+0.0029452=0.0054995. Measured results: research net +0.62% and validation net +0.22%, both positive after fees, funding and slippage, so the practical_historical_v1 research and validation conditions pass. The locked test/holdout has not been measured and must not be reported as passed. Margins are very thin, and the items under warnings are diagnostics, not vetoes.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "keep[:-1] = (ks[:-1] != ks[1:]) | (avs[:-1] != avs[1:])",
+        "issue": "The first dedup keeps the last row per (block, available_ts), not per (block, available_ts, ts) as the spec text says. The code follows the frozen pseudocode exactly and the developer disclosed it. Because available_ts = ts + 1 min in this archive, the two rules should give the same result. Ideal check: the harness counts rows where (b, av) has more than one distinct ts; zero means the results are identical."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "for sub in subs:",
+        "issue": "The live-subset loop takes the first venue subset that passes (all 3 venues first, then pairs), and z_vel is normalized by that subset's own RMS of mu_z. When a venue drops out or comes back, the subset changes and z_vel can jump. The wave tracker can then record a fake fresh onset (w_age=0) and trigger an entry that comes from data availability rather than a real rotation. This is not a timing leak, but it is an edge case. Suggested evidence: log how often the chosen subset changes on entry bars."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "The required deterministic invariants are not evidenced in the packet: zero overlapping held bars between p01 and p11, and the prefix-invariance leakcheck on p01. The implementation's tests field says 'Pending trusted native leakcheck and historical harness'. The p22 and p29+p30 identities can only be checked here from research aggregates, because those profiles did not reach validation. The controller should attach the leakcheck and the per-bar invariant results before any canonical promotion."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"metrics_5m\",",
+        "issue": "metrics_5m is declared in module DATASETS, so the harness loads it for p01 even though only p05/p06 read it. Results are unaffected and the spec requires it. It only adds memory and load time, and makes p01 look as if it depends on a non-Hyblock feed in data manifests."
+      }
+    ],
+    "warnings": [
+      "Thin margins: validation net is only +0.22% and research net only +0.62%. Validation with costs x1.5 is +0.028%, so live slippage slightly above the static 2 bps per side could flip the sign. Diagnostic only, not a veto.",
+      "Research Sharpe is 0.099 and validation Sharpe 0.084. Validation block p-value is 0.88 and deflated Sharpe about 0.0002, after 1002 selection trials. The edge is statistically indistinguishable from zero. Diagnostic only.",
+      "Concentration: research best_symbol_share is 2.93 and validation 10.6 for BTCUSDT, meaning ETHUSDT lost money in both periods. Excluding the best month, net return is negative in research (-1.46%) and validation (-1.50%). Diagnostic only.",
+      "Few trades: 37 in research and 21 in validation, with 25 and 18 active 15-day blocks. Research blocks are below the declared 30, which is non-veto accounting.",
+      "Delay stress (+1 bar) keeps profit (validation 0.56%), but decisions run on a 12h cadence, so a 1h delay barely tests timing sensitivity. A +12h lag variant (p04) failed research at -0.12%.",
+      "Validation closed_trades (23) is higher than trades (21), probably because positions carried over from research were closed in validation. This is a harness accounting quirk, not a candidate defect.",
+      "Test/holdout (2026-07-01..2026-11-15) is not measured in this packet. Any result there is a repeated retrospective-archive test, never untouched independent evidence. If it passes, report as qualified_historical, and also as historical_only, since there is no live Hyblock feed.",
+      "The positioning data was fetched retrospectively from the vendor and may have been corrected later. Live-feed behaviour is unverified."
+    ]
+  }
+}
