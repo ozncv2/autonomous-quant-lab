@@ -1,0 +1,23 @@
+{
+  "hypothesis_id": "H-0059",
+  "spec_version": 1,
+  "created": "2026-12-04T19:45:21Z",
+  "files": [
+    "research/H-0059/strategy_v1.py"
+  ],
+  "deviations": [
+    "The pseudocode imports gc and calls gc.collect() after del vd_df and del oi_df; gc is not in the allowed import list, so the gc import and gc.collect() calls are omitted while del and sequential chunked ingestion order (volume delta reduced and released before open interest is loaded) are preserved. Strategy economics are unchanged.",
+    "Entry function named target_weights(ctx, params) per the strategy contract instead of strategy(ctx, params); all comments removed and f-strings replaced by string concatenation; logic otherwise transcribed from the frozen pseudocode."
+  ],
+  "assumptions": [
+    "ctx.index and ctx.close.index are int64 UTC millisecond bar-open timestamps; bar close is open + 3600000.",
+    "The harness merges multiple dataset@exchange DATASETS entries of the same base dataset into one ctx.hyblock(base_name) frame sorted by available_ts.",
+    "params may be None or a dict with key 'profile' taking one value p01..p30; missing profile defaults to p01, unknown raises ValueError.",
+    "ctx.metric(name) frames share the bar index of ctx.close so direct reindex onto close_df.index introduces no look-ahead.",
+    "np.ptp function form is available in the deployed numpy version."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
