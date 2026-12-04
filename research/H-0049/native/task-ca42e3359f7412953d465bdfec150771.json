@@ -1,0 +1,62 @@
+{
+  "task_id": "task-ca42e3359f7412953d465bdfec150771",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "7774084db209ae8665ee1c913e37fd6512ee911974d24d823d64ed0a6bc1684a",
+  "hashes": {
+    "candidate_id": "24e0e278ac1704bd79539f66156519b437cd6bef0ba7c0c836fbf5bd79c469c4",
+    "context_sha256": "e9a6338f15d5a99a348e6357af18a4a67d577f6cdecdfdf65644679188ca6575",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "daab712a56fa82fd6acec0652252f1bebf99642926bea58a147c0690c2833649",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "24e0e278ac1704bd79539f66156519b437cd6bef0ba7c0c836fbf5bd79c469c4",
+    "summary": "Independent pre-holdout audit of H-0049 spec v1 bound candidate p03 (RC-0675, runs R-001072/R-001073, candidate_id 24e0e278ac1704bd79539f66156519b437cd6bef0ba7c0c836fbf5bd79c469c4): NO critical or major correctness, leakage, timing, exposure, cost, identity, or spec defects found. (1) Identity & Binding: candidate_id, candidate_binding (RC-0675 / R-001073), policy_id, protocol_id, and split_id align consistently across all 30 results; train-only priority-order binding (p01 failed -0.38%, p02 failed -3.25%, p03 passed +4.08%) was executed cleanly without validation peeking. (2) Spec Fidelity & Causality: research/H-0049/strategy_v1.py faithfully implements the frozen spec across all 30 profiles, with strict available_ts causal alignment onto completed 1h/8h bars, zero .open accessors, strictly causal EMA/W_90 calibration, dual pre/post outage guards, and exact harness-verified 16-digit symmetry/additivity invariants (p23 == -p01, p29 + p30 == p01, and research p26 == p01 confirming both COIN2 venues remained jointly live throughout active research). Bound p03 exclusively uses Hyblock hb_top_trader_accounts and hb_global_accounts on binance_perp_coin + okx_perp_coin (zero price-return signal, zero ctx.metric() calls) and clearly diverges from Hyblock-free H=6 controls (p09 metrics_5m failed research -0.17%; p12 price trend +0.93% / +5.30% on 255 trades). (3) Exposure, Risk & Cost Sensitivity: p03 meets all required pre-holdout practical_historical_v1 criteria—research net_return +4.08% (MaxDD 7.67%, max gross 0.2709x), validation net_return +8.42% (MaxDD 4.47%, max gross 0.3371x), combined net_return +12.85% (MaxDD 7.67%, max gross 0.3371x), 0 liquidations, net positive funding received (+0.31% research / +0.16% validation), low turnover (5.78x/yr research, 6.88x/yr validation), and minimal cost/delay degradation (1.5x cost stress +8.20%, 97.4% retained; +1h delay +8.64%, 102.65% retained; +8h lag twin p06 +2.81% research / +8.37% validation). Five minor non-blocking findings and diagnostic/provenance warnings are recorded; locked holdout (2026-07-01..2026-11-15) remains unmeasured and explicit runtime leakcheck/source-hash artifacts rely on controller verification outside this packet.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 11,
+        "quote": "DATASETS = [\n    \"hb_top_trader_accounts\",\n    \"hb_global_accounts\",\n    \"hb_whale_retail_delta\",\n    \"metrics_5m\",\n]",
+        "issue": "Module-level DATASETS includes \"metrics_5m\" alongside the three plain base Hyblock tables, whereas spec.universe and spec.pseudocode list only the three Hyblock tables. This deviation is explicitly anticipated by spec.notes_for_developer (\"unless the developer API template explicitly mandates 'metrics_5m' for ctx.metric\") and documented in implementation.assumptions[0]. Verified non-impacting for bound candidate p03 (mode=\"acct_pct_gap\"), which lazily loads only ctx.hyblock(\"hb_top_trader_accounts\") and ctx.hyblock(\"hb_global_accounts\") (lines 1039-1066) and never invokes ctx.metric(...) (lines 1147-1160)."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 55,
+        "quote": "\"p01\": {\"mode\": \"acct_pct_gap\", \"venues\": [\"binance_perp_coin\", \"okx_perp_coin\"], \"min_v\": 1, \"req_coin\": True, \"H\": 9, \"H_pos\": 9, \"delay\": 0, \"shift_h\": 0, \"z_in\": 1.00, \"z_out\": 0.25, \"sign\": 1.0, \"use_med_center\": True, \"leg\": \"both\"},\n    \"p02\": {\"mode\": \"acct_pct_gap\", \"venues\": [\"binance_perp_coin\", \"okx_perp_coin\"], \"min_v\": 1, \"req_coin\": True, \"H\": 15, \"H_pos\": 15, \"delay\": 0, \"shift_h\": 0, \"z_in\": 1.00, \"z_out\": 0.25, \"sign\": 1.0, \"use_med_center\": True, \"leg\": \"both\"},\n    \"p03\": {\"mode\": \"acct_pct_gap\", \"venues\": [\"binance_perp_coin\", \"okx_perp_coin\"], \"min_v\": 1, \"req_coin\": True, \"H\": 6, \"H_pos\": 6, \"delay\": 0, \"shift_h\": 0, \"z_in\": 1.00, \"z_out\": 0.25, \"sign\": 1.0, \"use_med_center\": True, \"leg\": \"both\"},",
+        "issue": "Single-horizon fragility inside the eligible pool and unanchored H=9 diagnostics: among eligible_variants [\"p01\", \"p02\", \"p03\"], only the fastest horizon p03 (H=6, +4.08% research / +8.42% validation) passed research, while primary p01 (H=9, -0.38%) and p02 (H=15, -3.25%) both failed research. Because all component, venue, phase-shift, polarity, return-orthogonalization, and additive-leg diagnostics (p13..p30) are parameterized at H=9 rather than H=6, bound candidate p03 lacks direct H=6 attribution for solo-Binance vs solo-OKX share, +p_top vs -p_glob, ret_orth_gap, 4h clock shift, and long/short legs (though matched H=6 +8h lag p06 passed at +2.81% / +8.37%, and p03 substantially outperformed H=6 metrics_5m p09 [-0.17% research fail] and H=6 price trend p12 [+0.93% / +5.30% on 255 trades]). Non-veto diagnostic finding under practical_historical_v1."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": 67,
+        "quote": "\"p13\": {\"mode\": \"top_acct_only\", \"venues\": [\"binance_perp_coin\", \"okx_perp_coin\"], \"min_v\": 1, \"req_coin\": True, \"H\": 9, \"H_pos\": 9, \"delay\": 0, \"shift_h\": 0, \"z_in\": 1.00, \"z_out\": 0.25, \"sign\": 1.0, \"use_med_center\": True, \"leg\": \"both\"},",
+        "issue": "At the H=9 diagnostic anchor, empirical attribution diverges from the mechanism narrative: standalone +p_top (p13) lost -3.42% in research, return-orthogonalized p19 lost -1.90%, and pooled linear pct gap p01 lost -0.38%, whereas -p_glob alone (p14 COIN2 +3.12% / +3.79%; Hyblock-free metrics_5m p21 +3.66% / +7.85%), log-odds p15 (+4.27% / +7.63%), size-weighted h0034_wrd (p17 +7.00% / +5.03%; p18 +4.64% / +4.82%), solo Binance COIN-M (p24 +0.10% / +11.21%), and solo OKX COIN-M (p25 +11.27% / +5.68%) all passed both splits. This suggests thresholded 2-venue pooling sensitivity near |Z_M|=1.0 at H=9 rather than uniform dominance of linear account-count separation over log-odds, size-weighted WRD, or -p_glob. Diagnostic caveat only, not a rejection gate."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": 1303,
+        "quote": "if dir_state != 0 and not fresh_event and np.isfinite(sig_vol):\n                eff_now = max(float(sig_vol), VOL_FLOOR)\n                if eff_now >= TRIM_MULT * locked_sigma:",
+        "issue": "Hourly downward volatility trimming only activates on >=1.50x volatility spikes (eff_now >= TRIM_MULT * locked_sigma) and stop_loss is null. Because p03 stays invested 80.53% of validation bars (~85.9% of active research bars) across correlated BTCUSDT/ETHUSDT exposure up to 0.35x combined gross, a smooth low-volatility adverse trend against both legs would bypass hourly trimming until Z_M decays to <=0.25. Observed risk remains well within policy limits (max_drawdown 7.67% research/combined, 4.47% validation vs 25% limit; max_gross_exposure 0.2709x research, 0.3371x validation vs 1.0x limit; 0 liquidations), and this limitation is transparently disclosed in spec.position_sizing."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 948,
+        "quote": "h_id = bar_open_ms // BAR_MS\n    h_min = int(h_id[0])\n    h_max = int(h_id[-1])\n    n_h = h_max - h_min + 1\n    dense_h_idx = (h_id - h_min).astype(np.int64)",
+        "issue": "Dense 1h grid construction (h_min = int(h_id[0]), h_max = int(h_id[-1]), lines 948-952) and causal Hyblock alignment (np.searchsorted(bar_close_ms, av_arr, side=\"left\"), line 257) assume ctx.close.index is strictly monotonically increasing with unique exact-UTC-hour timestamps. While satisfied by the deterministic Binance 1h harness, unsorted or duplicate sub-hour timestamps would silently overwrite px_1h[si, dense_h_idx] or corrupt searchsorted alignment. Low operational risk under standard harness inputs."
+      }
+    ],
+    "warnings": [
+      "Sample size & statistical diagnostics (non-veto under practical_historical_v1): p03 triggers gate warnings for trades_total=78 (<100), trades_validation=25 (<30), and validation_block_p_value=0.4119 (11/20 positive 15d blocks; research had 15/33 positive blocks, p=0.7566), with deflated_sharpe=0.00638 across trials_at_time=675 (selection_trials=702).",
+      "Research concentration & validation Sharpe expansion: p03 research return (+4.08%, Sharpe 0.40) is concentrated in BTCUSDT (best_symbol_share=81.39%) and its best month (best_month_share=81.04%, ex_best_month_net_return=+0.53%), while validation (+8.42%, Sharpe 1.35 = 3.39x research Sharpe) is more balanced (52.83% BTCUSDT, 41.80% best month, ex_best_month=+4.76%).",
+      "Horizon fragility & unanchored H=9 diagnostics: p01 (H=9, -0.38%) and p02 (H=15, -3.25%) failed research, leaving p03 (H=6) as the sole passing eligible horizon while diagnostic controls p13..p30 are anchored at H=9 rather than H=6 (where p13 +p_top and p19 ret_orth_gap failed research while -p_glob p14/p21, log-odds p15, h0034_wrd p17/p18, and solo venues p24/p25 passed).",
+      "Holdout unmeasured & retrospective provenance: Only research (2023-11-01..2025-08-31) and validation (2025-09-01..2026-06-30) have been measured; locked holdout (2026-07-01..2026-11-15) has not yet been evaluated (prior archive test_exposure_count=12). Because Hyblock archive data was fetched retrospectively, any eventual holdout-passing result must be labeled strictly qualified_historical and historical_only pending live-feed verification.",
+      "External verification artifact note: Static source audit found no look-ahead or timestamp-alignment defects, and candidate_id/candidate_binding/policy_id/protocol_id/split_id match RC-0675 (R-001072/R-001073); however, explicit runtime truncation leakcheck logs and explicit source_sha256/spec_sha256 digests are not attached in this packet (implementation.tests still states \"Pending trusted native leakcheck and historical harness\") and depend on trusted controller verification."
+    ]
+  }
+}
