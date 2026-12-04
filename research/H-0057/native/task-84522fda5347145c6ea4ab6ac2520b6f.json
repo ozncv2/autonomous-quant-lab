@@ -1,0 +1,48 @@
+{
+  "task_id": "task-84522fda5347145c6ea4ab6ac2520b6f",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "d72509dcf1002805f088b4ec3d9ca30859c20e79a7d44ec0c7a53533382606cb",
+  "hashes": {
+    "candidate_id": "9f0564657a53b1d0fc67c821ddc2aae7ea43583e69af7fbded745eeb48887baa",
+    "context_sha256": "ba32eee781d202b94e79e20c4a21f6f849cdad678d82c37f3c25f355721f0326",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "20f96e3bd6a94307b5edf3c3c958e350649b4b4dfc9204bd6626c9ff79aae519",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "9f0564657a53b1d0fc67c821ddc2aae7ea43583e69af7fbded745eeb48887baa",
+    "summary": "Independent audit of H-0057 bound variant p01 (`candidate_id=9f0564657a53b1d0fc67c821ddc2aae7ea43583e69af7fbded745eeb48887baa`, bound to `RC-0913` / validation run `R-001440` under `practical_historical_v1` and `retrospective_archive`): NO critical or major defects found in timing, causality, execution accounting, risk bounds, Hyblock usage, or spec fidelity. Static inspection confirms strict completed-bar causality (`bar_close_ms = bar_open_ms + 3_600_000`, `available_ts <= bar_close_ms` and `available_ts >= ts`, forward-only 3-zero freeze guards, strictly prior Donchian windows, causal rolling `W_90`/`W_ext`/`120d` OLS/EMA/vol windows, and deterministic tie-broken sorting), exact fidelity to `spec.pseudocode` (aside from required `target_weights` entry point and minor safe guards), and verified cost/compounding accounting (`fees_paid` matches 7 bps/side * annualized turnover * period years to 5-7 significant digits; combined net return `+13.92%` equals `(1 + 0.04829785)*(1 + 0.08670689) - 1` to 16 digits; max drawdown `6.57%` <= `25%`, max gross exposure `0.3138x` <= `1.0x`, zero liquidations). Aggregate results across `RC-0913`, `RC-0918`, `RC-0922`, `RC-0933`, `RC-0941`, and `RC-0942` corroborate `p21 == -p01`, `p29 + p30 == p01`, and `p01 + p10 == p06` to 15-16 digits and confirm real CORE4 `hb_open_interest` decision impact. Three minor findings are logged (position-dependent `flushed_outage` gating `_update_wave`, 1m-15m intra-block `do_4h` vs `r_4h` start-endpoint offset, and empty-frame `cols_out` inconsistency). Locked holdout (`2026-07-01..2026-11-15`) has not been evaluated; before holdout evaluation, the controller should confirm runtime prefix-invariance `leakcheck` pass, explicit source/spec/data SHA-256 bindings, peak RSS <= 12 GiB, and direct per-bar identity checks, which are not attached in this packet.",
+    "findings": [
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 915,
+        "quote": "if is_blk_close[i] and ts_now >= active_start_ms and (not flushed_outage):",
+        "issue": "The breakout-wave state tracker update (wave_dir, wave_age at lines 951-956) is gated inside the position-dependent `not flushed_outage` guard (flushed_outage is set at lines 910-912 only when `dir_state != 0` and `ts_now - last_valid_exit_ts > max_hold_ms`). If an omitted-bar or exit-channel outage exceeds 40h while `px_now` remains finite on the recovery 4h close bar, an open variant (`dir_state != 0`, e.g., p01) skips `_update_wave`, whereas an otherwise identical flat variant (`dir_state == 0`, e.g., p10 or p06) updates `wave_dir, wave_age`. This can desynchronize the price-only wave state machine across p01 and p10 and violate the claimed 0%-overlap exclusivity invariant `w(p01) * w(p10) == 0.0`. Did not trigger in research or validation (where `p01 + p10 == p06` held to 15-16 digits), and mirrors spec.pseudocode verbatim. Fix: advance `wave_dir, wave_age` (and `price_flat`/`ch_flat` wave resets) unconditionally on every active 4h close before branching on `flushed_outage`, while keeping `flushed_outage` strictly to block same-bar re-entry."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 373,
+        "quote": "d4 = float(np.log(float(vv[m_en][-1]) / float(vv[m_st][0])))",
+        "issue": "Disjoint intra-block log OI change `do_4h = ln(oi_end / oi_start)` uses `vv[m_st][0]` with `av_s > bs_ms` (at earliest `bs_ms + 1 min`, or up to `bs_ms + 15 min` if early prints are blank/missing) while subtracting `g_hat * r_4h` (line 653), where `r_4h = ln(px_4h[b] / px_4h[b-1])` (line 827) spans the full 240-minute interval `[bs_ms, bc_ms]`. On venues with `gamma_hat != 0`, this leaves a small `-gamma_hat * r(bs_ms -> av_start)` boundary residual (1/240 of a block on continuous 1m feeds, up to 15/240 on sparse opens). Matches the frozen spec intentionally to avoid post-freeze double-NaN cascades, introduces zero look-ahead, and is confirmed non-decisive by `p22` (`ret_orth=True`: +4.86% research, +9.83% validation)."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 775,
+        "quote": "return pd.DataFrame(0.0, index=idx_empty, columns=SYMBOLS, dtype=np.float64)",
+        "issue": "The empty-DataFrame early return hardcodes `columns=SYMBOLS` instead of restricting to `[s for s in SYMBOLS if s in close_df.columns]` like the normal return path at lines 1077-1079 (`cols_out`). No effect on normal non-empty BTCUSDT+ETHUSDT runs, but inconsistent with the documented deviation keeping output columns a subset of `ctx.close.columns` if an empty single-symbol frame were ever passed."
+      }
+    ],
+    "warnings": [
+      "Unattached runtime verification evidence in packet: no runtime prefix-invariance leakcheck report (`implementation.tests` predates execution), no explicit source_sha256/spec_sha256/data_hash digests beyond candidate_id and result_sha256, no peak worker RSS telemetry (<=12.00 GiB kill criterion), and no direct per-bar array check for w(p21)==-w(p01), w(p29)+w(p30)==w(p01), and w(p01)*w(p10)==0.0 (though aggregate research/validation metrics corroborate all three identities to 15-16 digits). Locked holdout (2026-07-01..2026-11-15) is unmeasured at this stage.",
+      "Mixed/thin Hyblock incremental net-return lift vs controls (diagnostic): p01 (+4.83% research, +8.67% validation, +13.92% combined) trails Hyblock-free pure wave-onset Donchian p06 (+6.11%), native metrics_5m.oi p08 (+6.83%), and solo binance_perp_stable p25 (+8.60%) in research net return, and yields only +2 bps combined net return over p06 (+13.92% vs +13.90%), though p01 beats p06/p08/p25 in validation net return (+8.67% vs +7.34%/+4.93%/+2.48%) and combined Sharpe (0.89 vs 0.72/0.83/0.81), cuts combined MaxDD vs p06 (6.57% vs 8.29%), and cleanly separates the losing/flat p10 complement (+1.27% research, -1.19% validation, +0.07% combined).",
+      "Symbol concentration and long/short regime asymmetry (diagnostic): in research, ETHUSDT accounted for 126.98% of net return (BTCUSDT net negative) and the best month accounted for 68.71% (ex-best-month +1.36%); exact additive legs show long-only p29 earned +7.82% in research but lost -2.76% in validation (RC-0941), while short-only p30 lost -2.78% in research (RC-0942), meaning research profits came exclusively from longs and validation profits came exclusively from shorts.",
+      "Statistical, sample-size, and retrospective exposure diagnostics (non-veto under practical_historical_v1): 91 total trades (54 research / 37 validation, triggering trades_total < 100 warning), validation_block_p_value = 0.4119 (11/20 positive blocks; research 11/29, p = 0.9320), deflated_sharpe = 0.0076 across trials_at_time = 913 (selection_trials = 942), and cumulative retrospective_archive test_exposure_count = 14; any passing outcome must be reported strictly as qualified_historical and historical_only pending live-feed verification.",
+      "Lag sensitivity, lower-than-projected veto rate, and single-venue freeze sensitivity (diagnostic): research net return drops 86% under +4h decision-block lag (p04: +0.68%) and turns negative under +8h lag (p05: -0.71%), although validation retains 96.1% under +1h harness delay (+8.33%) and 100.4% under +4h lag (p04: +8.71%); observed wave veto rates were 36.5% (research) and 24.5% (validation) vs 45%-60% pre-run projection; and p27 (min_v=4) vs p01 (min_v=2) shows identical entry counts (51/33) but lower validation exposure (65.35% vs 74.72%) and return (+5.82% vs +8.67%), confirming single-venue OI freeze events occurred and were absorbed by p01's 50/50 fallback quorum."
+    ]
+  }
+}
