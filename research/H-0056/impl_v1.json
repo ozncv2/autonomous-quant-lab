@@ -1,0 +1,28 @@
+{
+  "hypothesis_id": "H-0056",
+  "spec_version": 1,
+  "created": "2026-12-04T15:09:56Z",
+  "files": [
+    "research/H-0056/strategy_v1.py"
+  ],
+  "deviations": [
+    "hb_global_accounts deduplication: the frozen pseudocode collapses each 5-minute available_ts bucket to its single latest row, even if that row is blank. The catalogue says positioning has a row every minute but a value only about every 5 minutes, with blank rows kept. Under the pseudocode, the latest row in nearly every bucket (ts = T'+4min) would be blank, almost no days would be valid, and p01 would collapse to zero trades. I followed the written rule instead: deduplicate by exact (available_ts, ts) keep='last' before any finiteness check, so a newer blank still overwrites a stale print with the same key. Then I drop structural all-blank rows and keep the latest print in each 5-minute bucket. Quorum, minimum bucket counts, the 10% anomaly ratio, the daily median and the freeze rules are unchanged.",
+    "Diagnostic p15/p18 only, p01 unaffected: if the ctx.metric or ctx.funding_rate frame is aligned to the bar index, each row's availability is taken as its bar close (open + 1h) rather than ts + 5min. In that case the metrics minimum print count is scaled from 72 five-minute prints to 6 hourly bars (the same 6h of coverage). Null bars in a bar-aligned funding frame are skipped instead of blanking the slot. Frames not aligned to bars keep the pseudocode's behaviour.",
+    "_index_to_utc_ms now accepts integer and float indexes directly as milliseconds, because the contract index is int64 ms. pd.DatetimeIndex would have read those integers as nanoseconds. Datetime indexes keep the pseudocode's unit-safe path.",
+    "Boolean row selection uses positional iloc with np.flatnonzero instead of label-based loc, so it does not depend on index labels."
+  ],
+  "assumptions": [
+    "Wrote the frozen pseudocode as target_weights(ctx, params), as the strategy contract requires, in place of generate_weights. The ctx.index is treated as int64 UTC millisecond bar opens, with bar_close_ms = bar_open_ms + 3_600_000 as the spec says.",
+    "Data timing assumes ctx.hyblock rows are sorted by available_ts, which _available_rows relies on via searchsorted. Chunk boundaries are moved forward so rows with the same available_ts never fall in different chunks. This lets exact (available_ts, ts) duplicates be deduplicated keep='last' inside one chunk, using row position as the final tie-break.",
+    "For hb_global_accounts, a row counts as a structural blank (no print in that minute) only when long_pct, short_pct and ls_ratio are all null. A row with any present but invalid value is still a print, and counts toward the anomaly ratio when no valid value can be built from it.",
+    "params=None, {} or {'profile': None} resolves to p01. Only p01 is a production candidate; p02 to p30 are diagnostics and ablations, exactly as in the spec.",
+    "klines_1m is left out of DATASETS because ctx.close loads it automatically. DATASETS lists the exchange-scoped Hyblock entries plus funding and metrics_5m, and ctx.hyblock is called once per base dataset name."
+  ],
+  "data_anomalies": [
+    "The catalogue says hb_global_accounts has a row every minute but a value only about every 5 minutes, with blank rows kept. If those rows really exist, the pseudocode's per-bucket latest-row selection would make positioning mostly NaN. The deviations entry explains how this was handled. I have not checked this against the real data.",
+    "The timing of the 22:00-23:00 UTC funding window assumes hb_funding_rate available_ts = ts + 1 min, aligned to the minute, as the catalogue states. If availability timestamps are not minute-aligned, the per-minute cell mapping could merge or skip rows."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
