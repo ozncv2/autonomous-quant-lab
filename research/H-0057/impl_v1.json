@@ -1,0 +1,29 @@
+{
+  "hypothesis_id": "H-0057",
+  "spec_version": 1,
+  "created": "2026-12-04T16:01:28Z",
+  "files": [
+    "research/H-0057/strategy_v1.py"
+  ],
+  "deviations": [
+    "The entry point is named target_weights instead of strategy, as the strategy contract requires.",
+    "All inline comments from the pseudocode were removed, as the task requires. No logic changed.",
+    "Added safety guards: skip a chunk if a factorize lookup table is empty, return early if a bucket has zero rows, and stop subset enumeration when the size reaches zero. They only stop errors on empty or edge-case inputs and cannot change results on valid data.",
+    "p_raw is copied before NaN-masking so the read-only ctx.close frame is never modified.",
+    "Output columns are limited to the SYMBOLS present in ctx.close.columns, so they stay a subset of ctx.symbols. This makes no difference when both BTCUSDT and ETHUSDT are present.",
+    "The empty-close early return uses the original close index and does not build a new empty Index."
+  ],
+  "assumptions": [
+    "Implementation note: I transcribed the frozen spec v1 pseudocode for H-0057 and changed only the mechanics. I renamed the entry point to target_weights(ctx, params=None), removed every comment, and kept the economics of all 30 profiles unchanged. p01 is the only eligible production variant.",
+    "p01 makes its trading decisions from hb_open_interest (variant 'none', close column), loaded from the four venues declared as hb_open_interest@<exchange> in DATASETS. The code reads it with a single ctx.hyblock('hb_open_interest') call using the base name, in 2,000,000-row chunks. Profiles p06 to p09 skip this call and do not use Hyblock data; they are diagnostic controls only.",
+    "The four exchange-scoped DATASETS entries are assumed to merge into one base 'hb_open_interest' table, and the exchange column is assumed to hold the plain names binance_perp_stable, binance_perp_coin, bybit_perp_coin and okx_perp_coin.",
+    "ctx.close.index is assumed to be int64 UTC millisecond bar-open timestamps, as the contract says. _index_to_utc_ms also accepts DatetimeIndex and nanosecond integer indexes.",
+    "Deduplication follows the pseudocode exactly: rows are sorted by (available_ts, ts) and the last row is kept for each available_ts. This happens before blank or non-positive values are dropped.",
+    "ctx.metric() frames for metrics_5m are assumed to be reindexable to ctx.close.index. Only the diagnostic profiles p08 and p09 use them.",
+    "None of this code was run here. Compilation, memory use, the prefix leak check and all returns and identity checks depend on the deterministic harness."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
