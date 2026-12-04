@@ -1,0 +1,21 @@
+{
+  "hypothesis_id": "H-0049",
+  "spec_version": 1,
+  "created": "2026-12-04T03:36:49Z",
+  "files": [
+    "research/H-0049/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Included \"metrics_5m\" alongside the three plain base Hyblock datasets in module-level DATASETS because StrategyContext.metric() explicitly raises AttributeError unless \"metrics_5m\" is declared in DATASETS, as explicitly anticipated by spec.notes_for_developer (\"unless the developer API template explicitly mandates 'metrics_5m' for ctx.metric\"). Inside target_weights(ctx, params), ctx.metric() is still lazily invoked solely for non-eligible diagnostic profiles p07..p09 and p21.",
+    "Named the entry point target_weights(ctx, params) per the strategy contract and task instructions rather than the pseudocode placeholder strategy(ctx, params).",
+    "For non-eligible diagnostic p19 (ret_orth_gap), computed slope-only physical-zero-preserving orthogonalization D_orth = D_raw - beta * u_r with centered OLS slope beta = Cov(D_raw, u_r) / Var(u_r) (guarded by var(u_r) > 1e-12 and std_ddof1(D_orth) > 1e-6), so Cov(D_orth, u_r) == 0 identically while preserving Stage-2 physical-zero anchoring (D_orth == D_raw when beta == 0).",
+    "For non-eligible diagnostic p20 (q_aligned_trend_gap), computed physical-zero phi_R = tanh(M_ret[eval_c] / (2.0 * sc_r)) using sc_r = max(1.4826 * MAD(M_ret_win), 0.5 * std_ddof1(M_ret_win)) on finite M_ret values in W_90, matching p19's bounded tanh scaling and treating r_8h multi-block freeze or std_ddof1(M_ret_win) <= 1e-6 as ret_flat -> Priority 2a immediate flatten, while M_ret missing at eval_c or < 135 finite blocks in W_90 triggers Priority 2b outage hold.",
+    "Computed MAD inside the dispersion estimator sc_v = max(1.4826 * MAD, 0.5 * std_ddof1) around the sample median of the active window even when use_med_center=False (non-eligible p10..p12 price_trend), while setting location shift med_use = 0.0 so physical zero return maps strictly to phi = 0.0.",
+    "Checked _compute_comp_frozen(D_m5, None, eval_c) in addition to per-series 32h hourly nunique < 3 staleness for non-eligible metrics_5m diagnostics p07..p09 and p21."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
