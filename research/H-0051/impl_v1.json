@@ -1,0 +1,23 @@
+{
+  "hypothesis_id": "H-0051",
+  "spec_version": 1,
+  "created": "2026-12-04T06:24:44Z",
+  "files": [
+    "research/H-0051/strategy_v1.py"
+  ],
+  "deviations": [
+    "Renamed entry point from pseudocode's strategy(ctx, params=None) to target_weights(ctx, params=None) as required by StrategyContext/harness contract.",
+    "Replaced non-existent ctx.funding in non-eligible diagnostic helper _ingest_native_funding (p15..p17) with the documented StrategyContext wide DataFrame properties ctx.funding_rate and ctx.funding_interval_hours, preserving the spec's exact 8h interval normalization (r_num * 100.0 * (8.0 / ih_eff)), pre-null rate and interval-hours corruption checks, and wide-format zero-fill-safe block extraction; sole eligible production variant p01 is completely unaffected.",
+    "Empty close_df returns an empty float64 DataFrame preserving close_df.index when close_df is not None so the int64 UTC ms index contract holds on empty slices."
+  ],
+  "assumptions": [
+    "Implemented sole eligible production variant p01 and all 29 non-eligible causal attribution diagnostics (p02..p30) strictly per frozen H-0051 spec v1 on TIMEFRAME='1h', SYMBOLS=['BTCUSDT', 'ETHUSDT'], LEVERAGE=1.0, and DATASETS=['hb_funding_rate@binance_perp_stable', 'hb_funding_rate@binance_perp_coin', 'hb_funding_rate@bybit_perp_coin', 'funding', 'metrics_5m'].",
+    "Lazy dataset access is preserved: p01..p04, p09..p14, p20..p30 read only ctx.hyblock('hb_funding_rate'); p05..p08 and p18 read only ctx.close; p15..p17 read only ctx.funding_rate and ctx.funding_interval_hours; p19 reads only ctx.metric('global_account_ls_ratio').",
+    "Zero getattr, zero center=, zero .open accessors, zero comments/emojis, and only allowed imports (numpy, pandas) are used; exact IEEE-754 invariants w(p14) == -w(p01), w(p29) + w(p30) == w(p01), and causal prefix invariance are preserved by construction.",
+    "Numeric series fast-path via pd.api.types.is_integer_dtype/is_float_dtype with pd.to_numeric fallback and masked division in _ingest_metrics_retail / _ingest_native_funding avoid runtime warnings without altering values."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
