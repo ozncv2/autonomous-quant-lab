@@ -1,0 +1,64 @@
+{
+  "task_id": "task-66d623590478656f43486f0b80942ed3",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "8c164c8b824548c72c0bdb63b52ebc6efba33508eb9a986efa0cfe2bf3438763",
+  "hashes": {
+    "candidate_id": "ec897d7e9c8bd43dfe751562b1eebde146c22957f33145377df754843f778e8f",
+    "context_sha256": "f88fc10777c05d7429d029a7091cbd508b59b60dae6f00ad4e944ce03efbac86",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "daab712a56fa82fd6acec0652252f1bebf99642926bea58a147c0690c2833649",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "ec897d7e9c8bd43dfe751562b1eebde146c22957f33145377df754843f778e8f",
+    "summary": "Independent audit of frozen candidate H-0051 spec v1, sole pre-committed eligible variant p01 (candidate_id=ec897d7e9c8bd43dfe751562b1eebde146c22957f33145377df754843f778e8f, result_id=RC-0733, runs R-001158/R-001159, policy practical_historical_v1): NO critical or major correctness, leakage, timing, spec, cost, or risk defects were found on p01. Identity bindings match across candidate_binding, RC-0733, spec v1, and card; all 30 results share identical policy_id, protocol_id, and split_id. Static line-by-line review of research/H-0051/strategy_v1.py confirms 100% spec fidelity for p01, strict causality and prefix invariance by construction (completed 1h/8h closes, zero .open/getattr/center=, causal np.convolve EMA kernels, exact available_ts alignment inside (block_close_ms-1h, block_close_ms], deterministic per-block dedup, dual '>' pre-refresh and '>=' post-refresh 40h outage guards, and next-bar-open weights guaranteed finite and <=0.35x gross with defensive <=1.0x clamp). p01 genuinely depends on live-recorded 3-venue COIN-M-dominant hb_funding_rate (strict 3-of-3 p27 matches p01 bit-for-bit to 16 digits across both splits; p01 outperforms Hyblock-free pure trend p05/p08 and native funding p15 in validation; exact 16-digit w(p14)==-w(p01) in research and w(p29)+w(p30)==w(p01) in both splits hold empirically). p01 passes all 8 required train/validation practical_historical_v1 checks: research net +3.31% (MaxDD 8.09%, max gross 0.3049x), validation net +7.15% (MaxDD 5.09%, max gross 0.3044x, Sharpe 1.05, 1.5x cost stress +6.66%, +1h delay +5.99%, ex-best-month +3.54%), combined +10.69% (MaxDD 8.09%, 0 liquidations). Five minor non-blocking findings and diagnostic warnings are recorded (non-eligible _ingest_native_funding edge cases, missing runtime leakcheck/source-hash artifact and two diagnostic telemetry fields in the packet, DatetimeIndex NaT guard, directional short-leg/validation-beta concentration, and phase/horizon/venue/metrics_5m sensitivity). Locked holdout (2026-07-01..2026-11-15) remains unmeasured; controller should confirm recorded leakcheck pass and source SHA-256 match prior to holdout evaluation, and any eventual holdout pass must be reported strictly as qualified_historical and historical_only.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 533,
+        "quote": "if 0 <= ci < len(vals) and np.isfinite(vals[ci]) and vals[ci] != 0.0:\n                out[s_i, 0, b] = float(vals[ci])\n                continue",
+        "issue": "In non-eligible diagnostic helper _ingest_native_funding (p15..p17 only; sole eligible production variant p01 never invokes it), the implementation necessarily replaced spec pseudocode's non-existent ctx.funding long-format/wide-format reader with StrategyContext wide DataFrames ctx.funding_rate and ctx.funding_interval_hours. However, two edge cases remain in lines 513-515 and 532-550: (1) if ctx.funding_rate is forward-filled across hourly bars and a post-settlement bar ci = close_bar_pos[b] carries a genuine 0.0 settlement (or NaN on an outage), line 533 (vals[ci] != 0.0) falls through to sl = vals[lo_i:hi_i] and selects nz[-1] from earlier hours in the 8h block, silently recycling the prior settlement rate instead of emitting 0.0 or NaN; (2) on line 513, zero_pad requires both ih_num == 0.0 and r_num == 0.0, so a bar where funding_interval_hours is 0.0 while funding_rate is NaN sets bad_ih = True and marks the entire 8h block corrupt. Verifiable fix if p15..p17 are re-audited: confirm whether ctx.funding_rate is sparse or forward-filled in StrategyContext, and if forward-filled read vals[ci] directly whenever finite without rejecting 0.0 or falling back to earlier hours."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "Required diagnostic measurements: per-split net return, gross price PnL, fee drag, direction-by-settlement funding PnL (comparing 07/15/23 p01 vs 01/09/17 p20, 0.01%-anchored p21, and native funding p15), calm-deadband fraction (|phi_B| < 0.10), MaxDD, max gross, turnover, episode count, Sharpe, ex-best-month, symbol shares, 1.5x cost & +1h/+8h delay stress, deterministic prefix-invariance / leakcheck, and exact 16-digit invariants w(p14) == -w(p01) and w(p29) + w(p30) == w(p01).",
+        "issue": "The frozen audit packet omits two verification items required by spec.evidence_protocol.rationale: (1) a deterministic leakcheck / prefix-invariance execution artifact and source-file SHA-256 directly linking research/H-0051/strategy_v1.py to RC-0733 (implementation.tests still reads 'Pending trusted native leakcheck and historical harness' and candidate_binding carries result_sha256 only), and (2) the spec-requested calm-deadband fraction (|phi_B| < 0.10) plus per-settlement direction funding PnL beyond aggregate per-split funding_paid (and p14 halted after negative research return, so 16-digit w(p14) == -w(p01) is empirically verified on research only, while w(p29) + w(p30) == w(p01) is empirically verified to 16-17 digits on both splits). Static code audit finds zero look-ahead paths and strict prefix invariance by construction, so this is not a correctness defect, but the trusted controller should verify recorded leakcheck pass output and source SHA-256 binding prior to holdout evaluation."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 217,
+        "quote": "if isinstance(idx, pd.DatetimeIndex):\n        dt = idx.tz_convert(\"UTC\") if idx.tz is not None else idx.tz_localize(\"UTC\")\n        epoch = pd.Timestamp(\"1970-01-01T00:00:00Z\")\n        return ((dt - epoch) // pd.Timedelta(milliseconds=1)).to_numpy(dtype=np.int64)",
+        "issue": "In _index_to_utc_ms, non-DatetimeIndex inputs explicitly check np.all(np.isfinite(arr)) and raise ValueError on invalid timestamps (lines 224-225), but the pd.DatetimeIndex branch (lines 217-220) does not check idx.isna().any(). If a DatetimeIndex containing pd.NaT were supplied, ((dt - epoch) // pd.Timedelta(milliseconds=1)).to_numpy(dtype=np.int64) would convert NaT into INT64_MIN (-9223372036854775808) rather than raising, corrupting h0 and dense 1h indexing. Standard harness inputs use clean int64 UTC ms timestamps so RC-0733 is unaffected; adding an explicit idx.isna().any() guard closes this edge case."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": 1222,
+        "quote": "leg_mode = cfg[\"leg_mode\"]\n    if leg_mode == \"long\":\n        weights = np.where(weights > 0.0, weights, 0.0)\n    elif leg_mode == \"short\":\n        weights = np.where(weights < 0.0, weights, 0.0)",
+        "issue": "Exact additive leg attribution (w(p29) + w(p30) == w(p01); RC-0761, RC-0762, RC-0733) shows pronounced directional leg asymmetry and pure directional crypto beta in validation: p30 (SHORT-only) earned +0.52% research / +11.45% validation (Sharpe 2.11, PF 2.90) / +12.03% combined, whereas p29 (LONG-only) earned +2.77% research but lost -3.86% in validation (Sharpe -0.86, PF 0.48) and -1.20% combined. Furthermore, validation exposure(p29) + exposure(p30) = 0.3685 + 0.3500 = 0.7185 == exposure(p01) exactly, meaning BTCUSDT and ETHUSDT never held offsetting long/short positions during validation (100% net-directional exposure when active, with time-in-market jumping from 48.8% in research to 71.9% in validation). Realized MaxDD (8.09% res / 5.09% val / 8.09% comb) and max gross (0.3049x) remain well inside the 25% and 1.0x limits, so this is a non-blocking risk diagnostic."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 81,
+        "quote": "\"p02\": _mk_prof(h_ret=15),\n    \"p03\": _mk_prof(h_ret=9),\n    \"p04\": _mk_prof(delay=1),",
+        "issue": "While p01 clearly adds lift over Hyblock-free pure trend (p05 val +2.26% vs +7.15%; p08 val +3.27%), Hyblock-free native funding (p15 research -2.87% failed), and sign-flipped funding (p12 val -0.36% failed), diagnostics expose four non-blocking sensitivity pockets: (1) 4h phase shift p28 (03/11/19 UTC) turns research net return negative (-0.52%, trades 131 vs 111), showing strong sensitivity to the exact pre-settlement clock; (2) H_ret=15 (p02) cuts research net return to +0.28% (Sharpe 0.05) and +8h lag (p04) cuts research net return by 57% to +1.41% (though validation stays strong at +7.16% and +6.55%); (3) research cost drag (1.63% fees + 0.20% funding = 34.3% of 5.33% price_pnl) leaves research ex_best_month_net_return slightly negative (-0.49%, best_month_share 107.5%) and research CORE3_F performance leans heavily on bybit_perp_coin (p26 +8.59% vs p24 binance_perp_stable -1.15%, p25 binance_perp_coin +1.43%, though p01 +7.15% beats all single venues in validation); (4) Hyblock-free metrics_5m retail blend (p19: +5.89% res / +5.09% val / +11.27% comb, MaxDD 6.43%) beats p01 on research and combined return, although p01 outperforms p19 in validation (+7.15% vs +5.09%, Sharpe 1.05 vs 0.73) at lower exposure (56.0% vs 73.3%)."
+      }
+    ],
+    "warnings": [
+      "Locked historical holdout (2026-07-01..2026-11-15) has NOT been executed or measured yet; only research (2023-11-01..2025-08-31, active from 2024-04-01) and validation (2025-09-01..2026-06-30) are verified in RC-0733 (R-001158/R-001159).",
+      "Retrospective archive provenance: evaluation_mode='retrospective_archive' with trials_at_time=733 (selection_trials=762) and prior H-0047 p09 feedback (cumulative test_exposure_count=13 per spec); this is repeated historical archive testing, never untouched independent evidence, and hb_funding_rate lacks a live feed so any passing holdout outcome must be labelled qualified_historical and historical_only.",
+      "Statistical confidence non-veto warning: p01 failed the validation_block_p_value diagnostic (p=0.4119 on 11/20 positive 15-day validation blocks vs Bonferroni threshold 6.56e-5; research p=0.5679 on 17/34 blocks; deflated_sharpe=0.00312; research Sharpe 0.36, validation Sharpe 1.05, combined Sharpe 0.63).",
+      "Cost and concentration diagnostics: in research, explicit fees (1.63%) plus funding (0.20%) consume 34.3% of gross price_pnl (5.33%), leaving research ex_best_month_net_return slightly negative (-0.49%, best_month_share 107.5%), and BTCUSDT contributes 69.6% (res) / 66.9% (val) / 67.8% (comb) of net return. Validation cost coverage is strong (fees 0.92%, funding -0.04%, 1.5x cost stress +6.66% [93.2% retained], +1h delay +5.99% [83.9% retained], +8h delay p04 +6.55% [91.6% retained], val ex-best-month +3.54%).",
+      "Directional leg and exposure concentration: combined net return (+10.69%) is over 100% attributable to the SHORT leg (p30 +12.03% combined, +11.45% validation) while the LONG leg (p29) lost -3.86% in validation and -1.20% combined; in validation exposure(p29)+exposure(p30)=0.7185==exposure(p01) (100% net-directional beta with zero cross-symbol hedging) and time-in-market rose from 48.8% (research) to 71.9% (validation).",
+      "Phase, horizon, venue, and Hyblock-free control sensitivity: 4h phase shift p28 failed research (-0.52%); H_ret=15 (p02) cut research net to +0.28% and +8h lag (p04) cut research net to +1.41%; research venue lift concentrates in bybit_perp_coin (p26 +8.59% vs p24 binance_perp_stable -1.15% and p25 binance_perp_coin +1.43%, though p01 +7.15% beats all solo venues in validation); Hyblock-free metrics_5m blend (p19 +5.89% res / +5.09% val / +11.27% comb) beat p01 in research and combined return while trailing p01 in validation (+7.15% vs +5.09%, Sharpe 1.05 vs 0.73).",
+      "Unobserved verification receipts in audit packet: deterministic leakcheck/prefix-invariance execution log and source-file SHA-256 matching research/H-0051/strategy_v1.py to RC-0733 were not embedded in the packet (implementation.tests lists them as pending) and should be verified by the controller before holdout unlock."
+    ]
+  }
+}
