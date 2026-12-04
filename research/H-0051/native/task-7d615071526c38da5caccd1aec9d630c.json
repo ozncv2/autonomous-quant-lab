@@ -1,0 +1,57 @@
+{
+  "task_id": "task-7d615071526c38da5caccd1aec9d630c",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "70c81d5ffb1bc7d87b534f7fd069531e8997ff3712534fa709d717e69f238735",
+  "hashes": {
+    "candidate_id": "ec897d7e9c8bd43dfe751562b1eebde146c22957f33145377df754843f778e8f",
+    "context_sha256": "f88fc10777c05d7429d029a7091cbd508b59b60dae6f00ad4e944ce03efbac86",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "daab712a56fa82fd6acec0652252f1bebf99642926bea58a147c0690c2833649",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "ec897d7e9c8bd43dfe751562b1eebde146c22957f33145377df754843f778e8f",
+    "summary": "Independent pre-holdout audit of H-0051 spec v1 sole eligible variant p01 (candidate_id ec897d7e9c8bd43dfe751562b1eebde146c22957f33145377df754843f778e8f, RC-0733, runs R-001158/R-001159) finds NO critical or major correctness, timing, causality, accounting, risk, governance, or spec-parity defects blocking progression to locked holdout. Identity and governance checks pass: candidate_id, result_sha256, policy_id (practical_historical_v1), protocol_id, split_id, and strict single-variant binding (eligible_variants=['p01']) align cleanly with zero diagnostic substitution. Static timing and causality verification confirms completed-bar 1h execution at next-bar open with zero intrabar orders, zero .open/center=/getattr usage, strictly causal available_ts <= bar_close_ms and av >= ts filtering within (block_close_ms - 1h, block_close_ms] on 07:00/15:00/23:00 UTC closes (1h pre-settlement), strictly causal rolling W_90/W_ext scaling and clip-free EMAs, full warmup after all three CORE3_F venues launch (2023-12-14 <= raw_start_ms 2023-12-15T07:00Z < mean_start_ms 2023-12-30T07:00Z < active_start_ms 2024-04-01T07:00Z), and consistent outage/vol-trim priority ordering. Justified minor code deviations from spec.pseudocode (target_weights entry point, preserving close_df.index on empty frames, and ctx.funding_rate/ctx.funding_interval_hours adaptation in non-eligible p15..p17) are disclosed and leave p01 untouched. Execution accounting and mathematical invariants check out to 16 digits: p01 passes all required practical_historical_v1 thresholds on measured research (+3.31% net, 8.09% MaxDD, 0.305x max gross) and validation (+7.15% net, 5.09% MaxDD, 0.304x max gross; combined +10.69% exact geometric compounding, 8.09% MaxDD, 0 liquidations, cost stress +6.66%, +1h delay +5.99%), exact 16-digit w(p14) == -w(p01) and w(p29) + w(p30) == w(p01) invariants hold in backtest metrics, p01 == p27 identically (confirming 3-of-3 CORE3_F availability on every active block), and hb_funding_rate (specifically COIN-M venues and pre-settlement timing) demonstrably governs p01 decisions relative to Hyblock-free controls. Only minor documentation/evidence-gap and robustness findings remain: the packet does not attach the executed deterministic leakcheck log or source/spec SHA-256 hashes for independent re-verification, and locked holdout (2026-07-01..2026-11-15) has not yet been measured.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 533,
+        "quote": "if 0 <= ci < len(vals) and np.isfinite(vals[ci]) and vals[ci] != 0.0:",
+        "issue": "Non-eligible diagnostic helper _ingest_native_funding (p15..p17 only) deviates from spec.pseudocode's non-existent ctx.funding long-format branch by reading wide ctx.funding_rate and ctx.funding_interval_hours (disclosed in implementation.deviations), and inherits a subtle exact-zero fallback: lines 533 and 544-546 skip vals[ci] == 0.0 and prefer the last non-zero value nz[-1] within (block_close_ms[b] - BLOCK_MS, block_close_ms[b]]. If ctx.funding_rate is forward-filled across hourly bars and a genuine 0.0% funding settlement occurs at 00/08/16 UTC, this fallback substitutes the prior 8h settlement rate instead of 0.0%. Additionally, line 513 zero_pad only exempts ih_num == 0.0 when r_num == 0.0, so a 0.0 interval pad on a NaN rate row would mark bad_ih. Sole eligible production candidate p01 (basis_src='hb_ind') never calls _ingest_native_funding and is completely unaffected; verification fix if p15..p17 are reused is to accept vals[ci] directly whenever r_nn[ci] is True and not zero-padded."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"tests\":[\"Pending trusted native leakcheck and historical harness\"]",
+        "issue": "Audit packet omits the executed deterministic leakcheck/prefix-invariance log and explicit file hashes (source_sha256 / spec_sha256): implementation.tests still states 'Pending trusted native leakcheck and historical harness', and harness summary records RC-0733..RC-0762 do not emit the spec-requested calm-deadband fraction (|phi_B| < 0.10) or per-settlement direction funding breakdown (only aggregate funding_paid per variant/leg). Static code inspection finds no look-ahead, timing, or prefix-invariance defect in source and confirms candidate_id/result_sha256/policy_id/protocol_id/split_id alignment on RC-0733, but the trusted controller must verify its deterministic leakcheck pass record and source/spec hashes match candidate_id before any holdout release; locked holdout (2026-07-01..2026-11-15) remains unmeasured at this pre-holdout audit stage."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"variant_id\":\"p29\" ... \"validation\":{\"net_return\":-0.03861060817338202 ... \"combined\":{\"net_return\":-0.011955498991837343",
+        "issue": "Severe directional leg asymmetry in p01: exact 16-digit additive leg decomposition (p29 + p30 == p01) shows the short leg (p30, RC-0762) generated +0.52% research, +11.45% validation (Sharpe 2.11), and +12.03% combined net return (receiving 0.52% cumulative funding), whereas the long leg (p29, RC-0761) generated +2.77% research, -3.86% validation, and -1.20% combined net return (paying 0.67% cumulative funding). Thus >100% of p01's validation and combined net profit derives from the short leg, creating regime-shift sensitivity in sustained positive-funding bull markets. Strictly diagnostic/non-veto under practical_historical_v1."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"ex_best_month_net_return\":-0.004861302600341677 ... \"best_month_share\":1.0748159299203963",
+        "issue": "Mixed research-period lift over Hyblock-free baselines, best-month research reliance, and 4h clock-phase sensitivity: in research, p01 (+3.31%, Sharpe 0.36, ex_best_month -0.49%, best_month_share 107.5%) trailed Hyblock-free pure trend p05 (+6.43%), rvol_ret p18 (+5.85%), and metrics_5m retail p19 (+5.89%, combined +11.27% with 6.43% MaxDD vs p01 +10.69% with 8.09% MaxDD), though p01 materially outperformed all three in validation (+7.15%, Sharpe 1.05) and decisively outperformed Hyblock-free Binance native funding p15 (-2.87% research) and USDT-M-only p24 (-1.15% research). Furthermore, shifting the 8h sampling clock by 4h mid-cycle (p28, shift_h=+3 -> 03/11/19 UTC) flipped research net return to -0.52% (RC-0760) and slowing trend half-life to H_ret=15 (p02) dropped research net return to +0.28%. Strictly diagnostic/non-veto under practical_historical_v1."
+      }
+    ],
+    "warnings": [
+      "Pre-holdout audit stage only: historical research (+3.31%) and validation (+7.15%) are measured in RC-0733, while locked historical holdout (2026-07-01..2026-11-15) has NOT been executed or verified yet.",
+      "Deterministic leakcheck/prefix-invariance output artifact and independent source_sha256/spec_sha256 hashes were not embedded in this audit packet; controller must confirm leakcheck pass and file hash match for ec897d7e9c8bd43dfe751562b1eebde146c22957f33145377df754843f778e8f prior to holdout release.",
+      "Statistical diagnostics (non-veto): validation_block_p_value = 0.4119 (11/20 positive 15-day blocks; research 17/34, p = 0.5679), deflated_sharpe = 0.00312 at trials_at_time = 733 (selection_trials = 762).",
+      "Research-period fragility (non-veto): low research Sharpe (0.364), negative research ex-best-month return (-0.49%, best_month_share = 107.5%), BTCUSDT profit concentration (69.6% research / 66.9% validation / 67.8% combined), and drop to +0.28% research return at H_ret = 15 (p02) or -0.52% under 4h mid-cycle shift (p28).",
+      "Directional leg concentration (non-veto): short leg p30 drives +11.45% validation / +12.03% combined net return while long leg p29 lost -3.86% in validation and -1.20% combined.",
+      "Baseline comparison nuance (non-veto): while p01 strongly beat native funding (p15: -2.87% research) and USDT-M-only (p24: -1.15% research) and led all controls in validation (+7.15% / Sharpe 1.05), Hyblock-free metrics_5m retail (p19: +5.89% res / +5.09% val / +11.27% comb, 6.43% MaxDD) achieved slightly higher combined net return with lower MaxDD.",
+      "Retrospective archive provenance: evaluated under retrospective_archive with cumulative test_exposure_count = 13 and prior H-0047 p09 historical feedback; any eventual holdout pass must be reported strictly as qualified_historical and historical_only pending live-feed verification, never untouched independent evidence."
+    ]
+  }
+}
