@@ -1,0 +1,26 @@
+{
+  "hypothesis_id": "H-0061",
+  "spec_version": 1,
+  "created": "2026-12-04T21:40:02Z",
+  "files": [
+    "research/H-0061/strategy_v1.py"
+  ],
+  "deviations": [
+    "The entry function is named target_weights(ctx, params) per the strategy contract instead of strategy(ctx, params) in the pseudocode.",
+    "import gc and gc.collect() are removed because gc is not an allowed import; large frames and intermediate arrays are released with del only.",
+    "PROFILE_CFG is built inside target_weights via a _profiles() helper instead of a module-level dict of _cfg() calls, and LIQ_COIN_SET/FUND_COIN_SET are tuples (1, 2) instead of frozenset calls, for P4A module-level purity; membership semantics are identical.",
+    "Chunked ingestion reads column arrays via to_numpy(copy=False) sliced by 2M-row windows and categorical code lookup tables instead of per-chunk DataFrame iloc slicing and pd.factorize; row selection, timing filters, dedup, corruption, minute-count, Bybit quarantine and freeze logic are unchanged."
+  ],
+  "assumptions": [
+    "ctx.hyblock('hb_liquidation') and ctx.hyblock('hb_funding_rate') return the union of rows of the three exchanges declared with dataset@exchange entries; rows are additionally filtered by exchange, symbol and variant codes inside the strategy.",
+    "Hyblock categorical columns (symbol, exchange, variant) are mapped through a lookup table built once from .cat.categories with codes>=0 masking; a non-categorical column falls back to one pd.factorize call over the full column.",
+    "Liquidation variant labels '1'..'7' (or '1.0'..'7.0') are the USD size buckets; funding rows use variant 'native'.",
+    "Numeric ts/available_ts/value columns are converted per selected chunk subset to float64 exactly as the spec pseudocode's coerce-to-float path; object-typed columns use pd.to_numeric(errors='coerce') with non-null-but-unparseable values flagged as corrupt, as in the pseudocode.",
+    "The funding and metrics_5m datasets are declared because the spec lists them for diagnostic profiles p05, p08 and p09; p01 uses only hb_liquidation, hb_funding_rate and ctx.close (for volatility sizing, price integrity and flat-price guards).",
+    "Default profile is p01 when params is None, empty, or has profile None; unknown profile names raise ValueError."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
