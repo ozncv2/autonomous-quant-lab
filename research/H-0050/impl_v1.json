@@ -1,0 +1,22 @@
+{
+  "hypothesis_id": "H-0050",
+  "spec_version": 1,
+  "created": "2026-12-04T05:26:41Z",
+  "files": [
+    "research/H-0050/strategy_v1.py"
+  ],
+  "deviations": [
+    "Renamed entrypoint from strategy(ctx, params=None) in spec.pseudocode to target_weights(ctx, params=None) to comply with the harness strategy contract.",
+    "Added 'metrics_5m' (already declared in spec.data_inputs) to DATASETS alongside the four @exchange-scoped Hyblock feeds because StrategyContext.metric() in lab/harness/api.py raises AttributeError('metric() requires DATASETS = [\"metrics_5m\"]') when 'metrics_5m' is omitted, which would crash non-eligible diagnostic controls p10..p12. Bound production variant p01 and all non-metrics_5m profiles never invoke ctx.metric(), so p01 economics and weights are bit-for-bit unchanged.",
+    "Used pandas.api.types.is_integer_dtype(idx.dtype) instead of np.issubdtype(idx.dtype, np.integer) in _index_to_utc_ms so pandas 2.x timezone-aware DatetimeTZDtype indexes do not raise TypeError, guarded ctx.close is None prior to column indexing, and avoided redundant full-frame .iloc copies in _parse_vol_table when all rows match the venue/symbol/bucket filter."
+  ],
+  "assumptions": [
+    "Harness unions multi-@exchange DATASETS slices (binance_spot and bybit_perp_coin) under base ctx.hyblock('hb_buy_volume') and ctx.hyblock('hb_sell_volume') as verified across H-0044..H-0048.",
+    "ctx.index contains strictly increasing UTC 1h bar open timestamps (int64 ms in production harness; DatetimeIndex also supported via _index_to_utc_ms), and target weights returned for bar k execute at bar k+1 open.",
+    "Default profile is 'p01' when params is None or params.get('profile') is None; all 30 frozen profiles (p01..p30) are implemented with exact anti-symmetry w(p23)==-w(p01) and exact post-clamp additivity w(p29)+w(p30)==w(p01)."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
