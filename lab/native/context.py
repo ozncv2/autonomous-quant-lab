@@ -392,8 +392,27 @@ def _split_units(key: str, value, limit: int) -> list[tuple[str, object]]:
     raise ValueError("unsplittable_context_value_exceeds_turn_budget")
 
 
+def render_output_contract(kind: str, output_schema: dict, *, extra_rules: tuple[str, ...] = ()) -> str:
+    if not isinstance(output_schema, dict) or not output_schema:
+        raise ValueError("missing_output_schema")
+    lines = [
+        (
+            f"Required finish JSON output contract for {kind} "
+            "(strict schema; obey all required fields, types, enums, patterns, bounds, "
+            "and additionalProperties:false constraints without inventing extra keys):"
+        ),
+        json.dumps(output_schema, ensure_ascii=False, separators=(",", ":"), sort_keys=True, allow_nan=False),
+    ]
+    if extra_rules:
+        lines.append("Additional validation rules enforced after finish:")
+        for rule in extra_rules:
+            lines.append("- " + rule)
+    return "\n".join(lines)
+
+
 def _pack_units(bg_units: list[tuple[str, object]], primary_units: list[tuple[str, object]],
-                first_budget: int, later_budget: int) -> list[dict]:
+                first_budget: int, later_budget: int, final_budget: int | None = None) -> list[dict]:
+    target_final = later_budget if final_budget is None else final_budget
     chunks = []
 
     def append_units(units: list[tuple[str, object]], force_new: bool = False) -> None:
@@ -431,11 +450,12 @@ def _pack_units(bg_units: list[tuple[str, object]], primary_units: list[tuple[st
                 fits_together = False
                 break
             primary_map[key] = value
-        if fits_together and _json_bytes(primary_map) <= (later_budget if chunks else first_budget):
+        solo_budget = target_final if chunks else min(first_budget, target_final)
+        if fits_together and _json_bytes(primary_map) <= solo_budget:
             if chunks:
-                budget = first_budget if len(chunks) == 1 else later_budget
+                merge_budget = min(first_budget, target_final) if len(chunks) == 1 else target_final
                 merged = {**chunks[-1], **primary_map}
-                if len(chunks[-1]) + len(primary_map) == len(merged) and _json_bytes(merged) <= budget:
+                if len(chunks[-1]) + len(primary_map) == len(merged) and _json_bytes(merged) <= merge_budget:
                     chunks[-1] = merged
                 else:
                     chunks.append(primary_map)
@@ -443,16 +463,47 @@ def _pack_units(bg_units: list[tuple[str, object]], primary_units: list[tuple[st
                 chunks.append(primary_map)
         else:
             append_units(primary_units, force_new=bool(chunks))
+    if chunks:
+        last_limit = min(first_budget, target_final) if len(chunks) == 1 else target_final
+        if _json_bytes(chunks[-1]) > last_limit:
+            items = list(chunks[-1].items())
+            if len(items) < 2:
+                raise ValueError("packed_unit_exceeds_turn_budget")
+            tail_items = []
+            for index in range(len(items) - 1, 0, -1):
+                candidate_items = [items[index], *tail_items]
+                if _json_bytes(dict(candidate_items)) <= target_final:
+                    tail_items = candidate_items
+                else:
+                    break
+            if not tail_items:
+                raise ValueError("packed_unit_exceeds_turn_budget")
+            split_at = len(items) - len(tail_items)
+            chunks[-1] = dict(items[:split_at])
+            chunks.append(dict(tail_items))
     return chunks
 
 
+def _build_chunks(cleaned: dict, first_budget: int, later_budget: int, final_budget: int,
+                  unit_limit: int) -> list[dict]:
+    bg_units = []
+    primary_units = []
+    for key, value in cleaned.items():
+        target = primary_units if key in PRIMARY_FINAL_KEYS else bg_units
+        target.extend(_split_units(key, value, unit_limit))
+    return _pack_units(bg_units, primary_units, first_budget, later_budget, final_budget=final_budget)
+
+
 def render_task_turns(kind: str, context: dict, instruction: str, skill_text: str,
-                      *, max_turn_bytes: int = MAX_TURN_PROMPT_BYTES) -> dict:
+                      *, max_turn_bytes: int = MAX_TURN_PROMPT_BYTES,
+                      output_contract: str | None = None) -> dict:
     if max_turn_bytes < 4096 or max_turn_bytes > HARD_TURN_PROMPT_BYTES:
         raise ValueError("invalid_max_turn_bytes")
     cleaned = clean_context(context)
     standing = POLICY_TEXT + "\n\n" + skill_text + "\n\nTask: " + kind + "\n" + instruction
-    single_prompt = standing + "\n\nFrozen evidence packet:\n" + _json_compact(cleaned)
+    contract_suffix = ("\n\n" + output_contract.strip()) if (output_contract and output_contract.strip()) else ""
+    contract_bytes = len(contract_suffix.encode("utf-8"))
+    single_prompt = standing + "\n\nFrozen evidence packet:\n" + _json_compact(cleaned) + contract_suffix
     if len(single_prompt.encode("utf-8")) <= max_turn_bytes:
         return {
             "mode": "single",
@@ -463,17 +514,15 @@ def render_task_turns(kind: str, context: dict, instruction: str, skill_text: st
     standing_bytes = len(standing.encode("utf-8"))
     first_budget = max_turn_bytes - standing_bytes - TURN_WRAPPER_RESERVE
     later_budget = max_turn_bytes - TURN_WRAPPER_RESERVE
+    final_budget = later_budget - contract_bytes
     if first_budget < 4096:
         raise ValueError("standing_prompt_exceeds_turn_budget")
-    unit_limit = min(first_budget, later_budget) - 256
-    bg_units = []
-    primary_units = []
-    for key, value in cleaned.items():
-        target = primary_units if key in PRIMARY_FINAL_KEYS else bg_units
-        target.extend(_split_units(key, value, unit_limit))
-    chunks = _pack_units(bg_units, primary_units, first_budget, later_budget)
+    if final_budget < 4096:
+        raise ValueError("output_contract_exceeds_turn_budget")
+    unit_limit = min(first_budget, final_budget) - 256
+    chunks = _build_chunks(cleaned, first_budget, later_budget, final_budget, unit_limit)
     if len(chunks) == 1:
-        only_prompt = standing + "\n\nFrozen evidence packet:\n" + _json_compact(chunks[0])
+        only_prompt = standing + "\n\nFrozen evidence packet:\n" + _json_compact(chunks[0]) + contract_suffix
         if len(only_prompt.encode("utf-8")) <= max_turn_bytes:
             return {
                 "mode": "single",
@@ -481,6 +530,22 @@ def render_task_turns(kind: str, context: dict, instruction: str, skill_text: st
                 "turns": [only_prompt],
                 "prompt": only_prompt,
             }
+        items = list(chunks[0].items())
+        if len(items) >= 2:
+            chunks = [dict(items[:-1]), dict(items[-1:])]
+        else:
+            smaller_limit = max(1024, (_json_bytes(chunks[0]) // 2))
+            if smaller_limit < unit_limit:
+                chunks = _build_chunks(cleaned, first_budget, later_budget, final_budget, smaller_limit)
+            if len(chunks) == 1:
+                if len(only_prompt.encode("utf-8")) <= HARD_TURN_PROMPT_BYTES:
+                    return {
+                        "mode": "single",
+                        "standing": standing,
+                        "turns": [only_prompt],
+                        "prompt": only_prompt,
+                    }
+                raise ValueError("prompt_turn_exceeds_hard_byte_limit")
     total = len(chunks)
     turns = []
     for index, chunk in enumerate(chunks, start=1):
@@ -491,13 +556,14 @@ def render_task_turns(kind: str, context: dict, instruction: str, skill_text: st
                 "Retain all data in context without analyzing or dropping fields; "
                 f"immediately call finish with {{\"received_part\":{index},\"ready\":true}}.\n\n"
             )
+            turn_text = header + encoded_chunk
         else:
             header = (
                 f"Frozen evidence packet part {index}/{total} (FINAL lossless JSON slice). "
                 f"You now hold the complete frozen evidence packet across parts 1..{total}. "
                 "Complete the task using all parts and return the required structured JSON via finish.\n\n"
             )
-        turn_text = header + encoded_chunk
+            turn_text = header + encoded_chunk + contract_suffix
         turn_bytes = len(turn_text.encode("utf-8"))
         effective_bytes = standing_bytes + 2 + turn_bytes if index == 1 else turn_bytes
         if effective_bytes > HARD_TURN_PROMPT_BYTES:

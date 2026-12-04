@@ -1,0 +1,21 @@
+{
+  "hypothesis_id": "H-0052",
+  "spec_version": 1,
+  "created": "2026-12-04T08:06:41Z",
+  "files": [
+    "research/H-0052/strategy_v1.py"
+  ],
+  "deviations": [
+    "Named the strategy entry point target_weights(ctx, params=None) instead of strategy(ctx, params=None) from spec.pseudocode to conform strictly to the harness strategy contract.",
+    "Added a mathematically bit-identical O(N) sorted fast-path with automatic np.lexsort fallback for (seb_key, av_g) run grouping and (seh_key, av_h) 1h snapshot selection in _ingest_hb_oi to avoid redundant 10.9M-row sorts while preserving exact output equivalence."
+  ],
+  "assumptions": [
+    "Exposed module-level SYMBOLS, TIMEFRAME, LEVERAGE, DATASETS, and target_weights(ctx, params=None) per StrategyContext contract, defaulting params={'profile': 'p01'} when profile is omitted.",
+    "Single @exchange-scoped hb_open_interest dataset is declared across CORE4 in DATASETS and loaded once via base ctx.hyblock('hb_open_interest') outside venue loops; metrics_5m is declared in DATASETS and accessed lazily via ctx.metric() strictly in non-eligible controls p07..p10.",
+    "All 30 profiles (sole eligible p01 and non-eligible diagnostics p02..p30) preserve strict completed-bar causal prefix-invariance, <= 0.50x cap-free target gross with defensive <= 1.0x proportional clamp prior to opposite-leg zeroing, and exact 16-digit invariants w(p14) == -w(p01) and w(p29) + w(p30) == w(p01)."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}

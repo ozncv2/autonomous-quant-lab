@@ -2,7 +2,7 @@ import hashlib
 from pathlib import Path
 
 from lab.config import load_data_config, load_system_config
-from lab.native.context import focus, history, render_task, render_task_turns
+from lab.native.context import focus, history, render_output_contract, render_task, render_task_turns
 from lab.native.queue import NativeQueue, QueueError
 from lab.native.results import result_schema
 from lab.native.settings import controller_enabled, digest, file_hash, runtime_dir, settings, source_identity
@@ -30,6 +30,15 @@ REVIEW_LENSES = {
     "audit-carbon": "Prioritize timing, data availability, causality, execution accounting and reproducibility. Still report any concrete correctness defect you identify.",
     "audit-neon": "Independently prioritize spec fidelity, exposure, cost sensitivity and implementation edge cases. Still report any concrete correctness defect you identify.",
 }
+EXPLICIT_SCHEMA_KINDS = frozenset({"idea", "synthesis"})
+ANALYSIS_EXTRA_CONTRACT_RULES = (
+    'If outcome is "candidate", both card and spec must be non-null objects; if outcome is "needs_data", data_requests must be a non-empty list.',
+    "Every executable candidate spec must include a non-null evidence_protocol.",
+    "Every item in spec.prediction must satisfy low <= high.",
+    "Parameter names in spec.parameters must be unique, and values inside each parameter must be unique.",
+    "spec.evidence_protocol.eligible_variants must contain unique zero-padded variant IDs (p01..pNN) within the total parameter combination count (product of parameter value counts, or 1 when parameters is empty).",
+    "card.data_inputs and spec.data_inputs must contain the same normalized dataset names, include at least one hb_ dataset, keep spec.leverage within the policy max_gross_exposure limit, keep total parameter combinations within implementation_limits.max_param_combinations, and use a supported timeframe from implementation_limits.timeframes and a valid gate_profile.",
+)
 
 
 def queue_for(root: Path) -> NativeQueue:
@@ -86,11 +95,16 @@ def enqueue(root: Path, queue: NativeQueue, *, kind: str, lane: str, key: str, c
         instruction = instruction + "\n" + REVIEW_LENSES.get(lane, "")
     if context.get("candidate_id"):
         hashes["candidate_id"] = context["candidate_id"]
+    schema = result_schema(kind)
+    output_contract = None
+    if kind in EXPLICIT_SCHEMA_KINDS:
+        output_contract = render_output_contract(kind, schema, extra_rules=ANALYSIS_EXTRA_CONTRACT_RULES)
     delivery = render_task_turns(
-        kind, context, INSTRUCTIONS[kind] + "\n" + instruction, protocol + "\n" + skill
+        kind, context, INSTRUCTIONS[kind] + "\n" + instruction, protocol + "\n" + skill,
+        output_contract=output_contract,
     )
     payload = {"kind": kind, "role": SKILLS[kind], "prompt": delivery["prompt"],
-               "output_schema": result_schema(kind), "hashes": hashes,
+               "output_schema": schema, "hashes": hashes,
                "context": context, "hid": hid, "round_id": round_id, "node_key": key,
                "source_commit": identity["source_commit"]}
     if delivery["mode"] == "multi_turn":
