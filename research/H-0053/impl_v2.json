@@ -1,0 +1,21 @@
+{
+  "hypothesis_id": "H-0053",
+  "spec_version": 2,
+  "created": "2026-12-04T11:10:05Z",
+  "files": [
+    "research/H-0053/strategy_v2.py"
+  ],
+  "deviations": [
+    "_ingest_metrics_5m_daily passes na_value=np.nan to to_numpy after pd.to_numeric, so nullable metric dtypes cannot raise. This only matters for the Hyblock-free controls p09 and p10. It does not change the economics of p01 or any other profile."
+  ],
+  "assumptions": [
+    "The rows from ctx.hyblock('hb_liquidation') are sorted by available_ts, as the harness's _available_rows searchsorted contract implies. If they are not, the result is still exact: the chunk-local lexsort fallback handles it, and cross-chunk duplicate slots go through the Pass-2 resolver.",
+    "The symbol, exchange and variant columns may be categorical or plain object/string columns. Categorical columns are decoded from .cat.codes through a small cached lookup table. Non-categorical columns fall back to pd.factorize on each 2M-row chunk only, never on the whole table.",
+    "Value columns (long_count, short_count, long_liquidation, short_liquidation) may be float, int or nullable extension dtypes. Each chunk is parsed for the selected rows only.",
+    "params can be None or a dict with key 'profile'. The default profile is 'p01'."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
