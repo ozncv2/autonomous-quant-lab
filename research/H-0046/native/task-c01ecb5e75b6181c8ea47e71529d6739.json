@@ -1,0 +1,78 @@
+{
+  "task_id": "task-c01ecb5e75b6181c8ea47e71529d6739",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "538a92cb52bc219a7c0e31c73bdf551afb1f91e67ceb0a78c52d9db81edb1cfc",
+  "hashes": {
+    "candidate_id": "d103a5618860b3a6ae17054049f52c0d4a0baae5c953594375b3c77fab78295b",
+    "context_sha256": "6c298e21184b2f7164c6c082e6378b67bf64c63adf2e83c3826d8565b16f1bfe",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "daab712a56fa82fd6acec0652252f1bebf99642926bea58a147c0690c2833649",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "d103a5618860b3a6ae17054049f52c0d4a0baae5c953594375b3c77fab78295b",
+    "summary": "Independent pre-holdout audit of H-0046 v1 bound candidate p01 (candidate_id d103a5618860b3a6ae17054049f52c0d4a0baae5c953594375b3c77fab78295b, result RC-0583, runs R-000924/R-000925) finds NO critical or major correctness, look-ahead leakage, timing, cost/math, exposure, or spec-deviation defects. Spec fidelity is high across all 30 profiles, constants, @exchange-scoped DATASETS, causal available_ts block alignment, dense 1h beta/vol estimation, full-W_ext Bybit 2025-02-21 quarantine, onset-bounded state machine priority order, and strict train-only priority binding of p01 (not argmax over higher-return p02 or diagnostic p29). Genuine Hyblock decision impact from hb_whale_retail_delta@binance_perp_coin and CORE3 hb_liquidation is empirically confirmed by ablations (p07, p10, p18, p20, p23, p25), and exact 16-digit anti-symmetry (p19 == -p01) and leg additivity (p29 + p30 == p01) hold across measured research results. Bound candidate p01 satisfies all measured practical_historical_v1 pre-holdout requirements: research net_return +2.17% (MaxDD 2.07%, max gross 0.350x), validation net_return +1.36% (MaxDD 1.93%, max gross 0.500x), combined MaxDD 2.32% (max gross 0.500x, 0 liquidations), with low turnover (1.80x/yr combined, fees 8.6% of gross price PnL) and resilient 1.5x cost stress (+1.29%) and +1h/+8h delay retention (+1.45%/+1.93%). Seven minor findings and diagnostic warnings are logged covering minor implementation edge cases (dual-order fast-path summation order in _ingest_hb_liq, null-guard precondition in _map_filtered, joint-EMA outage-to-flat routing in _eval_pos_pillar, diagnostic p28 Bybit boundary straddle), missing dynamic leakcheck / SHA-256 code-spec-data hash records in the frozen packet (required prior to holdout), very low sample count (5 research + 2 new validation episodes), severe 4h phase-shift (p28) and Bybit-removal (p25) fragility, ETH leg PnL concentration, and unmeasured locked holdout / historical_only status.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 433,
+        "quote": "np.all((av_ok[:-1] < av_ok[1:]) | ((av_ok[:-1] == av_ok[1:]) & (var_ok[:-1] < var_ok[1:])))",
+        "issue": "In _ingest_hb_liq, the developer expanded the O(N) fast-path deduplication check beyond spec.pseudocode (which only accepted strict ascending (var_ok, av_ok) matching np.lexsort((ts_ok, av_ok, var_ok))) to also accept strict ascending (av_ok, var_ok). While both orders mathematically guarantee 100% unique (var_ok, av_ok) pairs and exact equivalence in real arithmetic, if a future duplicate or out-of-order row beyond a truncation point T disables is_fast and falls back to lexsort((ts_ok, av_ok, var_ok)), np.bincount(b_ok, weights=sl_ok) sums the same float64 values in (var, av) order on the full series versus (av, var) order on prefix [:T], creating a potential ~1e-15 floating-point summation-order discrepancy under strict prefix-truncation checks."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 163,
+        "quote": "return lut[series.cat.codes.to_numpy()]",
+        "issue": "In _map_filtered, the CategoricalDtype branch indexes lut directly by series.cat.codes.to_numpy() without guarding against pandas' -1 missing-value sentinel, which would silently map nulls to lut[-1] instead of default_val. This is currently unreachable at all call sites because m_keep pre-filters raw using non-null sym_map/ex_map/var_map sets, making it a latent defensive-coding edge case rather than an active defect."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 890,
+        "quote": "if (not np.isfinite(m_v[-1])) or (int(np.sum(np.isfinite(m_v[sl_90]))) < MIN_W90):",
+        "issue": "In _eval_pos_pillar, pos_wd.append(v) (line 871) runs after marginal ETH/BTC W_90 counts pass (>= MIN_W90), prior to verifying joint d_ext EMA kernel coverage (den >= 0.50 * w_tot) and joint m_v finite count (>= MIN_W90). If staggered ETH/BTC gaps or a 5-6 block outage cause m_v[-1] to become NaN or joint m_v coverage to drop below MIN_W90 while marginal counts remain >= MIN_W90, pos_wd is non-empty while pos_live is empty, returning (True, True, np.nan) (pos_flat=True, immediately flattening open positions and refreshing last_valid_dec_ts) instead of an outage (False, False, np.nan). Matches spec.pseudocode verbatim and fails safe (never increases exposure)."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 1015,
+        "quote": "byb_post = int(block_start_ms[eval_c]) >= BYBIT_RESET_MS",
+        "issue": "Bybit reset detection tests block_start_ms[eval_c] >= BYBIT_RESET_MS rather than block_close_ms[eval_c] > BYBIT_RESET_MS. This is exact for eligible profiles p01..p03 (shift_h=0, aligned on 2025-02-21T00:00:00Z), but in 4h-shifted diagnostic p28 (shift_h=4) the straddling 8h block [2025-02-20T20:00Z, 2025-02-21T04:00Z] evaluates byb_post=False and blends 4h pre-reset and 4h post-reset Bybit liquidation rows without quarantine. Matches spec.pseudocode verbatim and does not affect bound candidate p01."
+      },
+      {
+        "category": "risk",
+        "severity": "minor",
+        "line": 1420,
+        "quote": "if eff_now >= 1.50 * locked_sigma:",
+        "issue": "Exposure and risk structure edge cases on bound candidate p01: (1) while gross exposure is strictly bounded <= 0.50x (verified 0.3502x research, 0.5000x validation, MaxDD 2.07%/1.93%/2.32% combined, zero liquidations), there is no price stop-loss or time-stop, so smooth low-volatility adverse ETH/BTC trends where eff_now stays below 1.50 * locked_sigma bypass Priority 3 downward vol trimming; (2) when hat_beta != 1 (e.g., beta ~ 1.20 in validation), net USD exposure (1 - beta)/(1 + beta) is nonzero, leaving residual funding sensitivity (favorable in-sample: funding_paid -0.015% research, -0.021% validation); and (3) net PnL is heavily leg-concentrated in ETHUSDT (best_symbol_share 2.24x research, 7.34x validation; p29 eth_only +4.90%/+10.52% vs p30 btc_only -2.74% research and ~-8.6% implied validation price PnL)."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 44,
+        "quote": "\"p01\": (9, 0, 0, \"wrd\", (\"binance_perp_coin\",), \"stress_non_adverse\", CORE3, +1.0, K_ONSET_STD, \"std\"),",
+        "issue": "Pre-registered 30-profile attribution diagnostics show material fragility and mixed catalyst lift for bound candidate p01 (all non-veto diagnostics under practical_historical_v1): (1) 4h UTC clock-phase shift p28 turns research negative (-0.15%, 3 episodes vs p01 +2.17%, 5 episodes); (2) dropping bybit_perp_coin (p25, NO_BYB) turns research negative (-0.56%, 3 episodes), reproducing H-0044's Bybit venue concentration; (3) onset liquidation gating reduced net return vs ungated pos_only p07 (+3.59% res / +3.48% val), continuous gate p11 (+2.95% / +3.27%), and unsigned stress p13 (+3.10% / +1.66%), though p01 reduced research MaxDD (2.07% vs 6.88%) and outperformed complement p10 (-0.54% res), Hyblock-free p18 (-3.25% val), klines_1m p20 (-9.90% val), USDT-M p23 (-2.33% val), and sign-flip p19 (-2.59% res); and (4) entries fire during liquidation stress (z_tau >= 0.50), where live slippage can exceed the static 2 bps/side harness assumption (mitigated in-archive by 1.5x cost stress +1.29%, +1h delay +1.45%, and +8h lag p04 +2.10%/+1.93%)."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"tests\":[\"Pending trusted native leakcheck and historical harness\"]",
+        "issue": "Pre-holdout verification artifacts are not attached in the frozen evidence packet: implementation.tests remains marked pending, and dynamic runtime prefix-truncation leakcheck output plus SHA-256 code_hash/spec_hash/data_hash attestations (beyond candidate_binding.result_sha256) are absent. Research-zone 16-digit unit invariants (p19 == -p01 and p29 + p30 == p01) are empirically confirmed from RC-0583/RC-0601/RC-0611/RC-0612, while validation was not executed for failed research diagnostics p19/p30. Trusted controller must confirm dynamic leakcheck and full SHA-256 hash alignment before any locked holdout evaluation."
+      }
+    ],
+    "warnings": [
+      "Locked holdout (2026-07-01..2026-11-15) has not been evaluated yet; RC-0583 covers only research (+2.17%) and validation (+1.36%). Retrospective Hyblock archive data without a live feed requires reporting any future passing candidate strictly as qualified_historical and historical_only.",
+      "Dynamic runtime prefix-truncation leakcheck output and SHA-256 code_hash/spec_hash/data_hash attestations are not included in the frozen packet (implementation.tests states 'Pending trusted native leakcheck and historical harness'); do not mark these checks passed until verified by the trusted controller prior to holdout.",
+      "Very small sample size and high multiple-testing burden on bound candidate p01: only 5 research episodes (10 trades, 8 closed, 11 active exposure blocks) and 2 new validation episodes (4 trades, 6 closed including 1 position carried across the research/validation boundary, 10 active exposure blocks) — 7 episodes / 14 trades total; validation Sharpe 0.592, block p_value 0.377, deflated_sharpe 0.00103 across trials_at_time=583 (selection_trials=612), cumulative retrospective test_exposure_count=11, and 0/5 prior ETH-BTC pairs qualified in locked holdout.",
+      "High month and single-leg concentration: best_month_share is 68.4% in research and 54.9% in validation (ex_best_month_net_return remains positive at +0.66% research, +0.60% validation, +2.03% combined), while ETHUSDT accounts for 223.9% of research PnL and 734.5% of validation PnL (p29 eth_only +4.90% / +10.52% vs p30 btc_only -2.74% research).",
+      "Pre-registered diagnostic fragility (non-veto): 4h UTC phase shift p28 (-0.15% research) and no-Bybit p25 (-0.56% research) both fail research; +hb_top_trader_positions p21 (-5.49% research) drags WRD relative to -hb_global_accounts p22 (+8.05% / +0.25%); and p01 onset liquidation gating trails ungated pos_only p07 (+3.59% / +3.48%), continuous gate p11 (+2.95% / +3.27%), and unsigned stress p13 (+3.10% / +1.66%) in net return.",
+      "Liquidation-burst slippage risk: entries deliberately trigger during elevated liquidation stress (z_tau >= +0.50), where live taker slippage can exceed the static 2 bps/side harness assumption (even 1.5x cost stress assumes only 3 bps/side slippage; in-archive 1.5x cost stress retains +1.29% and +1h/+8h lags retain +1.45%/+1.93%).",
+      "Shared-anchoring provenance disclosure: round-000023 proposals converged via shared anchoring to round-000022 notes rather than independent corroboration."
+    ]
+  }
+}

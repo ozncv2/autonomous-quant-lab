@@ -1,0 +1,49 @@
+{
+  "task_id": "task-3f103ad4b0a51ac065ac1ec728b39b40",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "3785bdcf78b07d8cb3ca80252d1d293667aaf5451c238f216b823dbf49ab1178",
+  "hashes": {
+    "candidate_id": "d103a5618860b3a6ae17054049f52c0d4a0baae5c953594375b3c77fab78295b",
+    "context_sha256": "6c298e21184b2f7164c6c082e6378b67bf64c63adf2e83c3826d8565b16f1bfe",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "daab712a56fa82fd6acec0652252f1bebf99642926bea58a147c0690c2833649",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "d103a5618860b3a6ae17054049f52c0d4a0baae5c953594375b3c77fab78295b",
+    "summary": "Independent pre-holdout audit of H-0046 spec v1 bound candidate p01 (candidate_id d103a5618860b3a6ae17054049f52c0d4a0baae5c953594375b3c77fab78295b, result RC-0583, validation run R-000925) found NO critical or major correctness, leakage, timing, spec, or risk-bound defects. Completed-bar 1h execution (bar_close_ms = bar_ts_ms + 3_600_000, zero .open accessors, next-bar-open weights), causal available_ts same-block searchsorted alignment, single-pass rolling W_90/W_180 calibration, full-W_ext Bybit 2025-02-21 quarantine, priority state-machine ordering, and practical_historical_v1 train-only priority binding (p01 first passing in ['p01','p02','p03']) all conform to spec v1. Accounting and unit invariants check out on measured research+validation results: 7 bps/side fee+slippage matches turnover identically, continuous research+validation compounding is exact to 16 digits, p19 == -p01 anti-symmetry and p29 + p30 == p01 leg additivity hold to machine precision, p01 (5) + p10 (9) == p07 (14) research episodes, and both Hyblock inputs (hb_whale_retail_delta@binance_perp_coin and CORE3 hb_liquidation) materially drive trade decisions. Bound p01 passes all measured research and validation required checks (+2.17% research net return, 2.07% MaxDD, 0.35x max gross; +1.36% validation net return, 1.93% MaxDD, 0.50x max gross; 2.32% combined MaxDD; 0 liquidations). Locked holdout (2026-07-01..2026-11-15) is NOT yet measured, and dynamic runtime leakcheck plus SHA-256 code/spec/data hash confirmation were not attached in the packet and must be verified by the trusted harness prior to holdout evaluation. Substantial non-veto diagnostic warnings apply (7 total pair episodes, 2 new validation episodes, low validation Sharpe 0.59, high block p-values, weak catalyst lift vs ungated p07/continuous p11/unsigned p13/rvol_ret p17, Bybit and 4h-phase fragility, ETH-leg concentration, historical_only status, and cumulative test_exposure_count = 11).",
+    "findings": [
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"tests\":[\"Pending trusted native leakcheck and historical harness\"]",
+        "issue": "The frozen evidence packet does not include a dynamic runtime prefix-truncation leakcheck report or standalone code_hash/spec_hash/data_hash digests (implementation.tests still reads pending). Static review confirms strictly causal completed-bar timing, available_ts alignment, rolling single-pass W_90/W_180 calibration, and matching candidate_id/result_id/run_id/policy_id/protocol_id/split_id/result_sha256 bindings for p01 (RC-0583, R-000925), but an unprovided check cannot be marked passed. Verification criterion: confirm a passing dynamic runtime leakcheck on research/H-0046/strategy_v1.py (p01) and verify SHA-256 code/spec/data hash alignment to candidate_id before locked holdout execution."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 432,
+        "quote": "is_fast = bool(np.all((av_ok[:-1] < av_ok[1:]) | ((av_ok[:-1] == av_ok[1:]) & (var_ok[:-1] < var_ok[1:])))) or bool(np.all((var_ok[:-1] < var_ok[1:]) | ((var_ok[:-1] == var_ok[1:]) & (av_ok[:-1] < av_ok[1:]))))",
+        "issue": "In _ingest_hb_liq, the developer added an (av_ok, var_ok) strict-monotonicity fast path alongside the spec pseudocode's (var_ok, av_ok) check. Both branches mathematically guarantee zero duplicate (variant, available_ts) pairs and preserve deduplication semantics, but if a truncated prefix satisfies is_fast=True while a later out-of-order/duplicate row beyond the truncation point forces np.lexsort((ts_ok, av_ok, var_ok)) in the full run, np.bincount(b_ok, weights=sl_ok) sums the identical non-negative floats in (var, av) order instead of (av, var) order, creating a theoretical ~1e-15 float64 rounding sensitivity (not look-ahead). Verification criterion: confirm zero prefix-truncation weight divergence in the trusted runtime leakcheck."
+      },
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": 1015,
+        "quote": "byb_post = int(block_start_ms[eval_c]) >= BYBIT_RESET_MS",
+        "issue": "In _eval_cat_pillar, byb_post checks block_start_ms[eval_c] >= BYBIT_RESET_MS (matching spec pseudocode). For eligible profiles p01..p03 (shift_h=0), BYBIT_RESET_MS (2025-02-21T00:00:00Z) lands cleanly on an 8h block boundary, so there is zero impact on the bound candidate. However, on shifted diagnostic p28 (shift_h=4, blocks closing 04/12/20 UTC), the straddling block (2025-02-20T20:00Z, 2025-02-21T04:00Z] has block_start_ms < BYBIT_RESET_MS < block_close_ms, causing byb_post=False for that single block and mixing 4h pre-reset with 4h post-reset Bybit liquidation rows before quarantine engages at 12:00Z. Verification criterion: if shifted-phase diagnostics are ever reused in a future hypothesis, trigger byb_post on block_close_ms[eval_c] > BYBIT_RESET_MS."
+      }
+    ],
+    "warnings": [
+      "Holdout NOT YET MEASURED: only research (2023-11-01..2025-08-31) and validation (2025-09-01..2026-06-30) are measured in RC-0583; locked holdout (2026-07-01..2026-11-15) remains unmeasured and requires prior runtime leakcheck and SHA-256 code/spec/data hash confirmation.",
+      "Severe sample sparsity and weak statistical confidence on bound p01 (RC-0583): only 7 total pair episodes (14 leg trades) over ~2.08 active years (5 research episodes / 10 trades, 2 new validation episodes / 4 leg entries plus 1 research carry-over pair closing in validation for 6 closed leg trades); research/validation active blocks = 11/10 with block sign-test p-values 0.50 / 0.377, validation Sharpe 0.5918 (< 1.0), and deflated_sharpe = 0.00103 at trials_at_time = 583 (selection_trials = 612).",
+      "Mixed liquidation-catalyst lift on p01 (H_pos=9): ungated positioning-only p07 (+3.59% res / +3.48% val / +7.20% comb, Sharpe 0.63), unbounded continuous gate p11 (+2.95% / +3.27% / +6.32%, Sharpe 0.65), pure unsigned stress p13 (+3.10% / +1.66% / +4.81%, Sharpe 0.74), count_geom p15 (+2.94% / +1.87% / +4.87%, Sharpe 0.89), and Hyblock-free volatility+return catalyst p17 (+3.80% / +1.02% / +4.86%, Sharpe 0.76) all exceeded p01 (+2.17% / +1.36% / +3.56%, Sharpe 0.59) on research and combined net return, though p01 lowered MaxDD/turnover, beat its 0%-overlap complement p10 (-0.54% res), beat 100% Hyblock-free controls p18 (-3.25% val) and p20 (-9.90% val), beat USDT-M p23 (-2.33% val), and survived +8h lag (p04: +2.10% / +1.93%), 1.5x cost stress (+1.29%), +1h delay (+1.45%), and return orthogonalization (p24: +1.34% / +1.02%).",
+      "High sensitivity to venue and UTC phase on 5-episode research sample: removing bybit_perp_coin from hb_liquidation (p25, NO_BYB) or shifting 8h boundaries by 4h (p28, shift_h=4) drops research episodes from 5 to 3 and flips research net return negative (-0.56% and -0.15%, respectively).",
+      "Single-leg PnL concentration and component drag: ETHUSDT accounts for best_symbol_share = 2.24x (research), 7.34x (validation), and 4.22x (combined) of p01 net return (p29 eth_only earned +4.90% res / +10.52% val while p30 btc_only lost -2.74% res and ~-9% implied val); +hb_top_trader_positions alone (p21) failed research (-5.49%) while -hb_global_accounts (p22) carried the positioning edge (+8.05% res / +0.25% val).",
+      "Repeated historical archive exposure and historical_only caveat: retrospective_archive campaign has cumulative test_exposure_count = 11 with 0/5 prior beta-neutral pairs passing locked holdout, and Hyblock archive feeds were fetched retrospectively with no live feed, so any passing outcome must be reported strictly as qualified_historical and historical_only."
+    ]
+  }
+}
