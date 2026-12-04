@@ -1,0 +1,50 @@
+{
+  "task_id": "task-02fea28d4f91dacf9187a0c3cfec3d99",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "da27ab4d6b507fe4106ded10a433c3b46c81dee97b48ba7a2e15e394a64cd7be",
+  "hashes": {
+    "candidate_id": "88c3f91471908c3fa98c90a24b0fa509b13ede189a5d3f49a171e4c0cb7c1755",
+    "context_sha256": "563038251435084fc23056afe4e8120f70a96e0e2bcfcc8546faebec80251b02",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "20f96e3bd6a94307b5edf3c3c958e350649b4b4dfc9204bd6626c9ff79aae519",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "88c3f91471908c3fa98c90a24b0fa509b13ede189a5d3f49a171e4c0cb7c1755",
+    "summary": "Independent audit of H-0058 spec v1, variant p01 (RC-0943, validation run R-001494). The candidate ID matches the binding. I found no critical or major defect in correctness, timing, cost or spec fidelity. Timing: Hyblock rows are counted only on the 24h block that ends at the 07:00 UTC decision bar's close (cid_av == cid_bar, av <= day_close_ms). The funding windows (06-07, 14-15, 22-23 UTC, i.e. av in (06:00, 07:00] and so on) all close by 07:00. The W_90 median and scale, the truncated EMA ('full'[:n] convolution) and both freeze quarantines look only backwards. sigma_eff uses only past 1h closes. Weights are sent on completed bars and filled at the next bar's open, with no intrabar orders. Fees, slippage and funding are applied by the harness. Exposure: at most 0.175 per symbol and 0.35x gross by design, with a 1.0x clamp. The observed maximum is 0.2002x. The code follows the frozen pseudocode. The three declared deviations do not change output: the target_weights entry name, np.asarray in place of to_numpy, and the final isfinite guard. Both signal axes come only from Hyblock tables (hb_top_trader_positions@binance_perp_coin and hb_funding_rate indicative rate), so Hyblock really drives every decision. Measured so far: research net +0.365%, validation net +2.07%, max drawdown 6.2% / 1.7% / 6.2% (combined), and all required gate checks pass for train and validation. The historical test period has not been measured for this candidate and must not be assumed positive. Any pass should be reported only as qualified_historical and historical_only, and as a repeated historical test, not untouched independent evidence (campaign test_exposure_count = 14).",
+    "findings": [
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": null,
+        "quote": "p01 is falsified as a genuine Hyblock mechanism if it fails to beat 100% Hyblock-free Binance native twin metrics_5m(-P_usdt) x native funding (p05)",
+        "issue": "The card names its own primary falsifier and it was triggered. p01 (combined +2.44%) does worse than every Hyblock-free control: the native metrics_5m x native funding twin p05 (+7.76% combined, +7.30% validation), native global L/S p07 (+7.43%), the klines trend p08 (+6.71%) and p09 (+5.34%). Under the card's own wording, p01 is 'falsified as a genuine Hyblock mechanism'. Under practical_historical_v1 this is a diagnostic, not a veto, and Hyblock inputs still drive every decision. It should still be disclosed in any promotion note."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": null,
+        "quote": "enter_or_flip_long_(+1,_q1_coin_m_carry_hedge_shorting)_when_q_carry_>=_+0.25",
+        "issue": "The two-sided Q1/Q3 mechanism is effectively one-sided. The long-only leg p29 made 1 trade in research (net -0.08%) and never reached validation. The short-only leg p30 has exactly the same validation metrics as p01 (net 0.020694589142058017, 3 trades), so p01 held no longs in validation. The claimed 'Q1 carry-hedge long' channel is essentially untested, and the result comes from a conditional short on BTC/ETH."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": 26,
+        "quote": "STAT_BASE_PCT = 0.01",
+        "issue": "STAT_BASE_PCT = 0.01 treats indicative_funding_rate on all three venues (binance_perp_coin, bybit_perp_coin, binance_perp_stable) as percent per 8h cycle, and the 1h windows assume the 00/08/16 UTC settlement grid. The catalog gives percent units for hb_funding_rate but also says units are 'Hyblock's own per exchange'. The code does not check scale or settlement interval per venue. If a venue changed unit or interval, the statutory anchor and the windows would be misplaced. This is not shown to be a real defect for BTC/ETH; the developer should confirm with a per-venue summary of indicative-rate values from research data only."
+      }
+    ],
+    "warnings": [
+      "Historical test (2026-07-01..2026-11-15) not yet measured for this candidate; train and validation passes say nothing about test positivity.",
+      "Repeated historical archive testing (campaign test_exposure_count=14, selection_trials=972, deflated Sharpe 0.00125); do not present as untouched independent evidence; report as qualified_historical / historical_only.",
+      "Research profit is thin and concentrated: net +0.365%, profit factor 0.98, best_month_share 7.19, ex-best-month research net -3.08%, best symbol BTCUSDT 92% share.",
+      "Very small samples: 10 research trades, 3 validation entries (4 closed), 21/16 observation blocks, validation block p-value 0.227, validation Sharpe 0.75. Warnings only.",
+      "Validation results for p01, p16, p25 and p30 match to 16 digits; the validation outcome rests on a handful of discrete daily entries.",
+      "Sign-flip diagnostic p26 (research -0.86%) and neighbouring smoothing horizons p02/p03 (both positive) behave as expected; delay and 1.5x cost stress stay positive (+2.11% / +2.04%).",
+      "Hyblock positioning and funding were fetched by the vendor after the fact and may include later corrections; live-feed verification is needed before any production claim."
+    ]
+  }
+}
