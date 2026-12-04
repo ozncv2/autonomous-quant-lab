@@ -50,6 +50,8 @@ def system(tmp_root, monkeypatch):
             lines[index] = "developer_static_retry = false"
         elif name == "verify_backtest_enabled":
             lines[index] = "verify_backtest_enabled = false"
+        elif name in {"developer_enabled", "audit_enabled"}:
+            lines[index] = name + " = false"
         elif name in {"data_dir", "locked_dir"}:
             lines[index] = name + " = " + json.dumps(str(root / ("data" if name == "data_dir" else "locked")))
     configuration.write_text("\n".join(lines) + "\n")
