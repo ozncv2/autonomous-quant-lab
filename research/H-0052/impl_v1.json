@@ -1,18 +1,19 @@
 {
   "hypothesis_id": "H-0052",
   "spec_version": 1,
-  "created": "2026-12-04T08:06:41Z",
+  "created": "2026-12-04T09:05:03Z",
   "files": [
     "research/H-0052/strategy_v1.py"
   ],
   "deviations": [
-    "Named the strategy entry point target_weights(ctx, params=None) instead of strategy(ctx, params=None) from spec.pseudocode to conform strictly to the harness strategy contract.",
-    "Added a mathematically bit-identical O(N) sorted fast-path with automatic np.lexsort fallback for (seb_key, av_g) run grouping and (seh_key, av_h) 1h snapshot selection in _ingest_hb_oi to avoid redundant 10.9M-row sorts while preserving exact output equivalence."
+    "Named the strategy entry point target_weights(ctx, params=None) instead of strategy(ctx, params=None) from spec.pseudocode to conform to the harness strategy contract; the body is otherwise the frozen pseudocode logic.",
+    "Replaced np.unique run grouping on (seb_key, av_g) and the unconditional np.lexsort on (seh_key, av_h) in _ingest_hb_oi with a sortedness-checked O(N) fast path that falls back to the identical stable np.lexsort; run starts, counts and last-per-key selection are bit-identical to the pseudocode output."
   ],
   "assumptions": [
-    "Exposed module-level SYMBOLS, TIMEFRAME, LEVERAGE, DATASETS, and target_weights(ctx, params=None) per StrategyContext contract, defaulting params={'profile': 'p01'} when profile is omitted.",
-    "Single @exchange-scoped hb_open_interest dataset is declared across CORE4 in DATASETS and loaded once via base ctx.hyblock('hb_open_interest') outside venue loops; metrics_5m is declared in DATASETS and accessed lazily via ctx.metric() strictly in non-eligible controls p07..p10.",
-    "All 30 profiles (sole eligible p01 and non-eligible diagnostics p02..p30) preserve strict completed-bar causal prefix-invariance, <= 0.50x cap-free target gross with defensive <= 1.0x proportional clamp prior to opposite-leg zeroing, and exact 16-digit invariants w(p14) == -w(p01) and w(p29) + w(p30) == w(p01)."
+    "Module-level SYMBOLS, TIMEFRAME, LEVERAGE, DATASETS and target_weights(ctx, params=None) are exposed per the StrategyContext contract; params defaults to profile p01 when profile is omitted, and unknown profiles raise ValueError.",
+    "hb_open_interest is declared as four @exchange-scoped CORE4 entries in DATASETS and read once via the base name ctx.hyblock('hb_open_interest') outside any venue loop; the close column with variant 'none' is used. metrics_5m is declared and accessed via ctx.metric() only inside non-eligible Hyblock-free controls p07..p10.",
+    "ctx.close.index holds int64 UTC millisecond bar opens; bar close is open + 3,600,000 ms. Each 12h block statistic uses only rows with available_ts <= that block's close bar, and decisions at bar k are emitted as bar-k weights that the harness executes at the open of bar k+1.",
+    "All 30 profiles keep causal prefix invariance, target gross <= 0.50x from locked_g <= 0.50 with unit-gross legs, a defensive proportional <= 1.0x row clamp applied before opposite-leg zeroing, and exact invariants w(p14) == -w(p01) and w(p29) + w(p30) == w(p01)."
   ],
   "data_anomalies": [],
   "tests": [
