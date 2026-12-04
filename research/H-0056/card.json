@@ -2,8 +2,8 @@
   "id": "H-0056",
   "title": "BTC ve ETH'de 23:00 UTC COIN3 perakende konumlanma ve uzlasma oncesi fonlama zirve kapisi (1s/1g)",
   "created": "2026-12-04T15:01:43Z",
-  "updated": "2026-12-04T15:20:52Z",
-  "status": "implemented",
+  "updated": "2026-12-04T15:35:06Z",
+  "status": "gate_failed",
   "family": "basis",
   "mechanism": "In BTCUSDT and ETHUSDT perpetual futures, multi-week directional returns reflect the interaction of two distinct, live-recorded Hyblock market-structure timescales absent from native Binance spot/USDT-M feeds: (1) slow multi-venue COIN-M retail disposition positioning (hb_global_accounts across binance_perp_coin, bybit_perp_coin, and okx_perp_coin, where physical coin-margined retail accounts systematically sell early into sustained rallies and buy dips against downtrends), and (2) imminent 1-hour pre-settlement funding-rate blowouts across USDT-M and COIN-M venues (hb_funding_rate.indicative_funding_rate across CORE3_F = binance_perp_stable, binance_perp_coin, bybit_perp_coin in the 22:00-23:00 UTC window right before 00:00 UTC settlement). Prior repository evidence shows why naive linear summation fails: holdout-rejected H-0051 summed trend-aligned return with contrarian funding symmetrically (0.5*(phi_R + phi_B)), causing moderate positive bull-market funding to choke long entries and drag its long leg (-3.86% validation), while in-flight H-0055 tests funding-only cross-venue dispersion without positioning. Replacing symmetric cancellation with a dead-zone asymmetric pre-settlement climax gate (dead zone |Z_f| <= 1.25 where funding penalty is exactly zero; climax exit and entry veto at |Z_f| >= 1.50 driven with 60.3% immediate impulse weight on the 22:00-23:00 UTC window) preserves healthy bull-market longs through moderate positive funding and +0.01% calm deadbands while flattening vulnerable positions 1 hour before punishing funding settlements and overcrowded reversals, and boosting contrarian entries only when retail crowding and extreme carry align.",
   "data_inputs": [
