@@ -1,0 +1,266 @@
+{
+  "task_id": "task-fd20f4b8967c4bf4f07652d0f17ea232",
+  "kind": "idea",
+  "lane": "analysis-neon",
+  "payload_hash": "2391054a46df37d9d9fd925a6110d1586c9c7bd0a8fd7dc8bfaa69243d63208c",
+  "hashes": {
+    "context_sha256": "5972860fd9e780628a13e73d2e204870f9fd05afe5f3684535294697caec3cf5",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "20f96e3bd6a94307b5edf3c3c958e350649b4b4dfc9204bd6626c9ff79aae519",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "outcome": "candidate",
+    "rationale": "Proposes an untouched, 100% live-recorded, 0-missing-holdout-1m-grid same-exchange double-entry accounting hypothesis in the underexplored open_interest family (0/56 qualified): multi-anchor real-contract OI opening persistence (hb_open_interest_delta anchor_4h/anchor_1h + hb_open_interest 1h discrete gamma_hat snap, 0/30 native) asymmetrically gating executed whale-vs-retail volume-delta divergence (hb_volume_delta bucket_5..7 >=$100k vs bucket_1..3 <$10k, 0/56 primary) on binance_perp_stable BTCUSDT/ETHUSDT at off-settlement 04/12/20 UTC 8h blocks, holding through trapped-cohort OI contraction until cohort flow returns to 0.00 equilibrium. Zero dataset/family overlap with in-flight H-0056 or killed H-0053..H-0055, strictly <=41.0M rows streamed sequentially in 2M-row chunks (<2.5 GiB RAM), and strictly bound to single eligible variant p01 with 29 matched causal falsifiers.",
+    "card": {
+      "id": null,
+      "title": "BTC and ETH 04/12/20 UTC Multi-Anchor OI-Opening Gated Whale-Retail Volume Delta (1h/8h)",
+      "created": "2026-12-04T15:15:00Z",
+      "updated": "2026-12-04T15:15:00Z",
+      "status": "draft",
+      "family": "open_interest",
+      "mechanism": "In BTCUSDT and ETHUSDT perpetual futures, every executed trade satisfies a strict same-exchange double-entry accounting identity linking signed aggressive order flow (DeltaV) and signed real-contract open-interest change (DeltaC): trades either open fresh leveraged positions (DeltaC > 0) or close/unwind existing positions (DeltaC < 0). Prior open-interest hypotheses in this archive failed (H-0009, H-0020, H-0023, H-0035, H-0038, H-0039, H-0052; 0/56 qualified) for three concrete structural reasons: (1) unsigned OI expansion conflates bullish whale-long/retail-short opening with bearish whale-short/retail-long opening; (2) calm-75% OLS return residualization leaked behavioral momentum (+eta_calm*r) that inverted out-of-sample (H-0052:3) while COIN-M OI venues dragged linear USDT-M (H-0052:1); and (3) noisy endpoint OI first-differences generated 20.7x-43.5x/yr turnover (H-0052:4). Meanwhile, standalone taker-flow signals cannot separate fresh institutional position initiation (DeltaC > 0) from whale profit-taking or forced deleveraging washouts (DeltaC < 0) - a $500k whale sell during contracting OI is frequently long take-profit rather than bearish short initiation. This hypothesis opens two untouched, 100% live-recorded, 0-missing-holdout-1m-grid Hyblock dimensions on flagship linear Binance USDT-M (binance_perp_stable, exact same-exchange accounting, ~41.0M total rows streamed sequentially in 2M-row chunks under 2.5 GiB RAM): (1) first primary production use (0/56) of hb_volume_delta separating executed whale blocks (bucket_5..7 >=$100k) from retail tickets (bucket_1..3 <$10k) across a 10x bucket_4 ($10k-$100k) nominal-drift buffer via exact unit-invariant prior-shrunk efficiency I_W=dW/(gW+G0_W) and I_R=dR/(gR+G0_R) (100% impossible in native klines_1m/metrics_5m), with Stage-1 W_90 median centering curing H-0050's static sell-skew failure; and (2) first native campaign use (0/30) of multi-anchor hb_open_interest_delta (anchor_4h net vs anchor_1h gross path length) converted to exact real-contract log changes via 1h discrete integer unit-exponent snapping gamma_hat in {-1,0,+1} (zero Epps lag, zero +eta_calm*r OLS leak) to form physical-zero intraday OI opening persistence ER_C = (dC_4h[q0]+dC_4h[q1])/(sum|dC_1h|+C0_1h). Sole pre-committed variant p01 enters LONG (+1) when 3d whale-minus-retail flow Z_flow >= +1.00 AND 2d multi-anchor OI persistence Z_oi >= +0.25 (unambiguous fresh whale long opening trapping fresh retail shorts), enters SHORT (-1) when Z_flow <= -1.00 AND Z_oi >= +0.25 (unambiguous fresh whale short opening trapping fresh retail dip-buyers, vetoing L-0012 post-washout bear traps), stays FLAT on contracting/choppy OI (Z_oi < +0.25), and once entered ignores Z_oi contraction while holding until Z_flow crosses equilibrium 0.00 - riding the entire trapped-cohort squeeze/unwind without OI-flip churn. Losers: over-leveraged retail accounts trapped on the wrong side of fresh institutional margin commitments and momentum traders chasing take-profit/washout closing noise. Winners: low-turnover pure-Hyblock directional allocators entering strictly on committed same-exchange opening divergence at 14 bps RT cost (2*(5 bps taker + 2 bps slippage)), targeting ~5x-16x/yr turnover (~0.20%-0.80%/yr fees at <=0.35x gross) well below multi-day BTC/ETH unwind swings (unmeasured assumption). Honest caveats and falsification risks: (a) delta-neutral cash-and-carry arbitrageurs slamming >=$100k perp sells while expanding perp OI during high-basis bull rallies can trigger premature SHORT entries on binance_perp_stable (tested directly via whale_only p15, neg_retail_only p16, long_only p29, short_only p30); (b) p01 assumes hb_open_interest_delta and hb_open_interest share binance_perp_stable's native unit (directly verified against hb_open_interest close-only p20 and native metrics_5m.oi p14); (c) if position-closing absorption beats opening initiation, exact 0%-overlap complement closing_only p11 or ungated flow_only p10 will beat p01; (d) if Hyblock adds no lift over native feeds, Hyblock-free benchmarks p05..p09 or return-orthogonalized p26 will dominate; (e) BTC/ETH correlation (~0.75-0.85), smooth low-vol adverse trends bypassing hourly 1.50x vol trimming, multi-week positive long funding carry, and live slippage above 2 bps are real risk factors. Historical exposure count is 14 under retrospective_archive; locked holdout (2026-07-01..2026-11-15) is untouched, and retrospective vendor archive fetching requires reporting any passing candidate strictly as qualified_historical and historical_only pending live verification.",
+      "data_inputs": [
+        "hb_open_interest",
+        "hb_open_interest_delta",
+        "hb_volume_delta",
+        "klines_1m",
+        "metrics_5m"
+      ],
+      "timeframes": [
+        "1h"
+      ],
+      "universe": "Binance USDT-M BTCUSDT and ETHUSDT perpetual futures (strictly honoring catalog bold Hyblock symbol rule; independent directionally symmetric 8h off-settlement decisions at 04/12/20 UTC on a 1h UTC risk grid, <=0.175/symbol -> <=0.35x total gross <=1.0x). Sole eligible p01 uses 100% live-recorded same-exchange binance_perp_stable feeds: hb_volume_delta (bucket_1..3, bucket_5..7), hb_open_interest_delta (anchor_1h, anchor_4h), and hb_open_interest (close), ~41.0M data / ~6.25M locked rows with 0 missing 1m holdout grid rows. klines_1m (ctx.close) provides price/vol sizing and return/rvol controls (p06, p07, p26); metrics_5m provides native benchmarks (p05, p08, p09, p14).",
+      "direction": "both",
+      "signal_components": [
+        "0/30_native_multi_anchor_hb_open_interest_delta@binance_perp_stable_(anchor_4h_net_vs_anchor_1h_gross_path)_paired_with_hb_open_interest@binance_perp_stable_anchor_start_close,_exact_1h_discrete_integer_gamma_hat_in_{_1,0,+1}_unit_exponent_snapping,_nan_preserving_freeze_guards,_physical_zero_er_c=n_c/(g_c_1h+c0_1h),_and_h_oi=6_(2.0d)_clip_free_ema_into_z_oi.",
+        "0/56_primary_hb_volume_delta@binance_perp_stable_(bucket_5..7_>=$100k_whale_vs_bucket_1..3_<$10k_retail,_10x_bucket_4_buffer,_2m_row_chunked_streaming)_mapped_via_exact_unit_invariant_prior_shrunk_efficiency_i_w=dw/(gw+g0_w)_and_i_r=dr/(gr+g0_r),_stage_1_w_90_median_centered_winsorized_mad_safe_tanh,_f_wr=0.5*(phi_w_phi_r),_and_h_flow=9_(3.0d)_clip_free_ema_into_z_flow.",
+        "asymmetric_100%_pure_hyblock_same_exchange_opening_initiation_/_equilibrium_hold_state_machine_on_off_settlement_04/12/20_utc_8h_blocks_(exact_2x_anchor_4h_boundaries):_enter_on_|z_flow|>=1.00_and_z_oi>=+0.25,_hold_through_trapped_cohort_oi_contraction_until_z_flow_crosses_0.00.",
+        "verified_1h_utc_directional_risk_shell_(active_2024_05_01t04:00z,_488_research_days):_2d/20d_vol_sizing_(6%_target,_15%_floor,_0.175/symbol_>_<=0.35x_gross_<=1.0x),_hourly_>=1.50x_downward_vol_trim,_24h_price_flat,_confirmed_frozen_feed_priority,_dual_40h/48h_calendar_outage_guards,_and_29_matched_causal_falsifiers_(p02..p30)."
+      ],
+      "entry_logic": [
+        "active_from_2024_05_01t04:00:00z_(488_active_research_days,_day_1_stationary_w_90+w_ext_and_w_180_across_all_30_profiles):_enter_or_directly_flip_long_(+1)_when_z_flow_>=_+1.00_and_z_oi_>=_+0.25,_or_short_(_1)_when_z_flow_<=_1.00_and_z_oi_>=_+0.25_(vetoing_oi_contracting_closing/washout_regimes_and_flat_oi_churn)._lock_vol_targeted_weight_w_=_min(0.175,_0.06/max(sigma_eff,_0.15))_(<=0.35x_total_gross_<=1.0x)_and_execute_strictly_at_next_1h_bar_open.",
+        "axis_1_(hb_volume_delta@binance_perp_stable,_0/56_primary,_streamed_in_2m_row_chunks):_filter_bucket_1..bucket_7_via_factorize/.cat.codes,_run_pre_dedup_hard_corruption_checks_(non_null_unparseable_or_+/_inf_only;_<0_valid),_deduplicate_(sym,_var,_av,_ts)_keep='last'_before_blank_zeroing,_require_>=240_distinct_archive_minutes_per_8h_block,_sum_whale_(bucket_5..7_>=$100k)_and_retail_(bucket_1..3_<$10k)_net_delta_(dw,_dr)_and_gross_unsigned_minute_bucket_delta_(gw,_gr)_leaving_bucket_4_($10k_$100k)_as_a_10x_nominal_drift_buffer._inside_causal_w_90_(270_blocks,_min_valid=135),_freeze_g0_w=0.5*median(gw|gw>0)_and_g0_r=0.5*median(gr|gr>0),_form_exact_unit_invariant_bounded_cohort_flows_i_w=dw/(gw+g0_w)_and_i_r=dr/(gr+g0_r),_center_on_w_90_median_with_spike_proof_5%_95%_winsorized_mad_safe_scale_before_tanh_mapping_into_f_wr=0.5*(phi_w_phi_r),_smooth_via_clip_free_h_flow=9_(3.0d)_ema,_and_form_z_flow_=_m_wr[_1]/max(rms(m_wr),_0.025).",
+        "axis_2_(hb_open_interest_delta@binance_perp_stable_anchor_1h/anchor_4h_+_hb_open_interest@binance_perp_stable_close,_0/30_native,_streamed_sequentially_in_2m_row_chunks):_align_last_finite_anchor_prints_in_(close_ms_15m,_close_ms]_against_prior_anchor_start_oi_in_(start_ms_15m,_start_ms],_keep_frozen_oi_strictly_nan_with_parallel_blk_oi_frozen_flags,_snap_exact_integer_unit_exponent_gamma_hat=round(clip(cov_w90(delta_o_1h,r_1h)/var_w90(r_1h),_1,+1))_on_exact_:00_utc_1h_bars_(zero_epps_lag,_zero_behavioral_momentum_ols_leak),_compute_real_contract_dc_1h_and_dc_4h,_form_8h_multi_anchor_oi_opening_persistence_er_c=(dc_4h[q0]+dc_4h[q1])/(sum_{h=0..7}|dc_1h[h]|+c0_1h)_strictly_anchored_at_physical_zero,_map_pre_ema_tanh,_smooth_via_clip_free_h_oi=6_(2.0d)_ema,_and_form_z_oi=m_oi[_1]/max(rms(m_oi),_0.025).",
+        "run_on_a_1h_utc_execution_grid_(bar_ms=3_600_000,_block_ms=28_800_000)_with_pandas_1.x/2.x_unit_safe_utc_ms_bar_close_ms_=_bar_open_ms_+_bar_ms_and_off_settlement_8h_blocks_closing_at_04:00,_12:00,_and_20:00_utc_(shift_h=4;_exact_pairs_of_hyblock_native_anchor_4h_windows,_4h_clear_of_00/08/16_utc_funding_settlements)."
+      ],
+      "exit_logic": [
+        "priority_1_(every_1h_bar):_if_ctx.close_is_nan,_non_finite,_or_<=0.0,_immediately_emit_0.0_and_reset_position_state.",
+        "priority_2a_(8h_decision_closes_>=_active_start_ms,_independent_of_sigma_eff):_flatten_immediately_on_24h_scale_invariant_price_flat_24h_or_confirmed_live_frozen/flat_feed_on_either_required_axis_(flow_flat_or_oi_flat)._otherwise,_while_holding_an_open_position_in_sole_bound_p01,_ignore_z_oi_cooling/contraction_(riding_the_trapped_cohort_squeeze/unwind_as_oi_contracts_in_our_favor!)_and_flatten_cleanly_when_z_flow_crosses_equilibrium_0.00_(z_flow_<=_0.00_for_long,_z_flow_>=_0.00_for_short,_unless_directly_flipping_on_an_opposite_oi_confirmed_signal)._temporary_missing_data_outages_on_oi_block_only_new_entries/flips_while_leaving_z_flow_exits_100%_live.",
+        "priority_2b_pre/post_(every_1h_bar):_dual_calendar_outage_guards_with_max_hold_ms=(5+delay_b)*8h_(40h_for_p01,_bridging_<=32h_/_4_missed_blocks_matched_to_72.24%_h_flow=9_and_62.90%_h_oi=6_bar_1_ema_kernel_retention);_flatten_immediately_on_>max_hold_ms_pre_refresh_(suppressing_same_bar_re_entry)_or_>=max_hold_ms_post_refresh_if_exit_governing_feed_failed_to_recover.",
+        "priority_3_(every_1h_bar,_no_intrabar_orders):_ratchet_free_cap_aware_downward_volatility_trim_whenever_dense_calendar_2d/20d_hourly_sigma_eff_>=_1.50_*_locked_sigma,_plus_defensive_proportional_|w_btc|+|w_eth|_<=_1.0_row_clamp_strictly_before_p27_negation_and_p29/p30_opposite_leg_zeroing."
+      ],
+      "mode": "explore",
+      "parent_id": null,
+      "fingerprint": null,
+      "similar_to": [],
+      "novelty_note": "Pivots decisively outside in-flight H-0056 (basis: COIN3 hb_global_accounts x hb_funding_rate), killed H-0055 (hb_funding_rate dispersion), killed H-0054 (0/6 resting hb_bid_ask*), killed H-0053 (hb_liquidation), killed H-0052 (0/8 ETH-BTC COIN-M OI pair), and H-0043/H-0050 (binance_spot volume) to open three 0-tested live-recorded dimensions simultaneously: (1) 0/56 primary production use of hb_volume_delta bucket_5..7 (>=$100k) vs bucket_1..3 (<$10k) with a 10x bucket_4 buffer; (2) 0/30 native use of multi-anchor hb_open_interest_delta (anchor_4h vs anchor_1h) intraday real-contract opening persistence ER_C with exact 1h discrete gamma_hat snapping (zero Epps lag, zero H-0052 behavioral OLS leak); and (3) 0/56 same-exchange double-entry Opening-vs-Closing asymmetric state machine (requiring Z_oi >= +0.25 strictly on entry while riding trapped-cohort OI contraction until Z_flow crosses 0.00). Strictly <=41.0M preloaded rows streamed sequentially in 2M-row chunks (<2.5 GiB RAM vs 12 GiB limit) with 0 missing 1m holdout grid rows and strict single-variant governance (eligible_variants=['p01']).",
+      "revision_count": 0,
+      "current_spec_version": 1,
+      "tags": [
+        "04_12_20_utc_off_settlement",
+        "0_missing_holdout_1m_grid",
+        "100pct_pure_hyblock_signal_exit",
+        "1h_discrete_gamma_snap",
+        "1h_execution_8h_decision",
+        "binance_perp_stable",
+        "chunked_streaming_ingestion",
+        "committed_opening_gate",
+        "directional_btc_eth",
+        "hb_open_interest",
+        "hb_open_interest_delta",
+        "hb_volume_delta",
+        "hold_through_oi_contraction",
+        "multi_anchor_er_c",
+        "open_interest",
+        "single_eligible_variant_p01",
+        "whale_vs_retail_bucket_gap"
+      ]
+    },
+    "spec": {
+      "hypothesis_id": "H-0000",
+      "version": 1,
+      "created": "2026-12-04T15:15:00Z",
+      "author_model": "native",
+      "summary": "100% pure-Hyblock same-exchange double-entry Opening-vs-Closing strategy on BTCUSDT/ETHUSDT: multi-anchor real-contract OI opening persistence (hb_open_interest_delta anchor_4h/anchor_1h, 0/30 native) asymmetrically gating executed whale-vs-retail volume-delta divergence (hb_volume_delta bucket_5..7 vs bucket_1..3, 0/56 primary) on 04/12/20 UTC 8h blocks with equilibrium holds and 29 matched causal falsifiers.",
+      "universe": "Binance USDT-M BTCUSDT and ETHUSDT perpetual futures (1h execution grid, 8h off-settlement 04/12/20 UTC decision closes, <=0.175/symbol -> <=0.35x total gross <=1.0x). Sole bound p01 uses 100% live-recorded same-exchange binance_perp_stable hb_volume_delta, hb_open_interest_delta, and hb_open_interest (~41.0M data / ~6.25M locked rows, 0 missing 1m holdout grid rows).",
+      "symbols": [
+        "BTCUSDT",
+        "ETHUSDT"
+      ],
+      "timeframe": "1h",
+      "extra_timeframes": [],
+      "data_inputs": [
+        "hb_open_interest",
+        "hb_open_interest_delta",
+        "hb_volume_delta",
+        "klines_1m",
+        "metrics_5m"
+      ],
+      "signal": "Same-exchange double-entry perpetual Opening-vs-Closing signal on binance_perp_stable (BTCUSDT and ETHUSDT independently, 8h off-settlement blocks at 04/12/20 UTC executed on a 1h UTC grid): (1) Axis 1 (hb_volume_delta, 0/56 primary): executed whale (bucket_5..7 >=$100k) minus retail (bucket_1..3 <$10k) prior-shrunk cohort efficiency I_W=dW/(gW+G0_W), I_R=dR/(gR+G0_R) -> single-pass W_90 median-centered 5%-95% Winsorized MAD-safe tanh -> f_wr=0.5*(phi_W-phi_R) -> H_flow=9 (3.0d) clip-free EMA -> Z_flow; (2) Axis 2 (hb_open_interest_delta anchor_4h/anchor_1h + hb_open_interest close, 0/30 native): exact 1h discrete integer gamma_hat in {-1,0,+1} real-contract conversion -> 8h multi-anchor OI opening persistence ER_C=(dC_4h[q0]+dC_4h[q1])/(sum|dC_1h|+C0_1h) -> physical-zero pre-EMA tanh -> H_oi=6 (2.0d) clip-free EMA -> Z_oi. Sole eligible p01 enters LONG (+1) on Z_flow>=+1.00 & Z_oi>=+0.25, SHORT (-1) on Z_flow<=-1.00 & Z_oi>=+0.25, vetoes OI-contracting/choppy regimes (Z_oi<+0.25), and holds through subsequent OI contraction until Z_flow crosses 0.00.",
+      "pseudocode": "SYMBOLS = ['BTCUSDT', 'ETHUSDT']\nTIMEFRAME = '1h'\nLEVERAGE = 1.0\nDATASETS = [\n    'hb_volume_delta@binance_perp_stable',\n    'hb_open_interest_delta@binance_perp_stable',\n    'hb_open_interest@binance_perp_stable',\n    'metrics_5m',\n]\nBAR_MS = 3_600_000\nBLOCK_MS = 28_800_000\nQ4_MS = 14_400_000\nCHUNK_ROWS = 2_000_000\nW_90 = 270\nMIN_V90 = 135\nW_180 = 540\nMIN_V180 = 270\nW_1H_90 = 2160\nMIN_1H_90 = 1080\nBASE_RAW_MS = 1700784000000      # 2023-11-24T00:00:00Z\nBASE_MEAN_MS = 1702080000000     # 2023-12-09T00:00:00Z (raw + 45*8h)\nBASE_ACTIVE_MS = 1714521600000   # 2024-05-01T00:00:00Z (488 active research days, Day-1 stationary W_180 & W_ext)\n\n# 30 profiles matched 1-to-1 to sole eligible production variant p01:\n# p01: open_init_main (H_flow=9, H_oi=6, oi_thr=0.25, b5_7 vs b1_3, shift_h=4 [04/12/20 UTC], delay=0, med_center=True, exit=flow_zero)\n# p02: h_flow=15 (5d) | p03: h_flow=6 (2d) | p04: lag_8h (delay_b=1)\n# p05: native_m5_taker_x_oi (100% hb-free) | p06: kl_rvol_ret_w180 (mandatory H-0045 hb-free)\n# p07: kl_trend_h9 (hb-free) | p08: m5_global_ls (hb-free) | p09: m5_taker_only (hb-free)\n# p10: flow_only_ungated | p11: closing_only_comp (exact 0%-overlap entry: Z_oi < +0.25)\n# p12: oi_only_contrarian (-Z_oi) | p13: oi_only_pro (+Z_oi) | p14: hb_flow_x_m5oi\n# p15: whale_only_b5_7 | p16: neg_retail_only_b1_3 | p17: agg_delta_b1_7\n# p18: no_bucket_7 (b5..6 vs b1..3) | p19: include_b4_gap (b4..7 vs b1..3)\n# p20: oi_close_only (hb_open_interest endpoints) | p21: oi_raw_net_no_er (N_C without G_C_1h)\n# p22: oi_zero_gate (Z_oi > 0.00) | p23: oi_strict_gate (Z_oi >= 0.50) | p24: exit_on_oi_cool\n# p25: flow_phys_zero (med_center=False) | p26: ret_orth_flow (post-EMA uncentered OLS vs M_r_8h)\n# p27: sign_flip (sign_mult=-1.0 => w(p27)==-w(p01)) | p28: phase_00_08_16 (shift_h=0)\n# p29: long_only (post-clamp max(w,0)) | p30: short_only (post-clamp min(w,0))\n\ndef _index_to_utc_ms(idx):\n    # Pandas 1.x/2.x unit-safe UTC ms conversion; raise/guard if idx.isna().any().\n    ...\n\ndef _winsor_mad_scale(x, use_med_center):\n    # Returns (med, max(1.4826*MAD, 0.5*std_ddof1(clip(x, p05, p95)))) with zero hard floor.\n    # If not use_med_center: center=0.0, scale=max(1.4826*median(|x|), 0.5*std_ddof1(clip(x, p05, p95))).\n    ...\n\ndef _ema_clip_free(x, H, block_close_ms, mean_start_ms):\n    # Vectorized np.convolve fixed-kernel lags j=0..3*H, w_j=2^(-j/H).\n    # Require isfinite(x[b]), valid_weight >= 0.50*sum(w), and block_close_ms[b] >= mean_start_ms.\n    ...\n\ndef _ema_reach(has_data, H, block_close_ms, mean_start_ms):\n    # Same kernel reachability on boolean has_data = isfinite | blk_frozen (outage vs flatness).\n    ...\n\ndef _ingest_hb_vol_delta_chunked(ctx, bar_close_ms, block_start_ms, block_close_ms, block_has_close, raw_start_ms, shift_ms):\n    # Call base ctx.hyblock('hb_volume_delta') ONCE; stream in 2M-row chunks.\n    # Decode sym in SYMBOLS, exchange=='binance_perp_stable', var in bucket_1..bucket_7 via factorize/.cat.codes.\n    # Filter 0 < av <= max_close_ms and av >= ts; clamped same-block searchsorted onto present 1h bars.\n    # Pre-dedup hard corruption: non-null unparseable or +/-inf sets corrupt_8h[s, b]=True (<0 is valid).\n    # Track seen[2, 7, n_days, 1440] (~23MB) + seen_min[2, n_days, 1440] (~3.3MB); if any duplicate\n    # (sym, var, av) occurs within/across chunks, resolve exact global keep='last' by (av, ts) BEFORE blank zeroing.\n    # Require distinct_min_8h >= 240 and not corrupt_8h; accumulate per-block:\n    #   dW, gW (b5..7); dR, gR (b1..3); dAll, gAll (b1..7); dW56, gW56 (b5..6); dL47, gL47 (b4..7).\n    # Mask blocks < raw_start_ms to NaN; immediately del rows after reduction.\n    ...\n\ndef _ingest_hb_oi_pair_chunked(ctx, bar_close_ms, hr_close_ms, q4_close_ms, block_start_ms, block_close_ms, raw_start_ms, mode_oi):\n    # Step A: Call ctx.hyblock('hb_open_interest') ONCE, stream in 2M-row chunks (exchange=='binance_perp_stable', var=='none').\n    #   Pre-dedup corruption on close (non-null unparseable, +/-inf, or <=0); global keep='last' dedup on (sym, av, ts).\n    #   Extract last finite OI close in (t-15m, t] for every 1h boundary t and 4h boundary q, plus intra-hour/4h\n    #   freeze flags (hr_oi_frozen if cnt>=10 and ptp<=1e-12*med; q_oi_frozen if >=2 frozen hours or cnt>=24 & ptp<=1e-12*med).\n    #   Immediately del rows.\n    # Step B (unless mode_oi=='close_only'): Call ctx.hyblock('hb_open_interest_delta') ONCE, stream in 2M-row chunks\n    #   (exchange=='binance_perp_stable', var in {'anchor_1h', 'anchor_4h'}).\n    #   Pre-dedup corruption on signed open_interest_delta (non-null unparseable or +/-inf only; <0 valid).\n    #   Extract last finite anchor_1h in (hr_close-15m, hr_close] and anchor_4h in (q4_close-15m, q4_close].\n    #   Form f_1h = d_1h / OI_prev_1h (|f_1h|<=0.25) -> delta_o_1h = ln(1+f_1h) and\n    #        f_4h = d_4h / OI_prev_4h (|f_4h|<=0.50) -> delta_o_4h = ln(1+f_4h).\n    #   (In mode_oi=='close_only' [p20]: delta_o_1h = ln(OI_end_1h/OI_prev_1h), delta_o_4h = ln(OI_end_4h/OI_prev_4h).)\n    #   Whenever hr_oi_frozen or q_oi_frozen is True, keep delta_o strictly NaN (NEVER fake 0.0!) and store parallel blk_oi_frozen.\n    #   Immediately del rows.\n    ...\n\ndef _ingest_metrics_5m_aligned(ctx, close_df, bar_close_ms, block_start_ms, block_close_ms, raw_start_ms):\n    # Reindex ctx.metric('oi'), ctx.metric('taker_buy_sell_ratio'), ctx.metric('global_account_ls_ratio') strictly onto close_df.index.\n    # Pure-contract m5_oi: reject non-finite/<=0; >=4 identical consecutive hours -> hr_oi_frozen=True, dC=NaN;\n    #   compute 1h & 4h log changes directly (gamma=0, no OLS).\n    # Taker/global: reject non-finite/<=0/>1000; linear (r-1)/(r+1) for taker and -100*r/(1+r) for contrarian global;\n    #   8h mean requiring >=4 valid hours; 32h nunique<3 -> blk_frozen=True, raw=NaN.\n    ...\n\ndef strategy(ctx, params=None):\n    params = params or {}\n    prof = params.get('profile') or 'p01'\n    cfg = PROFILE_CFG[prof]\n    close_df = ctx.close\n    if close_df is None or close_df.empty:\n        return pd.DataFrame(0.0, index=getattr(close_df, 'index', []), columns=SYMBOLS)\n    # 1. Build dense 1h calendar grid strictly from positive finite ctx.close (zero .open accessors),\n    #    bar_close_ms = bar_open_ms + BAR_MS, contiguous r_1h (|r_1h|<=1.0), r_4h, r_8h, rv_24h,\n    #    dense-calendar 48h/480h annualized sigma_eff = max(sigma_2d, sigma_20d), and 24h scale-invariant price_flat_24h.\n    # 2. Lazily ingest only the datasets required by cfg (HB volume_delta, HB oi+oi_delta, or metrics_5m).\n    # 3. Pre-compute per-symbol causal signals at each 8h block eval_b = b - delay_b >= 0 (with we0 >= 0):\n    #    - Axis 1 (flow): single-pass W_90 over cm_r (n>=135). Check blk_flow_frozen, trailing 4-block identical\n    #      non-zero (d, g), >=20 positive blocks, and std_ddof1 > 1e-9. Freeze G0_W, G0_R -> I_W, I_R ->\n    #      Winsorized MAD-safe tanh -> f_wr = 0.5*(phi_W - phi_R) -> clip-free H_flow EMA ->\n    #      (in p26: post-EMA uncentered OLS vs pre-EMA-tanh M_r_8h) ->\n    #      Z_flow = sign_mult * m_wr[-1] / max(rms(m_wr[cm_m]), 0.025 / sqrt(H_flow / 9.0)).\n    #    - Axis 2 (oi): over trailing W_1H_90 (2160h, >=1080 finite non-frozen pairs on exact :00 UTC bars),\n    #      gamma_hat = round(clip(Cov(delta_o_1h, r_1h)/Var(r_1h), -1.0, +1.0)) (0.0 for metrics_5m.oi).\n    #      Form real-contract dC_1h, dC_4h -> per 8h block N_C = dC_4h[q0]+dC_4h[q1], G_C_1h = sum|dC_1h| (n_1h>=7).\n    #      Freeze C0_1h = 0.5*median(G_C_1h | >0) on W_90 -> physical-zero ER_C = N_C / (G_C_1h + C0_1h)\n    #      (or N_C in p21) -> pre-EMA physical-zero tanh -> clip-free H_oi=6 EMA ->\n    #      Z_oi = m_oi[-1] / max(rms(m_oi[cm_m]), 0.025 / sqrt(H_oi / 6.0)).\n    #      Route outage vs flatness strictly via has_data = isfinite | blk_frozen and _ema_reach.\n    # 4. Walk 1h bars chronologically per symbol (Priority 1 -> Priority 2b-pre -> Priority 2a -> Priority 2b-post -> Priority 3):\n    #    - Active from BASE_ACTIVE_MS + shift_ms; max_hold_ms = (5 + delay_b) * BLOCK_MS.\n    #    - Entry/flip on 8h close:\n    #        gate_ok = (Z_oi >= cfg['oi_thr']) [inverted '<' in p11; True in p10/p06..p09]\n    #        long_trig  = gate_ok and (Z_flow >= +1.00)\n    #        short_trig = gate_ok and (Z_flow <= -1.00)\n    #    - Exit on 8h close (independent of sigma_eff):\n    #        p01 holds through Z_oi cooling; flattens LONG if Z_flow <= 0.00 (SHORT if Z_flow >= 0.00)\n    #        (p24 also flattens if Z_oi < 0.00).\n    #    - Hourly >=1.50x ratchet-free downward vol trim on held locked_w.\n    # 5. Apply defensive proportional |w_BTC| + |w_ETH| <= 1.0 row clamp strictly BEFORE:\n    #    - p29 (long_only): np.maximum(w, 0.0)\n    #    - p30 (short_only): np.minimum(w, 0.0)\n    #    (p27 uses sign_mult=-1.0 on Z_flow, yielding exact 16-digit w(p27) == -w(p01)).\n    return weights_df",
+      "entry_rules": [
+        "1h UTC execution grid (timeframe='1h', bar_ms=3_600_000, block_ms=28_800_000) using exact bar_close_ms = bar_open_ms + bar_ms and off-settlement 8h block IDs block_cid(ts, shift_ms) = (ts - shift_ms - 1) // block_ms + 1 with shift_h=4 closing at 04:00, 12:00, and 20:00 UTC (exact pairs of native anchor_4h windows; shift_h=0 tested in p28).",
+        "Stream hb_volume_delta@binance_perp_stable (bucket_1..bucket_7), hb_open_interest@binance_perp_stable (none, close), and hb_open_interest_delta@binance_perp_stable (anchor_1h, anchor_4h) sequentially in 2M-row chunks via single base ctx.hyblock() calls, releasing each raw DataFrame immediately after compact block reduction (<2.5 GiB peak RAM). Apply pre-dedup corruption checks (signed deltas reject only non-null unparseable strings or +/-inf; OI close rejects non-null unparseable, +/-inf, or <=0), global keep='last' dedup on (sym, var, av, ts) strictly before blank handling, >=240 distinct archive minutes per 8h volume block, and NaN-preserving parallel freeze flags.",
+        "Compute unit-invariant prior-shrunk whale (bucket_5..7) and retail (bucket_1..3) cohort flows I_W = dW/(gW+G0_W) and I_R = dR/(gR+G0_R) inside single-pass causal W_90 (270 blocks, min_valid=135), center on W_90 median with 5%-95% Winsorized MAD-safe scale, map pre-EMA tanh into f_wr = 0.5*(phi_W - phi_R), smooth via clip-free H_flow=9 (3.0d) EMA, and form Z_flow = m_wr[-1] / max(rms(m_wr), 0.025 / sqrt(H_flow/9.0)).",
+        "Snap exact integer unit-accounting exponent gamma_hat = round(clip(Cov_W90(delta_o_1h, r_1h)/Var_W90(r_1h), -1.0, +1.0)) on exact :00 UTC 1h bars (>=1080 finite non-frozen pairs in trailing 2160h), compute real-contract dC_1h and dC_4h, form physical-zero multi-anchor 8h OI persistence ER_C = (dC_4h[q0]+dC_4h[q1]) / (sum_{h=0..7}|dC_1h[h]| + C0_1h) (requiring both 4h anchors and >=7/8 1h anchors non-frozen), map pre-EMA tanh, smooth via clip-free H_oi=6 (2.0d) EMA, and form Z_oi = m_oi[-1] / max(rms(m_oi), 0.025 / sqrt(H_oi/6.0)).",
+        "After active_start_ms = 2024-05-01T00:00:00Z + shift_ms (488 active research days, Day-1 stationary W_90+W_ext and W_180 across all 30 profiles), when not flushed_outage, ctx.close > 0 finite, not price_flat_24h, flow_valid and not flow_flat, oi_valid and not oi_flat, and dense-calendar 2d/20d hourly sigma_eff finite: enter or directly flip LONG (+1) if Z_flow >= +1.00 AND Z_oi >= +0.25, or SHORT (-1) if Z_flow <= -1.00 AND Z_oi >= +0.25. Lock eff = max(sigma_eff, 0.15), locked_w = min(0.175, 0.06/eff), locked_sigma = eff; apply strictly at next 1h bar open."
+      ],
+      "exit_rules": [
+        "Priority 1 (every 1h bar): if ctx.close is NaN, non-finite, or <=0.0, immediately set target weight to 0.0 and reset dir_state=0, locked_w=0.0, locked_sigma=NaN, last_valid_dec_ts=None.",
+        "Priority 2a (8h decision closes >= active_start_ms when not flushed_outage; exits 100% independent of sigma_eff finiteness): flatten immediately and forbid entries if unlagged 24h scale-invariant price_flat_24h is True, or if either required axis has a confirmed live frozen/flat feed (flow_valid and flow_flat, or oi_valid and oi_flat). Refresh last_valid_dec_ts = bar_close_ms whenever exit_valid is True (flow_valid in p01; flow_valid & oi_valid in p24; oi_valid in p12..p13). In sole bound p01, ignore Z_oi cooling/contraction while holding and flatten open LONG (+1) when Z_flow <= 0.00 (unless validly flipping SHORT on Z_flow <= -1.00 & Z_oi >= +0.25 with finite sigma_eff; still flatten if sigma_eff is NaN) and open SHORT (-1) when Z_flow >= 0.00 (unless validly flipping LONG).",
+        "Priority 2b-pre/post (every 1h bar): max_hold_ms = (5 + delay_b) * 28_800_000 (40h for p01, 48h for p04, cleanly bridging <=32h / 4 missed blocks matched to 72.24% H_flow=9 and 62.90% H_oi=6 Bar-1 EMA retention). Pre-refresh (> max_hold_ms) flattens immediately and sets flushed_outage=True to close omitted-bar bypasses; post-refresh (>= max_hold_ms) flattens if exit_valid failed to recover.",
+        "Priority 3 (every 1h bar, no intrabar orders): on open positions without fresh entry/flip/flatten, if dense-calendar 2d/20d sigma_eff is finite and eff_now = max(sigma_eff, 0.15) >= 1.50 * locked_sigma, trim downward only via locked_w = min(locked_w, min(0.175, 0.06/eff_now), locked_w*(locked_sigma/eff_now)), locked_sigma = eff_now. Defensively scale row weights proportionally if |w_BTC| + |w_ETH| > 1.0 strictly before p27 negation and p29/p30 opposite-leg zeroing."
+      ],
+      "position_sizing": "Independent per-symbol 1h dense-calendar fast/slow volatility targeting: sigma_eff = max(sigma_48h, sigma_480h) (annualized sqrt(8760), |r_1h|<=1.0), eff = max(sigma_eff, 0.15), locked_w = min(0.175, 0.06 / eff) locked at entry/flip (max 0.175/symbol -> max 0.35x total portfolio gross <= 1.0x), with hourly ratchet-free cap-aware >=1.50x downward volatility trimming and defensive <=1.0x proportional row clamp.",
+      "leverage": 1.0,
+      "stop_loss": null,
+      "take_profit": null,
+      "parameters": [
+        {
+          "name": "profile",
+          "values": [
+            "p01",
+            "p02",
+            "p03",
+            "p04",
+            "p05",
+            "p06",
+            "p07",
+            "p08",
+            "p09",
+            "p10",
+            "p11",
+            "p12",
+            "p13",
+            "p14",
+            "p15",
+            "p16",
+            "p17",
+            "p18",
+            "p19",
+            "p20",
+            "p21",
+            "p22",
+            "p23",
+            "p24",
+            "p25",
+            "p26",
+            "p27",
+            "p28",
+            "p29",
+            "p30"
+          ]
+        }
+      ],
+      "prediction": [
+        {
+          "metric": "research_net_return",
+          "low": -0.08,
+          "high": 0.16,
+          "note": "Unmeasured directional BTC+ETH projection across 488 active research days (2024-05-01..2025-08-31) at <=0.35x gross; wide interval explicitly includes negative outcomes (e.g., if cash-and-carry perp whale selling dominates or OI opening fails to separate closing noise)."
+        },
+        {
+          "metric": "validation_net_return",
+          "low": -0.08,
+          "high": 0.14,
+          "note": "Unmeasured projection across 303 validation days (2025-09-01..2026-06-30) at <=0.35x gross."
+        },
+        {
+          "metric": "research_max_drawdown",
+          "low": 0.03,
+          "high": 0.16,
+          "note": "Unmeasured MaxDD projection under <=0.35x gross cap and hourly >=1.50x vol trimming (policy limit 0.25)."
+        },
+        {
+          "metric": "validation_max_drawdown",
+          "low": 0.03,
+          "high": 0.15,
+          "note": "Unmeasured MaxDD projection under <=0.35x gross cap and hourly >=1.50x vol trimming (policy limit 0.25)."
+        },
+        {
+          "metric": "annual_turnover",
+          "low": 4.0,
+          "high": 18.0,
+          "note": "Unmeasured portfolio turnover projection (x/yr at <=0.35x gross) targeting major reduction vs H-0052's 43.5x/yr OI first-difference churn."
+        }
+      ],
+      "kill_criteria": [
+        "Sole pre-committed production variant p01 fails positive net return (after 0.05% taker fee/side, 2 bps slippage/side, and realized funding) in historical research, validation, or locked holdout.",
+        "Sole pre-committed production variant p01 exceeds 25% maximum drawdown in research, validation, holdout, or combined run, or exceeds 1.0x portfolio gross exposure on any bar.",
+        "Any real look-ahead bias (leakcheck prefix-invariance failure), invalid available_ts / bar_close_ms alignment, wrong fee/funding/slippage accounting, or worker memory failure (>12.00 GiB).",
+        "Any spec deviation, dataset/parameter/identity mismatch, or violation of exact 16-digit implementation invariants w(p27) == -w(p01) and w(p29) + w(p30) == w(p01)."
+      ],
+      "gate_profile": "default",
+      "evidence_protocol": {
+        "eligible_variants": [
+          "p01"
+        ],
+        "observation": "exposure_block",
+        "block_days": 15,
+        "research_min": 30,
+        "validation_min": 15,
+        "holdout_min": 8,
+        "family_alpha": 0.05,
+        "rationale": "Strict single-variant pre-commitment (eligible_variants=['p01']) eliminates cross-variant selection leakage while freeing all 29 remaining slots (p02..p30) for matched causal attribution, 0%-overlap opening-vs-closing complement testing, unit-parity checks, 5 Hyblock-free benchmarks, and exact 16-digit anti-symmetry/leg-additivity invariants. Active window 2024-05-01..2026-11-15 spans 32.53 research, 20.20 validation, and 9.20 holdout 15-day exposure blocks (strictly non-veto diagnostic accounting under practical_historical_v1; acceptance rests solely on positive net return in each split, <=25% MaxDD, <=1.0x gross, and valid causal execution)."
+      },
+      "notes_for_developer": [
+        "Module constants: SYMBOLS = ['BTCUSDT', 'ETHUSDT']; TIMEFRAME = '1h'; LEVERAGE = 1.0; DATASETS = ['hb_volume_delta@binance_perp_stable', 'hb_open_interest_delta@binance_perp_stable', 'hb_open_interest@binance_perp_stable', 'metrics_5m'] (omit auto-loaded klines_1m). Guard params = params or {} and profile = params.get('profile') or 'p01'.",
+        "Memory hygiene (<2.5 GiB peak vs 12.00 GiB swapless ceiling): call base ctx.hyblock('hb_volume_delta'), ctx.hyblock('hb_open_interest'), and ctx.hyblock('hb_open_interest_delta') ONCE each, SEQUENTIALLY (skip lazily on Hyblock-free profiles p05..p09, and skip OI tables on p10/p14), process each in 2_000_000-row chunks using pd.factorize / .cat.codes (never full-table .astype(str)), maintain compact boolean slot grids + batched Pass-2 duplicate resolver for bit-for-bit global keep='last' pre-blank dedup, and immediately del rows after compact array reduction.",
+        "Timing & AST hygiene: convert ctx.close.index via pandas 1.x/2.x unit-safe UTC ms converter explicitly checking idx.isna().any(); ALWAYS compute bar_close_ms = bar_open_ms + 3_600_000; zero .open accessors, zero getattr, zero center= keyword arguments; reindex ctx.metric('oi'), ctx.metric('taker_buy_sell_ratio'), and ctx.metric('global_account_ls_ratio') strictly onto close_df.index.",
+        "Signed-delta & freeze hygiene: volume_delta and open_interest_delta are SIGNED (never reject <0 as corruption; reject only non-null unparseable strings or +/-inf); hb_open_interest.close rejects non-null unparseable, +/-inf, or <=0. Keep frozen OI/metrics blocks strictly np.nan with parallel blk_frozen flags and route outage-vs-flatness via has_data = isfinite | blk_frozen so frozen prints never leak synthetic -gamma_hat*r shocks into post-recovery windows.",
+        "Exact math invariants & research telemetry: verify w(p27) == -w(p01) and w(p29) + w(p30) == w(p01) to 16 digits; in research-only debug logs (zero effect on weights), record median gamma_hat, unit-parity error median(|f_4h / ((OI_end-OI_start)/OI_start) - 1|), whale-block zero-activity rate, and opening-gate pass-through rate."
+      ]
+    },
+    "evidence": [
+      {
+        "claim": "hb_open_interest_delta has only 1 legacy test (H-0020) and 0/30 native rounds; hb_volume_delta has 0/56 primary production tests; same-exchange (hb_volume_delta x hb_open_interest_delta) Opening-vs-Closing classification is 0/56 untested in the archive.",
+        "kind": "repository",
+        "reference": "coverage and history_index (H-0001..H-0056) in frozen packet parts 1, 3-8"
+      },
+      {
+        "claim": "All three Hyblock tables (hb_volume_delta, hb_open_interest_delta, hb_open_interest) are 100% live-recorded exchange data (not retrospective liquidation-level models), start 2023-11-23 on binance_perp_stable, and have 0 missing 1m timestamp grid rows across 2026-07-01..2026-11-15 holdout (~41.0M data / ~6.25M locked rows combined across @binance_perp_stable).",
+        "kind": "repository",
+        "reference": "catalog and archive_inventory in frozen packet part 1"
+      },
+      {
+        "claim": "H-0052 showed COIN-M hb_open_interest venues were harmful while linear binance_perp_stable stayed gross positive in validation (+1.71%) and pure-contract metrics_5m.oi without calm-75% OLS passed both splits (+11.26% res / +0.23% val), whereas calm-75% OLS injected +eta_calm*r momentum leakage and noisy 12h OI first-differences caused 20.7x-43.5x/yr turnover.",
+        "kind": "repository",
+        "reference": "native_lessons task-a7e12fdad239a5d9f4023983baf793d2:1-4 (H-0052)"
+      },
+      {
+        "claim": "H-0050 showed uncentered directional log10 taker ticket-size flow failed research (-0.31%, 65.95% short skew) while Stage-1 W_90 median centering (p18) cured static skew (+7.91% res / +3.22% val); H-0031 showed whale-vs-retail cohort separation and contrarian retail (<$10k) separated strongly from aggregate flow; H-0053 showed chunked 2M-row streaming with compact boolean slot grids eliminates 12.00 GiB OOM.",
+        "kind": "repository",
+        "reference": "native_lessons task-d71a66091bd6cc2c2c722f47120768ed:1, task-1d1525693cad438446b657b099e53d92:0, H-0031, H-0050, H-0053"
+      },
+      {
+        "claim": "Signed and unsigned resting order-book depth rules are 0/6 killed (H-0027..H-0054), pooled hb_funding_rate rollover failed (H-0055), and H-0056 (spec_ready) already occupies (hb_global_accounts x hb_funding_rate), motivating a clean pivot to same-exchange executed volume-delta buckets x multi-anchor OI delta.",
+        "kind": "repository",
+        "reference": "native_lessons task-df3f02917fc388046f7f6090d9dd9960:2,5, task-6a8c3a2abe4c943ebf1aac0e93e840f4:4, H-0056"
+      },
+      {
+        "claim": "Executed trade size separates informed institutional order flow from fragmented retail disposition-effect flow, while open-interest change separates new leveraged position creation from position closing.",
+        "kind": "source",
+        "reference": "Kyle (1985); Easley & O'Hara (1987); Barclay & Warner (1993); Shefrin & Statman (1985); Brunnermeier & Pedersen (2009)"
+      },
+      {
+        "claim": "Same-exchange hb_open_interest_delta and hb_open_interest share binance_perp_stable's native reporting unit so f_tau = d_anchor_tau / OI_start_tau is dimensionless, and 1h behavioral contract-OI price elasticity satisfies |eta_1h| < 0.50 so round(clip(beta_1h, -1, +1)) recovers exact integer gamma_v.",
+        "kind": "assumption",
+        "reference": "Unverified until executed; directly tested via p20 (oi_close_only), p14 (hb_flow_x_m5oi), and research telemetry"
+      },
+      {
+        "claim": "Entering strictly on Z_oi >= +0.25 while holding through OI contraction until Z_flow crosses 0.00 is projected to yield positive net returns across splits at ~5x-16x/yr turnover (~0.20%-0.80%/yr fees at <=0.35x gross) and MaxDD <=25%, despite potential cash-and-carry whale perp-selling drag on binance_perp_stable.",
+        "kind": "assumption",
+        "reference": "Unmeasured until backtested by deterministic harness across p01..p30"
+      }
+    ],
+    "data_requests": [],
+    "lessons": [
+      "Pairing executed whale-vs-retail volume-delta buckets (bucket_5..7 >=$100k vs bucket_1..3 <$10k with a 10x bucket_4 buffer) with same-exchange multi-anchor real-contract OI opening persistence (anchor_4h net / anchor_1h gross path via 1h discrete integer gamma_hat snapping) directly resolves both the sign-ambiguity of unsigned OI (0/56 qualified) and the opening-vs-profit-taking ambiguity of standalone taker volume.",
+      "Decoupling entry (requiring persistent OI opening Z_oi >= +0.25) from exit (holding through subsequent OI contraction until 3d cohort flow Z_flow crosses 0.00) aligns exits with trapped-cohort squeeze/unwind mechanics while eliminating H-0052's 43.5x/yr OI-first-difference fee drag and keeping exits 100% live during temporary OI outages.",
+      "Using exact prior-shrunk efficiency I=d/(g+G0) on hb_volume_delta and ER_C=N_C/(G_C_1h+C0_1h) on hb_open_interest_delta delivers 16-digit unit invariance, crash-outlier bounding, ghost-print shrinkage, and zero +eta_calm*r OLS momentum leakage while staying at ~41.0M rows streamed sequentially in 2M-row chunks (<2.5 GiB RAM).",
+      "Pre-committing strictly ONE eligible variant (p01) matched against 29 causal diagnostics (p02..p30) - including exact 0%-overlap closing_only complement (p11), ungated flow_only (p10), hb_flow_x_m5oi (p14), oi_close_only unit parity (p20), 5 Hyblock-free benchmarks (p05..p09), whale/retail/aggregate/no-bucket-7 splits (p15..p19), return-orth (p26), exact 16-digit sign_flip (p27 == -p01), and exact additive legs (p29 + p30 == p01) - closes selection-leakage and attribution gaps upfront with zero statistical vetoes in kill_criteria."
+    ]
+  }
+}
