@@ -1,0 +1,29 @@
+{
+  "hypothesis_id": "H-0054",
+  "spec_version": 1,
+  "created": "2026-12-04T11:13:20Z",
+  "files": [
+    "research/H-0054/strategy_v1.py"
+  ],
+  "deviations": [
+    "Renamed the pseudocode entry point strategy(ctx, params) to target_weights(ctx, params), as the strategy contract requires.",
+    "Removed all pseudocode comments, as required for generated source.",
+    "The nested _roll_std closure is now a top-level helper. It takes the cumulative arrays as arguments and computes the same values.",
+    "Integer index detection uses pandas.api.types.is_integer_dtype instead of np.issubdtype. This is safer for pandas extension dtypes and gives the same result on int64 indices.",
+    "The hourly volatility trim also checks that locked_sigma is finite. This only prevents a comparison with NaN and does not change results while a position is open, because locked_sigma is always set at entry.",
+    "Not implemented: the research-zone diagnostic telemetry from notes_for_developer, such as gate pass rates and correlations. The strategy API has no logging or side channel for it, and it would not affect the emitted weights."
+  ],
+  "assumptions": [
+    "Implementation note: this follows the frozen pseudocode for H-0054 v1. The only changes are the mechanical adaptations listed under deviations. The 30 profiles, thresholds, windows, sizing, exits and post-transforms are unchanged.",
+    "The default profile is p01, the only eligible production variant. It takes trading decisions from hb_bid_ask on two venues, binance_spot and binance_perp_stable, using bands depth_1 and depth_10. The data is read once with ctx.hyblock('hb_bid_ask') and processed in 2,000,000-row chunks.",
+    "When DATASETS lists both 'hb_bid_ask@binance_spot' and 'hb_bid_ask@binance_perp_stable', I assume ctx.hyblock('hb_bid_ask') returns one frame with rows from both exchanges. Rows from any other exchange or variant are dropped before numeric conversion.",
+    "ctx.close.index holds int64 UTC millisecond bar-open times. Bar-close time is computed as bar_open_ms + BAR_MS, and each weight is set only at that bar's close. The harness applies it at the next bar open.",
+    "If the symbol, exchange or variant column is pandas categorical, codes are mapped with .cat.codes and .cat.categories. Otherwise pd.factorize is used. Missing codes (-1) still map to the -1 sentinel, so the filtering result is the same, as the memory contract recommends.",
+    "params is a dict-like with a get method and an optional 'profile' key; if params is None, p01 is used. The run uses the default p01 profile.",
+    "ctx.metric(name) returns a bar-aligned wide frame indexed like ctx.index. It is only read in the non-eligible controls p12 and p13."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
