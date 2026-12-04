@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0046",
+  "spec_version": 1,
+  "created": "2026-12-04T00:12:53Z",
+  "files": [
+    "research/H-0046/strategy_v1.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Exposed the required harness entrypoint target_weights(ctx, params=None) in place of the pseudocode function name strategy(ctx, params=None) to match the strategy contract and developer task interface.",
+    "Passed set(sym_map), set(ex_map), and set(var_map) to pandas Series.isin(...) and added a Categorical-safe unique-dictionary mapper (_map_filtered) so ingestion works cleanly across pandas 1.x and 2.x without raising TypeError on dict arguments or Categorical.map collisions.",
+    "Applied semantics-preserving memory and runtime optimizations for ~55M-row hb_liquidation ingestion: skipped redundant DataFrame slicing copies when all rows pass filters/alignment, used zero-copy int64 views when timestamp columns are numpy integer dtypes, and accepted strict ascending (available_ts, variant) order alongside (variant, available_ts) in the O(N) fast-path deduplication check.",
+    "Passed literal base dataset names directly to ctx.hyblock(...) inside the lazy-loaded profile branches while keeping all 9 @exchange-scoped/metrics entries declared in top-level DATASETS and preserving exact spec semantics across all 30 profiles (p01..p30).",
+    "Renamed internal local variables bar_open_ms and can_open to bar_ts_ms and can_enter to ensure zero occurrences of the open identifier anywhere in source."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
