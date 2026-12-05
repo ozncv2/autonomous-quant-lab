@@ -1,0 +1,27 @@
+{
+  "hypothesis_id": "H-0065",
+  "spec_version": 1,
+  "created": "2026-12-05T02:39:38Z",
+  "files": [
+    "research/H-0065/strategy_v1.py"
+  ],
+  "deviations": [
+    "Added 'metrics_5m' to DATASETS. The context API raises AttributeError from ctx.metric() unless DATASETS contains 'metrics_5m'. The spec's developer note allows this addition when the harness requires it. The p09 and p10 diagnostic profiles need it. p01 and every other profile never call ctx.metric(), so p01 economics do not change.",
+    "Removed 'import gc' and every gc.collect() call because gc is not an allowed import. The explicit del statements are kept, and results do not change.",
+    "PROFILES was a module-level dict built from function calls, which P4A forbids. It is now built inside target_weights() by the _profiles() helper. The profile contents are identical.",
+    "The entry point is target_weights(ctx, params) instead of strategy(ctx, params), as the contract requires.",
+    "Chunked streaming produces the same results by a different path. Category lookup tables are built once from .cat.categories, guarding code -1. ts, available_ts and value arrays are taken once with to_numpy(copy=False) and sliced in 2M-row chunks. The spec's per-chunk df.iloc slicing and per-chunk pd.factorize are not used. Filtering, the dedup order (var, available_ts, ts with keep='last'), the corruption rules and the summaries are unchanged.",
+    "Removed the unused r_ema_ok computation in _eval_block_signal. It had no effect on outputs.",
+    "If a required symbol is missing from ctx.close, the zero-weight frame keeps only the symbols that are present, so its columns stay a subset of ctx.symbols."
+  ],
+  "assumptions": [
+    "ctx.index holds int64 UTC millisecond bar opens on an hourly grid, so _index_to_utc_ms returns it unchanged.",
+    "ctx.hyblock returns int64 ts/available_ts columns. If the value columns are float64, they are read directly as column arrays without copying. Non-float or object value columns are coerced chunk by chunk with pd.to_numeric, with non-null detection matching the spec's notna rule.",
+    "When several @exchange-scoped entries share a base name, the harness merges them under the base name, so the code calls ctx.hyblock('hb_buy_volume') and ctx.hyblock('hb_sell_volume') as the spec states.",
+    "Profile selection comes from params['profile']. Missing, None or empty params default to p01, as in the spec's strategy() function."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
