@@ -1,0 +1,24 @@
+{
+  "hypothesis_id": "H-0075",
+  "spec_version": 2,
+  "created": "2026-12-05T13:35:48Z",
+  "files": [
+    "research/H-0075/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Implementation note: the strategy source follows the frozen H-0075 v2 pseudocode line by line. The only production variant is p01: equal-weight LIN2 (binance_perp_stable plus deribit_perp_stable) hb_open_interest, raw_open commitment, H=8 EMA, W_90 RMS Z_eff, entry at |Z_eff|>=1.00 and exit at 0.00 hysteresis, decisions at 06:00 and 18:00 UTC, and gross exposure of at most 0.50x.",
+    "Profiles p02 to p26 are diagnostics only. They are built inside target_weights, so nothing is called at module level.",
+    "Listing both hb_open_interest@binance_perp_stable and hb_open_interest@deribit_perp_stable in DATASETS is assumed to load both venues into the single ctx.hyblock('hb_open_interest') frame. If only one venue loads, the quorum code falls back to that one venue (p01 needs only one venue, min_v=1).",
+    "Each Hyblock row becomes usable at max(ts + 60000, available_ts). A row is assigned to the first 1h bar that closes at or after that time, so it only counts once that bar has closed.",
+    "ctx.metric('oi') rows are assumed to be indexed by bar open with symbol columns. They are treated as known at bar open + 1h, which is that bar's close.",
+    "A weight set at the 12h decision bar is held until the next decision bar. The harness executes each weight at the next bar's open, so there are no intrabar orders.",
+    "No local compilation, harness run or unit test was executed here. All checks are left to the controller's deterministic validation layer."
+  ],
+  "data_anomalies": [
+    "The hb_open_interest close column is read with pd.to_numeric(errors='coerce'), as the spec does. A row with a value that is not null but is non-finite or <= 0 marks its hour as corrupt, and that hour is excluded."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
