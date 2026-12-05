@@ -1,0 +1,27 @@
+{
+  "hypothesis_id": "H-0064",
+  "spec_version": 2,
+  "created": "2026-12-05T02:22:07Z",
+  "files": [
+    "research/H-0064/strategy_v2.py"
+  ],
+  "deviations": [
+    "Inline comments from the pseudocode were removed to satisfy the no-comments rule. The logic is unchanged.",
+    "The source was transcribed from the v2 pseudocode without any economic, threshold, timing or sizing change."
+  ],
+  "assumptions": [
+    "ctx.close.index is the int64 UTC millisecond bar-open index described in the strategy contract; _index_to_utc_ms also accepts a DatetimeIndex.",
+    "ctx.hyblock('hb_liq_levels_size') and ctx.hyblock('hb_liq_levels_count') return raw rows with categorical symbol/exchange/variant, int64 ts/available_ts and float64 value columns. A slower coercion path covers any other dtype.",
+    "Only p01 is eligible. Profiles p02..p30 are kept as non-eligible diagnostics, exactly as the frozen spec lists them.",
+    "params of None, {} or {'profile': None} default to 'p01'. An unknown non-None profile raises ValueError.",
+    "klines are auto-loaded through ctx.close and are not listed in DATASETS. metrics_5m is declared and is read only inside the p06/p07 controls."
+  ],
+  "data_anomalies": [
+    "hb_liq_levels_count and hb_liq_levels_size are Hyblock retrospective model estimates. The +1h buffer eff_av = max(available_ts, ts + 3600000) removes only short-horizon snapshot timing artifacts, so any pass must be reported as qualified_historical and historical_only.",
+    "binance_perp_coin starts on 2024-01-05. Until then the descending-cardinality pooling falls back to fewer venues.",
+    "bybit_perp_coin is masked across the full extended window around 2025-02-21T00:00:00Z, as the spec requires."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
