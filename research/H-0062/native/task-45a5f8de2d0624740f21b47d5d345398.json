@@ -1,0 +1,49 @@
+{
+  "task_id": "task-45a5f8de2d0624740f21b47d5d345398",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "815adfa067a35490d641b3b9e250b6844c602f0ff38817ae70c5cad893e506be",
+  "hashes": {
+    "candidate_id": "6e98e61336044b68e1f8b29b5574f58fa466d063ccf5183357c8161b4d3dc0a7",
+    "context_sha256": "ebe9bf26199b2246af5d4164369fbf9b988f27b66833f00e6e8deb85c5a2391d",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "66b18b445c2c515f2d9b1655de7ad3094a23917d10b930676ad8ff064de61616",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "6e98e61336044b68e1f8b29b5574f58fa466d063ccf5183357c8161b4d3dc0a7",
+    "summary": "Independent audit of H-0062 spec v1, profile p01 (RC-1063, runs R-001681/R-001682). I found no critical or major defect. The IDs match across the packet: candidate_id, the RC-1063 binding (validation run R-001682), policy, protocol and split. p01 really does use Hyblock data. Entries and exits depend on positioning from hb_top_trader_accounts minus hb_global_accounts on binance_perp_coin and okx_perp_coin. Entries also need an expansion gate from hb_open_interest on binance_perp_stable, binance_perp_coin, bybit_perp_coin and okx_perp_coin. Data timing is causal: Hyblock rows count only once available_ts falls in (block_start, block_close]. Decisions use only bars that closed at 06:00 or 18:00 UTC. Each weight is written on the decision bar and held until the next decision, so the harness executes it at the next 1h open. The return windows (r_1h, r_12h), the volatility window, the OI unit-snap fit and the 90-window OLS fits all end at the decision bar. The vectorised rewrites match the pseudocode: group medians, the 3-in-a-row zero-change scans, the 6-frozen-hours count, dedup before blank-row removal, and liveness counts. The state machine and sizing also match. Per-symbol weight is at most 0.175 and gross at most 0.35, which matches the reported max_gross_exposure of 0.35. The results confirm the weight identities: p27 has exactly negated price_pnl and funding with identical fees, and p29 plus p30 give p01's 28 trades and about p01's price_pnl. p04 has the same trades and turnover, as a one-block delay should. Fees and funding are reported separately, consistent with harness accounting. Measured so far: research net +0.66%, validation net +13.14%, max drawdown 11.59% (combined 11.59%), no liquidations. The test (holdout) period has NOT been measured in this packet, so whether it passes is unknown. Any pass would be qualified_historical / historical_only, given repeated exposure to the test period.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "Pending trusted native leakcheck and historical harness",
+        "issue": "notes_for_developer lists required unit tests: (a) 16-digit p27/p29/p30 identities, (b) zero held-bar overlap between p01 and p10, (c) prefix causality, (d) the synthetic 10h flat-OI freeze test, (e) empty and single-bar smoke tests. None of these have evidence. The implementation only records pending checks. The result aggregates support (a) indirectly, but (b) through (e) are unverified. Fix: the harness leakcheck should confirm prefix bit-identity, and p01 against p10 overlap should be reported as 0."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "ts_arr = _ms_column(rows[\"ts\"])",
+        "issue": "The memory pattern differs from the spec, which asks for 2M-row streaming. _scan_table converts the whole symbol, exchange, ts, available_ts and value columns of each table before it splits into chunks. Only the masking and binning are chunked. At hb_open_interest and positioning sizes (tens of millions of rows) this fits well within 12 GiB, and the deviation is disclosed. It does not affect correctness."
+      },
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": null,
+        "quote": "Hyblock fetched these sets after the fact; the vendor may have corrected values later.",
+        "issue": "The positioning and OI series come from Hyblock, which fetched them after the fact. The catalogue says the vendor may have corrected values later. The code respects available_ts = ts + 1 min, so there is no look-ahead in the code itself. Revisions in the source data remain a residual risk that this archive cannot check."
+      }
+    ],
+    "warnings": [
+      "The test period (2026-07-01..2026-11-15) is not measured here. The research and validation pass does not imply a test pass. The test period has been exposed repeatedly (test_exposure_count=17 in the card), so any result is qualified_historical / historical_only, not independent evidence.",
+      "Research net return is thin: +0.66% (Sharpe 0.086). Research ex-best-month return is -3.23%, best_month_share is 3.69, and best_symbol_share (ETHUSDT) is 5.31, so BTC lost money in research. Diagnostic only.",
+      "Validation-to-research Sharpe ratio is 17.9. The low trade counts (49 total, 21 in validation) and few observations (26 research / 15 validation blocks) are warnings, not vetoes.",
+      "Several diagnostic profiles (p13, p17, p20, p15) did better than p01 in research and validation. Promoting any of them after seeing results would be post-hoc selection across 30 profiles and needs a new frozen candidate. Only p01 was pre-registered as eligible.",
+      "Stress checks are diagnostic: 1.5x cost on validation gives +12.86%; a one-bar delay gives +12.13% (92% of profit retained).",
+      "Profit is concentrated in validation: price PnL in research was only +1.14% before costs, and funding received (+0.56%) roughly offset fees (0.68%)."
+    ]
+  }
+}
