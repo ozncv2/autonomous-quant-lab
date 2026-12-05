@@ -1,0 +1,27 @@
+{
+  "hypothesis_id": "H-0069",
+  "spec_version": 1,
+  "created": "2026-12-05T06:55:42Z",
+  "files": [
+    "research/H-0069/strategy_v1.py"
+  ],
+  "deviations": [
+    "Comments and inline annotations from the pseudocode were removed, as the no-comment output rule requires. No logic changed.",
+    "ANN_1H = math.sqrt(8760.0) was a function call at module level, which breaks P4A eligibility. It is now the pure constant HOURS_PER_YEAR = 8760.0, with the sqrt computed inside _build_dense_1h. The value is identical.",
+    "The large-table ingest now builds category lookup tables once from .cat.categories, with a codes >= 0 guard, and slices to_numpy(copy=False) column views in 2M-row chunks. This replaces the pseudocode's per-chunk DataFrame iloc slices, per-chunk factorize and to_numeric calls. Filtering, corruption flags and values are the same; only memory use is lower.",
+    "The nested _calc_exit_ms closure and the qvol_norm block inside the bar loop were moved into module-level helpers (_calc_exit_ms, _apply_qvol_norm). The per-symbol state machine was moved into _run_symbol. All branches, thresholds and their order are unchanged.",
+    "The rolling 48h and 480h volatility now uses a helper (_roll_vol) instead of conditional assignment inside a loop. Results are identical.",
+    "The error message for an unknown profile is built by string concatenation instead of an f-string. Behaviour is the same."
+  ],
+  "assumptions": [
+    "The harness merges the two declared entries 'hb_volume_delta@binance_spot' and 'hb_volume_delta@binance_perp_stable' into one frame under the base name, so ctx.hyblock('hb_volume_delta') returns rows for both exchanges and all their variants, including bucket_1..bucket_7 for p27.",
+    "ctx.hyblock rows follow the contract: symbol, exchange and variant are pd.Categorical, ts and available_ts are int64, and volume_delta is float64. The code also handles non-categorical columns (factorize fallback) and non-numpy numeric columns (per-chunk to_numeric fallback) with the same meaning.",
+    "Each profile is chosen through params['profile']. If params is None or the profile is missing, the default is 'p01', the only eligible variant. An unknown profile raises ValueError.",
+    "ctx.close, ctx.quote_volume and the ctx.metric frames are indexed by the bar-open index of ctx.close, so reindexing them onto close_df.index is an identity alignment.",
+    "The output always has the columns BTCUSDT and ETHUSDT on the full ctx.close index. A symbol with no price data gets zero weight."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
