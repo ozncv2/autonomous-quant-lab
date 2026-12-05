@@ -1,0 +1,27 @@
+{
+  "hypothesis_id": "H-0068",
+  "spec_version": 1,
+  "created": "2026-12-05T05:28:34Z",
+  "files": [
+    "research/H-0068/strategy_v1.py"
+  ],
+  "deviations": [
+    "DATASETS lists the base names 'hb_funding_rate' and 'hb_open_interest', not the six per-exchange 'dataset@exchange' entries in the pseudocode. The contract only documents loading one named exchange with '@'. Repeated '@' entries for the same dataset might overwrite each other, leave one venue, and silently break the 2-venue quorum. The code then keeps only the CORE3_F venues (binance_perp_stable, binance_perp_coin, bybit_perp_coin) through a category lookup table, so the rows used and the economics are the same.",
+    "The pseudocode's chunked ingestion sliced the DataFrame with iloc and used pd.to_numeric on every chunk. Here each column's to_numpy(copy=False) array is sliced in 2,000,000-row chunks, and the category lookup tables are built once outside the loop. Filters, windows, corruption checks, deduplication and freeze scans are the same, so results should not change.",
+    "PROFILES is built inside a helper function, _profiles(), from a shared base config plus per-profile overrides, to keep module-level code compliant with the unified verify_backtest (P4A) check. Every key and value of all 30 profiles matches the pseudocode table.",
+    "The entry point is target_weights(ctx, params), as the contract requires, not strategy(ctx, params).",
+    "The unreachable ctx.funding fallback in the native funding ingestion was removed. StrategyContext has no such attribute, so the native path uses only ctx.funding_rate and ctx.funding_interval_hours.",
+    "np.ptp is replaced by an equivalent max-minus-min helper for numpy compatibility."
+  ],
+  "assumptions": [
+    "ctx.hyblock rows follow the contract: symbol/exchange/variant are pd.Categorical, ts/available_ts are int64 ms, value columns are float64, and available_ts is sorted ascending. Non-numeric columns fall back to per-chunk pd.to_numeric coercion.",
+    "hb_funding_rate rows are filtered to variant 'native' and hb_open_interest rows to variant 'none', per the catalog's variant labels.",
+    "ctx.funding_rate and ctx.funding_interval_hours are pandas DataFrames with an int64 ms or datetime index. Only the diagnostic profile p05 uses them. The pseudocode's search for the last settlement strictly before the decision bar close, within 2h, is kept unchanged.",
+    "If params is None or params['profile'] is None, the strategy runs p01, the only eligible variant. An unknown profile raises ValueError, as in the pseudocode.",
+    "The output columns are SYMBOLS restricted to those in ctx.symbols. The index is ctx.close.index."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
