@@ -1,148 +1,148 @@
-# Antigravity native araştırma sistemi — revize plan
+# Antigravity Native Research System — Revised Plan
 
-> **Güncel yol:** Varsayılan `execution_mode=controller` için [tek controller ile otonom işletim](14-antigravity-otonom-isletim.md) ve kökteki `ANTIGRAVITY_START.md` uygulanır. Bu belgedeki altı ayrı App projesi/konuşma, sabit model-efor receipt'i ve proje izolasyonu adımları eski `lanes` mimarisini anlatır; controller kurulumunda uygulanmaz. Araştırma, veri, STOP ve A/B bağımsızlığı şartları korunur.
+> **Current path:** For the default `execution_mode=controller`, follow [autonomous operation with a single controller](14-antigravity-otonom-isletim.md) and the root `ANTIGRAVITY_START.md`. The six separate App projects/conversations, fixed model-effort receipts, and per-project isolation steps in this document describe the legacy `lanes` architecture and do not apply to controller setup. The research, data, STOP, and System A/B independence requirements remain unchanged.
 
-Tarih: 2026-11-30. Sürüm: 2. Branch: `antigravity-native`.
+Date: 2026-11-30. Version: 2. Branch: `antigravity-native`.
 
-Bu belge, kullanıcının 30 Kasım 2026'da belirlediği önceliklerle önceki tasarımın yerine geçer. Teslim kapsamı plandır; native runtime veya deney konfigürasyonu bu doküman değişikliğiyle uygulanmış olmaz. Ortak kaynak incelemesi `7fd7b1c728f358168453d492b5fc5058bdfacde8`, önceki tasarım commit'i `c5a298a49186f9baa3332c7c875f62bc54ac68fe` üzerindendir.
+This document supersedes the previous design based on the priorities set by the user on November 30, 2026. The deliverable scope is a plan; neither the native runtime nor the experiment configuration is implemented by this documentation change alone. The shared source inspection is based on commit `7fd7b1c728f358168453d492b5fc5058bdfacde8`, and the previous design commit is `c5a298a49186f9baa3332c7c875f62bc54ac68fe`.
 
-## 1. Bağlayıcı hedef
+## 1. Binding Objective
 
-Sistem, elde bulunan yaklaşık üç yıllık Hyblock arşivini merkeze alarak sürekli strateji araştıracak, geliştirecek ve deneyecek. Kullanıcının bu veri için yaptığı 5.000 USD yatırım yeni bir harcama yetkisi değildir: yeni ücretli Hyblock verisi, aboneliği veya başka ücretli veri alınmayacak. Gerektiğinde erişilebilir ücretsiz yardımcı veri araştırılıp eklenebilecek.
+The system will continuously research, develop, and test trading strategies centered on the existing ~3-year Hyblock archive. The user's $5,000 USD investment in this dataset does not authorize additional expenditure: no new paid Hyblock data, subscriptions, or other paid datasets will be purchased. When needed, accessible free supplementary data may be researched and integrated.
 
-Araştırma kampanyasının toplam tur veya hipotez sınırı olmayacak. Bir stratejinin başarısız olması yalnız o adayın kapanması anlamına gelecek. Sistem yeni bir aday, farklı bir mekanizma, özellik ailesi veya anlamlı veri kombinasyonuna geçecek. Karlı aday bulduğunda tekrar üretilebilir bir teslim paketi oluşturacak; araştırma kuyruğu kullanıcı durdurana kadar açık kalacak.
+The research campaign will have no total round or hypothesis cap. A strategy's failure means only that the specific candidate is closed. The system will move on to a new candidate, a different mechanism, feature family, or meaningful data combination. Whenever a profitable candidate is found, the system will produce a reproducible deliverable package, while the research queue remains open until stopped by the user.
 
-Başlangıç başarı tanımı, aynı adayın kronolojik train, validation ve test dönemlerinin her birinde gerçekçi maliyetlerden sonra net pozitif sonuç vermesidir. Literatürde güçlü teorik açıklama, yüksek Sharpe veya katı istatistiksel anlamlılık tek başına zorunlu kabul şartı olmayacak. Veri sızıntısı, yanlış hesap, hatalı emir zamanı ve eksik maliyet gibi sonucu geçersiz yapan kusurlar ise engel olmaya devam edecek.
+The initial definition of success is that the same candidate delivers strictly positive net returns after realistic trading costs in each of the chronological train, validation, and test periods. Strong theoretical justification in the literature, a high Sharpe ratio, or strict statistical significance will not by themselves act as mandatory acceptance gates. Defects that invalidate a result — such as data leakage, miscalculation, incorrect order timing, and missing costs — remain hard blockers.
 
-Önceki gereksinimler korunur: B, mevcut Fable/Astra + Opus sisteminden bağımsızdır; bütün model işleri Antigravity içindeki Gemini modelleriyle yapılır; Claude/Codex CLI, harici model API'si veya custom agent kullanılmaz. İlk kurulumdan sonra olağan araştırma aşamaları insan onayı veya mesaj taşıması gerektirmez.
+Prior architectural requirements are preserved: System B is independent of the legacy Fable/Astra + Opus system; all model work executes with Gemini models inside Antigravity; no Claude/Codex CLI, external model API, or custom agent is used. After initial setup, routine research stages require neither human approval nor manual message relaying.
 
-## 2. Sabit arşiv ve ücretsiz veri politikası
+## 2. Immutable Archive and Free Data Policy
 
-Hyblock arşivinin ham dosyaları değişmez tutulur. Tablo, borsa, varyant, sütun ve tarih kapsamı manifestte eksiksiz kayıtlı olur; bütün tabloların tam üç yıllık kapsama sahip olduğu varsayılmaz. Türetilmiş özellikler ham verinin yanında sürümlenir. Her üretim stratejisinde en az bir Hyblock girdisi işlem kararında gerçek rol oynar; yalnız dosyayı yüklemek Hyblock kullanımı sayılmaz. Hyblock'suz karşılaştırma stratejileri teşhis amacıyla çalıştırılabilir, hedef ürün olarak sunulmaz.
+The raw files of the Hyblock archive are kept immutable. Table, exchange, variant, column, and date coverage are fully recorded in the manifest; it is never assumed that all tables span the full three years. Derived features are versioned alongside the raw data. In every production strategy, at least one Hyblock input must play a genuine role in trading decisions; merely loading a file does not qualify as Hyblock usage. Non-Hyblock comparison strategies may be run for diagnostic purposes, but are never presented as target deliverables.
 
-Ücretsiz kaynak araştırması, bir hipotezin somut veri ihtiyacından veya arşivde az değerlendirilmiş bir araştırma yönünden doğar. Kaynak erişiminin ücretsiz olması, kullanım koşulları, geçmiş kapsama, zaman damgası ve revizyon davranışı doğrulanır. Ödeme gerektiren ya da erişimi sağlanamayan kaynak atlanır; bütün araştırma durmaz. Ücretli Hyblock erişimi veya ileride yeni Hyblock verisi gelmesi hiçbir normal aşamanın bağımlılığı değildir.
+Free data source research arises from a concrete data need of a hypothesis or from an underexplored research direction within the archive. Free access status, terms of use, historical coverage, timestamp semantics, and revision behavior are verified. Any source requiring payment or failing access checks is skipped without halting overall research. Paid Hyblock access or future arrival of new Hyblock data is not a dependency of any standard stage.
 
-Veri görevi kaynak ve şema manifesti, staging adaptörü ve kalite raporu üretir. Adaptör, doğrulama ve native audit sonrasında deterministik veri katmanına alınır. Orijinal arşiv veya eski veri sürümü üzerine yazılmaz. Yeni kaynak ayrı `data_release_id` alır; eski sonuçlar yeni veriyle üretilmiş gibi gösterilmez. Yeni katalog sürümleri kontrol katmanında oluşturulur; kullanıcıya ait temel konfigürasyon dosyaları çalışma sırasında serbestçe düzenlenmez.
+A data task produces a source and schema manifest, a staging adapter, and a quality report. The adapter enters the deterministic data layer only after verification and native audit. Neither the original archive nor any prior data version is overwritten. Each new source receives a distinct `data_release_id`; prior results are never presented as having been produced on newer data. New catalog versions are created within the control layer; user-owned base configuration files are not freely modified at runtime.
 
-Dış veriler, işlem anında gerçekten bilinebilen zamanlarıyla birleştirilir. Sonradan revize edilmiş bir serinin nihai değerleri geçmişte biliniyormuş gibi kullanılmaz. Kullanılabilirlik zamanı belirsiz girdiye varsayımsal erken erişim verilmez. Ücretsiz veri, eksik Hyblock alanının yerine sessizce geçirilmez; girdinin kaynağı ve dönüşümü açık kalır.
+External data is aligned strictly to the timestamp at which it was genuinely knowable at trade time. Final values of retroactively revised series are never treated as known in the past. Inputs with ambiguous availability timestamps are never granted assumed early access. Free data never silently replaces a missing Hyblock field; input provenance and transformations remain explicit.
 
-Tekrarlı hesap azaltılır: değişmez veri, bar, özellik ve aynı aday ölçümleri içerik hash'leriyle önbelleğe alınır. Ucuz doğruluk ve train kontrolleri erken yapılır; gerekçesiz büyük parametre taramaları açılmaz. Veri kullanılabilirliği gerçek manifestten doğrulanır; bir sütun eksik diye kullanılabilen başka araştırma aileleri bekletilmez.
+Redundant computation is minimized: immutable data, bars, features, and identical candidate evaluations are cached by content hash. Inexpensive correctness and train checks run early; unjustified massive parameter sweeps are avoided. Data availability is verified from the actual manifest; a single missing column does not stall other viable research families.
 
-## 3. Değerlendirme modu: mevcut veride tarihsel araştırma
+## 3. Evaluation Mode: Historical Research on Existing Data
 
-B için açık, sürümlü bir politika tanımlanır:
+An explicit, versioned policy is defined for System B:
 
 - `evaluation_mode = retrospective_archive`
 - `gate_policy = practical_historical_v1`
 
-Bunlar önerilen yeni uygulama alanlarıdır. Mevcut kodda zaten çalıştıkları iddia edilmez. Eski ileri sınav kuralları bütün sistem için sessizce kapatılmaz; A'nın çalışma şekli değişmez.
+These are proposed new implementation fields and are not claimed to be active in the existing codebase. Legacy prospective forward-exam rules are not silently turned off across the entire system; System A's operation remains unchanged.
 
-Başlangıç split planı, mevcut yapıdaki tarih sırasını korur:
+The initial split schedule preserves the chronological ordering of the existing configuration:
 
-| Bölüm | Mevcut konfigürasyondaki dönem | Kullanımı |
+| Split | Period in Current Configuration | Purpose |
 |---|---|---|
-| Train / research | 2023-11-01 – 2025-08-31 | Fikir geliştirme, parametre seçimi ve geçmişe dönük iç walk-forward kontrolleri |
-| Validation | 2025-09-01 – 2026-06-30 | Aday seçimi ve genellenebilirlik teşhisi |
-| Tarihsel test | 2026-07-01 – 2026-11-15 | Dondurulmuş adayın üçüncü dönem sonucu |
+| Train / research | 2023-11-01 – 2025-08-31 | Idea development, parameter selection, and retrospective internal walk-forward checks |
+| Validation | 2025-09-01 – 2026-06-30 | Candidate selection and generalization diagnostics |
+| Historical test | 2026-07-01 – 2026-11-15 | Third-period evaluation of the frozen candidate |
 
-Bunlar doğrulanmış dosya kapsamı değil, mevcut konfigürasyondaki sınırlardır. Kurulum arşiv manifestiyle kapsama kontrolü yapar ve tek `split_id` sabitler. Başarısız sonuçtan sonra sınırlar karlı görünecek şekilde taşınmaz. Random train/test karıştırması yapılmaz. Model, dönüşüm ve parametre öğrenimi geleceği kullanmaz; iç walk-forward kontrolleri train bölgesinde kalır. Bölüm sınırlarında etiket veya taşınan pozisyon kaynaklı bilgi karışması engellenir; gerekli geçmiş warm-up yalnız önceki veriden gelir.
+These are boundaries from the current configuration, not verified file coverage. Setup checks coverage against the archive manifest and locks a single `split_id`. Boundaries are never shifted after a failed run to make results appear profitable. Random train/test shuffling is prohibited. Model, transformation, and parameter fitting never uses future information; internal walk-forward checks remain strictly within the train split. Cross-boundary leakage from labels or carried positions is prevented; any required lookback warm-up comes solely from preceding data.
 
-Bu tarihsel modda adayın 2026 Temmuz'dan önce oluşturulmuş olması aranmaz. Aranan şart, adayın kod/spec/parametreleri ile veri ve politika kimliğinin ilgili test çalıştırılmadan önce dondurulmasıdır. Yeni ileri pencere veya satın alınacak yeni Hyblock verisi beklenmez. Tarihsel test dosyalarını yalnız deterministik test çalışanı okur; strateji geliştiricisinin bu dosyalara doğrudan erişimi olmaz.
+In this historical mode, a candidate is not required to have been authored prior to July 2026. The binding requirement is that the candidate's code, spec, and parameters — along with the data and policy identifiers — are frozen before the corresponding test is executed. The system does not wait for a new forward window or newly purchased Hyblock data. Only the deterministic test runner reads the historical test files; the strategy developer has no direct access to them.
 
-Aynı tarihsel test dönemi farklı yeni adaylar için tekrar kullanılabilir. Bunun bağımsızlık sınırı saklanmaz: önceki testlerden alınan pass/fail bilgisi bile sonraki araştırmayı etkileyebilir. Rapor adı bu nedenle **“üç tarihsel dönemde net pozitif aday”** olur; her turda yeni, dokunulmamış bağımsız sınav veya kanıtlanmış canlı başarı iddiası kurulmaz. Bu risk, kabulü engelleyen yeni bir akademik veto haline getirilmez.
+The same historical test period may be reused across distinct new candidates. The independence limitation of doing so is never concealed: even pass/fail feedback from earlier tests can influence subsequent research. The report designation is therefore **"net-positive candidate across three historical periods"**; no claim is made of a fresh, untouched independent exam on each round or of proven live profitability. At the same time, this risk is not turned into a new academic veto blocking acceptance.
 
-Her bilimsel değerlendirme `candidate_id + protocol_id + split_id + data_release_id` ile kaydedilir. Başarısız, iptal edilmiş ve testte elenen adaylar da muhasebede kalır. Aynı kimliğin teknik retry'ı kayıtlı sonucu kullanır; yeni kural veya parametre yeni aday ve yeni değerlendirme sayılır. Eski test maruziyeti fork sırasında sıfırlanmaz. Analiste kontrollü test başarısızlık özetleri ve toplam maruziyet sayısı verilir; test eğrileri üzerinden aynı adayın tekrar tekrar ayarlanması görev olarak açılmaz.
+Every scientific evaluation is logged under `candidate_id + protocol_id + split_id + data_release_id`. Failed, canceled, and test-eliminated candidates remain in the ledger. A technical retry of an identical identity reuses the recorded result; any new rule or parameter change constitutes a new candidate and a new evaluation. Prior test exposure is not reset during a fork. Analysts receive controlled test-failure summaries and the total exposure count; iterative tuning of the same candidate against test curves is never dispatched as a task.
 
-## 4. Pratik kabul profili
+## 4. Practical Acceptance Profile
 
-Başarı, üç dönemin getirileri toplanarak tek bir pozitif rakam elde edilmesi değildir. Train, validation ve test için ayrı hesaplanan net getiri ayrı ayrı pozitif olmalıdır. Her ayın veya her işlemin karlı olması gerekmez.
+Success does not mean summing returns across the three periods into a single positive aggregate. Net returns calculated separately for train, validation, and test must each be individually positive. Not every month or every trade needs to be profitable.
 
-| Ölçüt | `practical_historical_v1` davranışı |
+| Metric | `practical_historical_v1` Behavior |
 |---|---|
-| Train net getiri | Ücret, funding ve slippage sonrası `> 0` zorunlu |
-| Validation net getiri | Aynı maliyet modeliyle `> 0` zorunlu |
-| Test net getiri | Aynı dondurulmuş adayda `> 0` zorunlu |
-| Azami düşüş | Her bölümde ve birleşik izleme serisinde en fazla %25; mevcut risk sınırının B için başlangıç tercihi |
-| Brüt pozisyon büyüklüğü | Başlangıç değerlendirmesinde özsermayenin en fazla 1 katı; motorun 100x üst sınırı araştırma varsayılanı yapılmaz |
-| Hesap ve uygulama doğruluğu | Sızıntı, yanlış maliyet/zamanlama, geçersiz değer, kimlik uyuşmazlığı ve spec ihlali kesin engel |
-| Sharpe ve dönemler arası oran | Raporlanır ve sıralamada kullanılır; tek başına ret nedeni olmaz |
-| İşlem/gözlem sayısı, p değeri ve çoklu deneme düzeltmeleri | Belirsizlik ve dayanıklılık bilgisi; katı geçiş eşiği değildir |
-| 1,5x maliyet, gecikme ve en iyi ay çıkarma kontrolleri | Dayanıklılık uyarısı ve sıralama bilgisi; başlangıç profilinde tek başına otomatik ret değildir |
-| Teorik gerekçe ve literatür desteği | Kısa, sınanabilir fikir gerekçesi beklenir; güçlü teori ispatı zorunlu değildir |
+| Train net return | Strictly `> 0` mandatory after fees, funding, and slippage |
+| Validation net return | Strictly `> 0` mandatory under the same cost model |
+| Test net return | Strictly `> 0` mandatory on the same frozen candidate |
+| Maximum drawdown | At most 25% in each split and across the combined monitoring series; initial risk preference for System B derived from the existing risk cap |
+| Gross position size | At most 1x equity in initial evaluation; the engine's 100x upper limit is not adopted as a research default |
+| Calculation and implementation correctness | Leakage, wrong cost/timing, invalid values, identity mismatch, and spec violation are hard blockers |
+| Sharpe and cross-period ratios | Reported and used for ranking; never a standalone rejection reason |
+| Trade/observation count, p-value, and multiple-testing adjustments | Uncertainty and robustness metadata; not hard pass thresholds |
+| 1.5x cost, latency, and drop-best-month checks | Robustness warnings and ranking metadata; not standalone auto-rejection in the initial profile |
+| Theoretical rationale and literature support | A concise, testable rationale is expected; rigorous theoretical proof is not mandatory |
 
-%25 düşüş ve 1x brüt maruziyet, tasarımda seçilmiş başlangıç risk ayarlarıdır; optimum oldukları iddia edilmez. Ajanlar sonuçları gördükten sonra bunları değiştiremez. Üç pozitif dönem ile bu doğruluk/risk koşullarını sağlayan aday, istatistiksel güç veya stres uyarısı nedeniyle gizli bir ikinci kapıda elenmez. Uyarılar ürün raporunda görünür kalır.
+The 25% drawdown limit and 1x gross exposure cap are initial design risk settings; they are not claimed to be optimal. Agents cannot alter them after observing results. A candidate that satisfies three positive splits along with these correctness and risk constraints will not be silently eliminated at a hidden second gate due to statistical power or stress warnings. All warnings remain visible in the deliverable report.
 
-P değeri hesaplanamayan düşük örneklem de sessizce başarılı istatistik gibi sunulmaz; “hesaplanamadı/yetersiz örneklem” yazılır. Bununla birlikte temel net getiri veya risk ölçümü hesaplanamıyorsa adayın karlı olduğu söylenemez. Kabul kararına temel ölçümler eksiksiz ve yeniden üretilebilir olmalıdır.
+Low-sample runs where a p-value cannot be computed are never silently presented as passing statistics; they are explicitly labeled "uncomputable/insufficient sample." However, if core net return or risk metrics cannot be computed, the candidate cannot be considered profitable. Core metrics underlying an acceptance decision must be complete and reproducible.
 
-Yeni `qualified_historical` sonuç türü B'nin tarihsel yeterliliğini açıkça belirtir. Bu, eski ileri sınav kabulüyle karıştırılmaz. Ürün paketi strateji kodu, spec, parametreler, veri bağımlılıkları, üç dönem sonuçları, equity/drawdown serileri, işlem dökümü, uyarılar, audit kayıtları ve tekrar çalıştırma komutunu taşır. Güncel Hyblock akışı gerektiren aday için canlı veri beslemesi yoksa `historical_only` kaydı düşülür; yeni ücretli veri satın alınmaz. Plan otomatik gerçek para işlemi başlatmaz.
+The new `qualified_historical` outcome type explicitly designates System B's historical qualification and is never conflated with legacy forward-exam acceptance. A deliverable package contains the strategy code, spec, parameters, data dependencies, three-period metrics, equity/drawdown series, trade ledger, warnings, audit records, and reproduction command. For any candidate requiring a live Hyblock feed where no live stream is available, `historical_only` is recorded; no paid data is purchased. This plan does not initiate automated real-money trading.
 
-## 5. Kesintisiz araştırma ve hatalardan öğrenme
+## 5. Continuous Research and Learning from Failures
 
-Global araştırma servisi sonlu `--tours N` veya azami döngü sayısıyla tamamlanmaz. Hazır görev kuyruğu sürekli beslenir. Aday başına revizyon ve teknik tekrar sınırları kaynak israfını önler; bu sınırlar dolunca başka adaya geçilir. Başlangıçta mevcut en fazla 10 spec revizyonu ve 30 parametre kombinasyonu üst sınırları korunur; toplam hipotez sayısı sınırlandırılmaz.
+The global research service does not terminate after a finite `--tours N` or maximum cycle count. The ready task queue is fed continuously. Per-candidate revision and technical retry limits prevent resource waste; once exhausted, the system transitions to another candidate. Initially, the existing per-candidate caps of at most 10 spec revisions and 30 parameter combinations are retained, while the total hypothesis count remains uncapped.
 
-`NO_CANDIDATE`, `NEEDS_EVIDENCE`, `killed`, `rejected` veya park kampanyayı durdurmaz. İlgili işin nedeni kaydedilir, yalnız o iş kapanır veya bekler. Scheduler sıradaki mekanizmayı, az araştırılmış Hyblock ailesini, yeni özellik kombinasyonunu ya da ücretsiz veri görevini açar. “Bu strateji karlı değil” son sistem cevabı olmaz. İyi aday bulunduğunda paket yayınlanır; başka adaylar için araştırma devam eder.
+`NO_CANDIDATE`, `NEEDS_EVIDENCE`, `killed`, `rejected`, or park states never halt the campaign. The reason for the outcome is recorded, and only that work item closes or waits. The scheduler opens the next mechanism, an underexplored Hyblock family, a new feature combination, or a free data task. "This strategy is not profitable" is never a terminal system response. When a strong candidate is discovered, its deliverable package is published and research continues for additional candidates.
 
-Bellek yalnız uzun bir sohbet özeti değildir. Denenmiş hipotez, spec, aday kodu, veri sürümü, başarısızlık nedeni ve düzeltme kanıtı birlikte saklanır. Aynı spec/aday tekrar çalıştırılmaz. Ekonomik fikir parmak izi de karşılaştırılır; aynı fikri yeni isim veya küçük sayı değişikliğiyle yeniden açmak yeterli yenilik sayılmaz. Bununla birlikte tek bir başarısız örnek bütün fikir ailesini sonsuza kadar yasaklamaz. Yeniden deneme için anlamlı değişiklik veya yeni veri/kanıt gerekçesi kayıtlı olmalıdır.
+Memory is not merely a long conversation summary. Tested hypotheses, specs, candidate code, data releases, failure causes, and fix evidence are stored together. An identical spec/candidate is never executed twice. Economic idea fingerprints are also compared; reopening the same idea under a new name or trivial numeric tweak does not count as sufficient novelty. Conversely, a single failed instance does not permanently ban an entire idea family; retrying requires a recorded substantive modification or new data/evidence rationale.
 
-Teknik hata için mümkün olduğunda bir regresyon kontrolü eklenir. Strateji çalışanı korunan çekirdeği veya genel testleri serbestçe değiştirmez: regresyon önerisi ayrı staging artifact'i olarak incelenir ve deterministik test kataloğuna alınır. Mevcut bilinen hata kontrolü geçmeden aynı kusurlu kod tekrar kabul edilemez. Ekonomik başarısızlık ise test değil, kapsamı belirli bir ders olarak kaydedilir.
+Whenever feasible, a regression check is added for technical bugs. Strategy workers do not freely modify the protected core or global test suite: a regression proposal is reviewed as a separate staging artifact and promoted into the deterministic test catalog. The same defective code cannot be accepted again without passing the known-bug check. Economic failures, by contrast, are recorded as scoped lessons rather than unit tests.
 
-Eski skill, summary, ders ve spec `kill_criteria` alanlarında geçen “anlamlılık yoksa öldür”, “şu kadar işlem yoksa geçirme”, “yeni ileri pencere bekle” gibi hükümler yeni politika altında otomatik veto olamaz. Tarihsel gerekçe korunur fakat aktif karar `practical_historical_v1` üzerinden verilir. Sentez ajanı yeni katı istatistik eşikleri üreterek kullanıcının profilini geri alamaz.
+Legacy `kill_criteria` statements appearing in older skills, summaries, lessons, and specs — such as "kill if not statistically significant," "reject below N trades," or "wait for a new forward window" — cannot act as automatic vetoes under the new policy. Historical rationale is preserved, but active decisions are governed by `practical_historical_v1`. The synthesis agent cannot invent new strict statistical gates to roll back the user's practical profile.
 
-Kota veya altyapı kesintisi karsızlık sayılmaz. Ortak kota bittiğinde modeli tekrar tekrar uyandırmak yerine otomatik backoff uygulanır; hazır deterministik işler mümkünse sürer. Veri kaynağı bozuksa yalnız ona bağımlı işler bekler. Uygulama ve hesap erişimi sağlıklıyken araştırma 7/24 hizmet olarak devam eder. Host veya Antigravity kapalıyken model çalışacağı garantisi verilmez; başlangıç ve restart politikası B'ye özgü otomatik toparlanma sağlar. Kullanıcının STOP komutu her zaman geçerlidir.
+Quota exhaustion or infrastructure outages are not treated as unprofitability. When shared quota is depleted, automatic backoff is applied instead of repeatedly waking models, while ready deterministic jobs continue where possible. If a data source is degraded, only tasks dependent on that source wait. While the application and account access are healthy, research operates as a 24/7 service. Model execution is not guaranteed when the host or Antigravity is powered off; startup and restart policies provide System B-specific automatic recovery. The user's STOP command always takes precedence.
 
-## 6. Native roller ve görev akışı
+## 6. Native Roles and Task Flow
 
-İki model grubu korunur: Carbon High ve Neon Extra. Analiz için iki, geliştirme için bir ve bağımsız audit için iki standart konuşma bulunur. Ücretsiz veri araştırması/adaptör işi için gerektiğinde ayrı bir standart Neon konuşması kullanılır; bu rolün ağ ve staging kapsamı strateji geliştiricisinden ayrılır. Bunların hiçbiri custom agent tanımı değildir. Toplam başlangıç eşzamanlılığı iki model işi ve bir ağır harness işidir; boşta konuşmalar LLM çağrısı yapmaz.
+Two model groups are preserved: Carbon High and Neon Extra. There are two standard conversations for analysis, one for development, and two for independent audit. When needed for free data research/adapter work, a separate standard Neon conversation is used, keeping its network and staging scope isolated from the strategy developer. None of these are custom agent definitions. Initial total concurrency is two model jobs and one heavy harness job; idle conversations make no LLM calls.
 
-Her görev taze yerleşik `self` bağlamında, sabit native Dynamic Workflow script'iyle çalışır. Parent varsayılan ajanla açılır; model `inherit` üzerinden gelir. Üst konuşma geçmişi veya `trajectory()` çıktısı göreve taşınmaz. Aynı başlangıç paketindeki iki analiz ilk teslimden önce birbirini görmez. İlk taslaklar dondurulduktan sonra kısa bir çürütme ve sentez aşaması uygulanır. Amaç uzun teori raporu değil, geliştirmeye verilebilen açık bir deney sözleşmesidir.
+Each task executes in a fresh built-in `self` context via a fixed native Dynamic Workflow script. The parent runs with the default agent; the model is inherited via `inherit`. Neither parent conversation history nor `trajectory()` output is passed into the task. Two analyses on the same initial package do not see each other prior to initial submission. Once initial drafts are frozen, a brief critique and synthesis stage runs. The goal is not a lengthy theoretical treatise, but a clear experimental contract ready for development.
 
-Analist hipotez, sinyal, kullanılabilirlik zamanı, parametre ailesi, maliyet varsayımı ve risk koşullarını tarif eder. Geliştirici bunu staging alanında uygular. Temel test ve ölçümler deterministik çekirdekte yürür. Pratik train/validation kapısı geçilince iki audit aynı aday kimliğiyle çalışır. İki rapor ayrı artifact olarak tutulur; tek birleşik domain audit kararı uygulanır. Açık ciddi hesap, sızıntı, uygulama veya veri bütünlüğü kusuru varsa geçiş olmaz. Düşük örneklem, zayıf teori veya düşük Sharpe tek başına `major` bulguya dönüştürülerek yeni profil dolaylı biçimde bloke edilemez.
+The analyst specifies the hypothesis, signal, availability timestamp, parameter family, cost assumptions, and risk conditions. The developer implements it in staging. Core tests and measurements execute in the deterministic kernel. Once the practical train/validation gate is passed, two audits run against the same candidate identity. Both reports are retained as separate artifacts, and a single combined domain audit decision is applied. Any clear, serious calculation, leakage, implementation, or data-integrity defect blocks promotion. Low sample size, weak theory, or low Sharpe cannot be inflated into a `major` finding to indirectly block the practical profile.
 
-Audit sonrasında aynı dondurulmuş aday tarihsel testten geçer. Kod/spec/veri/politika kimliği ölçümden önce dondurulur; sonradan değişirse eski ölçüm ve onay yeni aday için kullanılamaz. Negatif ve diagnostik kontroller promosyon listesinin dışında kalır. Kontrol katmanı, önceden kayıtlı aday sırasından seçer; testin en yüksek sonucunu arayan yeni optimizasyon turu açmaz.
+Following audit clearance, the same frozen candidate runs through the historical test. Code, spec, data, and policy identities are frozen prior to evaluation; any subsequent change invalidates prior metrics and approvals for the new candidate. Negative and diagnostic controls remain outside the promotion list. The control layer selects according to pre-registered candidate order and never opens a new optimization round seeking the highest test score.
 
-Native App sidecar görev kuyruğunu yönetir ve kayıtlı varsayılan konuşmalara birinci taraf `agentapi send-message` ile görev iletir. Broker model muhakemesi yapmaz; Claude/Codex, router, `agy -p` wrapper'ı veya harici model API'si başlatmaz. Custom agent dizinleri, plugin agent'ları ve `define_subagent` kullanılmaz. Rol talimatları `.agents/skills/` altında sürümlenir. Native ürün davranışı ilk tasarımda 29 Kasım 2026 resmi belgeleriyle kontrol edilmiştir; hedef kurulumda model/efor mirası, izinler ve gerçek kota davranışı kabul testinden geçer.
+The native App sidecar manages the task queue and dispatches tasks to registered default conversations via first-party `agentapi send-message`. The broker performs no model reasoning and never launches Claude/Codex, a router, an `agy -p` wrapper, or an external model API. Custom agent directories, plugin agents, and `define_subagent` are not used. Role instructions are versioned under `.agents/skills/`. Native product behavior was verified against official documentation dated November 29, 2026 in the initial design; model/effort inheritance, permissions, and real quota behavior pass acceptance testing on the target installation.
 
-## 7. Ayrı sistemler ve güvenilir yürütme
+## 7. Separate Systems and Reliable Execution
 
-A ve B ayrı tam clone, veri kopyası, sanal ortam, state, cache, log, STOP, PID ve lock alanlarına sahip olur. B yalnız `antigravity-native` branch'ine kontrollü yayın yapar. A'nın yeni araştırmaları ve dersleri B'ye aktarılmaz; otomatik main merge/pull yapılmaz. Başlangıç bilimsel geçmişi iki ayrı kopyada korunur, yeni sonuçlar `system_id + local_id` ile ayrılır. Ortak geçmiş iki yeni başarı veya iki yeni deneme diye sayılmaz.
+System A and System B maintain completely separate clones, data copies, virtual environments, state, cache, logs, STOP flags, PIDs, and lock directories. System B publishes in a controlled manner exclusively to the `antigravity-native` branch. System A's new research and lessons are not imported into B, and no automatic `main` merge/pull is performed. Initial scientific history is preserved in two independent copies; new outputs are distinguished via `system_id + local_id`. Shared prior history is never double-counted as two new successes or two new trials.
 
-Kanonik clone bütün geçmişi içerdiğinden doğrudan işçi workspace'i olmaz. Her rol filtrelenmiş görev alanı alır. Gerçek dosya ve terminal erişim sınırları test edilir; ayrı konuşma veya worktree güvenlik sınırı sayılmaz. Korunan test verisi ve diğer sistemin dosyaları LLM işçilerince okunamaz. Model işçileri resmi kayıtları doğrudan değiştirmez; tek kanonik yazıcı şema, path, task, lease, aday ve hash kontrollerinden sonra sonucu uygular.
+Because the canonical clone contains the complete history, it never serves directly as a worker workspace. Each role receives a filtered task area. Actual file and terminal access boundaries are explicitly tested; a separate conversation or worktree alone is not treated as a security boundary. Protected test data and the other system's files remain unreadable to LLM workers. Model workers never modify official records directly; a single canonical writer applies results only after schema, path, task, lease, candidate, and hash verification.
 
-Her task kalıcı kimlik ve her attempt ayrı staging alanı kullanır. Teslim edilmiş sonuç apply öncesinde kesinti yaşarsa model tekrar çağrılmadan toparlanır. Aynı teslim iki kez gelse tek bilimsel kayıt etkisi oluşur. Lease dolması native işin bittiği anlamına gelmez; aynı konuşma slotu terminal durum doğrulanmadan yeniden kullanılmaz. Hazır işleri seçen broker, bekleyen bir adayı bütün kuyruğun önünde tutmaz.
+Each task uses a persistent identity, and each attempt uses an isolated staging directory. If an interruption occurs after delivery but before apply, recovery proceeds without re-invoking the model. Duplicate delivery produces at most one scientific state effect. Lease expiration does not prove that a native job has finished; a conversation slot is never reused until terminal state is confirmed. When selecting ready jobs, the broker never allows a waiting candidate to stall the entire queue.
 
-SQLite görev kuyruğu ile JSON/JSONL bilimsel kayıtlarının arasındaki apply işlemi journal ve idempotent alt adımlarla yürütülür. Mevcut JSONL/pending-spec recovery korunur. Script, kayıtlı konuşma veya model kimliği uyuşmazsa yanlış sağlayıcıya geçilmez. Geçerli diğer işler sürer; altyapıdaki gerçek engel açıkça raporlanır. Runtime hiçbir koşulda belirsiz veya başarısız bir işi tamamlandı diye işaretlemez.
+Applying state transitions between the SQLite task queue and the JSON/JSONL scientific records uses a journal and idempotent substeps. Existing JSONL and pending-spec recovery mechanisms are preserved. If a script, registered conversation, or model identity mismatches, the system never falls back to an unauthorized provider. Other valid jobs continue, and the concrete infrastructure blocker is reported transparently. Under no circumstances does the runtime mark an indeterminate or failed job as completed.
 
-## 8. Uygulamada değişmesi gereken yerler
+## 8. Required Implementation Changes
 
-Yeni hedef, yalnız `gate.toml` sayılarının küçültülmesiyle gerçekleşmez. Eski istatistik ve takvim hükümleri birden fazla kod yolundadır.
+Achieving the new objective cannot be accomplished merely by lowering numeric thresholds in `gate.toml`. Legacy statistical and calendar rules live across multiple code paths.
 
-| Alan | B'de yapılacak değişiklik |
+| Area | Change Required in System B |
 |---|---|
-| `config/data.toml`, `lab/config.py`, veri manifestleri | Açık tarihsel mod, sabit split ve veri sürümü; ücretsiz ek veri için sürümlü katalog |
-| `config/gate.toml`, `lab/gate.py` | Zorunlu pratik koşullar ile uyarı/sıralama ölçülerinin ayrılması |
-| `lab/harness/holdout.py` | `_check_selection()` ve `_passes()` dahil audit/test kapılarının aynı pratik politikayı kullanması |
-| `lab/evidence.py`, `lab/cli.py`, holdout çağrıları | B'nin tarihsel sınır doğrulamasını ileri sınav takvim kontrolünden ayırma; yeni Hyblock veya gelecek dönem bekletmeme |
-| `lab/schemas.py`, candidate ve sonuç kayıtları | Politika/split/data kimliği, test maruziyeti, tarihsel yeterlilik ve gerçek Gemini provenance'ı |
-| `lab/context.py`, memory ve skill paketleri | Eski rejected adayların kontrollü öğrenme özeti; aktif istatistik vetolarının yeni politikayla uyumu |
-| Native broker ve state adaptörü | Süresiz kampanya, aday bazlı bitiş/bekleme, hazır iş seçimi ve başarı paketi sonrası devam |
-| Native veri skill'i ve adaptör alanı | Ücretsiz kaynak keşfi, incelenmiş adaptör, yeni veri sürümü ve bağımlılık bazlı bekleme |
-| Eski `lab run/cycle`, provider runner ve başlatıcılar | B'de Claude/Codex açılmadan ret veya açık native girişe yönlendirme; sağlayıcı fallback'i olmaması |
+| `config/data.toml`, `lab/config.py`, data manifests | Explicit historical mode, fixed split, and data release version; versioned catalog for free supplementary data |
+| `config/gate.toml`, `lab/gate.py` | Separation of mandatory practical constraints from diagnostic warnings and ranking metrics |
+| `lab/harness/holdout.py` | Audit/test gates including `_check_selection()` and `_passes()` unified under the same practical policy |
+| `lab/evidence.py`, `lab/cli.py`, holdout call sites | Separate System B's historical boundary validation from prospective forward-exam calendar checks; stop waiting on new Hyblock data or future windows |
+| `lab/schemas.py`, candidate and result records | Policy/split/data identity, test exposure tracking, historical qualification, and authentic Gemini provenance |
+| `lab/context.py`, memory and skill packages | Controlled learning summaries of prior rejected candidates; alignment of active statistical vetoes with the new policy |
+| Native broker and state adapter | Open-ended campaign, per-candidate closure/waiting, ready-job scheduling, and continuation after deliverable publication |
+| Native data skill and adapter area | Free source discovery, audited adapter intake, new data release versioning, and dependency-scoped waiting |
+| Legacy `lab run/cycle`, provider runners, and launchers | Reject or redirect to explicit native entry points in System B without launching Claude/Codex; no provider fallback |
 
-`evidence_protocol=None` ile eski kuralları dolaşmak yerine protokol açıkça sürümlenir. Gözlem tanımı, aday önceliği, parametre ailesi ve deneme muhasebesi korunur; istatistiklerin kabul kararındaki rolü değiştirilir. `qualified_historical` durumunun şema, state ve rapor etkileri birlikte uygulanır; eski ileri sınav sonuçları yerinde kalır.
+Rather than bypassing legacy rules with `evidence_protocol=None`, the protocol is explicitly versioned. Observation definitions, candidate priority, parameter families, and trial accounting are retained, while the role of statistical metrics in acceptance decisions is changed. Schema, state, and reporting changes for `qualified_historical` are implemented cohesively while leaving prior forward-exam records untouched.
 
-## 9. Kabul ve uygulama sırası
+## 9. Acceptance Criteria and Implementation Sequence
 
-Önce native izolasyon, task adaptörü ve eski sağlayıcı yollarının kapatılması uygulanır. Ardından arşiv modu, pratik gate ve bütün audit/test yollarının bu politikayla uyumu tamamlanır. Sonra sürekli scheduler, öğrenme kayıtları, ücretsiz veri akışı ve ürün paketi bağlanır. En son gerçek native oturumlarla uçtan uca kabul yapılır.
+Native isolation, the task adapter, and disabling of legacy provider paths are implemented first. Next come archive mode, the practical gate, and full alignment of all audit/test paths with the new policy. Thereafter, the continuous scheduler, learning records, free data pipeline, and deliverable packaging are wired in. Finally, end-to-end acceptance runs against live native sessions.
 
-Kabulde özellikle şu davranışlar gösterilmelidir: Üç dönem net pozitif ve risk/doğruluk koşulları uygun bir aday yalnız p değeri veya Sharpe uyarısıyla elenmemeli; train karı negatif testi gizlememeli. Bug veya geleceği gören kod, çok karlı görünse bile reddedilmeli. Testte başarısız adaydan sonra başka hipotez başlamalı; `NO_CANDIDATE` veya veri bekleyen tek görev servisi durdurmamalı. Aynı aday retry'ında yeni model/harness işi gereksiz tekrarlanmamalı. Ücretsiz veri eklemek eski veri sürümünü ve A'yı değiştirmemeli. Hiçbir adım ücretli veri, custom agent, Claude/Codex veya dış model API'si kullanmamalı.
+Acceptance testing must specifically demonstrate the following behaviors: a candidate that is net positive across all three splits and satisfies risk/correctness constraints must not be rejected solely for a p-value or Sharpe warning; train profitability must not mask a negative test result. Buggy or look-ahead code must be rejected regardless of apparent profitability. After a candidate fails in test, another hypothesis must launch; `NO_CANDIDATE` or a single task waiting on data must not stop the service. Retrying the same candidate must not needlessly repeat model/harness execution. Adding free data must not alter prior data releases or System A. No step may use paid data, custom agents, Claude/Codex, or external model APIs.
 
-Kota, kesinti, çift teslim, geç kalan worker, yanlış branch, test dosyası erişimi ve audit sonrası aday değişimi negatif testlerle sınanır. Native model/efor metadata'sı ve kapsam izinleri ayrıca kontrol edilir. Bunlar tasarımın kabul koşullarıdır; bu doküman commit'inde uygulandıkları veya çalıştırıldıkları iddia edilmez.
+Quota exhaustion, interruptions, duplicate deliveries, late workers, wrong branches, test-file access attempts, and post-audit candidate mutations are verified via negative tests. Native model/effort metadata and scope permissions are checked separately. These are the acceptance criteria for the design; they are not claimed to have been implemented or executed in this documentation commit.
 
-## Kaynak ve karar izi
+## Sources and Decision Trail
 
-Kullanıcının 30 Kasım 2026 mesajı bu sürümün bağlayıcı ürün gereksinimidir. Pratik profil, risk ayarları ve sürekli kampanya tasarımı bu gereksinime göre alınan mimari kararlardır.
+The user's November 30, 2026 directive serves as the binding product requirement for this version. The practical profile, risk settings, and continuous campaign architecture are engineering decisions derived from that directive.
 
-- [Mevcut gate](https://github.com/ozncv2/algoritmic_hyblock/blob/7fd7b1c728f358168453d492b5fc5058bdfacde8/lab/gate.py), [holdout](https://github.com/ozncv2/algoritmic_hyblock/blob/7fd7b1c728f358168453d492b5fc5058bdfacde8/lab/harness/holdout.py), [kanıt ve takvim](https://github.com/ozncv2/algoritmic_hyblock/blob/7fd7b1c728f358168453d492b5fc5058bdfacde8/lab/evidence.py), [veri konfigürasyonu](https://github.com/ozncv2/algoritmic_hyblock/blob/7fd7b1c728f358168453d492b5fc5058bdfacde8/config/data.toml).
-- [scikit-learn TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit): tarih sırasına uygun değerlendirme ve geçmiş/gelecek ayrımı için teknik kaynak; bu plan belirli bir kütüphaneyi zorunlu kılmaz.
-- [Bailey ve diğerleri, The Probability of Backtest Overfitting](https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf): çok sayıda deneme ve tekrar kullanılan tarihsel testin yorum sınırı. Burada önerilen istatistikler yeni bir zorunlu kapı değildir.
-- [Custom agent kota açıklaması](https://github.com/google-antigravity/antigravity-cli/issues/1890#issuecomment-7228660501), [Dynamic Workflows](https://antigravity.google/docs/dynamic-workflows/), [Sidecars](https://antigravity.google/docs/sidecars), [modeller](https://antigravity.google/docs/models/), [izinler](https://antigravity.google/docs/permissions/).
+- [Current gate](https://github.com/ozncv2/algoritmic_hyblock/blob/7fd7b1c728f358168453d492b5fc5058bdfacde8/lab/gate.py), [holdout](https://github.com/ozncv2/algoritmic_hyblock/blob/7fd7b1c728f358168453d492b5fc5058bdfacde8/lab/harness/holdout.py), [evidence and calendar](https://github.com/ozncv2/algoritmic_hyblock/blob/7fd7b1c728f358168453d492b5fc5058bdfacde8/lab/evidence.py), [data configuration](https://github.com/ozncv2/algoritmic_hyblock/blob/7fd7b1c728f358168453d492b5fc5058bdfacde8/config/data.toml).
+- [scikit-learn TimeSeriesSplit](https://scikit-learn.org/stable/modules/generated/sklearn.model_selection.TimeSeriesSplit): technical reference for chronological evaluation and strict past/future separation; this plan does not mandate a specific library.
+- [Bailey et al., The Probability of Backtest Overfitting](https://www.davidhbailey.com/dhbpapers/backtest-prob.pdf): interpretive boundaries of multiple trials and reused historical tests. The statistics discussed there are not introduced as new mandatory gates.
+- [Custom agent quota explanation](https://github.com/google-antigravity/antigravity-cli/issues/1890#issuecomment-7228660501), [Dynamic Workflows](https://antigravity.google/docs/dynamic-workflows/), [Sidecars](https://antigravity.google/docs/sidecars), [Models](https://antigravity.google/docs/models/), [Permissions](https://antigravity.google/docs/permissions/).

@@ -1,18 +1,18 @@
 ---
 name: ag-native-analysis
-description: Hyblock arşivi için bağımsız strateji hipotezi veya dondurulmuş hipoteze kısa çürütme üret. Native analysis-carbon ve analysis-neon görevlerinde, mekanizma ararken veya kayıtlı derslerden yeni bir deney seçerken kullan.
+description: Produce an independent strategy hypothesis or concise rebuttal of a frozen hypothesis for the Hyblock archive. Use for native analysis-carbon and analysis-neon tasks when formulating mechanisms or selecting a new experiment from recorded lessons.
 ---
 
-# Bağımsız analiz üret
+# Produce an Independent Analysis
 
-Görev paketindeki katalog, araştırma kapsamı, geçmiş deneme özeti ve çıktı şemasını oku. Analist olarak kod yazma, betik çalıştırma, ham veri analizi veya backtest yapma. Ölçülmesi gerekenleri açık ölçüm talebi olarak belirt; hesaplanmış sonuç icat etme.
+Read the catalog, research scope, prior-trial summary, and output schema in the task packet. As an analyst, never write code, run scripts, analyze raw data, or execute backtests. State required empirical checks as explicit measurement requests; never fabricate computed results.
 
-İlk öneride diğer analistin taslağını veya konuşmasını arama. Pakette verilmiş kontrollü geçmiş derslerini kullan; eski p değeri, işlem sayısı veya ileri test takvimi vetolarını yeni politikaya aktarma. Aynı ekonomik fikri yalnız adını veya küçük bir eşiği değiştirerek yeni hipotez diye sunma. Önceki başarısız aileyi yeniden öneriyorsan anlamlı değişikliği ve bunun neden sınanmaya değer olduğunu belirt.
+In an initial proposal, never seek out the peer analyst's draft or conversation. Use the controlled historical lessons supplied in the packet; do not carry legacy p-value, trade-count, or forward-test calendar vetoes into the active policy. Never resubmit the same economic idea as a new hypothesis by merely changing its name or nudging a threshold. If revisiting a previously failed family, state the material change and why it merits re-testing.
 
-Kısa mekanizmayı, işlemi tetikleyen Hyblock girdisini, yönü, sinyal ve emir zamanını, tutulma/çıkış koşullarını, sınırlı parametre ailesini ve maliyet/risk varsayımını somutlaştır. Kullanılabilirlik zamanını kaynağın zaman damgasından ayır. Üretim hedefinde en az bir Hyblock alanı kararı gerçekten etkilemeli; katalogda olmayan sütun, varyant veya tarih aralığı uydurma. Tamamlayıcı ücretsiz verinin kaynağı ve eksikliği açık kalsın.
+Specify concretely the mechanism, the Hyblock input driving trades, direction, signal and order timing, holding/exit rules, bounded parameter family, and cost/risk assumptions. Separate data availability timestamps from source timestamps. In the production target, at least one Hyblock field must genuinely affect trading decisions; never invent columns, variants, or date ranges absent from the catalog. Keep the source and availability status of any auxiliary free dataset explicit.
 
-Güçlü teori ispatı bekleme; sınanabilir fikir ve uygulanabilir deney sözleşmesi üret. Belirsizliği daha uzun açıklamayla gizleme. Train, validation ve tarihsel testte net pozitifliği hedefle; %25 düşüş ve 1x brüt maruziyet sınırını değiştirme. Teori zayıflığını, düşük örneklemi veya istatistik uyarısını tek başına ret nedeni yapma.
+Do not hold out for formal theoretical proof; produce a testable idea and an implementable experimental contract. Never mask uncertainty with longer prose. Target strictly positive net return across train, validation, and historical test splits; do not alter the 25% max drawdown or 1x gross exposure bounds. Do not treat theoretical weakness, small sample size, or statistical warnings as standalone rejection criteria.
 
-Çürütme aşamasında yalnız pakette açıkça verilen dondurulmuş taslağı incele. En güçlü hata olasılığını, gereksiz karmaşıklığı, erişilemez veriyi ve alternatif açıklamayı belirt. Bulguyu somut test veya spec düzeltmesine bağla. Bağımsız ilk taslağını karşı tarafı gördükten sonra geriye dönük değiştirme.
+During the rebuttal phase, inspect strictly the frozen draft explicitly supplied in the packet. Identify the strongest failure mode, unnecessary complexity, inaccessible data, and alternative explanations, tying each finding to a concrete test or spec fix. Never retroactively alter your independent initial draft after seeing the peer's work.
 
-Veri veya kanıt yetersizse şemanın izin verdiği görev düzeyindeki eksiklik sonucunu ver. Bu, bütün kampanyanın durması demek değildir; kullanılabilir başka araştırma yönünü veya somut ücretsiz veri ihtiyacını belirt. Yalnız verilen JSON şemasıyla native `finish` yap.
+If data or evidence is insufficient, return the task-level shortfall outcome permitted by the schema. This does not end the campaign; specify a viable alternative research direction or concrete free-data requirement. Return exclusively via native `finish` matching the provided JSON schema.

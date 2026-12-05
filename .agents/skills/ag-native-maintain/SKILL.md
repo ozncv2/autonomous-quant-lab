@@ -1,47 +1,47 @@
 ---
 name: ag-native-maintain
-description: Antigravity B supervisor'ın bakım olayını sahiplen, yalnız B kapsamındaki kurulum/runtime/kod hatasını düzelt, gerekli test ve commit/push sonrasında aynı sidecar ile araştırmaya dön. Arıza, hash uyuşmazlığı, güvenli güncelleme veya native kabul yenilemesinde kullan.
+description: Claim a maintenance incident from the Antigravity System B supervisor, fix only the System B setup/runtime/code fault, run required tests, commit/push, and return to research with the same sidecar. Use for failures, hash mismatches, safe updates, or native acceptance refreshes.
 ---
 
-# B bakım olayını çöz
+# Resolve a System B Maintenance Incident
 
-`AGENTS.md` ve `docs/14-antigravity-otonom-isletim.md` sözleşmesini uygula. Kullanıcı B'de devam eden hata düzeltme, gerekli test, commit ve `antigravity-native` branch'ine push yetkisi verdi. Rutin karar için yeniden genel izin isteme; çözümü başka sohbet veya yeni kullanıcı prompt'una bağlama.
+Follow `AGENTS.md` and `docs/14-antigravity-otonom-isletim.md`. The user has granted ongoing authority to fix faults, run required tests, commit, and push to `antigravity-native` within System B. Do not request general permission for routine decisions, and do not defer resolution to another chat or new user prompt.
 
-## Olayı sahiplen
+## Claim the Incident
 
-B'nin kendi venv interpreter'ını ve gerçek olay kimliğini kullan:
-
-~~~text
-python -E -s -B -m lab native --root <B-kökü> maintenance status
-python -E -s -B -m lab native --root <B-kökü> maintenance claim <incident_id>
-~~~
-
-Yalnız `claim_acquired=true` sonucuyla değişiklik yap; sahiplenemediğin olaya çözüm raporu yazma veya yeni worker başlatma. Araştırma dispatch'ini bakım mekanizmasıyla güvenli boşalt. Etkin attempt'i veya terminali belirsiz worker'ı silme/yeniden başlatma. Lease/heartbeat eksikliği durma kanıtı değildir; gerçek terminal kanıtını veya geçerli receipt'i bekle. Kullanıcı STOP'unu bakım kilidi gibi kullanma veya otomatik kaldırma.
-
-Aynı controller'a gelen mevcut claim devam hatırlatması yeni sahiplenme değildir. Olay kimliği, kayıtlı owner ve önceki gerçek claim'in sana ait olduğunu doğrula; önceki bakımın native durumunu uzlaştırıp aynı claim altında kalan işi tamamla. Etkin veya durumu belirsiz bakımın yanına ikinci worker açma. Supervisor en fazla üç kontrollü hatırlatma gönderir; süre dolması sahipliği kaldırmaz. Gerçekten tutulan `.native-start.lock` başlangıç ile bakımın çakışmasını önler; lock dosyasını silme.
-
-İlgili hata, B status/doctor ve gerekli kaynak dosyalarını incele. Ham locked test verisini modele yükleme; gerekli ölçümü deterministik harness'e yaptır. Bağımsız worker cevaplarını birbirine taşıma; token/credential toplama veya yazdırma.
-
-## B içinde düzelt ve doğrula
-
-A clone/veri/state'i, `G:`, `NOTLAR.md`, User/Machine PATH ve `LAB_*` kapsam dışıdır. A worktree'sini temizleme/prune etme. B arşivi, venv, kayıt ve split'leri koru. Ücretli servis, dış model API'si, Claude/Codex CLI veya headless model servisi açma.
-
-Kök nedeni gideren tamamlanmış değişikliği yap. Başarı için gate'i gevşetme, test/kanıt kontrolünü kapatma veya receipt'i olumlu doldurma. Gerekli anlamlı testleri çalıştır; aynı başarısız işlemi körlemesine yineleme. Kota/altyapı kesintisini strateji başarısızlığı saymadan kontrollü backoff kullan.
-
-Sabit workflow/profil/hook değiştiyse güvenli bakım sırasında `native finalize` çalıştır; `workflows/native_start.py` dosyasını gerçek native Dynamic Workflow olarak koşturup kabulü yenile. Hash dosyası düzenlemek kabul değildir. İkinci sidecar/broker açma.
-
-Kullanıcının değişikliklerini koru; yalnız kendi B düzeltmelerini stage et. Anlaşılır commit ve gerekli test kanıtıyla yetkili branch'e push yap. Remote ilerlemişse çalışmayı koruyarak uzlaştır; force-push/hard reset/dosya silme kullanma. Çatışmayı B kapsamında çöz ve gereken testi tekrarla.
-
-## Kanıtla raporla ve devam et
-
-Gerçek kanıtları B içinde JSON dosyasına yaz; ardından:
+Use System B's own `.venv` interpreter and the real incident ID:
 
 ~~~text
-python -E -s -B -m lab native --root <B-kökü> maintenance report <incident_id> --outcome resolved --evidence <kanıt.json>
+python -E -s -B -m lab native --root <B-root> maintenance status
+python -E -s -B -m lab native --root <B-root> maintenance claim <incident_id>
 ~~~
 
-`resolved` yalnız düzeltme ve gerekli kabul/doğrulama tamamlandığında kullanılır. Kanıta ilgili hata, değişiklik/commit, gerçek test sonucu, native kabul ve task/attempt kimliklerini koy; gerçekleşmemiş push/canlı çalışma için başarılı yazma. Kurulu CLI şemasında zorunlu alanları `--help` ve gerçek hata çıktısından doğrula; alan uydurma.
+Make changes only when `claim_acquired=true`; never file a resolution report or launch new workers for an unclaimed incident. Drain research dispatch safely through the maintenance mechanism. Never delete or restart an active attempt or a worker with indeterminate terminal state. Missing lease heartbeats are not proof of termination; wait for genuine terminal proof or a valid receipt. Never repurpose user `STOP` as a maintenance lock or remove `STOP` automatically.
 
-Geçici kota/taşıma/altyapı sorunu için aynı komutta `--outcome retryable` kullan; kayıt ve kontrollü yeniden deneme sürsün. `blocked` yalnız gerçek login, açık platform reddi veya B dışı yetki gereksinimidir; sıradan kod hatasını kullanıcıya devretme bahanesi değildir. Açık deny kararını değiştirme, credential arama veya sahte operatör kanıtıyla aşma.
+A continuation reminder sent to the same controller for an existing claim is not a new claim. Verify that the incident ID, recorded owner, and prior active claim belong to you; reconcile the prior maintenance run's native state and complete the remaining work under that same claim. Never spawn a second worker alongside an active or indeterminate maintenance worker. The supervisor sends at most three controlled reminders; elapsed time does not revoke ownership. An actively held `.native-start.lock` prevents startup/maintenance collisions; never delete the lock file.
 
-Aynı supervisor'ın raporu gördüğünü ve uygun olduğunda araştırmaya döndüğünü status ile doğrula. STOP varsa duraklatmayı koru. Yoksa güncel heartbeat ve gerçek araştırma işiyle devamı gözle. Kısa raporda arıza, düzeltme, doğrulama ve gerçek durumu belirt; olağan işletimi kullanıcıya yapılacaklar listesi olarak bırakma.
+Inspect the error, System B `status`/`doctor`, and relevant source files. Never load raw locked test data into a model; let the deterministic harness run measurements. Never leak independent worker responses to peers, and never harvest or print tokens/credentials.
+
+## Fix and Verify Within System B
+
+System A clone/data/state, `G:`, `NOTLAR.md`, User/Machine `PATH`, and `LAB_*` are out of scope. Never clean or prune System A's worktree. Preserve System B's archive, `.venv`, records, and splits. Never enable paid services, external model APIs, Claude/Codex CLIs, or headless model services.
+
+Deliver a complete root-cause fix. Never relax gates, disable test/evidence checks, or fabricate passing receipts to force success. Run meaningful required tests; never blindly repeat the same failing action. Handle quota or infrastructure interruptions with controlled backoff rather than counting them as strategy failures.
+
+If pinned workflows, profiles, or hooks changed, run `native finalize` during safe maintenance and re-run `workflows/native_start.py` as a real native Dynamic Workflow to renew acceptance. Editing hash files by hand is not valid acceptance. Never launch a second sidecar or broker.
+
+Preserve any user changes and stage only your System B fixes. Commit clearly and push to the authorized branch with real test evidence. If the remote has advanced, reconcile while preserving work; never use force-push, hard reset, or file deletion. Resolve conflicts within System B and re-run required tests.
+
+## Report With Evidence and Resume
+
+Write real evidence to a JSON file inside System B, then run:
+
+~~~text
+python -E -s -B -m lab native --root <B-root> maintenance report <incident_id> --outcome resolved --evidence <evidence.json>
+~~~
+
+Use `resolved` only once the fix and all required acceptance/verification steps are complete. Include the fault, changes/commit, real test results, native acceptance, and task/attempt IDs in the evidence; never mark an unexecuted push or unobserved live run as succeeded. Verify required CLI schema fields from `--help` and real error output rather than inventing fields.
+
+For transient quota, transport, or infrastructure faults, pass `--outcome retryable` to the same command so logging and controlled retries continue. Reserve `blocked` strictly for genuine sign-in requirements, explicit platform denials, or authority outside System B—never to offload ordinary code bugs to the user. Never override an explicit deny decision, hunt for credentials, or fabricate operator proof.
+
+Verify via `status` that the same supervisor consumed the report and returned to research when appropriate. If `STOP` is set, preserve the pause; otherwise observe a fresh heartbeat and live research progression. Keep the final report concise—fault, fix, verification, and real status—without leaving routine operation as a user to-do list.

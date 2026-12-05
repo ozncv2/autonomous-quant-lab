@@ -1,88 +1,81 @@
-# 7. İyileştirmeler ve yol haritası
+# 7. Improvements and Roadmap
 
-## Yapılan iyileştirmeler
+## Completed Improvements
 
-| Tarih | Sorun | Çözüm |
+| Date | Issue | Resolution |
 |---|---|---|
-| 2026-11-16 | Sızıntı denetimi yanlış sırada çalışıyordu; çöken strateji turu düşürüyordu | Denetim sırası düzeltildi, strateji hataları yakalanıp kayda geçiyor |
-| 2026-11-18 | Bazı backtest'ler fonlamayı hesaba katmıyordu | Fonlama her backtest'te ücretlendiriliyor |
-| 2026-11-18 | İki bağımsız inceleme rol tanımlarında boşluk buldu | Analist, geliştirici ve denetçi rolleri sıkılaştırıldı |
-| 2026-11-19 | Her koşu barları yeniden kuruyordu | Bar önbelleği: veri sürümü başına bir kez kurulur, süreçler arasında paylaşılır |
-| 2026-11-19 | Ölen bir adım sistemi kilitli bırakıyordu | Ölü adımlardan anında kurtarma ve iz bırakma |
-| 2026-11-19 | Analist keşif betikleriyle hem token harcıyor hem veriye uyduruyordu | Analist yalnızca fikir ve kayıt yazar (`NOTLAR.md`) |
-| 2026-11-20 – 21 | Yeni hipotez Claude kotasının büyük kısmını yiyordu | Taslağı Codex yazar, analist inceler; ajan görevlerinin token maliyeti düşürüldü |
-| 2026-11-22 | 60 turdan sonra dersler ve özet brifingden sessizce düşüyordu | Brifing bütçesi ve sahipsiz ders denetimi; 60/100/200 tur ölçek testi |
-| 2026-11-22 | Kilitli veri yalnızca talimatla korunuyordu | Ajan izinlerinde ve strateji denetiminde açık yasaklar |
-| 2026-11-22 | İkinci sınav ve "demoya hazır" çıktısı yoktu | `holdout_test` adımı ve `demoya_hazir.md` teslim dosyası; uçtan uca prova testi |
-| 2026-11-22 | Araştırmada kârsız aday da doğrulama dönemini tüketiyordu | Araştırma ön elemesi ve ön elemede kalanlar için kısa inceleme |
-| 2026-11-22 | Fikirler son başarının ailesine yığılıyordu | Aile rotasyonu ve kapsama tablosu |
-| 2026-11-23 | Turlar terminale bağlıydı | Turlar gizli konsolda çalışır ve bitiş nedenini günlüğe yazar (`scripts\run_tours.cmd`) |
-| 2026-11-23 | Veri yavaş HDD'deydi | Proje, veri ve kilitli veri H: SSD'ye taşındı |
-| 2026-11-23 | Hyblock verisinin bir kısmı dışarıda kalıyordu | Arşivin tamamı ZIP'lerden ham olarak içe aktarılıyor ve katalogla doğrulanıyor |
-| 2026-11-23 | Ders hafızası büyüdükçe dağınıklaşıyordu | Her 10 turda ders derlemesi; birleştirme izi tutulur |
-| 2026-11-23 | Tur sırasında kod değişince tur çöktü | Her adım yeni bir Python sürecinde çalışır |
-| 2026-11-26 | Bar açılışındaki fonlama yeni açılan pozisyona yazılıyordu | Ödemeyi o ana kadar tutulan pozisyon öder (`lab/harness/simulate.py`) |
-| 2026-11-26 | Bağımsız dönem ve kâr yoğunlaşması elle hesaplanıyordu | Sonuç kartına giriş barı, dönem, fiyat kazancı, en iyi ay ve sembol payı eklendi |
-| 2026-11-26 | Hyblock'un hacim, emir defteri, fonlama ve konumlanma aileleri yoktu | 13 yeni veri seti içe aktarıldı ve doğrulandı |
-| 2026-11-29 | `STATUS.md` tur çalışmıyorken de "ÇALIŞIYOR" yazıyordu | `lab run` çalışma izi (`state/run.json`) bırakır; durum satırı ÇALIŞIYOR, DURAKLADI, BOŞTA ya da DURDURULDU yazar; çalışma bitince rapor yenilenip commit'lenir |
-| 2026-11-29 | Kapsama tablosu kartın yalnızca ilk veri girdisini sayıyordu | Her veri girdisi sayılır (`lab/context.py`) |
-| 2026-11-29 | JSON şemaları yeni sonuç kartı alanlarını içermiyordu | `lab export-schemas` ile yeniden üretildi |
-| 2026-11-29 | Büyüyen veri kataloğu analist brifingini 200 tur ölçeğinde bütçenin üstüne çıkarıyordu; iki ölçek testi 2026-11-26'dan beri kalıyordu | Brifing bütçesi 90.000'den 100.000 karaktere çıkarıldı; katalog hiç kesilmez, bütçe onun boyutunu izler |
-| 2026-11-29 | Projeyi anlatan belge yoktu; README, görev metni ve analist özeti eskimişti | `docs/` belgeleri; README, `CLAUDE.md`, `prompts/analyst_review.md`, `state/summary.md`, `EKSIKLER.md` ve `scratch/README.md` güncellendi |
+| 2026-11-16 | Leakage check ran in the wrong order; crashing strategies aborted the tour | Fixed check ordering; strategy exceptions are caught and logged |
+| 2026-11-18 | Some backtests omitted funding payments | Funding is now applied across all backtests |
+| 2026-11-18 | Two independent reviews identified gaps in agent role definitions | Tightened Analyst, Developer, and Auditor contracts |
+| 2026-11-19 | Every run rebuilt bars from scratch | Added bar caching: built once per data version and shared across processes |
+| 2026-11-19 | A crashed step left the system locked | Added instant recovery from dead cycles with full trace logging |
+| 2026-11-19 | Analyst exploratory scripts burned tokens and caused data snooping | Restricted Analyst strictly to hypotheses and structured records (`NOTLAR.md`) |
+| 2026-11-20 – 21 | New-hypothesis creation consumed most of Claude's quota | Offloaded initial drafts to Codex for Analyst review; reduced per-task token overhead |
+| 2026-11-22 | Past 60 tours, lessons and summary silently dropped out of briefings | Added briefing character budgeting, orphan-lesson checks, and 60/100/200-tour scale tests |
+| 2026-11-22 | Locked holdout data was guarded only by prompt instructions | Enforced hard exclusions in agent tool permissions and strategy checks |
+| 2026-11-22 | No second exam or demo-ready deliverable existed | Implemented `holdout_test` step, `demoya_hazir.md` output, and end-to-end rehearsal tests |
+| 2026-11-22 | Unprofitable research candidates still consumed validation looks | Added research screening and shortened reviews for screen-failed ideas |
+| 2026-11-22 | Hypotheses clustered around whichever family had last succeeded | Added family rotation and a coverage matrix |
+| 2026-11-23 | Tours died if the launching terminal closed | Tours now run in a hidden console and record exit reasons (`scripts\run_tours.cmd`) |
+| 2026-11-23 | Data resided on a slow HDD | Migrated repo, data, and locked data onto the `H:` SSD |
+| 2026-11-23 | Portions of the Hyblock archive were excluded | Imported full archive raw from ZIPs and verified completely against vendor catalog |
+| 2026-11-23 | Growing lesson memory became fragmented | Added lesson curation every 10 tours with merge lineage tracking |
+| 2026-11-23 | Live code edits mid-tour crashed running processes | Each cycle now executes in an isolated fresh Python subprocess |
+| 2026-11-26 | Bar-open funding was billed to the newly opened position instead of the carried position | Charged boundary funding to the pre-rebalance carried position (`lab/harness/simulate.py`) |
+| 2026-11-26 | Independent episodes and profit concentration had to be computed manually | Added entry bars, episode counts, gross price PnL, best-month share, and symbol share to result cards |
+| 2026-11-26 | Hyblock volume, order book, funding, and positioning families were missing | Imported and verified 13 additional Hyblock datasets |
+| 2026-11-29 | `STATUS.md` still displayed active status after runs finished | `lab run` now writes `state/run.json`; status line distinguishes active (`ÇALIŞIYOR`), paused (`DURAKLADI`), idle (`BOŞTA`), and stopped (`DURDURULDU`), refreshing and committing on exit |
+| 2026-11-29 | Coverage matrix counted only the first dataset listed on a hypothesis card | Updated to count every data input (`lab/context.py`) |
+| 2026-11-29 | Exported JSON schemas lacked newly added result-card fields | Regenerated via `lab export-schemas` |
+| 2026-11-29 | Expanding data catalog pushed the 200-tour Analyst briefing past budget, breaking two scale tests since 2026-11-26 | Raised briefing budget from 90,000 to 100,000 characters; catalog is never truncated and budget scales with it |
+| 2026-11-29 | Core docs were absent and README/prompts/summary had drifted | Created `docs/`; updated `README.md`, `CLAUDE.md`, `prompts/analyst_review.md`, `state/summary.md`, `EKSIKLER.md`, and `scratch/README.md` |
 
-## Öneriler ve durumları
+## Recommendations and Status
 
-Öneriler 2026-11-24'teki iki araştırma raporundan geldi ve Fable ile önem sırasına kondu. "Etki" sütunu demoya
-hazır bir stratejiye ulaşma ihtimaline beklenen katkıdır (5 en yüksek).
+Recommendations originated from the two 2026-11-24 research reviews and were ranked by Fable. "Impact" represents expected contribution toward finding a demo-ready strategy (5 = highest).
 
-| Öneri | Etki | Durum |
+| Recommendation | Impact | Status |
 |---|---|---|
-| Hyblock zorunluluğunu gevşet | 5 | Kısmen: yönerge netleşti (başka veri eklenebilir). Hyblock sinyaliyle 20 sembolde işlem açmak sahibin kararını bekliyor; bunun için `config/data_catalog.md` içindeki "Hyblock kullanan spec BTC/ETH'ye sınırlı" cümlesi değişmeli. |
-| Fonlama zamanlamasını düzelt | 3 | Yapıldı (2026-11-26) |
-| Sonuç kartına bağımsız dönem ve yoğunlaşma | 3 | Yapıldı (2026-11-26) |
-| Spot verisi ekle | 4 | Bekliyor. Not: yeni Hyblock aileleri BTC/ETH için spot hacim ve derinlik içeriyor, ama spot fiyat yok. |
-| Analiste sınırlı keşif | 4 | Gemini ile denendi ve uygulanabilir çıktı (Claude kotası harcamadan). Kurulum sahibinin kararını bekliyor. |
-| Analist vetosu (zorunlu kayıt kalksın) | 3 | Bekliyor |
-| Spec'te dört tahmin (fiyat, fonlama, maliyet, dönem) ve standart hata | 3 | Bekliyor |
-| Kapıda işlem yerine bağımsız dönem | 3 | Bekliyor (insan kararı). Sıkılaştıran yarısı terfi adımında uygulanabilir. |
-| Eşleşmiş kontrol kolu | 2 | Bekliyor |
-| Geçmişe uygun (point-in-time) evren | 2 | Bekliyor (insan kararı); momentum fikri sınanırsa öne alınmalı |
-| Tutma süresini mekanizmadan belirle | 2 | Zaten `state/summary.md` ön koşullarında |
-| Kapsama tablosu tüm veri girdilerini saysın | 1 | Yapıldı (2026-11-29) |
-| Kontrol kollarını aday sayma | — | **Yapılmayacak.** İki kez değerlendirildi; kontrol kolu kapıyı hiç geçmedi, analistin terfi adımı bunu zaten yakalıyor. |
-| H-0021 için revizyon | 1 | Önerilmiyor: kazanç gürültü içinde, revizyon gürültü kovalamak olur |
-| Strateji kodundaki ek 1 bar beklemeyi kaldır | 1 | Önerilmiyor: ek bar kanıta dayalı bir koruma (L-0020, L-0032) |
-| Zayıf sinyalleri portföyde birleştir | 1 | Erken: birleştirilecek pozitif sinyal yok |
-| En iyi ay ölçütünü gevşet | Zararlı | Yapılmamalı: kilitli sınavda kalan iki adayın ortak imzası tek aya yoğunlaşmaydı |
-| Yalnızca maker ücreti varsay | Zararlı | Yapılmamalı: dolum modeli olmadan sahte kâr üretir |
+| Relax the Hyblock mandate | 5 | Partial: directive clarified (supplementary datasets permitted). Trading all 20 symbols using Hyblock signals awaits owner approval and updating the BTC/ETH-only clause in `config/data_catalog.md`. |
+| Fix funding settlement timing | 3 | Done (2026-11-26) |
+| Add independent episodes and concentration to result cards | 3 | Done (2026-11-26) |
+| Add spot market price data | 4 | Pending. Note: newer Hyblock families include BTC/ETH spot volume and book depth, but not spot price. |
+| Bounded exploratory data counting for Analyst | 4 | Piloted with Gemini and found viable (without spending Claude quota). Production rollout awaits owner decision. |
+| Analyst veto (remove mandatory card registration) | 3 | Pending |
+| Four-part forecasts (price, funding, cost, episodes) and standard error in spec | 3 | Pending |
+| Gate on independent episodes instead of leg trade count | 3 | Pending (human decision). Tightening side can be enforced at the promotion step. |
+| Matched control variant design | 2 | Pending |
+| Point-in-time universe construction | 2 | Pending (human decision); should be prioritized if momentum strategies are tested |
+| Derive holding horizon from economic mechanism | 2 | Already codified in `state/summary.md` prerequisites |
+| Count all data inputs in coverage matrix | 1 | Done (2026-11-29) |
+| Disqualify control variants from candidate selection | — | **Won't do.** Evaluated twice; no control variant has ever passed the gate, and the promotion step already catches it. |
+| Revise `H-0021` | 1 | Not recommended: gross return sits inside noise; revising would chase noise |
+| Remove extra 1-bar confirmation delay in strategy code | 1 | Not recommended: extra bar is an evidence-backed safeguard (`L-0020`, `L-0032`) |
+| Combine weak signals into a composite portfolio | 1 | Premature: no positive base signals exist yet to combine |
+| Relax best-month concentration criterion | Harmful | Do not do: single-month concentration was the exact shared failure signature of both holdout-rejected candidates |
+| Assume maker-only fees | Harmful | Do not do: manufactures phantom profitability without a realistic fill simulator |
 
-## Denenecek fikirler (öncelik sırasıyla)
+## Candidate Ideas to Test (In Priority Order)
 
-Hiçbiri henüz ölçülmedi; önseller kabadır. Aynı doğrulama döneminde fikir yarıştırıp kazanan seçilmemeli: her fikir
-tek bir ileri adayla sınanır.
+None of these have been measured yet; priors are rough. Multiple ideas must never be raced across the same validation window to pick a winner—each idea is tested with a single pre-designated lead candidate.
 
-**Hyblock sinyaliyle 20 sembol açılırsa:**
+**If 20-symbol trading opens under Hyblock signals:**
 
-1. 21 günlük, oynaklığa göre ölçeklenmiş zaman serisi momentumu ve fonlama filtresi. Maliyetin bağlayıcı olmadığı
-   tek fikir; ama sistemdeki üç benzer sonuç aleyhte ve evren seçimi sonucu şişirebilir.
-2. Büyük ve küçük hesapların konumlanma farkına göre beta-nötr sepet.
-3. Kalabalığın çözülmesi: aşırı fonlama ve OI kalabalığı ilk tasfiye kırılmasıyla dağılırken çözülme yönünde gir.
-4. Likidite şokuyla ayrışan eşleşmiş iki perpin yakınsaması.
-5. Negatif fonlamalı sözleşmede yukarı kırılmada long; fonlama da tahsil edilir.
-6. Fonlama aralığı kısalan sözleşmede yeni ödeme rejimini taşı (önce olay sayımı gerekir).
+1. 21-day volatility-scaled time-series momentum paired with a funding filter. The only idea where trading cost is non-binding, though three prior related failures weigh against it and survivorship in the static universe could inflate results.
+2. Beta-neutral cross-sectional basket based on positioning divergence between large and small accounts.
+3. Crowding unwind: enter in the direction of deleveraging when extreme funding and open interest crowding breaks on initial liquidation triggers.
+4. Convergence of paired perpetuals dislocated by a transient liquidity shock.
+5. Long upside breakouts in negatively funded contracts, collecting funding carry alongside trend capture.
+6. Carry the shifted settlement regime when a contract's funding interval shortens (requires prior event-frequency counting).
 
-**Yalnızca BTC/ETH kalırsa:** kalabalığın çözülmesi (eşiksiz, sıralama tabanlı), tasfiye kaskadının tükenmesi,
-ABD kapanışı ve OI, tasfiyenin açıklamadığı taker akışı. Hepsinin şansı düşüktür.
+**If trading remains restricted to BTC/ETH:** rank-based (threshold-free) crowding unwind, liquidation cascade exhaustion, US close vs. open interest dynamics, and residual taker flow unexplained by liquidations. All carry low prior probability of clearing costs.
 
-**2026-11-26'da gelen veriyle açılan alanlar** (sıralamadan sonra geldi, henüz değerlendirilmedi): balina ve perakende
-farkı (`hb_whale_retail_delta`), borsalar arası fonlama farkı (`hb_funding_rate`), spot ve perp hacim farkı
-(`hb_buy_volume`/`hb_sell_volume` spot borsaları), emir defteri derinliği dengesizliği (`hb_bid_ask_ratio`).
+**Areas unlocked by the 2026-11-26 data expansion** (arrived after the ranking above, not yet evaluated): whale-vs-retail positioning spread (`hb_whale_retail_delta`), cross-exchange funding dispersion (`hb_funding_rate`), spot-vs-perp volume divergence (`hb_buy_volume`/`hb_sell_volume` on spot venues), and order-book depth imbalance (`hb_bid_ask_ratio`).
 
-## Sıradaki adımlar
+## Next Steps
 
-1. **Sahibin iki kararı:** Hyblock sinyaliyle 20 sembolde işlem açmak ve Gemini keşif adımını döngüye kurmak.
-2. **Orkestratör ve görev değişiklikleri (onaysız yapılabilir):** analist vetosu, spec'te dört tahmin, eşleşmiş
-   kontrol kolu. Hepsi tek değişiklikte. Açık maddelerin tek listesi `EKSIKLER.md` dosyasıdır.
-3. **Turlara devam:** onay beklenirken bile turlar durmaz; yeni veri aileleriyle fikirler sınanır.
-4. **Spot verisi kararı:** gerçek spot–perp taşıması için spot fiyatı ve simülatöre spot bacağı gerekir.
-5. **Büyük taramalar gelirse:** Colab ortamında paralel backtest (ertelendi; backtest şu an turun küçük bir kısmı).
+1. **Two owner decisions:** permitting 20-symbol execution driven by Hyblock signals, and integrating a bounded Gemini exploration step into the loop.
+2. **Orchestrator and prompt upgrades (no policy approval required):** Analyst veto, four-part spec forecasts, and matched control variants—shipped together in a single change. The canonical backlog of open items is `EKSIKLER.md`.
+3. **Continue running tours:** research does not pause while awaiting approvals; new hypotheses test the expanded data families.
+4. **Spot data decision:** true spot–perp basis/carry strategies require spot price feeds and a spot execution leg in the simulator.
+5. **If large-scale parameter sweeps arise later:** parallel backtesting on Colab (deferred for now, as backtesting is currently a minor share of tour runtime).

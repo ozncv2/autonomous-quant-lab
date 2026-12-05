@@ -1,39 +1,39 @@
 # algoritmic_hyblock
 
-Otonom çalışan, çok ajanlı bir algoritmik trade araştırma sistemi (Binance USDT-M perp). Orkestratör (`python -m lab cycle`) her adımda sıradaki tek işi çalıştırır; analist, geliştirici ve denetçi ajanlarının rolleri `.claude/agents/` altında, görev komutları `prompts/` altındadır. Projenin amacı, mimarisi, geçmişi, riskleri ve yol haritası `docs/` altında anlatılır (başlangıç: `docs/README.md`).
+An autonomous, multi-agent algorithmic trading research system (Binance USDT-M perpetual futures). The orchestrator (`python -m lab cycle`) executes the next single queued step on each pass; analyst, developer, and auditor agent roles reside under `.claude/agents/`, and task prompts reside under `prompts/`. The project's purpose, architecture, history, risks, and roadmap are documented under `docs/` (start with `docs/README.md`).
 
-## "Son durum ne?" sorulduğunda
+## When asked "What is the latest status?"
 
-Hiçbir dosyayı değiştirmeden şunları okuyup Türkçe, kısa bir özet çıkar:
+Without modifying any files, read the following and produce a concise summary:
 
-1. `STATUS.md` içinden durum satırını, sayaçları, sıradaki işi, kapıyı geçen ve demoya hazır adayları (`accepted`) ve uyarıları oku. Durum satırı `ÇALIŞIYOR`, `DURAKLADI` (kota ya da hata beklemesi), `BOŞTA` (çalışan tur yok; son çalışmanın nasıl bittiği yazar) ya da `DURDURULDU` (STOP dosyası var) olur. `ÇALIŞIYOR` yazarken başındaki "Son güncelleme" saati bir saatten eskiyse sistemin takılmış olabileceğini söyle.
-2. `state/events.jsonl` dosyasının son 50 satırı: son döngülerde ne oldu, hata ve fren (`error`, `brake`) olayları.
-3. `state/decisions.jsonl` son 10 satırı ve `state/summary.md`: analistin son kararları ve araştırma yönü.
-4. `git log --oneline -20`: her döngü bir commit.
-5. Gerekirse ilk sınav için `research/<H-id>/results/`, demoya hazır adaylar için `research/<H-id>/demoya_hazir.md` ve veri sorunları için `state/data_quality.md` dosyalarına bak.
-6. `EKSIKLER.md` dosyasını oku ve açık madde sayısını özete yaz. «Eksiksiz» ifadesini yalnızca açık madde kalmadığında kullan.
+1. From `STATUS.md`, read the status line, counters, next task, gate-passing and demo-ready (`accepted`) candidates, and alerts. The status line is `RUNNING`, `PAUSED` (quota or error backoff), `IDLE` (no active tour; states how the last run finished), or `STOPPED` (`STOP` file present). If the status shows running while the "Last updated" timestamp is more than one hour old, flag that the system may be stalled.
+2. The last 50 lines of `state/events.jsonl`: recent cycle activity, `error` events, and `brake` events.
+3. The last 10 lines of `state/decisions.jsonl` and `state/summary.md`: recent analyst decisions and current research direction.
+4. `git log --oneline -20`: each cycle produces a commit.
+5. As needed, inspect `research/<H-id>/results/` for first-exam results, `research/<H-id>/demoya_hazir.md` for demo-ready candidates, and `state/data_quality.md` for data issues.
+6. Read `EKSIKLER.md` and report the open-item count in the summary. Only describe the system as "complete" when zero open items remain.
 
-Sistemin durumunu, son 24 saatteki hipotez ve deneme sayısını, kapıyı geçen en iyi adayın doğrulama Sharpe'ını, getirisini ve en büyük düşüşünü, demoya hazır adayları, öldürülen fikirleri ve nedenlerini, hataları veya duraklamaları ve analistin şu anki yönünü özetle.
+Summarize the system state, hypotheses and trials over the past 24 hours, the best gate-passing candidate's validation Sharpe, net return, and max drawdown, demo-ready candidates, killed ideas and their causes, errors or pauses, and the analyst's current direction.
 
-## Turları başlatmak
+## Starting Tours
 
-`python -m lab run --tours N` ile N tur çalıştır. Windows'ta arka planda başlatmak için `scripts\run_tours.cmd N` kullan: çalışma görünmez bir pencerede koşar, terminal ya da uygulama kapansa da sürer; günlüğü `H:\algoritmic_hyblock_data\logs\run.log`.
-Kökte `STOP` dosyası oluşturmak çalışmayı bir sonraki döngüden önce bitirir. Yeniden başlatmadan önce dosyayı sil.
+Run `python -m lab run --tours N` to execute N tours. To launch in the background on Windows, use `scripts\run_tours.cmd N`: it runs in a hidden window and continues even if the terminal or app closes; logs go to `H:\algoritmic_hyblock_data\logs\run.log`.
+Creating a `STOP` file in the repository root halts execution before the next cycle. Delete `STOP` before restarting.
 
-## Kurallar
+## Rules
 
-- `config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md` ve `NOTLAR.md` insana aittir.
-- Kilitli test verisi (`H:/algoritmic_hyblock_locked`) yalnızca kapı tarafından okunur; ajanlar ve keşif betikleri asla okumaz.
-- Proje tamamen `H:` SSD'de çalışır; `G:` HDD'ye hiçbir dosya, veri, önbellek ya da geçici çıktı yazılmaz ve oradan okunmaz.
+- `config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md`, and `NOTLAR.md` are human-owned.
+- Locked holdout test data (`H:/algoritmic_hyblock_locked`) is read exclusively by the gate; agents and exploratory scripts never access it.
+- The project runs entirely on the `H:` SSD; no files, data, caches, or temporary outputs may be read from or written to the `G:` HDD.
 
-## Yeni veri geldiğinde (satın alınan her veri)
+## When New Data Arrives (Every Purchased Dataset)
 
-Alınan her verinin tamamı analiste eksiksiz ulaşır. Hiçbir tablo, borsa, varyant, sütun, satır ya da tarih aralığı sormadan atılmaz, birleştirilmez veya özetlenmez; hangi verinin kullanılacağına analist karar verir. Özet özellikler istenirse ham verinin yanına eklenir, onun yerine geçmez.
+Every acquired dataset must reach the analyst intact and complete. No table, exchange, variant, column, row, or date range may be dropped, merged, or summarized without approval; the analyst decides what to use. Any derived summary features are added alongside raw data, never in place of it.
 
-1. Önce kaynağın tam envanterini çıkar: her uç nokta, coin, borsa, varyant, sütun ve tarih aralığı. Kaynağın kendi kataloğu ya da manifesti varsa onu kullan.
-2. Hepsini ham hâliyle içe aktar. İçe aktarıcı tanımadığı bir tabloyu ya da coini atlamaz, hata verir.
-3. Kaynağın kataloğuyla karşılaştırarak doğrula: satır sayıları her anahtar için birebir eşleşmeli. Hyblock için `python -m lab data hyblock-verify`.
-4. `config/data_catalog.md` dosyasına her veri setini ve her sütunu ekle.
-5. Doğrulama eşleşmeden kullanıcıya "veri hazır" ya da "%100" deme. Bir şeyin dışarıda kalması gerekiyorsa önce kullanıcıya sor.
+1. First produce a complete inventory of the source: every endpoint, coin, exchange, variant, column, and date range. Use the vendor's own catalog or manifest when available.
+2. Import everything in raw form. The importer must raise an error rather than silently skipping an unrecognized table or coin.
+3. Verify against the vendor's catalog: row counts must match exactly for every key. For Hyblock, run `python -m lab data hyblock-verify`.
+4. Document every dataset and column in `config/data_catalog.md`.
+5. Never tell the user the data is "ready" or "100%" before verification matches. If anything must be excluded, ask the user first.
 
-Hyblock'un yeni dosyaları için: `python -m lab data hyblock-fetch` (Drive'dan indirir ve SHA256 ile doğrular), `python -m lab data hyblock-import`, `python -m lab data hyblock-verify`, `python -m lab data check`.
+For new Hyblock files: `python -m lab data hyblock-fetch` (downloads from remote archive and verifies SHA-256), `python -m lab data hyblock-import`, `python -m lab data hyblock-verify`, `python -m lab data check`.

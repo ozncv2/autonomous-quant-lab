@@ -1,98 +1,100 @@
-# Başka Bir Bilgisayardan VM'e Bağlanma ve İlerlemeyi Takip Etme
+# Connecting to the Remote VM and Monitoring Progress from Another Computer
 
-Son güncelleme: 2026-12-03 · Branch: `antigravity-native`
+Last updated: 2026-12-03 · Branch: `main` (historical runtime branches: `antigravity-native` / `antigravity-native-fast-opus`)
 
-Bu belge, Google Cloud üzerinde çalışan **Antigravity native B** araştırma sunucusuna (`<vm-instance>`) başka bir bilgisayardan (macOS, Windows, Linux veya yalnızca tarayıcıdan) nasıl bağlanacağınızı ve araştırma ilerlemesini sistemi aksatmadan nasıl izleyeceğinizi adım adım anlatır.
+This guide provides step-by-step instructions for connecting to the **Antigravity native System B** research server (`<vm-instance>`) running on Google Cloud from another computer (macOS, Windows, Linux, or browser-only) and monitoring research progress without disrupting the active system.
 
 ---
 
-## 1. VM ve Ortam Özeti
+## 1. VM and Environment Summary
 
-| Özellik | Değer |
+| Property | Value |
 |---|---|
-| VM adı | `<vm-instance>` |
-| GCP projesi | `YOUR_GCP_PROJECT_ID` |
-| Bölge (Zone) | `us-central1-b` |
-| Makine tipi / İşletim sistemi | `n2d-highmem-2` (2 vCPU, 16 GB RAM, 4 GB swap), Debian 13 (Trixie) |
-| Linux kullanıcısı | `<vm-user>` |
-| Kalıcı veri diski | `hyblock-data` (170 GB, `autoDelete: false`) → `/mnt/hyblock-data` |
-| VM üzerindeki depo kökü | `/mnt/hyblock-data/algoritmic_hyblock` |
-| Python sanal ortamı | `/mnt/hyblock-data/algoritmic_hyblock/.venv/bin/python` |
-| Veri dizinleri | `/mnt/hyblock-data/hyblock_data` (açık), `/mnt/hyblock-data/hyblock_locked` (kilitli test) |
-| Runtime / kuyruk dizini | `/mnt/hyblock-data/algoritmic_hyblock/.native-runtime/` |
-| SSH erişim politikası | Harici port 22 (`default-allow-ssh`) **kapalıdır**; yalnızca **IAP TCP tüneli** (`allow-iap-ssh-hyblock`, `35.235.240.0/20`) açıktır |
-| SSH kimlik doğrulaması | GCP proje metadata `ssh-keys` (OS Login kapalı) |
-| GitHub deposu (özel) | `https://github.com/ozncv2/algoritmic_hyblock` (`antigravity-native` dalı) |
+| VM name | `<vm-instance>` |
+| GCP project | `YOUR_GCP_PROJECT_ID` |
+| Zone | `us-central1-b` |
+| Machine type / OS | `n2d-highmem-2` (2 vCPU, 16 GB RAM, 4 GB swap), Debian 13 (Trixie) |
+| Linux user | `<vm-user>` |
+| Persistent data disk | `hyblock-data` (170 GB, `autoDelete: false`) → `/mnt/hyblock-data` |
+| Repository root on VM | `/mnt/hyblock-data/algoritmic_hyblock` |
+| Python virtual environment | `/mnt/hyblock-data/algoritmic_hyblock/.venv/bin/python` |
+| Data directories | `/mnt/hyblock-data/hyblock_data` (open), `/mnt/hyblock-data/hyblock_locked` (locked test) |
+| Runtime / queue directory | `/mnt/hyblock-data/algoritmic_hyblock/.native-runtime/` |
+| SSH access policy | External port 22 (`default-allow-ssh`) is **closed**; only **IAP TCP tunneling** (`allow-iap-ssh-hyblock`, `35.235.240.0/20`) is open |
+| SSH authentication | GCP project metadata `ssh-keys` (OS Login disabled) |
+| GitHub repository | `https://github.com/ozncv2/autonomous-quant-lab` (default public branch: `main`; historical runtime branches: `antigravity-native` / `antigravity-native-fast-opus`) |
 
-### Hangi yöntemi ne zaman kullanmalı?
+### Which Method Should You Use?
 
-| Amaç | Önerilen yöntem | Kurulum gerekir mi? |
+| Goal | Recommended Method | Local Setup Required? |
 |---|---|---|
-| Sadece ilerlemeyi ve bulunan stratejileri okumak (PC / telefon) | **Yöntem 1: GitHub** | Hayır |
-| Başka bilgisayara yazılım kurmadan VM'de komut çalıştırmak | **Yöntem 2: Google Cloud Console Tarayıcı SSH** | Hayır |
-| Terminalden canlı durum, kuyruk, log ve stop/resume yönetimi | **Yöntem 3: `gcloud` ile Terminal SSH (IAP)** | `gcloud` CLI |
-| Canlı controller konuşmasını, subagent'ları ve sidecar'ı arayüzden görmek | **Yöntem 4: Antigravity App (`Connect over SSH`)** | `gcloud` CLI + Antigravity App |
+| Read-only check of progress and discovered strategies (PC / phone) | **Method 1: GitHub** | No |
+| Run commands on the VM without installing software locally | **Method 2: Google Cloud Console Browser SSH** | No |
+| Live terminal inspection of status, queue, logs, and stop/resume control | **Method 3: Terminal SSH via `gcloud` (IAP)** | `gcloud` CLI |
+| View live controller conversation, subagents, and sidecar in the desktop UI | **Method 4: Antigravity App (`Connect over SSH`)** | `gcloud` CLI + Antigravity App |
 
 ---
 
-## 2. Yöntem 1: Kurulumsuz İlerleme Takibi (GitHub)
+## 2. Method 1: Zero-Install Progress Tracking (GitHub)
 
-VM üzerindeki broker (`lab/native/publish.py`), yeni araştırma kanıtı üretildikçe yaklaşık **60 saniyede bir** `antigravity-native` dalına otomatik commit ve push yapar (`native: publish research evidence`). Bu nedenle VM'e hiç bağlanmadan dahi ilerlemeyi doğrudan GitHub üzerinden izleyebilirsiniz:
+As new research evidence is produced, the broker on the VM (`lab/native/publish.py`) automatically commits and pushes approximately **every 60 seconds** (`native: publish research evidence`) to the configured runtime branch (`antigravity-native` / `antigravity-native-fast-opus`; mirrored on `main` in the public repository). You can therefore monitor progress directly on GitHub without connecting to the VM:
 
-1. Tarayıcıdan (veya telefondan) özel depoya girip **`antigravity-native`** dalını seçin:
-   `https://github.com/ozncv2/algoritmic_hyblock/tree/antigravity-native`
-2. Öncelikli olarak şu dosyalara bakın:
-   - **`STATUS.md`**: Son gözlem zamanı (UTC ve İstanbul saati), kontrol servisinin durumu, B hipotez ve tur sayıları, adayların durum tablosu (`qualified_historical`, `killed`, `rejected`, `audit_failed`, `gate_failed`), görev kuyruğu özeti ve son kararlar.
-   - **`products/`**: Train, validation, kilitli test ve bağımsız denetimlerin tamamını geçen `qualified_historical` strateji paketleri (ör. `products/H-0034/...`).
-   - **`state/native_decisions.jsonl` ve `state/native_rounds.jsonl`**: Ajanların son kararları ve tur kayıtları.
-   - **`state/events.jsonl`**: Harness koşumları, durum geçişleri ve kapı sonuçları.
-   - **Commits listesi**: En son `native: publish research evidence` commit zamanı, sistemin son ne zaman yeni kanıt yayınladığını gösterir.
+1. Open the repository in a browser (or on mobile) and select the default **`main`** branch (or the active runtime branch **`antigravity-native`** / **`antigravity-native-fast-opus`**):
+   `https://github.com/ozncv2/autonomous-quant-lab`
+2. Inspect these files first:
+   - **`STATUS.md`**: Last observation timestamp (UTC and Istanbul time), control service status, System B hypothesis and round counts, candidate status table (`qualified_historical`, `killed`, `rejected`, `audit_failed`, `gate_failed`), task queue summary, and recent decisions.
+   - **`products/`**: `qualified_historical` strategy deliverable packages that passed train, validation, locked test, and independent audits (e.g., `products/H-0034/...`).
+   - **`state/native_decisions.jsonl` and `state/native_rounds.jsonl`**: Recent agent decisions and round records.
+   - **`state/events.jsonl`**: Harness runs, state transitions, and gate outcomes.
+   - **Commits list**: The latest `native: publish research evidence` commit timestamp shows when the system last published fresh evidence.
 
-Başka bir bilgisayarda yerel klon üzerinden salt okunur izlemek isterseniz:
+To monitor read-only from a local clone on another machine:
 
 ```bash
-git clone --branch antigravity-native --single-branch https://github.com/ozncv2/algoritmic_hyblock.git
-cd algoritmic_hyblock
-# İlerlemeyi yenilemek için (sadece fast-forward çekin, push atmayın):
-git pull --ff-only origin antigravity-native
+git clone https://github.com/ozncv2/autonomous-quant-lab.git
+cd autonomous-quant-lab
+# To refresh progress (fast-forward only; do not push):
+git pull --ff-only origin main
 ```
 
-> **Not:** GitHub'daki `STATUS.md` son yayın anını yansıtır; o saniyede yürüyen aktif görevin canlı heartbeat'ini ve loglarını görmek için aşağıdaki SSH yöntemlerinden birini kullanın.
+*(When tracking a live historical runtime branch such as `antigravity-native` or `antigravity-native-fast-opus`, clone with `--branch antigravity-native --single-branch` and refresh with `git pull --ff-only origin antigravity-native`.)*
+
+> **Note:** `STATUS.md` on GitHub reflects the last published snapshot; to inspect the real-time heartbeat and logs of an actively running task, use one of the SSH methods below.
 
 ---
 
-## 3. Yöntem 2: Tarayıcıdan Bağlanma (Google Cloud Console SSH)
+## 3. Method 2: Browser Access (Google Cloud Console SSH)
 
-Başka bir bilgisayara `gcloud` veya Antigravity kurmak istemiyorsanız tarayıcı üzerinden doğrudan bağlanabilirsiniz:
+If you prefer not to install `gcloud` or Antigravity on another machine, connect directly via the browser:
 
-1. Yetkili Google hesabıyla [Google Cloud Console](https://console.cloud.google.com/) adresine girin.
-2. Üst projeler menüsünden **`YOUR_GCP_PROJECT_ID`** projesini seçin.
-3. **Compute Engine → VM instances** sayfasını açın.
-4. `<vm-instance>` satırındaki durumun yeşil (**RUNNING**) olduğunu doğrulayın ve **SSH** düğmesine tıklayın (Cloud Console bağlantıyı otomatik olarak IAP üzerinden kurar).
-5. Bağlantı açıldığında depo dizinine geçin:
+1. Sign in to the [Google Cloud Console](https://console.cloud.google.com/) with an authorized Google account.
+2. Select project **`YOUR_GCP_PROJECT_ID`** from the top project picker.
+3. Open **Compute Engine → VM instances**.
+4. Confirm that `<vm-instance>` shows a green **RUNNING** status and click **SSH** (Cloud Console establishes the connection over IAP automatically).
+5. Once connected, navigate to the repository root:
 
 ```bash
 cd /mnt/hyblock-data/algoritmic_hyblock
 ```
 
-> **Önemli kullanıcı notu:** VM'deki Antigravity sunucusu, sidecar ve çalışma dizini **`<vm-user>`** Linux kullanıcısına aittir. Tarayıcı SSH farklı bir kullanıcı adıyla açılırsa `~/.gemini/antigravity` loglarını doğrudan göremezsiniz; bu durumda tam yetkili ve tutarlı erişim için Yöntem 3'te `<vm-user>@<vm-instance>` kullanın.
+> **Important user note:** The Antigravity server, sidecar, and working directory on the VM are owned by Linux user **`<vm-user>`**. If Browser SSH opens under a different username, you will not directly see `~/.gemini/antigravity` logs; for full, consistent access, use `<vm-user>@<vm-instance>` via Method 3.
 
 ---
 
-## 4. Yöntem 3: Terminalden SSH Bağlantısı (`gcloud` + IAP)
+## 4. Method 3: Terminal SSH Connection (`gcloud` + IAP)
 
-VM'de doğrudan internetten port 22 (`default-allow-ssh`) kapalıdır. Doğrudan dış IP'ye `ssh` çalışmaz; her zaman **IAP tüneli (`--tunnel-through-iap`)** kullanılmalıdır.
+Direct internet access to port 22 (`default-allow-ssh`) is disabled on the VM. Direct `ssh` to an external IP will fail; always connect through an **IAP tunnel (`--tunnel-through-iap`)**.
 
-### Adım 1: Google Cloud CLI (`gcloud`) kurun
+### Step 1: Install the Google Cloud CLI (`gcloud`)
 
 - **macOS (Homebrew):**
   ```bash
   brew install --cask gcloud-cli
   ```
-- **Windows:** [Google Cloud CLI Windows yükleyicisi](https://cloud.google.com/sdk/docs/install) ile kurun ve yeni bir PowerShell penceresi açın.
-- **Linux (Debian/Ubuntu):** Resmi Google Cloud apt deposu veya tarball yükleyicisi ile `gcloud` kurun.
+- **Windows:** Install via the [Google Cloud CLI Windows installer](https://cloud.google.com/sdk/docs/install) and open a new PowerShell window.
+- **Linux (Debian/Ubuntu):** Install `gcloud` via the official Google Cloud apt repository or tarball installer.
 
-### Adım 2: Google hesabıyla oturum açın ve varsayılanları ayarlayın
+### Step 2: Sign In and Configure Defaults
 
 ```bash
 gcloud auth login
@@ -100,13 +102,13 @@ gcloud config set project YOUR_GCP_PROJECT_ID
 gcloud config set compute/zone us-central1-b
 ```
 
-Aktif hesabı doğrulamak için:
+Verify the active account:
 
 ```bash
 gcloud auth list --filter="status:ACTIVE" --format="value(account)"
 ```
 
-### Adım 3: VM'in açık olduğunu kontrol edin
+### Step 3: Verify the VM Is Running
 
 ```bash
 gcloud compute instances describe <vm-instance> \
@@ -115,7 +117,7 @@ gcloud compute instances describe <vm-instance> \
   --format="table(name,status,zone.basename())"
 ```
 
-Durum `TERMINATED` ise (ör. bakım sonrası durdurulmuşsa) VM'i açabilirsiniz:
+If the status is `TERMINATED` (e.g., stopped after maintenance), start the VM:
 
 ```bash
 gcloud compute instances start <vm-instance> \
@@ -123,9 +125,9 @@ gcloud compute instances start <vm-instance> \
   --project=YOUR_GCP_PROJECT_ID
 ```
 
-### Adım 4: IAP üzerinden SSH ile bağlanın
+### Step 4: Connect via SSH Over IAP
 
-**Kullanıcı adını mutlaka `<vm-user>@` olarak belirtin:**
+**Always specify the username explicitly as `<vm-user>@`:**
 
 ```bash
 gcloud compute ssh <vm-user>@<vm-instance> \
@@ -134,12 +136,12 @@ gcloud compute ssh <vm-user>@<vm-instance> \
   --tunnel-through-iap
 ```
 
-- **İlk bağlantıda anahtar yönetimi:** Yeni bilgisayarda `~/.ssh/google_compute_engine` anahtarı yoksa `gcloud` otomatik olarak oluşturur ve genel anahtarı (`.pub`) GCP proje `ssh-keys` metadata'sına ekler. Eski bilgisayardan özel anahtar kopyalamanıza gerek yoktur.
-- **Neden `<vm-user>@` yazmak zorunludur?** Yeni bilgisayardaki yerel oturum adınız farklıysa `<vm-user>@` yazılmadığında GCP VM üzerinde yeni bir Linux kullanıcısı açar. Yeni kullanıcı `/home/<vm-user>/.gemini/antigravity` içindeki canlı Antigravity hub sunucusuna ve sidecar kayıtlarına erişemez.
+- **First-connection key management:** If `~/.ssh/google_compute_engine` does not exist on the new machine, `gcloud` generates it automatically and registers the public key (`.pub`) in GCP project `ssh-keys` metadata. There is no need to copy private keys from an older computer.
+- **Why `<vm-user>@` is mandatory:** If your local OS username on the new machine differs and you omit `<vm-user>@`, GCP provisions a brand-new Linux user on the VM that cannot access the live Antigravity Hub Server or sidecar records under `/home/<vm-user>/.gemini/antigravity`.
 
-### Bağlanmadan tek komutla hızlı durum sorgulama
+### Quick Single-Command Remote Status Check
 
-Etkileşimli kabuk açmadan başka bilgisayardan anlık özet almak için:
+Fetch a live summary without opening an interactive shell:
 
 ```bash
 gcloud compute ssh <vm-user>@<vm-instance> \
@@ -151,23 +153,23 @@ gcloud compute ssh <vm-user>@<vm-instance> \
 
 ---
 
-## 5. Yöntem 4: Antigravity App ile Canlı Bağlantı (`Connect over SSH`)
+## 5. Method 4: Live Desktop Connection via Antigravity App (`Connect over SSH`)
 
-VM üzerinde Antigravity Hub Server (`~/.antigravity-hub-server/`, `--subclient_type hub --enable_sidecars --persistent_mode`) arka planda sürekli çalışır. Başka bir bilgisayardaki **Antigravity App (v2.33.0+)** üzerinden bu sunucuya bağlandığınızda:
+On the VM, the Antigravity Hub Server (`~/.antigravity-hub-server/`, `--subclient_type hub --enable_sidecars --persistent_mode`) runs continuously in the background. Connecting from **Antigravity App (v2.33.0+)** on another computer lets you inspect:
 
-- Mevcut `/mnt/hyblock-data/algoritmic_hyblock` projesini,
-- Kayıtlı tek Gemini controller konuşmasını ve canlı subagent/workflow akışını,
-- Sidecar durumunu ve VM terminalini
+- The active `/mnt/hyblock-data/algoritmic_hyblock` project,
+- The single registered Gemini controller conversation and live subagent/workflow execution,
+- Sidecar health and the VM terminal
 
-doğrudan masaüstü arayüzünden izleyebilirsiniz.
+directly from the desktop UI.
 
-### Adım 1: SSH anahtarını ve `known_hosts` kaydını oluşturun
+### Step 1: Initialize the SSH Key and `known_hosts`
 
-Önce **Yöntem 3**'teki `gcloud auth login` ve ilk `gcloud compute ssh <vm-user>@<vm-instance> ... --tunnel-through-iap` komutunu en az bir kez çalıştırıp giriş yapın, sonra `exit` ile çıkın. Bu adım `~/.ssh/google_compute_engine` anahtarını ve `~/.ssh/google_compute_known_hosts` kaydını hazırlar.
+First run `gcloud auth login` and the initial `gcloud compute ssh <vm-user>@<vm-instance> ... --tunnel-through-iap` command from **Method 3** at least once, log in, and exit with `exit`. This prepares `~/.ssh/google_compute_engine` and `~/.ssh/google_compute_known_hosts`.
 
-### Adım 2: Bilgisayarınıza tam uygun `ProxyCommand` satırını alın
+### Step 2: Obtain the Exact `ProxyCommand` for Your Machine
 
-Her işletim sisteminde `gcloud` ve Python yolu farklı olduğundan en hatasız yol `--dry-run` çıktısını almaktır:
+Because `gcloud` and Python paths vary across operating systems, the most reliable method is to inspect `--dry-run`:
 
 ```bash
 gcloud compute ssh <vm-user>@<vm-instance> \
@@ -177,14 +179,14 @@ gcloud compute ssh <vm-user>@<vm-instance> \
   --dry-run
 ```
 
-Bu komut bilgisayarınızdaki gerçek `-i`, `HostKeyAlias`, `UserKnownHostsFile` ve `ProxyCommand` değerlerini tek satırda yazdırır.
+This prints your machine's exact `-i`, `HostKeyAlias`, `UserKnownHostsFile`, and `ProxyCommand` values in a single line.
 
-### Adım 3: `~/.ssh/config` dosyasına `<vm-instance>` girdisini ekleyin
+### Step 3: Add `<vm-instance>` to `~/.ssh/config`
 
-- **macOS / Linux:** `~/.ssh/config` (izinler `chmod 600 ~/.ssh/config` olmalı)
-- **Windows:** `C:\Users\<Kullanıcı>\.ssh\config`
+- **macOS / Linux:** `~/.ssh/config` (permissions must be `chmod 600 ~/.ssh/config`)
+- **Windows:** `C:\Users\<Username>\.ssh\config`
 
-Örnek yapılandırma (`ProxyCommand` satırını Adım 2'deki `--dry-run` çıktısından kopyalamanız önerilir):
+Example entry (copy `ProxyCommand` verbatim from the Step 2 `--dry-run` output):
 
 ```sshconfig
 Host <vm-instance>
@@ -197,70 +199,70 @@ Host <vm-instance>
     HostKeyAlias compute.YOUR_INSTANCE_ID
     UserKnownHostsFile ~/.ssh/google_compute_known_hosts
     StrictHostKeyChecking yes
-    ProxyCommand <Adım 2'deki --dry-run çıktısındaki ProxyCommand değeri>
+    ProxyCommand <ProxyCommand value from Step 2 --dry-run output>
     ProxyUseFdpass no
 ```
 
-Örneğin macOS/Linux'ta `gcloud` standart `PATH` içindeyse `ProxyCommand` şu biçimde de yazılabilir (ancak Antigravity App GUI ortamında Homebrew/özel `PATH` her zaman yüklenmediği için `--dry-run` çıktısındaki **tam yol** daha güvenilirdir):
+For example, on macOS/Linux when `gcloud` is installed via Homebrew or standard paths, `ProxyCommand` looks like the following (using the **full absolute path** from `--dry-run` is strongly recommended, since GUI apps may not load custom shell `PATH` entries):
 
 ```sshconfig
     ProxyCommand /opt/homebrew/bin/python3 -S /path/to/google-cloud-sdk/lib/gcloud.py compute start-iap-tunnel <vm-instance> %p --listen-on-stdin --project=YOUR_GCP_PROJECT_ID --zone=us-central1-b --verbosity=warning
 ```
 
-Terminalden yapılandırmayı doğrulayın:
+Verify the OpenSSH configuration from your terminal:
 
 ```bash
 ssh <vm-instance> hostname
 ```
 
-Çıktı `<vm-instance>` dönüyorsa OpenSSH yapılandırması hazırdır.
+If it returns `<vm-instance>`, your OpenSSH configuration is ready.
 
-> **Windows notu:** Antigravity App üzerinde OpenSSH `ssh.exe` `PATH` içinde olmalıdır. İlk bağlantıda etkileşimli parmak izi/parola istemi görünmezse önce PowerShell'de `ssh <vm-instance> hostname` komutunu bir kez başarıyla çalıştırın.
+> **Windows note:** OpenSSH `ssh.exe` must be on `PATH` for Antigravity App. If an interactive host-key fingerprint or passphrase prompt fails to surface inside the App, run `ssh <vm-instance> hostname` once in PowerShell first.
 
-### Adım 4: Antigravity App'ten bağlanın
+### Step 4: Connect from Antigravity App
 
-1. Başka bilgisayarda **Antigravity App** uygulamasını açın.
-2. Komut paletini açın (`Cmd + Shift + P` macOS, `Ctrl + Shift + P` Windows/Linux) ve **Connect to SSH Host…** komutunu çalıştırın (veya sol kenar çubuğundan **Create New Project → SSH Host…** seçin).
-3. **SSH Config** listesinde görünen **`<vm-instance>`** girdisine tıklayıp **Connect** deyin.
-4. Yeni açılan **`(SSH: <vm-instance>)`** penceresinde (gerekirse Google hesabınızla OAuth oturumunu onayladıktan sonra) VM üzerindeki mevcut proje klasörünü (`/mnt/hyblock-data/algoritmic_hyblock`) ve çalışan controller konuşmasını doğrudan görebilirsiniz.
+1. Open **Antigravity App** on the remote computer.
+2. Open the command palette (`Cmd + Shift + P` on macOS, `Ctrl + Shift + P` on Windows/Linux) and run **Connect to SSH Host…** (or select **Create New Project → SSH Host…** from the left sidebar).
+3. Select **`<vm-instance>`** from the **SSH Config** list and click **Connect**.
+4. In the new **`(SSH: <vm-instance>)`** window (after approving Google OAuth sign-in if prompted), you can directly view the project folder (`/mnt/hyblock-data/algoritmic_hyblock`) and the live controller conversation.
 
-### Kritik Uyarılar (Antigravity SSH Penceresi)
+### Critical Warnings (Antigravity SSH Window)
 
-- **İşiniz bitince sadece pencereyi kapatın:** Pencereyi kapatmak veya bilgisayarı uykuya almak VM'deki Antigravity sunucusunu, sidecar'ı ve araştırma broker'ını **durdurmaz**; araştırma arka planda sürmeye devam eder.
-- **`Stop SSH Server…` seçeneğine TIKLAMAYIN:** Bu komut VM üzerindeki Antigravity Hub Server'ı, sidecar'ı ve aktif ajanları sonlandırır.
-- **Yeni bir sohbette `native_start.py` başlatmayın:** Controller zaten VM'de kayıtlı ve çalışır durumdadır. İzleme için yalnızca mevcut konuşmayı görüntüleyin veya terminalden salt okunur komutlar çalıştırın.
+- **Simply close the window when finished:** Closing the window or putting your laptop to sleep does **not** stop the Antigravity server, sidecar, or research broker on the VM; research continues running in the background.
+- **Do NOT click `Stop SSH Server…`:** That command terminates the Antigravity Hub Server, sidecar, and active agents on the VM.
+- **Do NOT launch `native_start.py` in a new chat:** The controller is already registered and active on the VM. For monitoring, view the existing conversation or run read-only terminal commands.
 
-> **Antigravity Remote Control (tarayıcı arayüzü) notu:** `antigravity.google.com` üzerinden web/mobil erişim sağlayan Remote Control özelliği bu VM üzerinde varsayılan olarak etkinleştirilmemiştir. Mevcut kurulumda resmi erişim yolları GitHub, Cloud Console SSH, `gcloud` Terminal SSH ve Antigravity App (`Connect over SSH`) yöntemleridir.
+> **Antigravity Remote Control (web interface) note:** The Remote Control feature providing web/mobile access via `antigravity.google.com` is not enabled by default on this VM. The supported access methods for this deployment are GitHub, Cloud Console SSH, `gcloud` Terminal SSH, and Antigravity App (`Connect over SSH`).
 
 ---
 
-## 6. VM İçinde İlerlemeyi Takip Etme Komutları
+## 6. Monitoring Commands Inside the VM
 
-VM'e SSH ile bağlandıktan sonra depo köküne geçin:
+After connecting to the VM over SSH, change to the repository root:
 
 ```bash
 cd /mnt/hyblock-data/algoritmic_hyblock
 ```
 
-Aşağıdaki komutların tamamı **salt okunurdur** ve yürüyen araştırmayı etkilemez.
+All commands below are **strictly read-only** and do not interfere with active research.
 
-### 6.1. Kısa Türkçe Özet (`STATUS.md`)
+### 6.1. Concise Status Summary (`STATUS.md`)
 
 ```bash
 cat STATUS.md
 ```
 
-Üst satırda `Durum: KONTROL SERVİSİ ÇALIŞIYOR`, son gözlem zamanı, B hipotez/tur sayıları, aday durum tablosu (`qualified_historical`, `killed`, `rejected` vb.) ve son kararlar yer alır.
+The header shows the control service state (e.g., `Durum: KONTROL SERVİSİ ÇALIŞIYOR` — "Status: CONTROL SERVICE RUNNING"), last observation timestamp, System B hypothesis/round counts, candidate status table (`qualified_historical`, `killed`, `rejected`, etc.), and recent decisions.
 
-### 6.2. Canlı Servis, Heartbeat, Kuyruk ve Bakım Özeti (`lab native status`)
+### 6.2. Live Service, Heartbeat, Queue, and Maintenance Summary (`lab native status`)
 
-Tam JSON çıktısı için:
+For full JSON output:
 
 ```bash
 ./.venv/bin/python -E -s -B -m lab native status
 ```
 
-En kritik alanları tek bakışta görmek için:
+For a compact one-glance summary of key fields:
 
 ```bash
 ./.venv/bin/python -E -s -B -c '
@@ -277,15 +279,15 @@ print("maintenance:", d["maintenance"]["state"], d["maintenance"]["incident_id"]
 '
 ```
 
-Sağlıklı çalışan bir sistemde şu değerler beklenir:
-- `running: True` ve `stopped: False`
-- `heartbeat_age_s`: birkaç saniye (genellikle `< 30`)
-- `active_lanes`: o anda çalışan görev (ör. `developer-neon`, `analysis-carbon`, `audit-neon`)
-- `maintenance: idle None` (eğer `idle` değilse aktif bakım olayı vardır)
+On a healthy running system, expect:
+- `running: True` and `stopped: False`
+- `heartbeat_age_s`: a few seconds (typically `< 30`)
+- `active_lanes`: the currently running task (e.g., `developer-neon`, `analysis-carbon`, `audit-neon`)
+- `maintenance: idle None` (any state other than `idle` indicates an active maintenance incident)
 
-### 6.3. Kuyruktaki Son Görevler (SQLite — Salt Okunur)
+### 6.3. Recent Queued Tasks (SQLite — Read-Only)
 
-Aktif broker'ın SQLite kilidine dokunmadan (`mode=ro`) son görevlerin zamanını ve durumunu görmek için:
+Inspect recent job timestamps and states without acquiring a write lock on the active broker's SQLite database (`mode=ro`):
 
 ```bash
 ./.venv/bin/python -E -s -B -c '
@@ -299,10 +301,10 @@ for tid, kind, lane, state, ts in con.execute(
 '
 ```
 
-### 6.4. Son Kararlar, Olaylar, Ürünler ve Git Akışı
+### 6.4. Recent Decisions, Events, Deliverables, and Git History
 
 ```bash
-# Son 10 native karar
+# Last 10 native decisions
 tail -n 10 state/native_decisions.jsonl | ./.venv/bin/python -E -s -B -c '
 import sys, json
 for line in sys.stdin:
@@ -311,76 +313,76 @@ for line in sys.stdin:
           r.get("decision") or r.get("action") or r.get("status") or "-")
 '
 
-# Son 10 sistem olayı (backtest, kapı, durum geçişi)
+# Last 10 system events (backtests, gates, state transitions)
 tail -n 10 state/events.jsonl
 
-# Testi geçen (qualified_historical) paketlenmiş stratejiler
+# Packaged strategies passing all gates (qualified_historical)
 ls -la products/
 
-# Son yayınlanan commit'ler
+# Recently published commits
 git log --oneline -15
 ```
 
-### 6.5. Teşhis, Bakım, Süreçler, Kaynak Kullanımı ve Loglar
+### 6.5. Diagnostics, Maintenance, Processes, Resource Usage, and Logs
 
 ```bash
-# Kurulum ve bakım sağlığı
+# Setup and maintenance health
 ./.venv/bin/python -E -s -B -m lab native doctor
 ./.venv/bin/python -E -s -B -m lab native maintenance status
 ./.venv/bin/python -E -s -B -m lab native preflight --strict
 
-# Broker ve Antigravity Hub süreçleri
+# Broker and Antigravity Hub processes
 ps -ef | grep -E "native_broker|language_server" | grep -v grep
 
-# RAM, swap ve disk kullanımı (özellikle / ve /mnt/hyblock-data)
+# RAM, swap, and disk usage (especially / and /mnt/hyblock-data)
 free -h && df -h / /mnt/hyblock-data
 
-# Canlı sidecar günlüğü (çıkmak için Ctrl+C)
+# Live sidecar log (press Ctrl+C to exit)
 tail -f ~/.gemini/antigravity/sidecar_data/hyblock-native-*/logs/sidecar.log
 
-# Antigravity Hub Server günlüğü
+# Antigravity Hub Server log
 tail -n 50 ~/.antigravity-hub-server/data/ls-*.log
 ```
 
 ---
 
-## 7. Güvenli Müdahale ve Git Eşitleme Kuralları
+## 7. Safe Intervention and Git Synchronization Rules
 
-### Araştırmayı durdurmak ve yeniden başlatmak
+### Stopping and Resuming Research
 
 ```bash
 cd /mnt/hyblock-data/algoritmic_hyblock
-# Yeni görev sevkini durdurur (aktif işi zorla öldürmez):
+# Halts new task dispatch (does not forcibly kill an in-flight job):
 ./.venv/bin/python -E -s -B -m lab native stop
 
-# Kaldığı yerden devam ettirir:
+# Resumes from the saved state:
 ./.venv/bin/python -E -s -B -m lab native resume
 ```
 
-### Başka bir bilgisayardan repoya push yapma kuralı (Çok Önemli)
+### Rule for Pushing to the Repository from Another Computer (Very Important)
 
-VM üzerindeki otomatik yayın katmanı (`lab/native/publish.py`), güvenlik gereği uzak dal (`origin/antigravity-native`) kendi yerel `HEAD`'inin önüne geçtiğinde **otomatik merge veya force-push yapmaz**; yayını erteler (`Remote branch needs explicit reconciliation`).
+For safety, the automatic publishing layer on the VM (`lab/native/publish.py`) **never auto-merges or force-pushes** when the remote runtime branch (e.g., `origin/antigravity-native` or `origin/antigravity-native-fast-opus`) moves ahead of its local `HEAD`; instead, it defers publishing (`Remote branch needs explicit reconciliation`).
 
-Bu nedenle:
-1. Başka bilgisayardan yalnızca izleme yapıyorsanız depoya push atmayın; sadece `git pull --ff-only origin antigravity-native` kullanın.
-2. Başka bir bilgisayardan `antigravity-native` dalına yeni bir commit (ör. belge güncellemesi) push'ladıysanız, hemen ardından VM'de depo köküne bağlanıp fast-forward eşitlemesi yapın:
+Accordingly:
+1. If you are only monitoring from another machine, never push to the repository; use only `git pull --ff-only origin main` (or `git pull --ff-only origin <runtime-branch>` on the live runtime branch).
+2. If you push a new commit (such as a documentation update) to the active runtime branch (`antigravity-native` / `antigravity-native-fast-opus`) from another machine, immediately SSH into the VM repository root and perform a fast-forward sync:
    ```bash
    cd /mnt/hyblock-data/algoritmic_hyblock
    git fetch origin antigravity-native
    git merge --ff-only origin/antigravity-native
    ```
-3. Yalnızca `docs/` altındaki değişiklikler `source_hash` değerini **değiştirmez**; broker kesintisiz devam eder. Ancak `lab/`, `config/*.toml`, `workflows/`, `scripts/native_*`, `.agents/` veya `AGENTS.md` dosyalarını değiştirdiyseniz `source_hash` değişeceği için [14-antigravity-otonom-isletim.md](14-antigravity-otonom-isletim.md) içindeki bakım ve `finalize` akışını izleyin.
+3. Changes strictly under `docs/` do **not** alter `source_hash`, so the broker continues uninterrupted. However, modifying `lab/`, `config/*.toml`, `workflows/`, `scripts/native_*`, `.agents/`, or `AGENTS.md` changes `source_hash`, requiring the maintenance and `finalize` flow documented in [14-antigravity-otonom-isletim.md](14-antigravity-otonom-isletim.md).
 
 ---
 
-## 8. Sık Karşılaşılan Sorunlar
+## 8. Common Issues
 
-| Belirti | Neden | Çözüm |
+| Symptom | Cause | Resolution |
 |---|---|---|
-| `Connection timed out` / port 22 erişilemiyor | Doğrudan dış IP'ye `ssh` deneniyor; `default-allow-ssh` kapalı | `--tunnel-through-iap` veya IAP `ProxyCommand` kullanın. |
-| Bağlanıldı ama `~/.gemini/antigravity` boş veya izin hatası var | Yeni bilgisayardaki farklı yerel kullanıcı adıyla bağlanıldı | `<vm-user>@<vm-instance>` (`User <vm-user>`) ile bağlanın. |
-| `gcloud` IAP tünelinde `consider installing NumPy` uyarısı | Yerel Python ortamında `numpy` yok | Zararsız bir performans uyarısıdır; bağlantıyı engellemez. |
-| IAP bağlantısı hiç kurulmuyor | Hesap/IAM veya VM kapalı | `gcloud compute ssh <vm-user>@<vm-instance> --zone=us-central1-b --project=YOUR_GCP_PROJECT_ID --troubleshoot --tunnel-through-iap` çalıştırın. |
-| Antigravity App `AUTH_FAILED` veya `HOSTKEY_REJECTED` | `known_hosts` veya SSH anahtarı henüz doğrulanmadı | Önce terminalde `ssh <vm-instance> hostname` çalıştırıp doğrulayın, sonra App'ten tekrar bağlanın. |
-| `service_verified_running: False` veya `heartbeat_age_s` çok yüksek | Sidecar veya broker durmuş ya da bakım bekliyor | `lab native maintenance status` ve `sidecar.log` çıktısını inceleyin; gerekirse [14-antigravity-otonom-isletim.md](14-antigravity-otonom-isletim.md) bölüm 6'yı uygulayın. |
-| `WAITING_QUOTA > 0` | Model kotasına ulaşıldı | Hata değildir; broker bekleme süresi dolunca kendiliğinden devam eder. |
+| `Connection timed out` / port 22 unreachable | Attempting direct `ssh` to an external IP; `default-allow-ssh` is closed | Use `--tunnel-through-iap` or the IAP `ProxyCommand`. |
+| Connected, but `~/.gemini/antigravity` is empty or permission denied | Connected under a different local OS username from the new computer | Connect explicitly as `<vm-user>@<vm-instance>` (`User <vm-user>`). |
+| `consider installing NumPy` warning during `gcloud` IAP tunnel | Local Python environment lacks `numpy` | Harmless performance warning; does not block the connection. |
+| IAP tunnel fails to establish altogether | Account/IAM permissions or VM powered off | Run `gcloud compute ssh <vm-user>@<vm-instance> --zone=us-central1-b --project=YOUR_GCP_PROJECT_ID --troubleshoot --tunnel-through-iap`. |
+| Antigravity App reports `AUTH_FAILED` or `HOSTKEY_REJECTED` | `known_hosts` or SSH key has not been verified yet | Run `ssh <vm-instance> hostname` in the terminal first to verify, then reconnect in the App. |
+| `service_verified_running: False` or very high `heartbeat_age_s` | Sidecar or broker stopped or awaiting maintenance | Inspect `lab native maintenance status` and `sidecar.log`; follow Section 6 of [14-antigravity-otonom-isletim.md](14-antigravity-otonom-isletim.md) if needed. |
+| `WAITING_QUOTA > 0` | Model quota temporarily reached | Not an error; the broker resumes automatically once backoff expires. |

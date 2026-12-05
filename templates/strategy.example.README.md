@@ -1,37 +1,37 @@
-# Strateji sözleşmesi
+# Strategy Contract
 
-Her sürüm `research/<H-id>/strategy_v<N>.py` dosyasında bulunur.
-`TIMEFRAME`, `config/system.toml` içindeki harness listesinden seçilir.
-`DATASETS` sinyalin kullandığı isteğe bağlı fonlama, metrik ve Hyblock veri setlerini içerir.
-`SYMBOLS = None`, önce spec sembollerini, sonra sabit evreni kullanır.
-Kline ve mark verileri her zaman yüklenir.
-Fonlama her pozisyona harness tarafından her zaman uygulanır; `funding` yalnızca sinyalde kullanılacaksa `DATASETS` içine yazılır.
+Each version lives in `research/<H-id>/strategy_v<N>.py`.
+`TIMEFRAME` is chosen from the harness list in `config/system.toml`.
+`DATASETS` declares the optional funding, metrics, and Hyblock datasets used by the signal.
+`SYMBOLS = None` inherits the spec symbols first, then falls back to the fixed universe.
+Kline and mark-price data are always loaded.
+The harness always applies funding to open positions; list `funding` in `DATASETS` only when the signal reads it directly.
 
-`target_weights(ctx, params)` bir pandas DataFrame döndürür.
-İndeks int64 UTC milisaniye bar açılışlarıdır; `ctx.index` alt kümesidir.
-Sütunlar `ctx.symbols` alt kümesidir. Eksik ağırlıklar sıfır sayılır.
-Toplam mutlak ağırlık `spec.leverage` değerini aşamaz.
-`2.0` ağırlık, özkaynağın iki katı büyüklükte uzun pozisyon demektir.
-Örnek parametreler: `threshold=0.0001`, `leverage_per_symbol=0.1`.
+`target_weights(ctx, params)` returns a pandas DataFrame.
+The index consists of int64 UTC millisecond bar opens, a subset of `ctx.index`.
+Columns are a subset of `ctx.symbols`. Missing weights are treated as zero.
+Total absolute weight must never exceed `spec.leverage`.
+A weight of `2.0` denotes a long position with notional equal to twice equity.
+Example parameters: `threshold=0.0001`, `leverage_per_symbol=0.1`.
 
-Bar k ağırlığı, yalnızca o bar kapanışına kadar bilinen verilerle belirlenir.
-Bu ağırlık k+1 barının açılışında uygulanır; aynı barda işlem yapılmaz.
-Funding, ödeme zamanı bar kapanışından kesin olarak önceyse görünür.
-Metrikler `available_ts <= bar_close_ts` olduğunda görünür.
-Fiyatlar ve özellikler `ctx` içindedir; çerçeveleri salt okunur kabul edin.
-Funding için `ctx.funding_rate` ve `ctx.funding_interval_hours` kullanılır.
-Metrikler `ctx.metric("oi")` gibi çağrılır; ilgili DATASETS girdisi gerekir.
-Gelecek kaydırma, geriye doldurma ve tüm seriyle normalizasyon kullanmayın.
-Harness statik kontrol ve kesilmiş veriyle sonuç eşitliği kontrolü uygular.
-Holdout bu aşamada okunmaz.
+The weight for bar `k` must depend solely on information known by bar `k`'s close.
+That weight executes at the open of bar `k+1`; no same-bar trading occurs.
+Funding is visible only when its settlement timestamp is strictly before bar close.
+Metrics are visible once `available_ts <= bar_close_ts`.
+Prices and features live on `ctx`; treat all frames as read-only.
+Use `ctx.funding_rate` and `ctx.funding_interval_hours` for funding.
+Access metrics via `ctx.metric("oi")` (requires the corresponding `DATASETS` entry).
+Never use negative shifts, backfills, or whole-series normalization.
+The harness enforces static checks and truncated-data equivalence checks.
+Holdout data is never readable at this stage.
 
-Hyblock veri setini `DATASETS` içinde bildirin ve ham satırlarını `ctx.hyblock(dataset)` ile alın.
-`DATASETS = ["hb_liquidation"]` bütün borsaları ve varyantları yükler; `dataset@exchange` yalnızca adı verilen borsayı yükler. Çağrıda veri setinin temel adını kullanın.
-Ham satırlar `symbol`, `ts`, `available_ts`, `exchange`, `variant` ve uç noktanın değer sütunlarını içerir.
-Dakika verileri bir dakika, saatlik görüntüler bir saat sonra kullanılabilir. Hyblock satırları BTCUSDT ve ETHUSDT için bulunur.
+Declare any Hyblock dataset in `DATASETS` and read raw rows with `ctx.hyblock(dataset)`.
+`DATASETS = ["hb_liquidation"]` loads every exchange and variant; `dataset@exchange` loads only the named exchange. Pass the base dataset name to `ctx.hyblock(...)`.
+Raw rows include `symbol`, `ts`, `available_ts`, `exchange`, `variant`, and endpoint-specific value columns.
+Minute series become available after one minute and hourly snapshots after one hour. Hyblock rows exist for BTCUSDT and ETHUSDT only.
 
-`on_bars` her satırı `available_ts` anında veya sonrasında kapanan ilk bara atar. Kullanacağınız satırları önce filtreleyebilirsiniz.
-Bu örnek bütün borsalardaki ve bütün büyüklük dilimlerindeki uzun tasfiyeleri bar başına toplar. Hangi satırların kullanılacağını spec belirler.
+`on_bars` maps each row to the first bar closing at or after `available_ts`. Filter rows before reducing.
+The example below sums long liquidations per bar across all exchanges and size buckets. The spec dictates which rows to include.
 
 ```python
 from lab.harness.api import on_bars
@@ -43,24 +43,24 @@ def long_liquidations(ctx):
     return on_bars(ctx, rows, "long_liquidation")
 ```
 
-`on_bars` için işlemler `sum`, `last`, `first`, `max`, `min`, `mean` ve `count` değerleridir. Satırı olmayan bar ve semboller `NaN` kalır.
+Supported `on_bars` reductions are `sum`, `last`, `first`, `max`, `min`, `mean`, and `count`. Bars and symbols without rows remain `NaN`.
 
-## Bellek sınırı, P4A uyumu ve hızlı büyük-tablo indirgeme
+## Memory Ceiling, P4A Eligibility, and Fast Large-Table Reduction
 
-Deterministik worker süreçleri Linux cgroup v2 altında sabit bellek tavanıyla çalışır (varsayılan `12 GiB`, `MemorySwapMax=0`, `OOMPolicy=kill`). `hb_liquidation` ve `hb_bid_ask` gibi çok borsa/çok varyantlı ham Hyblock tabloları 50M–122M satır içerebilir ve harness tarafından salt okunur disk-destekli `mmap`, `pd.Categorical` (`symbol`, `exchange`, `variant`), `int64` (`ts`, `available_ts`), `float64` değer sütunları ve artan sıralı `available_ts` olarak sağlanır.
+Deterministic worker processes execute under a strict Linux cgroup v2 memory cap (default `12 GiB`, `MemorySwapMax=0`, `OOMPolicy=kill`). Multi-exchange, multi-variant raw Hyblock tables such as `hb_liquidation` and `hb_bid_ask` can contain 50M–122M rows and are provided by the harness as read-only disk-backed `mmap` frames with `pd.Categorical` (`symbol`, `exchange`, `variant`), `int64` (`ts`, `available_ts`), `float64` value columns, and monotonically increasing `available_ts`.
 
-### Birleşik `verify_backtest` (P4A) kaynak kuralları
+### Unified `verify_backtest` (P4A) Source Rules
 
-- Modül seviyesinde yalnız izinli `import`, `def` ve saf sabit atamaları kullanın. `PROFILES` / `PROFILE_CFG` gibi sözlükleri saf sabit literal/comprehension ile tanımlayın veya `target_weights()` içinde oluşturun; modül seviyesinde `PROFILES = _make_profiles()` gibi fonksiyon çağrıları ve `class`/`for`/`if` blokları P4A uygunluğunu bozar.
-- Sırasız `set` üzerinde doğrudan döngü veya comprehension kurmayın (`tuple`/`list`/`sorted` kullanın), `random` import etmeyin ve modül seviyesi koleksiyonları değiştirmeyin.
+- At module scope, use only permitted `import`, `def`, and pure constant assignments. Define profile mappings such as `PROFILES` / `PROFILE_CFG` via pure constant literals/comprehensions or construct them inside `target_weights()`; module-level function calls like `PROFILES = _make_profiles()` and module-level `class`/`for`/`if` blocks break P4A eligibility.
+- Never iterate or build comprehensions directly over unordered `set` objects (use `tuple`/`list`/`sorted`), never import `random`, and never mutate module-level collections.
 
-### Sonuç-eşdeğer hızlı ve düşük-bellekli tarama
+### Result-Equivalent Fast, Low-Memory Scanning
 
-- Tüm 50M+ satır üzerinde aynı anda çok sayıda tam uzunlukta `int64`/`float64` NumPy kopyası (`pd.factorize`, art arda `np.where`/`np.flatnonzero`, tam tablo `np.lexsort` vb.) oluşturmayın; hedef tepe anonim RAM kullanımını 2–3 GiB altında tutun.
-- Kategori eşleme tablosunu (`lut`) döngü dışında `.cat.categories` üzerinden tek seferde kurun ve eksik kategori kodu `-1` son kategoriye kaymasın diye her zaman önce `codes >= 0` maskesi uygulayın.
-- Chunk döngüsünde tam DataFrame `rows.iloc[st:en]`, chunk içi `pd.factorize` ve zaten sayısal sütunlarda gereksiz `pd.to_numeric` yerine sütunların `to_numpy(copy=False)` dizilerini doğrudan 2M–4M satırlık dilimlerle okuyun.
-- Spec'teki minimum gözlem, son-15-dk tazelik, medyan/aralık donma kontrolü, bozuk veri maskesi ve ardışık sıfır değişimi gibi durum taşıyan küçük döngüleri sonuçları değiştirmeden koruyun.
-- Basit `sum`/`last` indirgemelerinde `on_bars(...)` veya `NaN` filtrelenmiş deterministik vektörel indirgeme kullanın; `[100.0, NaN]` bozulması ve tekrarlı indeks sıra belirsizliği nedeniyle genel `out[idx] = val` atamasını kullanmayın.
+- Avoid allocating multiple simultaneous full-length `int64`/`float64` NumPy copies across 50M+ rows (`pd.factorize`, chained `np.where`/`np.flatnonzero`, full-table `np.lexsort`, etc.); keep peak anonymous RAM below 2–3 GiB.
+- Build category lookup tables (`lut`) once outside the loop from `.cat.categories`, and always guard with `codes >= 0` before indexing so missing category code `-1` never wraps to the last category.
+- Inside chunk loops, avoid full DataFrame slicing (`rows.iloc[st:en]`), per-chunk `pd.factorize`, and redundant `pd.to_numeric` calls on already-numeric columns; slice `to_numpy(copy=False)` column arrays directly in 2M–4M row chunks.
+- Preserve small stateful loops required by the spec—such as minimum observation counts, last-15-minute freshness checks, median/range stall checks, corrupt-data masks, and consecutive-zero transitions—without altering results.
+- For simple `sum`/`last` reductions, use `on_bars(...)` or deterministic `NaN`-filtered vectorized reductions; never rely on bare `out[idx] = val` scatter assignment due to `[100.0, NaN]` overwrites and duplicate-index ordering ambiguity.
 
 ```python
 import numpy as np

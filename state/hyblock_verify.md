@@ -1,6 +1,6 @@
-# Hyblock arşiv doğrulaması
+# Hyblock Archive Verification
 
-| Durum | Uç nokta | Coin | Borsa | Varyant | Satır (Parquet/katalog) | Boş hücre (Parquet/katalog) | Not |
+| Status | Endpoint | Coin | Exchange | Variant | Rows (Parquet/Catalog) | Null Cells (Parquet/Catalog) | Notes |
 |---|---|---|---|---|---:|---:|---|
 | match | bestBidAsk | BTC | binance_perp_coin | quote | 1539624/1539624 | 10922/10922 |  |
 | match | bestBidAsk | BTC | binance_perp_stable | quote | 1577640/1577640 | 11666/11666 |  |
@@ -1511,7 +1511,7 @@
 | match | whaleRetailDelta | ETH | okx_perp_coin | native | 1577280/1577280 | 1261828/1261828 |  |
 | match | whaleRetailDelta | ETH | okx_perp_stable | native | 613580/613580 | 492763/492763 |  |
 
-## HAM ve CSV örnekleri
+## Raw & CSV Sample Verification
 
 - match bestBidAsk
 - match bidAsk

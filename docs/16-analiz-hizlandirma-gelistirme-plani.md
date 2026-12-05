@@ -1,530 +1,531 @@
-# Hyblock analiz hızlandırma — eleştiri ve kanıt sonrası geliştirme planı
+# Hyblock Analysis Acceleration — Post-Critique, Evidence-Backed Development Plan
 
-**Sürüm:** 3 · **Tarih:** 3 Aralık 2026 (Europe/Istanbul)  
-**Durum:** İncelenmiş geliştirme tasarımı. Optimizasyonlar henüz uygulanmadı; canlı kabul yapılmadı.  
-**Hedef:** antigravity-native · **Teslim:** mevcut ayrı dokümantasyon PR'ı.  
-**İnceleme kaynağı:** İlk test kanıtı [f7157b7f42cd3993ba3ecf67f291fd1e94653300](https://github.com/ozncv2/algoritmic_hyblock/tree/f7157b7f42cd3993ba3ecf67f291fd1e94653300). V3 yeniden kontrolü [03bbe077928292a195b669bb5a84f874ff32739d](https://github.com/ozncv2/algoritmic_hyblock/tree/03bbe077928292a195b669bb5a84f874ff32739d): manifestteki 185 kaynak/config/workflow/skill/test dosyası aynı; araştırma kanıtları ilerlemiş.  
-**Kanıt ve eleştiri kaydı:** [17-analiz-hizlandirma-kanit-ve-elestiri.md](17-analiz-hizlandirma-kanit-ve-elestiri.md). Bu kayıt, çalıştırılan testlerle henüz geliştirilmemiş özelliklerin kabul testlerini ayırır.
+**Version:** 3 · **Date:** December 3, 2026 (Europe/Istanbul)  
+**Status:** Reviewed engineering design. Optimizations have not yet been implemented; live acceptance has not been conducted.  
+**Target:** `antigravity-native` · **Delivery:** Existing separate documentation PR.  
+**Review baseline:** Initial test evidence [f7157b7f42cd3993ba3ecf67f291fd1e94653300](https://github.com/ozncv2/algoritmic_hyblock/tree/f7157b7f42cd3993ba3ecf67f291fd1e94653300). V3 re-verification [03bbe077928292a195b669bb5a84f874ff32739d](https://github.com/ozncv2/algoritmic_hyblock/tree/03bbe077928292a195b669bb5a84f874ff32739d): all 185 source/config/workflow/skill/test files in the manifest are unchanged; research evidence has advanced.  
+**Evidence and critique record:** [17-analiz-hizlandirma-kanit-ve-elestiri.md](17-analiz-hizlandirma-kanit-ve-elestiri.md). That record separates executed baseline tests from acceptance tests for unbuilt features.
 
-## 1. Nihai kapsam kararı
+## 1. Final Scope Decision
 
-Hedef aynı 2 vCPU / 16 GB VM üzerinde, mevcut araştırmanın kalite, veri ve hafıza kapsamını koruyarak beklemeyi ve gereksiz tekrarı azaltmaktır. V3, normal P1 kapanışını bugünkü receipt güven modeliyle hizalar; kapsamı belirli P4A geliştirmesini yeniden açar. Kanıtlanmış dar bir karşıörnek bütün optimizasyon seçeneklerinin kalıcı yasağı olarak yorumlanmaz.
+The objective is to reduce waiting time and unnecessary rework on the same 2 vCPU / 16 GB VM while preserving the existing research system's quality, data, and memory boundaries. V3 aligns normal P1 closure with the current receipt trust model and re-opens P4A as a scoped conditional development item. A proven narrow counterexample is not treated as a permanent ban on every optimization option.
 
-**İlk geliştirme:** mevcut kayıtları doğru ölçmek (P0A); mevcut bağımsız ajan çiftlerini bugünkü receipt güven modeliyle paralelleştirmek (P1); yalnız mekanik kaynak hatalarını mevcut görev mekanizmasıyla doğrudan geliştiriciye döndürmek (P5). Normal batch için ek harici controller-idle API/acknowledgement aranmaz. Gerçek App'te join/receipt, kardeş hata izolasyonu ve kesinti/recovery entegrasyonu yine sınanır; bu, var olmayan bir dış API keşif kapısı değildir.
+**Initial development:** accurately measure existing records (P0A); parallelize existing independent agent pairs under today's receipt trust model (P1); route purely mechanical source errors directly back to the developer through the existing task mechanism (P5). No additional external controller-idle API or acknowledgement is required for normal batches. Integration testing on the real App will still verify join/receipt handling, sibling fault isolation, and interruption/recovery; this is not a discovery gate for a non-existent external API.
 
-**Koşullu geliştirme — P4A:** Kapsamı belirli deterministik strateji kaynaklarında, aynı bilimsel kontrolleri backtest öncesinde bir kez tam uygulayan birleştirme yeniden plandadır (§9). Desteklenmeyen kaynak mevcut iki kontrol yolunda kalır; yeni fikir elenmez. Yalnız numpy.random adını yasaklamak bu uygunluk sözleşmesini tamamlamaz. Kapsam/kimlik, kalan kontrol→simülasyon sırası, freeze ve failure/recovery eşdeğerliği uygulama kabulünde gösterilir; her yeni stratejiye zorunlu iki tam replay yüklenmez.
+**Conditional development — P4A:** Consolidating scientific checks to run once in full before backtesting for deterministically scoped strategy sources is back in the plan (§9). Unsupported sources remain on the existing two-check path; no new idea is eliminated. Merely banning the `numpy.random` name does not fulfill this eligibility contract. Scope/identity binding, remaining check→simulation ordering, candidate freeze, and failure/recovery equivalence are demonstrated during implementation acceptance; mandatory double full replay is not imposed on every new strategy.
 
-**Bu sürümde üretime alınmayacaklar:** bütün serbest Python kaynaklarına koşulsuz P4A açılması; strateji ağırlıklarını çağrılar arasında paylaşma (P4B); keyfi prepare_features önbelleği. Karşıörnekler genel determinizm iddiasını çürütür, geçmiş stratejilerde kalite kaybı veya bütün P4A tasarımlarının hatalı olduğu kanıtı değildir.
+**Excluded from production in this release:** unconditionally enabling P4A across arbitrary Python sources; sharing strategy weights across calls (P4B); arbitrary `prepare_features` caching. The counterexamples refute universal determinism claims; they do not prove quality degradation in past strategies or that every P4A design is flawed.
 
-**Ek araştırma grupları (P6):** teknik tasarımı aşağıda tamamlanmıştır, fakat bilimsel kalite ve tam bağlam koşulları çözülmeden ek admission üretimde kapalıdır. Kullanıcının kalite şartı yalnız kayıtların veya test isimlerinin korunmasına indirgenmez. Mevcut uyarı politikası sessizce yeni ret eşiklerine çevrilmez. Çözülmemiş bilimsel güvence, bir açıklama paragrafıyla sağlanmış kabul edilmez.
+**Additional research groups (P6):** the technical design is completed below, but extra admission remains disabled in production until its scientific quality and full-context conditions are resolved. The user's quality requirement is not reduced merely to preserving records or test names. Existing warning-only policy will not be silently converted into new rejection thresholds. An unresolved scientific safeguard is never treated as satisfied by a prose explanation.
 
-### Korunacak koşullar
+### Preserved Invariants
 
-- Mevcut controller, sidecar, SQLite kuyruk, altı lane ve tek ağır ölçüm worker'ı korunur. VM, disk, swap veya harici hesaplama kapasitesi artırılmaz.
-- Model/efor politikası, tam prompt alanları, mevcut bağlam kapsamı, hipotez kartları, dersler, başarısız çıktılar ve düzeltme geçmişi korunur. Gözlenmeyen model metadata'sı üretilmez.
-- Varyantlar, ablation/plasebo kolları, Hyblock bağımlılık kontrolü, beş kesim ve iki bağımsız audit korunur. P1/P5 bunların koşum sayısını değiştirmez. P4A ancak §9 kabulü geçen kapsamda tekrarlanan kontrol fazını kaldırabilir; kalan bilimsel testler eksilmez. Yeni bir LLM audit katmanı eklenmez.
-- Veri/split/maliyet/holdout sınırı ve aday kimlikleri değişiklik sırasında korunur. Ölçülmemiş sonuç, tahmini zaman veya mock native receipt gerçek başarı sayılmaz.
-- Ham veri, ledger/trial/exposure, receipt, kaynak, ders veya checkpoint silinmez. Cache temizliği yalnız yeniden üretilebilir cache nesnelerine uygulanabilir.
-- A sistemi, G sürücüsü ve NOTLAR.md değişiklik alanı değildir.
-- Token kotası paralellik sınırı değildir. Gerçek platform kabiliyeti, tam bağlam teslimi, kaynak sınırı ve kalite koşulu belirleyicidir.
+- Existing controller, sidecar, SQLite queue, six lanes, and single heavy measurement worker are preserved. VM compute, disk, swap, or external compute capacity is not expanded.
+- Model/effort policy, full prompt fields, existing context scope, hypothesis cards, lessons, failed outputs, and repair history are preserved. Unobserved model metadata is never fabricated.
+- Variants, ablation/placebo arms, Hyblock dependency checks, five truncation cuts, and two independent audits are preserved. P1/P5 do not alter their run counts. P4A may remove the repeated check phase only within the scope passing §9 acceptance; no remaining scientific test is dropped. No additional LLM audit layer is introduced.
+- Data/split/cost/holdout boundaries and candidate identities are preserved throughout transitions. Unmeasured results, estimated durations, or mocked native receipts do not count as real success.
+- Raw data, ledger/trial/exposure records, receipts, sources, lessons, or checkpoints are never deleted. Cache eviction applies exclusively to reproducible cache artifacts.
+- System A, the `G:` drive, and `NOTLAR.md` are strictly out of modification scope.
+- Token quota is not the parallelism boundary. Actual platform capability, lossless full-context delivery, resource budgets, and quality constraints are the governing limits.
 
-## 2. Başlangıç verisi ve kanıt sınırı
+## 2. Baseline Data and Evidence Boundary
 
-Aşağıdaki değerler kullanıcının VM'den ilettiği baz rapordur. Ham queue.sqlite3, operations dosyaları ve cgroup dökümleri bu inceleme ortamında bulunmadığından bağımsız VM ölçümü etiketi verilmez. Rapor saklanır; P0A tarafından aynı pencere ve kimliklerle yeniden üretilebilir hale getirilecektir.
+The values below represent the baseline report provided by the user from the VM. Because raw `queue.sqlite3`, operation files, and cgroup dumps are not present in this review environment, these figures are not labeled as independent VM measurements. The report is preserved and will be made reproducible over the exact same window and IDs by P0A.
 
-| VM raporundaki ölçü | Değer | Yorum |
+| Metric in VM Report | Value | Notes |
 |---|---:|---|
-| Gözlem penceresi | 32,65 saat | Kesin UTC başlangıç/bitiş rapora bağlanacak |
-| LLM aktif olarak raporlanan süre | 28,49 saat / yaklaşık %87,3 | Gerçek model üretimi ile iş işgali henüz ayrılmadı |
-| Yerel worker | 9,58 saat / yaklaşık %29,3 | CPU tüketimiyle aynı ölçü değil |
-| LLM + worker örtüşmesi | 6,77 saat / yaklaşık %20,7 | Birleşim hesabında iki kez sayılmaz |
-| Yalnız worker | 2,81 saat / yaklaşık %8,6 | 9,58 − 6,77 ile uyumlu |
-| İkisinin de boş olduğu | 1,34 saat / yaklaşık %4,1 | Tamamı publish gecikmesi sayılamaz |
-| leakcheck | 18 koşum; 260,8 dakika | Ortalama 14,49 dakika |
-| backtest | 16 koşum; 296,2 dakika | Ortalama 18,51 dakika |
-| holdout | 7 koşum; 17,8 dakika | Ortalama 2,54 dakika |
-| cgroup / OOM | 42/42 worker 12 GiB, swap 0; H-0037 OOM | Kullanıcı/VM raporu; burada canlı limit ölçülmedi |
+| Observation window | 32.65 hours | Exact UTC start/end timestamps to be bound in report |
+| Reported LLM-active duration | 28.49 hours / ~87.3% | True model generation vs. slot occupancy not yet separated |
+| Local worker | 9.58 hours / ~29.3% | Not synonymous with CPU consumption |
+| LLM + worker overlap | 6.77 hours / ~20.7% | Not double-counted in union calculation |
+| Worker-only | 2.81 hours / ~8.6% | Consistent with 9.58 − 6.77 |
+| Both idle | 1.34 hours / ~4.1% | Cannot be attributed entirely to publish latency |
+| leakcheck | 18 runs; 260.8 minutes | Mean 14.49 minutes |
+| backtest | 16 runs; 296.2 minutes | Mean 18.51 minutes |
+| holdout | 7 runs; 17.8 minutes | Mean 2.54 minutes |
+| cgroup / OOM | 42/42 workers 12 GiB, swap 0; H-0037 OOM | User/VM report; live limit not observed here |
 
-Faz toplamı 574,8 dakika = 9,58 saattir. Leakcheck'in bu toplam içindeki payı %45,37'dir; kaldırılabilir iş veya uçtan uca hızlanma değildir. 18 + 16 + 7 = 41 faz koşumu ile 42 worker sayımı farklıdır. Retry/OOM/pencere farkı olası açıklamadır; ham kayıtla eşleştirilene kadar seçilmiş açıklama yoktur. Süre birleşimi 32,64 saat çıkar; 32,65 ile 36 saniyelik fark yuvarlamayla uyumludur ve uydurma aralığa dağıtılmaz.
+The phase sum is 574.8 minutes = 9.58 hours. Leakcheck accounts for 45.37% of this total; this is neither removable work nor an end-to-end speedup figure. The 18 + 16 + 7 = 41 phase runs diverge from the 42-worker count. Retries, OOMs, or window boundary effects are plausible hypotheses, but no explanation is adopted until reconciled against raw logs. The duration union sums to 32.64 hours; the 36-second difference from 32.65 hours is consistent with rounding and is not allocated to fabricated intervals.
 
-Koddan doğrulanan temel sınırlar: kuyrukta aktif lane/task benzersizliği, tek controller admission'ı, tek ağır worker, sabit tam görev paketleri ve iki ayrı _checks koşumu vardır. Broker bütün DONE geçmişini her tick'te çözümlemez; aktif durumları filtreler. Bu nedenle DB içerik tekilleştirmesi acil hız işi olarak eklenmez. Güncel hook'ta _has_active_attempt adlı fonksiyon yoktur.
+Core constraints verified directly from source code: queue uniqueness on active lane/task, single-controller admission, single heavy worker, fixed full task packets, and two separate `_checks` runs. The broker does not re-parse full `DONE` history on every tick; it filters on active states. Accordingly, DB content deduplication is not added as an urgent acceleration task. The current hook contains no function named `_has_active_attempt`.
 
-## 3. Hız hesabı ve başarı ölçütü
+## 3. Speedup Accounting and Success Metrics
 
-Mevcut bir turdaki iki fikir süresi I1/I2, iki eleştiri C1/C2, sentez S ise seri bölüm I1+I2+C1+C2+S; güvenli paralel çiftler max(I1,I2)+max(C1,C2)+S+batch ek yüküdür. Kazanç min(I1,I2)+min(C1,C2) eksi ek yüktür. Audit çiftinde de aynı mantık geçerlidir. Hazır olmayan işi sırf çift oluşturmak için gereksiz bekletmek kazancı azaltır; pair bekleme maliyeti ayrıca raporlanır.
+If a round's two ideation durations are `I1`/`I2`, its two blind critiques are `C1`/`C2`, and synthesis is `S`, then the serial portion is `I1+I2+C1+C2+S`, whereas safe parallel pairs take `max(I1,I2)+max(C1,C2)+S+batch overhead`. The gain is `min(I1,I2)+min(C1,C2)` minus batch overhead. The same logic holds for audit pairs. Artificially stalling a ready task merely to wait for a partner degrades gain; pair-wait cost is therefore reported separately.
 
-Bu formül gerçek kayıtlarla doldurulmadan toplam hız çarpanı verilmez. Toplam LLM işgali %87 diye bütün analiz otomatik iki kat hızlanmaz; sentez, bağımlılıklar, veri hazırlama, recovery ve yayın seri bölümleri kalır. P1 sonrası worker darboğazı değişebileceğinden P0 tekrar değerlendirilir.
+No overall speedup multiplier is claimed until this formula is populated from real logs. An 87% LLM occupancy figure does not mean total analysis automatically runs twice as fast: synthesis, dependencies, data preparation, recovery, and publishing remain serial components. Because P1 may shift the bottleneck onto the worker, P0 is re-evaluated afterward.
 
-Son karşı değerlendirmedeki %1–2, 1,3x ve 1,5–1,7x değerleri ölçülmüş sonuç değildir. 32,65 saatte 1,5x için 10,88 saat, 1,7x için 13,44 saat net duvar süresi tasarrufu gerekir. Leakcheck toplamı 4,35 saattir; bunun tamamı kaldırılabilir değildir ve LLM ile örtüşen kısmı bilinmiyor. Bu rakamlar hedef olarak denenebilir; beklenen veya garanti kazanç diye kullanılmaz. Geliştirmeye başlamak için bütün kazancın önceden ölçülmüş olması gerekmez; üretim açılışı ve sonuç beyanı gerçek kabul/ölçüme bağlıdır.
+The figures `1%–2%`, `1.3x`, and `1.5–1.7x` cited in recent counter-evaluations are not measured outcomes. Over 32.65 hours, `1.5x` requires 10.88 hours and `1.7x` requires 13.44 hours of net wall-time reduction. Total leakcheck time is 4.35 hours, not all of which is removable, and its overlap with LLM execution is unknown. These figures may be tested as targets, not cited as expected or guaranteed savings. Starting development does not require pre-measuring total aggregate speedup; production enablement and reported gains remain gated on real acceptance and measurement.
 
-V varyant, K kesim ve araştırma filtresini geçen P varyant için mevcut kontrol+ölçüm çağrısı 2×V×(K+2)+V+P'dir; bağımlılık müdahaleleri ayrıca çalışır. V=30, K=5, P=0..30 için 450–480 target_weights çağrısı vardır. Koşullu P4A için 240–270 çağrı hesabı aritmetik olarak mümkündür; kabulü geçen kapsamda yalnız yinelenen faz kalkar. Bu sayılar dependency müdahaleleri ve I/O dahil ölçülmüş süre değildir; P1/P5 veya desteklenmeyen kaynakların iki-kontrol yolunda mevcut çağrılar korunur.
+For `V` variants, `K` cuts, and `P` variants passing the research filter, the current check+measurement invocation count is `2×V×(K+2)+V+P`, with dependency interventions running separately. For `V=30`, `K=5`, `P=0..30`, this yields 450–480 `target_weights` calls. For conditional P4A, 240–270 calls is arithmetically attainable; only the duplicated check phase is removed within the scope passing acceptance. These call counts are not measured wall-times (which include dependency interventions and I/O); P1/P5 and unsupported sources on the two-check path preserve existing invocation counts.
 
-Tek ağır worker'ın aday başına gerçek servis süresi W dakika ise ideal üst sınır 1440/W aday/gündür; kesinti, teknik hata, audit/holdout ve kuyruk bunu düşürür. Kabul ölçütleri: ölçümü tamamlanan aday/gün, uçtan uca p50/p95, aynı veri/sonuç kapsamı, tepe kaynak, yeniden iş, mükerrer olmayan fikir ve kapanmış terminal aday sayısıdır. Yeni H kaydı veya daha çok model çağrısı tek başına hız başarısı değildir.
+If the single heavy worker's actual service time per candidate is `W` minutes, the ideal upper bound is `1440/W` candidates/day; interruptions, technical errors, audits/holdouts, and queueing lower this ceiling. Acceptance metrics are: fully measured candidates/day, end-to-end `p50`/`p95` latency, identical data/result coverage, peak resource usage, rework rate, non-duplicate ideas, and closed terminal candidates. New `H` records or higher model call volume do not by themselves constitute speed success.
 
-## 4. İş paketleri ve gerçek uygulama sırası
+## 4. Work Packages and Actual Execution Order
 
-Paket numaraları ilk planla karşılaştırmayı korur; aşağıdaki sıra yürütme sırasıdır.
+Package numbers preserve comparability with the initial plan; the table below reflects actual execution order.
 
-| Sıra | Paket | Kesin kapsam / giriş kapısı |
+| Order | Package | Exact Scope / Entry Gate |
 |---|---|---|
-| 1 | P0A | Mevcut kayıtların salt okunur baz ölçümü; eksik veri unknown |
-| 2 | P1 tasarım/entegrasyon | Mevcut native await + receipt sözleşmesini batch'e genişlet; ek idle API şartı yok |
-| 2 | P5 | Apply tarafındaki mekanik red için bounded successor developer zinciri |
-| 3 | P1 | Join/receipt, hata izolasyonu ve recovery kabulüyle farklı iki lane'li mevcut çiftler; tek batch/controller |
-| Gerektikçe | P0B | Eksik iç faz ölçümleri; kimlik güvenli tek rollout |
-| Koşullu geliştirme | P4A | Desteklenen deterministik kapsam, kalan tam kontroller/freeze ve lifecycle eşdeğerliği; uygun olmayan kaynak eski yolda |
-| Ölçülürse | P4C | P4A dışındaki iki-kontrol yolunda küçük aşama teslimi |
-| Ölçülürse | P2 / dar P3 | Tam eşdeğer veri/engine dönüşümü; net süre ve bellek kabulü |
-| Koşullu tasarım | P6 | P1 + kapasite + tam feedback + bilimsel kalite şartı; varsayılan kapalı |
-| En son, gerekirse | P7 | Publish gerçekten kritik gecikmeyse aynı sidecar'da ayrıştırma |
-| Üretim dışı | Koşulsuz P4A / P4B / keyfi prepare API | Bütün kaynaklara otomatik onay ve ağırlık paylaşımı yok |
+| 1 | P0A | Read-only baseline measurement of existing records; missing data marked `unknown` |
+| 2 | P1 design/integration | Extend existing native await + receipt contract to batches; no extra idle API gate |
+| 2 | P5 | Bounded successor developer chain strictly for apply-stage mechanical rejections |
+| 3 | P1 | Existing distinct-lane pairs with join/receipt, fault isolation, and recovery acceptance; single batch/controller |
+| As needed | P0B | Missing internal phase timings; single identity-safe rollout |
+| Conditional development | P4A | Supported deterministic scope, remaining full checks/freeze, and lifecycle equivalence; unsupported sources stay on legacy path |
+| If measured | P4C | Small stage handoff optimization on the two-check path outside P4A |
+| If measured | P2 / narrow P3 | Strictly equivalent data/engine transformation; net time and memory acceptance |
+| Conditional design | P6 | P1 + capacity + full feedback + scientific quality gate; disabled by default |
+| Last, if needed | P7 | Decoupling inside the same sidecar only if publish is proven a critical bottleneck |
+| Out of production | Unconditional P4A / P4B / arbitrary `prepare` API | No blanket approval across arbitrary sources and no weight sharing |
 
-İşler ayrı geliştirilebilir; aynı kaynak/kimliği etkileyen rollout güvenli tek pencerede koordine edilir. Canlı kabulü olmayan bir paket diğer bağımsız işleri durdurmaz. Bu sıralama için yeni servis, kaynak artışı veya ücretli veri/model gerekmez.
+Packages may be developed independently; rollouts touching the same source/identity boundary are coordinated within a single safe window. One package awaiting live acceptance does not block unrelated work. This sequencing requires no new services, hardware expansion, or paid data/models.
 
-## 5. P0 — Önce doğru baz ölçümü
+## 5. P0 — Accurate Baseline Measurement First
 
-### Mevcut kayıtların gerçek sınırı
+### Actual Limits of Existing Records
 
-- `queue.py` attempts tablosunda `created_at` ve son `updated_at` bulunur; tam durum geçiş geçmişi yoktur. `updated_at` heartbeat/terminal/result işlemlerinde değişir; doğrudan model bitişi veya başlangıcı sayılamaz.
-- `TerminalEvidence` zorunlu bitiş zaman damgası taşımaz. Result dosyasının zamanı modelin üretim süresi ile eş anlamlı değildir.
-- `processes._launch` aynı operation kaydında `launched_at` ve `attempts` değerini yeniler; `worker_started.json` yeni attempt'te tekrar yazılır. İlk başarısız attempt süreleri bu dosyalardan tek başına geri kazanılamayabilir.
-- `worker.main` result'a zorunlu `finished_at` yazmaz. `processes.reconcile` durumunu sonradan `finished` yapabilir; gözlem zamanı gerçek process çıkış zamanından farklıdır.
-- `broker.collect` yalnız DISPATCHED/RUNNING/WAITING_NATIVE_TERMINATION/RESULT_READY işleri okur; bütün DONE geçmişini her 10 saniyede parse etmez. Şu anda DB tekilleştirmesi acil hız işi sayılmaz.
+- The `attempts` table in `queue.py` stores `created_at` and the latest `updated_at`, with no full state-transition log. `updated_at` changes across heartbeat/terminal/result operations and cannot be treated directly as model start or finish time.
+- `TerminalEvidence` does not carry a mandatory completion timestamp. A result file's timestamp is not equivalent to model generation duration.
+- `processes._launch` overwrites `launched_at` and `attempts` on the same operation record; `worker_started.json` is rewritten on each retry. Durations of earlier failed attempts may not be recoverable from these files alone.
+- `worker.main` does not write a mandatory `finished_at` field into results. `processes.reconcile` may mark status `finished` afterward; observation time differs from actual process exit time.
+- `broker.collect` reads only `DISPATCHED`/`RUNNING`/`WAITING_NATIVE_TERMINATION`/`RESULT_READY` tasks; it does not re-parse all `DONE` history every 10 seconds. DB deduplication is therefore not an urgent speed item.
 
-### Uygulama
+### Implementation
 
-1. Mevcut B kayıtlarından, belirtilen `[t0,t1)` penceresine ilişkin salt okunur snapshot/rapor çıkar. SQLite için `mode=ro` bağlantı veya SQLite backup API ile tutarlı görüntü kullan; çalışan WAL dosyasını tek başına kopyalama. Runtime DB'yi NativeQueue constructor'ı ile açma; constructor şema/WAL ayarı yapar.
-2. Başlangıç ve bitişin kaynağını her aralıkta taşı: operation/attempt kimliği, action, hipotez, attempt numarası, UTC sınırları, kaynak dosya alanı, güven seviyesi. Native log/runtime gerçek turn zamanı varsa kullan; yoksa `dispatch-to-terminal occupancy` olarak adlandır. Dosya mtime yalnız açıkça etiketlenmiş tahmindir; Git checkout mtime'ı kullanılmaz.
-3. Aynı job'ın birden çok denemesini ayrı tut; task sayısı, process-launch sayısı, logical operation sayısı, successful completion sayısı ayrı raporlanır. Yinelenen receipt aynı attempt'i çoğaltmaz. Retry'da üzerine yazılmış geçmiş `unknown` kalır.
-4. Aralıkları pencereye kırp; negatif/ters saatleri hata olarak göster; açık aralığı gözlem anına kadar `right_censored` say. Unknown aralıkları sıfır veya boş zaman diye işleme.
-5. LLM ve worker aralıklarının ayrı birleşimlerini, kesişimini, yalnız-L, yalnız-W ve gözlenmiş boşluklarını hesapla. Paralel iş sürelerini toplamak duvar süresi değildir. Bilinmeyen kapsam varsa boş zaman sonucu üst/alt sınır veya unknown olarak çıkar.
-6. Worker memory sonuçlarında RSS yanında gerçek cgroup `memory.current/peak`, `memory.stat` anon/file/file_mapped ve `memory.events` oom/oom_kill kaynağını belirt. `MemoryMax` config tek başına uygulanmış limit kanıtı değildir. Kalıcı mmap page cache'i cgroup sınırından muaf sayılmaz.
-7. Günlük hedef ölçütü yalnız yeni H kayıtları değil, ölçümü/audit'i tamamlanan adaylar, terminal sonuçlar, mükerrer olmayan fikir üretimi, teknik yeniden iş ve aday yaşam döngüsü gecikmesidir. Kârlılık ve geçmiş test başarısı hız metriği yerine geçmez.
+1. Produce a read-only snapshot/report from existing System B records over the specified `[t0,t1)` window. Open SQLite using `mode=ro` or capture a consistent image via the SQLite backup API; never copy an active WAL file standalone. Do not open the runtime DB via the `NativeQueue` constructor, which performs schema/WAL mutations.
+2. Preserve provenance for both start and end timestamps on every interval: operation/attempt ID, action, hypothesis, attempt number, UTC bounds, source file/field, and confidence level. Use true turn timing from native logs/runtime when available; otherwise explicitly label it `dispatch-to-terminal occupancy`. File `mtime` is an explicitly tagged estimate only; Git checkout `mtime` is never used.
+3. Keep multiple attempts of the same job separate; report task count, process-launch count, logical operation count, and successful completion count distinctly. Duplicate receipts must not multiply an attempt. History overwritten during retries remains `unknown`.
+4. Clip intervals to the observation window; flag negative or inverted timestamps as errors; classify open intervals as `right_censored` up to observation time. Never treat `unknown` intervals as zero or idle time.
+5. Compute separate unions for LLM and worker intervals, their intersection, LLM-only, worker-only, and observed idle gaps. Summing concurrent durations is not wall time. Where unknown intervals exist, report idle time as upper/lower bounds or `unknown`.
+6. For worker memory metrics, report actual cgroup `memory.current/peak`, `memory.stat` (`anon`/`file`/`file_mapped`), and `memory.events` (`oom`/`oom_kill`) alongside RSS, recording their exact source. A `MemoryMax` config entry alone is not proof of an enforced limit. Persistent mmap page cache is not exempt from cgroup accounting.
+7. Daily throughput metrics must cover fully measured/audited candidates, terminal outcomes, non-duplicate idea generation, technical rework, and candidate lifecycle latency—not merely new `H` registrations. Profitability and historical test pass rates do not substitute for speed metrics.
 
-P0A bir raporlama/inceleme aracıdır; canonical registry, lessons, ledger, exposure, candidate veya source kimliği değiştirmez. Git kimliği dışında ayrı çıktı alanı kullanır. Kaynak çalıştırılmadan sadece okuma/JSON/SQLite çözümlemesi yapar.
+P0A is purely a reporting/inspection tool; it never mutates canonical registry, lessons, ledger, exposure, candidate, or source identities. It writes outputs outside Git-tracked identity paths and performs read-only JSON/SQLite parsing without executing strategy code.
 
-### P0B: gerçekten eksik olan ölçümler
+### P0B: Truly Missing Measurements
 
-İç veri okuma/prepare/check/simülasyon süreleri mevcut kayıttan çıkarılamıyorsa P0B olarak tek bir planlı kod tesliminde eklenir. `runner.py` veya `worker.py` değişikliği `_engine_id()`'yi değiştirir. `broker.py`/`queue.py` değişikliği motoru değiştirmese de `source_hash`'i değiştirir. Telemetriyi kimlik hash'inden sessizce çıkarma.
+If internal data-read/prepare/check/simulation timings cannot be extracted from existing logs, add them as P0B in a single planned code release. Changes to `runner.py` or `worker.py` alter `_engine_id()`; changes to `broker.py`/`queue.py` alter `source_hash` even when the engine is unchanged. Never silently exclude telemetry code from identity hashes.
 
-Yeni olay kaydı attempt/phase/sequence ile idempotent ve eklemeli olmalı; her poll'da satır eklememeli. Process-local süre için monoton saat, süreçler arası birleştirme için UTC ve süreç başlangıç kimliği tutulur. Yanlış saat/eksik olay bir araştırma kararını değiştirmez; ölçüm hatası olarak görünür. Engine değişimleri güvenli tek rollout penceresinde gruplanabilir; farklı özelliklerin kabulü yine ayrı gösterilir.
+New event records must be append-only and idempotent by attempt/phase/sequence, never appending on every poll tick. Record monotonic clock values for process-local durations alongside UTC timestamps and process-start IDs for cross-process alignment. Clock anomalies or missing events must surface as measurement errors without altering any research decision. Engine modifications may be batched into one safe rollout window, while acceptance for each distinct capability remains reported separately.
 
-P0 dosyaları: yeni salt okunur rapor script'i; ihtiyaç halinde `queue.py`, `broker.py`, `processes.py`, `worker.py`, `runner.py`, `status.py`, workflow olayları. Kabul: overlapping interval union, retry overwrite, missing finish, crash, clocks ve OOM attempt dahil fixture; aynı input/output araştırma metrikleri değişmez.
+P0 files: new read-only reporting script; as needed, `queue.py`, `broker.py`, `processes.py`, `worker.py`, `runner.py`, `status.py`, and workflow events. Acceptance: fixture covering overlapping interval unions, retry overwrites, missing finishes, crashes, clock anomalies, and OOM attempts; research metrics remain identical for identical inputs.
 
-**Ek ölçüm kuralı:** Worker wall time, CPU time değildir. CPU darboğazı iddiası için process/cgroup CPU ölçüsü ayrıca gerekir. P0A kaynak deposunu veya controller kimliğini değiştirmeyen, salt okunur raporlama olarak yürür; paketlenmiş yeni bir script source_identity kapsamındaki scripts/native_* altında dağıtılırsa artık P0B'nin güvenli kimlik geçişi gerekir.
+**Additional measurement rule:** Worker wall time is not CPU time. Claiming a CPU bottleneck requires separate process/cgroup CPU accounting. P0A executes as read-only reporting without altering the source repository or controller identity; if a newly packaged script is deployed under `scripts/native_*` inside `source_identity` scope, it requires P0B's safe identity transition.
 
-## 6. P1 — Mevcut bağımsız çiftlerin güvenli native paralelliği
+## 6. P1 — Safe Native Parallelism for Existing Independent Pairs
 
-### 6.1 Kapsam ve korunan sınır
+### 6.1 Scope and Preserved Boundaries
 
-İlk sürüm yalnız mevcut bağımsız `idea-carbon + idea-neon`, aynı önerinin iki kör `critique` işi ve aynı frozen adayın `audit-carbon + audit-neon` çiftini bir canonical `workflows/native_task.py` çağrısı içinde çalıştırır. Yeni araştırma grubu, aynı lane'de çok slot, iki developer veya çoklu yerel worker bu teslimin dışında kalır. Altı lane, bir controller, bir sidecar, bir ağır worker, aynı profil/model politikası ve bütün prompt/çok turlu aktarım kapsamı korunur.
+The initial release executes only existing independent pairs—`idea-carbon + idea-neon`, the two blind `critique` tasks for the same proposal, and the `audit-carbon + audit-neon` pair for the same frozen candidate—within a single canonical `workflows/native_task.py` invocation. Additional research groups, multiple slots on the same lane, two concurrent developers, and multiple local workers remain out of scope for this deliverable. The six lanes, single controller, single sidecar, single heavy worker, identical profile/model policy, and full prompt/multi-turn transfer scope are preserved.
 
-`runtime.max_active=1` controller'ın dış araştırma çağrısı rezervasyonudur. Yeni `llm_parallelism=2`, bu tek rezervasyonun içindeki farklı lane'li çocuk sayısıdır. Mevcut `UNIQUE active_lane` ve `UNIQUE active_task` indeksleri korunur. Bu ayrım, eski `claim()` sayacını sessizce aşarak uygulanmaz.
+`runtime.max_active=1` remains the controller's outer research-invocation reservation. The new `llm_parallelism=2` governs the number of distinct-lane children inside that single reservation. Existing `UNIQUE active_lane` and `UNIQUE active_task` indices remain intact. This separation is never implemented by silently bypassing the legacy `claim()` counter.
 
-### 6.2 Kodda doğrulanan boşluklar
+### 6.2 Verified Gaps in Existing Code
 
-- `queue.py:237–269` ve `broker.py:189–199` bugün aktif attempt sayısını küresel sınır olarak kullanır; tek batch içindeki iki claim için ayrı transaction gerekir.
-- `native_task.py:367–384` her `BaseException`'ı `RuntimeError` yapar. Bu haliyle doğrudan `parallel()` içine koymak iptali ve kardeş izolasyonunu bozabilir.
-- `broker.collect` (`112–139`) normal workflow_return receipt'ini doğrulayıp `confirm_terminal` çağırır; `queue.confirm_terminal` attempt'i inactive yapar. Native workflow receipt yazdıktan sonra henüz log/lock cleanup yapıyor olabilir (`361–390`). Mevcut normal yol ayrıca App final/idle sorgulamaz; P1 de daha güçlü bir harici kapanış şartı eklemez.
-- `broker._recovery` (`62–91`) receipt olmayan kesinti/belirsizlikte mevcut controller'a gerçek native task durumunu uzlaştırma istemi gönderir. Bu arıza yolu normal başarı koşuluyla karıştırılmaz; API icat edilmez.
-- `scripts/native_hook.py` içinde `_has_active_attempt` yoktur. `handle_event` (`378–421`) worker araç sınırını controller kimliğine göre sürekli uygular; bunu aktif attempt sayısına bağlayıp gevşetmek yanlıştır.
-- Hook olayları yalnız `SessionStart`, `PreInvocation`, `PreToolUse` (`34`) içerir. Mevcut bir completion/PostToolUse callback'i varmış gibi tasarım yapılamaz.
-- `maintenance._research_busy`, `bootstrap._assert_idle` dışında **`bootstrap.runtime_status`, `controller.refresh_supervisor` ve `startup.run` içindeki restart kararı** da yalnız `active_lanes`/active attempts üzerinden boşluk çıkarır. Bu okurlar atlanırsa bütün çocuklar terminal olduktan sonra henüz kapanmamış batch sırasında bakım/restart olabilir.
+- `queue.py:237–269` and `broker.py:189–199` currently use active attempt count as the global cap; claiming two members inside one batch requires a dedicated transaction.
+- `native_task.py:367–384` wraps every `BaseException` into `RuntimeError`. Placing it inside `parallel()` unmodified would break cancellation propagation and sibling isolation.
+- `broker.collect` (`112–139`) verifies the normal `workflow_return` receipt and calls `confirm_terminal`, after which `queue.confirm_terminal` marks the attempt inactive. The native workflow may still be performing log/lock cleanup after writing its receipt (`361–390`). Today's normal path does not separately poll an external App final/idle API; P1 does not add a stricter external closure gate.
+- `broker._recovery` (`62–91`) sends a real native task-status reconciliation prompt to the registered controller when an interruption or ambiguity leaves no receipt. This fault path is not conflated with normal success; no APIs are invented.
+- `scripts/native_hook.py` contains no `_has_active_attempt`. `handle_event` (`378–421`) enforces worker tool boundaries continuously based on controller identity; tying or relaxing it based on active attempt count would be wrong.
+- Hook events consist exclusively of `SessionStart`, `PreInvocation`, and `PreToolUse` (`34`). The design cannot assume any completion or `PostToolUse` callback exists.
+- Beyond `maintenance._research_busy` and `bootstrap._assert_idle`, **`bootstrap.runtime_status`, `controller.refresh_supervisor`, and the restart decision in `startup.run`** also infer idleness solely from `active_lanes`/active attempts. If those readers are missed, maintenance or restart could trigger while a batch remains unclosed after all children reach terminal state.
 
-### 6.3 Kimlik ve rezervasyon
+### 6.3 Identity and Reservation
 
-Eklemeli iki tablo yeterlidir: `dispatch_batches` ve `batch_members`. Batch kimliği; controller/acceptance kimliği, source/workflow hash'leri, tek kullanımlık invocation nonce, sıralı üyelerin task/attempt/payload hash'leri ve manifest sürümüne bağlıdır. Kimlik alanları immutable; durum/timing/gözlem alanları ayrı tutulur. Bir controller için `active=1` olan tek batch'i partial unique index korur.
+Two additive tables suffice: `dispatch_batches` and `batch_members`. Batch identity is bound to controller/acceptance identity, source/workflow hashes, a single-use invocation nonce, ordered member task/attempt/payload hashes, and manifest version. Identity fields are immutable; status, timing, and observation fields are stored separately. A partial unique index enforces at most one `active=1` batch per controller.
 
-Ortak binding/dispatch sahipliği altında controller kabulü, STOP/bakım ve kaynak kapıları doğrulanır. Ardından `claim_batch()`, `BEGIN IMMEDIATE` içinde yalnız kuyruk üyeliği, aktif/belirsiz rezervasyon veya legacy attempt bulunmaması, READY durumu, farklı lane'ler, eşleşen round/öneri veya candidate kimliği, bağımsızlık ve en fazla iki üye şartını atomik denetleyerek bütün claim'leri alır. Bir üye alınamazsa hiçbiri alınmaz. Dosya tabanlı kontrol kapıları SQL transaction'ın parçası sayılmaz. Eski `claim()` aktif batch'i atlayamaz; legacy attempt de batch claim'i engeller. Non-controller eski yolun davranışı değişmez.
+Under shared binding/dispatch ownership, controller acceptance, `STOP`/maintenance gates, and source gates are verified first. Then `claim_batch()` executes inside `BEGIN IMMEDIATE` to atomically enforce queue membership, absence of active/ambiguous reservations or legacy attempts, `READY` state, distinct lanes, matching round/proposal or candidate identity, independence, and a maximum of two members before taking all claims. If any member fails eligibility, none is claimed. File-based control gates are not treated as part of the SQL transaction. Legacy `claim()` cannot bypass an active batch, and an active legacy attempt blocks a batch claim. Non-controller legacy behavior remains unchanged.
 
-Her üyeye mevcut açık `inbox/<task>/<attempt>/task.json` yolu verilir; `current.json` batch üye seçiminin otoritesi olmaz. Canonical workflow önce bütün manifest/payload/profile/path kimliklerini kontrol eder, sonra çocuk başlatır. Task/attempt veya başka batch'e ait result/receipt yeniden kullanılamaz.
+Each member receives its explicit existing `inbox/<task>/<attempt>/task.json` path; `current.json` is never authoritative for batch member selection. The canonical workflow validates all manifest/payload/profile/path identities before launching any child. No result or receipt from another task, attempt, or batch may be reused.
 
-Transport öncesi `SEND_INTENT` kalıcılaşır. Intent sonrası timeout/crash **belirsiz teslimdir**; yeniden gönderilmez. Intent hiç yazılmamış reservation ancak bütün transport yollarının intent sonrası çalıştığı doğrulanmışken, aynı dispatcher kilidi ve transaction altında `ABORTED_UNSENT` olarak kapanabilir; bu yerel rezervasyon iptali native terminal receipt diye kaydedilmez. Intent varsa “dispatch.json yok” veya “task bulunamadı” gönderilmemişlik kanıtı değildir.
+`SEND_INTENT` is persisted prior to transport. Any timeout or crash after intent is an **ambiguous delivery** and is never auto-resent. A reservation with no recorded intent may close as `ABORTED_UNSENT` under the same dispatcher lock and transaction only once all transport paths are verified to execute strictly post-intent; this local reservation abort is never recorded as a native terminal receipt. Once intent exists, neither a missing `dispatch.json` nor a "task not found" observation proves non-delivery.
 
-### 6.4 Çocuk yürütmesi ve hatalar
+### 6.4 Child Execution and Error Handling
 
-Mevcut tek iş gövdesi aynı dosyada `_run_child` benzeri iç fonksiyona ayrılır. Her çocuk ayrı `agent(...)`, ayrı şema ve tam frozen prompt/çok turlu ACK akışını kullanır. Peer cevapları veya parent geçmişi aktarılmaz. Tam sonuç döndüğünde `result.json`, ardından kimliğe ve tam result hash'ine bağlı mevcut çocuk `receipt.json` hemen atomik yazılır. Başarılı kardeş diğerinin bitmesini bekleyerek yalnız bellekte tutulmaz.
+The existing single-task execution body is refactored into an internal helper such as `_run_child` within the same file. Each child uses an isolated `agent(...)` invocation, separate schema, and the full frozen prompt / multi-turn ACK sequence. Neither peer responses nor parent history are passed across children. Upon full return, `result.json` is atomically written, immediately followed by the existing per-child `receipt.json` bound to full identity and result hash. A completed sibling is never held purely in memory waiting for its partner.
 
-Normal çocuk istisnası, dış `parallel()`'a taşınmayan sonuç zarfına çevrilebilir; ancak **exception yakalamak native çocuğun bittiğini kanıtlamaz**. `await agent` gerçekten dönmüşse mevcut `workflow_return` semantiğiyle terminal kanıt yazılabilir. Çağrı başlamadan deterministik preflight hatası olmuşsa hiç başlatılmadığı ayrıca kaydedilir. Await sırasında hata/timeout olup gerçek terminal gözlenmemişse hata kaydı tutulur, attempt ve lane belirsiz kalır.
+Routine child exceptions may be captured into a result envelope that does not propagate out of `parallel()`, **but catching an exception does not prove the native child has terminated**. Only when `await agent` genuinely returns may terminal evidence be recorded under existing `workflow_return` semantics. Deterministic preflight failure prior to launch is explicitly recorded as never started. If an error or timeout occurs mid-await without observed termination, error diagnostics are saved while the attempt and lane remain ambiguous.
 
-`asyncio.CancelledError` ayrı yakalanır, best-effort hata/iptal gözlemi yazılır ve **yeniden fırlatılır**. `KeyboardInterrupt`/`SystemExit` de normal çocuk hatası gibi yutulmaz. İçteki eski `except BaseException: raise RuntimeError` dahil bütün katmanlar bu davranışa uymalıdır; yalnız en dış wrapper'ı değiştirmek yetmez. İptal istendi kaydı, `cancelled` terminal kanıtı değildir. `running.lock` sadece mevcut kesin terminal/pre-start şartıyla temizlenir; belirsizliğin süresine göre silinmez.
+`asyncio.CancelledError` is caught separately, a best-effort cancellation/error observation is recorded, and the error is **re-raised**. `KeyboardInterrupt` and `SystemExit` are likewise never swallowed as normal child errors. Every layer—including the inner legacy `except BaseException: raise RuntimeError`—must obey this rule; wrapping only the outermost handler is insufficient. Recording a cancellation request is not `cancelled` terminal proof. `running.lock` is removed only under existing definite terminal or pre-start conditions, never merely because ambiguity has lasted some duration.
 
-Sonuçlar derhal dayanıklı toplanır/doğrulanır; canonical apply ise manifestteki sabit ordinal sırasına bağlıdır. Mevcut next_result yalnız hazır sonuçları sıraladığı için tek yazıcı tek başına bu garantiyi vermez. Önceki üye unknown iken sonraki kabul edilmiş çıktı silinmeden bekler. Önceki üye applied veya gerçek terminal sonrası açık failed/retired disposition aldığında sıra ilerler. Mevcut apply journal tam bir kez uygulamayı korur. Pair'ın sonraki bağımlı aşaması iki gerekli sonuç da uygulanmadan açılmaz. İlk sürümde aynı kart/spec'e yarışan canonical geliştirici yazıcısı yoktur. Sonuçların bitiş sırası, round/candidate kimliğini veya hangi girdinin hangi eleştiriye bağlandığını değiştiremez.
+Results are collected and verified durably as soon as they arrive, while canonical apply strictly follows the fixed ordinal order in the manifest. Because existing `next_result` only orders already-ready results, a single writer does not by itself guarantee canonical order. While a predecessor member remains `unknown`, an accepted successor waits intact without deletion. Progression occurs only once the predecessor is applied or receives an explicit `failed`/retired disposition backed by real terminal evidence. The existing apply journal enforces exactly-once application. Downstream dependent stages never open until all required pair results are applied. In this initial release, no two canonical developer writers race on the same card or spec. Completion order cannot alter round/candidate identity or which proposal binds to which critique.
 
-### 6.5 Normal kapanış: mevcut receipt güven modelinin batch'e genişletilmesi
+### 6.5 Normal Closure: Extending the Existing Receipt Trust Model to Batches
 
-**Bütün çocukların gerçek terminal durumlarını birleştiren son `batch_receipt.json`, normal batch kapanışı için yeterlidir.** Bugünkü tek-iş sistemi de receipt'i dış workflow süreci kesin çıktıktan sonra yazmaz. V2'de buna eklenen harici final/idle şartı mevcut güven modelini gereksiz güçlendiriyordu; kaldırılmıştır. 154/155 başarı beyanı veya 10 saniyelik poll aralığı doğruluk kanıtı yapılmaz. Dayanak doğrudan mevcut kodun receipt'e verdiği yetkidir.
+**A final `batch_receipt.json` aggregating verified real terminal states for all children is sufficient to close a normal batch.** Today's single-task system likewise does not wait until the outer workflow process has completely exited before writing its receipt. The extra external final/idle gate introduced in V2 needlessly strengthened the existing trust model and has been removed. Neither the claimed 154/155 success ratio nor the 10-second polling interval is used as a correctness proof; the basis is directly the authority the current codebase already grants to receipts.
 
-Normal sıra:
+Normal sequence:
 
-1. Her çocuk gerçek native dönüşten sonra kendi result/receipt'ini hemen atomik kalıcılaştırır; kendi lock/finally temizliğini tamamlayıp join'e döner. Başarılı kardeşin çıktısı diğerinin durumundan bağımsız korunur.
-2. `parallel()` tamamlanınca wrapper bütün üyelerin gerçek terminal durumlarını, manifest/nonce/controller/source/task/attempt kimliklerini ve tam receipt/result hash'lerini doğrular. Bir Exception zarfının dönmesi native await'in dönmüş olduğu anlamına gelmez; unknown üye varsa başarılı kapanış mührü yazılmaz.
-3. Bütün üyeler kesin terminal ise `batch_receipt.json` **workflow'un son kalıcı işi** olarak atomik yazılır. Bundan sonra native await, yeni dispatch, araştırma state mutasyonu veya henüz tamamlanmamış state taşıyan cleanup yoktur. Python/OS çıkışıyla atomik dosya yazma garantisi aranmaz; mevcut trust modeli korunur.
-4. Broker bu receipt'i ve üyelerini doğrulayarak batch'i transaction içinde kapatabilir. Ayrı App API'si, PostToolUse hook'u, parent model acknowledgement'ı veya controller-idle belgesi normal yolun şartı değildir. Çocuk receipt'leri tek başına batch rezervasyonunu kapatmaz.
+1. After genuine native return, each child immediately and atomically persists its own result and receipt, finishes its lock/`finally` cleanup, and returns to the join. A successful sibling's output is preserved independently of its partner's fate.
+2. Once `parallel()` joins, the wrapper verifies genuine terminal states, manifest/nonce/controller/source/task/attempt identities, and full receipt/result hashes for every member. Returning an exception envelope does not establish that native `await` returned; if any member is `unknown`, no normal-closure seal is written.
+3. When all members are definitively terminal, `batch_receipt.json` is written atomically as the **workflow's final persistent act**. No subsequent native `await`, dispatch, research-state mutation, or stateful cleanup occurs afterward. OS/Python process-exit atomicity with file writes is not required; the current trust model is preserved.
+4. After validating the batch receipt and all members, the broker closes the batch inside a transaction. No separate App API, `PostToolUse` hook, parent model acknowledgement, or controller-idle document is required on the normal path. Individual child receipts alone do not release the batch reservation.
 
-`conversation_api_connection_verified=false` normal P1 kapanışını engellemez. Canlı kabul, mevcut App'te gerçek paralel çağrı, normal join/receipt, kardeş hata izolasyonu ve kontrollü kesinti/recovery entegrasyonunu sınar. Bilinmeyen bir API'yi bulmaya bağımlı değildir. Eksik receipt, pending teslim veya unknown çocuk ise §6.6'daki mevcut gerçek recovery sınırında kalır; timeout veya lease terminal sayılmaz.
+`conversation_api_connection_verified=false` does not block normal P1 closure. Live acceptance tests real parallel invocation on the current App, normal join/receipt closure, sibling fault isolation, and controlled interruption/recovery integration; it does not depend on discovering an undocumented API. Missing receipts, pending deliveries, and `unknown` children remain within the existing real recovery boundary (§6.6); neither timeout nor lease expiry constitutes terminal evidence.
 
-#### Batch durumları
+#### Batch States
 
-| Durum | Anlamı | Yeni dış çağrı/bakım/restart |
+| State | Meaning | New Outer Dispatch / Maintenance / Restart |
 |---|---|---|
-| `RESERVED` | Transaction tamam, henüz send intent yok | Engelli; yalnız kanıtlı unsent reservation iptali mümkün |
-| `SEND_INTENT` | Transport yapılmış olabilir | Engelli; otomatik resend yok |
-| `INFLIGHT` | Çocuk/normal wrapper çalışıyor veya final receipt henüz toplanmadı | Engelli; çocuk sonuçları kalıcı toplanabilir |
-| `RECONCILING` | Eksik/bozuk final receipt, unknown çocuk veya pending invocation belirsizliği | Engelli; mevcut native durum uzlaştırması |
-| `CLOSED` | Doğru final batch receipt veya açıkça kaynaklandırılmış gerçek recovery kanıtı ve bütün üyeler doğrulandı | Diğer mevcut kapılar da uygunsa serbest |
-| `ABORTED_UNSENT` | Send intent öncesi reservation deterministik iptal edildi | İzler korunarak yeni attempt mümkün |
+| `RESERVED` | Transaction committed; no send intent yet | Blocked; only proven unsent reservation abort allowed |
+| `SEND_INTENT` | Transport may have occurred | Blocked; no automatic resend |
+| `INFLIGHT` | Children/normal wrapper active or final receipt not yet collected | Blocked; child results may be collected durably |
+| `RECONCILING` | Missing/corrupt final receipt, `unknown` child, or pending invocation ambiguity | Blocked; existing native status reconciliation |
+| `CLOSED` | Valid final batch receipt or explicitly sourced real recovery evidence with all members verified | Allowed if all other existing gates pass |
+| `ABORTED_UNSENT` | Reservation deterministically cancelled before send intent | New attempt allowed while preserving trace |
 
-Durum adları öneridir; yeni Job states üretmek gerekmez. Çocuk task/attempt sözleşmeleri mevcut state machine üzerinden sürer. Kapanış transaction'ı üye terminal ve manifest/kanıt eşleşmesini denetler, sonra batch active bitini bırakır; `CLOSED` tekrar işlenirse no-op, çelişen kanıt ret olur. Normal başarıda ayrıca `AWAITING_NATIVE_CLOSE` durumu eklenmez.
+State names are indicative; no new `Job` states need to be invented. Child task/attempt contracts continue through the existing state machine. The closure transaction checks member terminal states and manifest/evidence matching before clearing the batch `active` bit; reprocessing `CLOSED` is a no-op, while conflicting evidence is rejected. No separate `AWAITING_NATIVE_CLOSE` state is introduced on the normal success path.
 
-### 6.6 Eksik mührün ve belirsiz gönderimin recovery yolu
+### 6.6 Recovery Path for Missing Seals and Ambiguous Dispatches
 
-`broker.collect` batch üyelerini mevcut child doğrulamasıyla toplar; legacy `confirm_terminal` bir çocuğu inactive yaptığında **batch active kalır**. Batch'e bağlı her çocuk için ayrı recovery istemi göndermek yerine mevcut `_recovery` mekanizmasının batch sürümü kullanılır: aynı kayıtlı controller, tek backoff marker, tam batch/üye/nonce/hash kimlikleri, transcript/peer cevabı okumadan gerçek native durum sorgusu. Yeni araştırma worker'ı veya ikinci controller açılmaz.
+`broker.collect` collects batch members via existing child validation; when legacy `confirm_terminal` marks a child inactive, **the batch remains active**. Rather than sending separate recovery prompts per batch child, a batch variant of `_recovery` is used: same registered controller, single backoff marker, complete batch/member/nonce/hash identities, querying real native status without reading transcripts or peer outputs. Neither a new research worker nor a second controller is created.
 
-- Bütün çocuklar terminal, batch mührü yok: mevcut hash'li çocuk kanıtlarından deterministik bir **recovered manifest** üretilebilir; bunun kaynağı broker reconstruction olarak işaretlenir, özgün workflow receipt'iymiş gibi yazılmaz. Final receipt eksik olduğu için kesilmiş wrapper/pending teslim mevcut gerçek native recovery ile uzlaştırılır. Reconstructed manifest tek başına özgün workflow receipt'i olarak kabul edilmez; bu ek uzlaştırma normal geçerli final receipt yoluna taşınmaz.
-- Bir çocuk sonucu DB'de kimliği doğrulanıp kabul edilmiş (RESULT_READY/APPLYING/DONE), kardeşi belirsiz: kabul edilmiş sonuç korunur ve yeniden modele sorulmaz. Yalnız diskteki sonuç kabul edilmiş sonuç değildir. Broker toplamadan lease dolup mevcut reap politikası attempt'i invalidated yapmışsa raw result/receipt korunur, retired/stale gerekçe kaydedilir ve yalnız ilgili üyeye mevcut sınırlı retry uygulanabilir. Geç sonucun kabul yetkisi bu refactor'da genişletilmez. Gerçek terminal olmadan retry/slot reuse yoktur.
-- Terminal `completed`, result yok: sonuç teslimi eksiktir; başarı oluşturulmaz. Eksik sonuç mevcut arıza/repair politikasıyla ele alınır, kardeşin sonucu kaybolmaz.
-- Gerçek native `failed/cancelled`: mevcut retry bütçesi/backoff uygulanır; yalnız gerekli başarısız çocuk yeni attempt alır. Başarılı kardeş aynı group lineage içinde korunur. Yeni attempt, kapanmış eski batch'le karışmaz.
-- `not_started` ancak **özgün dispatch mesajının/pending invocation'ın sonradan başlayamayacağı da gerçek olarak uzlaştırılmışsa** kullanılabilir. Task listesinde görünmemek yeterli değildir; geç gelen eski teslimat yarışı bu kabulde test edilir.
-- Native durum active/unknown veya bu kabiliyet kullanılamıyor: batch açık, controller busy, kaynak/config/binary değişimi ve yeni dispatch engelli kalır; mevcut olay kaydı üzerinden denetimli native uzlaştırma gerekir. Kullanıcıdan rastgele kilit silmesi istenmez, otomatik “başarısız strateji” kararı verilmez.
+- All children terminal, batch seal missing: a deterministic **recovered manifest** may be constructed from hashed child evidence, explicitly tagged as broker reconstruction rather than an authentic workflow receipt. Because the final receipt is missing, the interrupted wrapper / pending delivery is reconciled via real native recovery. A reconstructed manifest is never accepted on its own as an original workflow receipt, and this extra reconciliation is not imposed on the valid final-receipt path.
+- One child result verified and accepted in DB (`RESULT_READY`/`APPLYING`/`DONE`), sibling ambiguous: the accepted result is preserved and never re-queried from the model. On-disk output alone is not an accepted result. If lease expiry triggers existing reaping and marks an uncollected attempt `invalidated`, raw result/receipt files remain preserved, a retired/stale reason is logged, and existing bounded retry applies only to that affected member. Late-result acceptance authority is not expanded in this refactor. Neither retry nor slot reuse occurs without genuine terminal status.
+- Terminal `completed`, result missing: delivery is incomplete; success is never fabricated. Missing results follow existing fault/repair policy without losing the sibling's output.
+- Real native `failed/cancelled`: existing retry budget and backoff apply; only the failed child receives a new attempt. The successful sibling remains preserved under the same group lineage, and the new attempt never collides with the closed prior batch.
+- `not_started` may be acted upon only when **it has also been genuinely reconciled that the original dispatch message / pending invocation cannot start later**. Absence from a task list alone is insufficient; late-arriving stale delivery races are explicitly tested in acceptance.
+- Native state is active/`unknown`, or reconciliation capability is unavailable: the batch remains open, the controller stays busy, and source/config/binary mutations plus new dispatches remain blocked; supervised native reconciliation is required via the existing incident flow. Operators are never asked to randomly delete locks, and strategies are never auto-marked failed.
 
-STOP yeni araştırma, recovery transport ve bakım sevkini durdurur; salt okunur/yerel kalıcı receipt toplama mevcut sözleşmedeki gibi sürdürülebilir. STOP aktif işleri terminal yapmaz. STOP kalkınca kabul edilmiş source/kimlikler tekrar denetlenir.
+`STOP` halts new research, recovery transport, and maintenance dispatches; read-only/local durable receipt collection continues under existing rules. `STOP` does not render active jobs terminal. Once `STOP` is lifted, accepted source and controller identities are re-verified.
 
-### 6.7 Değişecek yerler ve tek busy sözleşmesi
+### 6.7 Change Map and Unified Busy Contract
 
-| Yer | Gereken değişiklik |
+| Location | Required Change |
 |---|---|
-| `queue.py` | Yeni batch/member tabloları ve transaction; claim/ready/reap/confirm/status/register_controller/register_lane kontrolleri; `active_task/active_lane` korunur |
-| `contracts.py` | Sürümlü batch manifest/final receipt ve arıza recovery kanıt sözleşmesi; eski payload/receipt hash'leri korunur |
-| `broker.py` | Pair seçimi, send intent, tek teslim, batch collect/recovery/close; child terminal ile controller rezervasyonunu ayrı sayma |
-| `lab/native/cli.py` | Yalnız mevcut recovery entegrasyonu gerektirirse batch reconcile doğrulaması; normal başarıya ek acknowledgement komutu ekleme |
-| `workflows/native_task.py` | `_run_child`, normal-hata zarfı, gerçek cancellation yayılımı, per-child durable output, tamamlanmış child cleanup ve son final batch receipt; ayrı task yolları |
-| `tasks.py`, `settings.py`, `config/native.toml` | Yeni batch seçeneği, tür/sınır kontrolü, tam paket/prompt korunması; kaynak kimliği geçişi |
-| `bootstrap.runtime_status/_assert_idle` | Batch active/belirsiz durumunu read-only busy görünümüne ve finalize engeline dahil et |
-| `maintenance._research_busy` ve claim/tick/continuation | Active child olmasa da açık batch'i busy say; gerçek recovery'yi mutasyonlu bakım claim'inden ayır |
-| `controller.readiness/prepare/bind/accept/refresh_supervisor` | Kabul, controller değiştirme ve supervisor yenileme sırasında batch rezervasyonunu koru |
-| `startup.run` restart kararı | Yalnız `active_lanes` boş diye stale supervisor çıkışı verme |
-| `status.py`, mevcut service/status JSON'u | Aktif çocuk ve açık batch/kapanış beklemesini ayrı göster; busy için eksik/bozuk DB'yi idle sayma |
-| `scripts/native_hook.py` | Mevcut sürekli worker deny sınırını koru; batch yetkisini gevşetme. Yeni completion olayı varsayma; gerekirse gerçek desteklenen canonical batch-call şemasının mevcut doğrulamasını ekle |
-| `.agents/skills/ag-native-task/SKILL.md`, `docs/14...` | Kanıtlanmış gerçek native çağrı/recovery sözleşmesini anlat; source/skill değişikliklerini aynı finalize/kabulde kapsa |
+| `queue.py` | New batch/member tables and transactions; checks across claim/ready/reap/confirm/status/`register_controller`/`register_lane`; `active_task`/`active_lane` preserved |
+| `contracts.py` | Versioned batch manifest / final receipt and fault recovery evidence contracts; legacy payload/receipt hashes preserved |
+| `broker.py` | Pair selection, send intent, single dispatch, batch collect/recovery/close; decouple child terminal state from controller reservation |
+| `lab/native/cli.py` | Batch reconcile validation only if required by existing recovery integration; no extra acknowledgement command for normal success |
+| `workflows/native_task.py` | `_run_child`, normal-error envelope, true cancellation propagation, per-child durable output, completed-child cleanup, and final batch receipt; isolated task paths |
+| `tasks.py`, `settings.py`, `config/native.toml` | New batch option, type/bounds validation, preservation of full packet/prompt; source identity transition |
+| `bootstrap.runtime_status/_assert_idle` | Include active/ambiguous batch state in read-only busy views and finalize guards |
+| `maintenance._research_busy` and claim/tick/continuation | Treat an open batch as busy even with zero active children; keep real recovery distinct from mutating maintenance claims |
+| `controller.readiness/prepare/bind/accept/refresh_supervisor` | Preserve batch reservation across acceptance, controller re-binding, and supervisor refresh |
+| `startup.run` restart decision | Do not exit as stale supervisor solely because `active_lanes` is empty |
+| `status.py`, existing service/status JSON | Report active children and open batch/closure pending separately; never treat missing/corrupt DB as idle for busy checks |
+| `scripts/native_hook.py` | Preserve continuous worker deny boundary; never relax batch permissions. Assume no new completion event; if needed, add validation for the supported canonical batch-call schema |
+| `.agents/skills/ag-native-task/SKILL.md`, `docs/14...` | Document the proven native invocation/recovery contract; cover source/skill updates in the same finalize/acceptance pass |
 
-`active_lanes` geriye uyumlu kalır; yeni `active_batch` ve `controller_busy` görünümü eklenir. **Busy = aktif legacy/child attempt VEYA açık/belirsiz batch VEYA mevcut startup/maintenance reservation.** Ortak helper veya aynı read-only sorgu sözleşmesi tüm yukarıdaki okurlarda kullanılır; eski alanı sahte lane ile doldurma yok.
+`active_lanes` remains backward-compatible; new `active_batch` and `controller_busy` views are added. **Busy = active legacy/child attempt OR open/ambiguous batch OR existing startup/maintenance reservation.** A single shared helper or identical read-only query contract is used across all readers above; legacy fields are never spoofed with fake lanes.
 
-### 6.8 Kabul ve hata enjeksiyon matrisi
+### 6.8 Acceptance and Fault-Injection Matrix
 
-| Senaryo | Beklenen kanıt/invariant |
+| Scenario | Expected Evidence / Invariant |
 |---|---|
-| Eşzamanlı iki broker aynı çift claim eder | Tek batch ve iki unique attempt; kısmi claim yok |
-| İki üyeden biri seçilirken READY değildir/lane doludur | Bütün transaction geri döner |
-| Claim sonrası, intent öncesi crash | Yeniden gönderildi sayılmaz; deterministic unsent kapanışı iz bırakır |
-| Intent sonrası call öncesi veya transport sırasında crash | Belirsiz; tekrar native launch yok |
-| Eski dispatch geç gelir | Retired/pending invocation gerçekten kapatılmadan yeni attempt açılmaz |
-| Normal çift; biri önce biter | İlk tam output hemen kalıcı; peer/parent sızıntısı yok; ikinci cevap korunur |
-| Bir normal Exception, kardeş başarılı | Kardeş iptal edilmez; hata terminal kanıtıyla karıştırılmaz |
-| Parent cancel/timeout, `KeyboardInterrupt` veya `SystemExit` | İptal yutulmaz, belirsiz çocuğun slotu açılmaz |
-| Başarılı return sonrası result yazımı, receipt yazımı veya join mührü crash'i | Ayrı kırılma noktaları; kalıcı kanıttan idempotent recovery, sahte başarı yok |
-| Çocuk active bitleri 0, geçerli final batch receipt henüz yok | Dispatch, maintenance claim, finalize, bind ve supervisor restart engelli |
-| Geçerli final batch receipt toplandı; dış idle API yok | Bütün üye/kimlik/hash şartları sağlanınca normal batch kapanır |
-| Final receipt sonrası workflow sonu | Native await, dispatch veya state taşıyan cleanup bulunmaz |
-| Eski receipt/yanlış result hash/controller/source/nonce | Ret; başka batch/attempt'e taşınmaz |
-| Recovery isteği birden çok tick/restart'ta | Tek batch marker/backoff, DB'de kabul edilmiş çocuk yeniden çalıştırılmaz |
-| STOP sırasında ve sonra | STOP korunur; yeni sevk yok; geçmiş output/attempt silinmez |
-| Payload çok turlu ve Unicode sınırında | Aynı tam içerik, ACK ve şema; her çocuk için ayrı context |
-| Genişlik 1/legacy işler ve yeni tablolara sahip seri mod | Mevcut davranış ve eski hash'ler korunur |
+| Two concurrent brokers claim the same pair | Single batch and two unique attempts; zero partial claims |
+| One of two members is not `READY` or its lane is occupied during selection | Entire transaction rolls back |
+| Crash after claim, before `SEND_INTENT` | Not treated as sent; deterministic unsent closure leaves audit trail |
+| Crash after intent before call, or mid-transport | Ambiguous; zero duplicate native launches |
+| Stale dispatch arrives late | No new attempt opens until retired/pending invocation is genuinely closed |
+| Normal pair; one child finishes first | First full output persisted immediately; zero peer/parent leakage; second answer preserved |
+| One routine `Exception`, sibling succeeds | Sibling is not cancelled; error is never conflated with terminal proof |
+| Parent cancel/timeout, `KeyboardInterrupt`, or `SystemExit` | Cancellation is not swallowed; ambiguous child's slot stays locked |
+| Crash after successful return during result write, receipt write, or join seal | Distinct failure points; idempotent recovery from durable evidence, zero fabricated success |
+| Child active bits are `0`, valid final batch receipt not yet present | Dispatch, maintenance claim, finalize, bind, and supervisor restart remain blocked |
+| Valid final batch receipt collected; no external idle API | Normal batch closes once all member/identity/hash checks pass |
+| Workflow termination after final receipt | Zero subsequent native awaits, dispatches, or stateful cleanup |
+| Stale receipt or mismatched result hash/controller/source/nonce | Rejected; never transferred across batches or attempts |
+| Recovery prompt across multiple ticks/restarts | Single batch marker/backoff; DB-accepted child is never re-run |
+| During and after `STOP` | `STOP` preserved; zero new dispatches; prior outputs/attempts retained |
+| Multi-turn payload at Unicode boundaries | Identical full content, ACK, and schema; isolated context per child |
+| Width-1/legacy jobs and serial mode with new tables present | Legacy behavior and legacy hashes preserved |
 
-Mevcut `test_native_queue/broker/controller/workflow/hook/pipeline/integration/maintenance/startup/status` kapsamı ve yeni batch fault testleri gerekir. Canlı kabulte gerçek iki işin zaman örtüşmesi, iki farklı child context, aynı model/profile sınırı, normal kapanış ve en az kontrollü bir kesinti/recovery gösterilir. Offline fixture mevcut receipt yetkisini gösterebilir; gerçek App batch entegrasyonunun geçtiği yerine sunulmaz.
+Full coverage across existing `test_native_queue/broker/controller/workflow/hook/pipeline/integration/maintenance/startup/status` suites plus new batch fault tests is required. Live acceptance must demonstrate real temporal overlap between two tasks, two distinct child contexts, identical model/profile constraints, normal closure, and at least one controlled interruption/recovery cycle. Offline fixtures can verify current receipt authority but do not substitute for live App batch integration.
 
-#### 6.8.1 Bağımsız eleştiride eklenen zorunlu ayrıntılar
+#### 6.8.1 Mandatory Details Added During Independent Critique
 
-- Kilit sırası bütün yazıcılarda aynı olmalıdır: mevcut binding/dispatch sahipliği → dosya tabanlı STOP/kabul/bakım/kaynak kontrolü → SQLite reservation → manifest → gerekli admission tekrar kontrolü → kalıcı send intent → transport. SQLite transaction dosya sistemini atomik yapmaz. STOP intent öncesi görülürse unsent abort; intent sonrasındaki belirsizlik yeniden gönderim izni değildir.
-- Her child root/lane/task/ordinal verisini açık immutable argümanlarla alır. Global args değişimi veya chdir ile çocuk bağlamı seçilmez; dosya ve çok turlu ACK akışları karışmaz.
-- Diskte tamamlanmış çıktı ile DB'de kabul edilmiş çıktı ayrımı test edilir: result/receipt yazımı → collect kesintisi → lease expiry → restart. Mevcut invalidation korunur; ham çıktı silinmez, kabul edilmiş kardeş yeniden çalışmaz. Sadece collect/reap sırasını değiştirmek çözüm sayılmaz; confirm_terminal/submit_result da kendi içinde reap yapar.
-- Ters tamamlanma sırası aynı canonical apply sırası ve lineage üretmelidir. Apply ortasında crash ikinci uygulama üretmez; unknown ilk üyeyi atlayarak sonraki aşama açılamaz.
-- Normal her batch için operatör müdahalesi gerekiyorsa P1 hız kabulünü geçmez. Doğrulanmış final batch receipt normal kapanışı sağlar; harici idle API'sinin yokluğu engel değildir. Recovery eksik receipt/unknown/pending teslim arızalarının yoludur; bu belirsizlikte slot kendiliğinden açılmaz.
+- Lock acquisition order must be identical across all writers: existing binding/dispatch ownership → file-based `STOP`/acceptance/maintenance/source checks → SQLite reservation → manifest → required admission re-check → durable `SEND_INTENT` → transport. SQLite transactions do not make filesystem operations atomic. Observing `STOP` pre-intent yields unsent abort; post-intent ambiguity never authorizes resending.
+- Every child receives root, lane, task, and ordinal via explicit immutable arguments. Child context is never selected via global argument mutation or `chdir`; file outputs and multi-turn ACK streams cannot interleave.
+- The boundary between on-disk completed output and DB-accepted output must be explicitly tested: result/receipt write → collect interruption → lease expiry → restart. Existing invalidation is preserved; raw output is never deleted; an accepted sibling is never re-run. Merely reordering collect/reap is not a fix because `confirm_terminal` and `submit_result` perform reaping internally.
+- Reversed completion order must yield identical canonical apply order and lineage. A mid-apply crash must not trigger double application, and downstream stages cannot open by skipping an `unknown` predecessor.
+- If routine normal batches require operator intervention, P1 fails speed acceptance. A verified final batch receipt handles normal closure; absence of an external idle API is not a blocker. Recovery is reserved for missing-receipt, `unknown`, and pending-delivery failures, under which slots never self-release.
 
-## 7. P2 — Ölçülürse tam eşdeğer ham Hyblock önbelleği
+## 7. P2 — Strictly Equivalent Raw Hyblock Cache (If Measured)
 
-**Öncelik:** P0 okuma/decode/sort maliyetini ve net kritik yol katkısını göstermezse uygulanmaz. Kullanıcıdan gelen OOM raporu doğrultusunda bellek kabulü açılış şartıdır; disk cache'in RAM'i bedelsiz yaptığı varsayılmaz.
+**Priority:** Do not implement unless P0 proves read/decode/sort overhead materially impacts the critical path. Given the user's OOM report, memory acceptance is a hard entry gate; disk caching is not assumed to yield free RAM savings.
 
-**Dosyalar:** `lab/harness/runner.py::_attach_hyblock/_context`, `lab/data/load.py`, `lab/data/spool.py`; yeni `lab/harness/hyblock_cache.py` veya aynı işi yapan küçük veri modülü. Mevcut `bar_cache.py` kalıcılık/manifest yaklaşımı örnek alınır.
+**Files:** `lab/harness/runner.py::_attach_hyblock/_context`, `lab/data/load.py`, `lab/data/spool.py`; a new `lab/harness/hyblock_cache.py` or equivalent small data module. Persistence and manifest design follow existing `bar_cache.py`.
 
-### Depolama sözleşmesi
+### Storage Contract
 
-1. İlk sürüm yalnız açık research+validation bölgesini kapsasın. `allow_holdout=True` yolu bu cache'i kullanmasın; locked veriyi ortak önbelleğe veya model paketine çıkarma.
-2. Cache'e yükleyicinin ürettiği tam ham tablo yazılsın. Satır eksiltme, örnekleme, tarih kısaltma, yuvarlama, float downcast veya önceden ekonomik agregasyon yapılmasın.
-3. Anahtar: format/loader sürümü, kaynak Parquet içerik hash'leri, dataset, açık bölge kimliği, sembol sırası, exchange seçicileri, zaman aralığı, kolon listesi, şema/dtype ve ilgili runtime sürümleri. Kaynak dosya değişince eski cache hit sayılmasın.
-4. `Int64`/NA maskeleri, kategori sözlükleri, float64, kolon ve satır sırası, duplicate satırlar ile eşit `available_ts` sırası tam korunmalı. Format seçimi round-trip eşitliğiyle yapılır; Arrow adı tek başına eşdeğerlik kanıtı değildir.
-5. Tek yazıcı kilidi, geçici dosya, manifest/checksum, flush ve atomik rename kullan. Tamamlanma mührü olmayan dizin okunmasın. Bozuk cache karantinaya alınsın, mevcut loader'a dönülsün; kaynak veri asla değiştirilmesin.
-6. Cache yolu yalnız B'nin izinli veri alanında olsun. Disk tavanı gerçek mevcut boş alan ve ayrılmış boş alan payıyla belirlenir; yeni disk talebi yok. Boş alan yetersizse cache kapalı/atlamalı çalışır.
-7. Eviction yalnız yeniden üretilebilir, kullanımda olmayan cache nesnelerinde yapılır. Aktif okuyucu pin'i, manifest bütünlüğü ve platform dosya silme semantiği korunur. Parquet, evidence, lessons, returns veya checkpoint cache temizliğine dahil edilmez.
-8. `candidate.verify_files/confirm_reads` ve kaynak manifest denetimleri korunur. Mmap açılışının hızlı olmasını, tüm veri okuma/hash maliyetinin sıfırlanması olarak raporlama.
+1. Initial scope covers exclusively the open research+validation region. The `allow_holdout=True` path must never use this cache; locked data must never leak into shared cache directories or model packets.
+2. Persist the exact raw table produced by the loader: zero row dropping, subsampling, date truncation, rounding, float downcasting, or pre-computed economic aggregation.
+3. Cache key: format/loader version, source Parquet content hashes, dataset, open-region ID, symbol order, exchange selectors, time range, column list, schema/dtypes, and relevant runtime versions. Any source file change must miss old cache entries.
+4. `Int64`/NA masks, categorical dictionaries, `float64` values, column and row order, duplicate rows, and tie ordering on equal `available_ts` must be preserved bit-for-bit. Format selection is justified by round-trip equality; the Arrow label alone is not proof of equivalence.
+5. Enforce single-writer locking, temporary staging files, manifest/checksum, flush, and atomic rename. Never read a directory lacking its completion seal. Quarantine corrupt entries and fall back to the existing loader; never modify source data.
+6. Restrict cache storage to System B's authorized data directory. Disk ceiling is derived from actual free space minus a reserved headroom margin; no additional disk allocation is requested. Under insufficient disk space, the cache runs disabled/bypassed.
+7. Eviction operates exclusively on reproducible, unreferenced cache artifacts. Preserve active-reader pinning, manifest integrity, and platform file-deletion semantics. Parquet archives, evidence, lessons, returns, and checkpoints are strictly exempt from eviction.
+8. Preserve `candidate.verify_files/confirm_reads` and source manifest checks. Fast mmap open time must not be misrepresented as eliminating all data-read or hashing overhead.
 
-### Filtreleme alt işi
+### Filtering Sub-task
 
-H-0037'deki gibi kullanılan borsa kümesi tüm aday ve kontrol kollarında kanıtlanabiliyorsa, aynı satır kümesini Parquet okuma aşamasında seç. Birden fazla `exchange == ...` taraması yerine tek `exchange in (...)` taraması değerlendir. Kaynak satır sırası/tekilleştirme davranışı birebir korunmadıkça açma. Hangi girdilerin kullanılacağı LLM tahminiyle değil frozen spec ve strateji bütününün doğrulanmasıyla belirlenir; bütün stratejilere kör zorunluluk getirilmez. Eski frozen adayın DATASETS listesi yerinde değiştirilmez.
+Where the active exchange set is provably determined across all candidate and control arms (as in H-0037), filter that exact row set during Parquet read. Evaluate replacing multiple `exchange == ...` scans with a single `exchange in (...)` scan. Enable only if source row ordering and deduplication semantics match bit-for-bit. Active inputs are determined by validating the frozen spec and full strategy rather than LLM inference, without imposing blind mandates on all strategies. Legacy frozen candidates' `DATASETS` lists are never edited in place.
 
-**Kabul:** Cache miss, warm hit ve cache devre dışı aynı dataframe içeriğini/dtype/sırasını üretir. Kaynak değişimi, truncated cache, eksik mask dosyası, disk dolması ve restart güvenli fallback üretir. Soğuk/warm süre, bytes read ve tepe bellek ayrı ölçülür; aynı worker/cgroup sınırı kullanılır.
+**Acceptance:** Cache miss, warm hit, and cache-disabled paths produce identical DataFrame contents, dtypes, and ordering. Source modification, truncated cache files, missing mask files, disk exhaustion, and restarts produce safe fallback. Cold/warm timings, bytes read, and peak memory are reported separately under the same worker/cgroup limits.
 
-**Testler:** `test_data_load.py`, `test_data_spool.py`, `test_harness_bar_cache.py`, `test_candidate.py`; yeni `test_hyblock_cache.py`. Özellikle eşit zaman damgalı farklı borsalar, nullable integer, kategori sırası, üst üste gelen aylar ve açık/locked sınırı test edilir.
+**Tests:** `test_data_load.py`, `test_data_spool.py`, `test_harness_bar_cache.py`, `test_candidate.py`, plus new `test_hyblock_cache.py` specifically exercising tied timestamps across distinct exchanges, nullable integers, categorical ordering, overlapping months, and open/locked isolation.
 
-**Cgroup sınırı:** mmap ile eşlenmiş resident dosya sayfaları ve page cache de memory.max hesabına girer. Dosyanın tamamının bir anda resident olduğu da varsayılmaz. RSS yanında memory.current/peak, anon/file/file_mapped, page fault, I/O ve OOM sayaçları değerlendirilir. Kaynak dosya hash kontrolü ve cache inşa/kontrol maliyeti kazanç hesabına dahildir. Cache okuyucuya yazılabilir ortak pandas blokları veremez; bağımsız strateji çağrıları veya dependency müdahaleleri arasında mutable buffer paylaşımı açılmaz. Mevcut H-0037 v3 sıralama iyileştirmesi yeniden geliştirilmiş kazanç diye sayılmaz.
+**Cgroup boundary:** Resident mmap-backed file pages and page cache count toward `memory.max`, nor is it assumed an entire file becomes resident at once. Evaluate `memory.current/peak`, `anon`/`file`/`file_mapped`, page faults, I/O, and OOM counters alongside RSS. Source hashing and cache build/verification overhead are included in net gain accounting. The cache must never hand writable shared pandas blocks to readers; mutable buffer sharing across independent strategy calls or dependency interventions is prohibited. The existing H-0037 v3 sorting improvement is not double-counted as newly developed gain.
 
-## 8. P3 — Yalnız motorun yönettiği dar deterministik hazırlık
+## 8. P3 — Narrow Engine-Managed Deterministic Preparation Only
 
-**Önleyici kaynak kapısı (P2 ve P3):** Cache inşa ve hit yolunun tepe belleği mevcut 12 GiB worker sınırında, diğer canlı buffer'lar ve ayrılmış payla birlikte ölçülür. Desteklenmeyen veya bütçesi gösterilemeyen giriş, ağır cache tahsisinden önce normal yola döner; cache kapasitesi sınırsız büyümez. OOM, fallback akış kontrolü olarak kullanılmaz. Geçici kesimler ve müdahaleler sırayla hazırlanır; biten cache/buffer kapsamı serbest bırakılır. Varyant veya kesim atlamak bellek çözümü değildir. Bu kabul henüz ölçülmemişse hızlı yol açılmaz.
+**Proactive resource gate (P2 and P3):** Peak memory across cache build and hit paths is measured inside the existing 12 GiB worker cap alongside all other live buffers and reserved headroom. Unsupported inputs or inputs that cannot prove budget compliance fall back to the standard path prior to heavy cache allocation; cache footprint cannot grow unbounded. OOM is never used as fallback control flow. Temporary cuts and interventions are prepared sequentially, freeing completed cache/buffer scopes before proceeding. Dropping variants or cuts is never an acceptable memory mitigation. Until this gate is measured, the fast path remains closed.
 
-Serbest `prepare_features(ctx)` API'sini bütün yeni stratejilere eklemek ve her farklı kaynağa tam replay onayı üretmek ilk paketten çıkarılmalıdır. Yeni hook, yeni erişim gözlemcisi, immutable sonuç sözleşmesi, varyant/cut/perturbation anahtarları, fallback ve developer sözleşmesi büyük bir değişiklik alanıdır.
+Adding a free-form `prepare_features(ctx)` API to all new strategies and running full replay verification per distinct source is excluded from the initial package. A new hook, access observer, immutable result contract, variant/cut/perturbation keying, fallback handling, and developer contract represent too large a surface area.
 
-P0 aynı motor işleminin tekrarlanan hazırlığını doğrularsa ilk P3 şu şekilde sınırlandırılabilir:
+If P0 confirms repeated identical engine-side preparation overhead, an initial P3 may be narrowed as follows:
 
-1. Strateji kodunun dışındaki, **motorun sahibi olduğu** deterministik veri dönüşümünü seç: örneğin kaynak sıra/dtype semantiğini koruyan belirli bir loader düzenleme adımı. Keyfi target veya user-provided prepare fonksiyonunun çıktısını önbelleğe alma.
-2. Anahtarı operasyon sürümü, gerçek içerik kimliği, dtype/null/kategori/sıra, açık veri sınırı, sembol ve seçicilerle tam bağla. Nesne adresini veya yalnız config adını yeterli sayma.
-3. Python stratejisine paylaşılan mutable nesne verme. Bugünkü frozen `StrategyContext`, içindeki pandas veri bloklarını otomatik immutable yapmaz; `_hyblock` copy'si shallow olabilir. Yeni cache private motor nesnesinde kalmalı; stratejinin yazabilmesi/etkileyebilmesi durumunda hit paylaşımı açılmamalı.
-4. Her cut ve research bağlamı, kendi izinli ham satırlarından hazırlanır. Full hazırlığı keserek truncation kontrolünü geçirme yok. Dependency baseline/zero/reverse'in her biri orijinalden ayrı veri ve hazırlık kapsamına sahiptir.
-5. Helper/engine sürümü başına regresyon ve adversarial fixture doğrulaması yapılır; her yeni stratejiye iki tam bilimsel ölçüm maliyeti eklenmez.
-6. Bilinmeyen veya desteklenmeyen durum normal yoldan hesaplanır. Fallback hafıza/veri/test eksiltmez. Girdi içerik hash maliyeti dahil net kazanç yoksa optimizasyon yapılmaz.
+1. Target exclusively an **engine-owned** deterministic transformation outside strategy code—for example, a specific loader normalization step preserving source ordering and dtype semantics. Never cache outputs of arbitrary target code or user-provided prepare functions.
+2. Bind keys strictly to operation version, exact content identity, dtypes/nulls/categories/ordering, open-data bounds, symbols, and selectors. Object identity or config names alone are insufficient.
+3. Never pass shared mutable objects to Python strategies. Today's frozen `StrategyContext` does not automatically render underlying pandas blocks immutable, and `_hyblock` copies may be shallow. New caches stay inside private engine objects; cache hit sharing is disabled whenever a strategy could mutate or perturb cached state.
+4. Each cut and research context is constructed strictly from its own authorized raw rows. Never bypass truncation checks by slicing a pre-prepared full-series artifact. Dependency `baseline`/`zero`/`reverse` runs each maintain separate data and preparation scopes from the original run.
+5. Regression and adversarial fixture verification runs per helper/engine version, avoiding the tax of two full scientific evaluations on every new strategy.
+6. Unknown or unsupported cases execute via the normal path. Fallback never trims memory, data, or test coverage. If net savings fail to exceed input-hashing overhead, the optimization is not enabled.
 
-Bu dar kapsam API'yi değiştirmiyorsa developer skill veya yeni `PREPARE_FEATURES_API` bayrağı eklemek gerekmez. İleride hook API'si gerçekten seçilirse eksiksiz alanlar: `lab/harness/api.py`, `runner.py`, `leak.py::static_check/truncation_check`, `lab/native/worker.py::preload/check_hyblock_dependency`, `lab/native/tasks.py::INSTRUCTIONS['developer']`, `.agents/skills/ag-native-develop/SKILL.md`, sözleşme etkilenirse `ag-native-protocol/SKILL.md`, `templates/strategy.example.py` ve `.README.md`, `context.py` ilgili tam içerik aktarımı. Bunların yalnız bir kısmını değiştirip hook'u çalışır sayma.
+Because this narrow scope leaves the strategy API unchanged, neither developer skills nor a new `PREPARE_FEATURES_API` flag are required. Should a hook API ever be chosen in the future, the complete touchpoint set is: `lab/harness/api.py`, `runner.py`, `leak.py::static_check/truncation_check`, `lab/native/worker.py::preload/check_hyblock_dependency`, `lab/native/tasks.py::INSTRUCTIONS['developer']`, `.agents/skills/ag-native-develop/SKILL.md`, `ag-native-protocol/SKILL.md` (if contract-impacting), `templates/strategy.example.py`, `.README.md`, and lossless forwarding in `context.py`. Updating only a subset of these does not constitute a working hook.
 
-## 9. P4 — Kontrol sayısını azaltan önerilerin ayrılması
+## 9. P4 — Separating Proposals That Reduce Check Count
 
-### P4A — Kapsamı belirli kontrol birleştirmesi; koşullu geliştirme
+### P4A — Scoped Check Consolidation; Conditional Development
 
-P4A kalıcı olarak çöpe atılmaz. Hedef, uygun stratejide ilk leakcheck fazındaki tekrarın kaldırılması ve backtest öncesinde **aynı tam bilimsel kontrolün bir kez** yapılmasıdır. P3 feature API'sine veya P4B ağırlık cache'ine bağımlı değildir. İlk incelemedeki rastgele sabit işaret örneği iki mevcut kontrolden de geçer; tek başına genel P4A yasağını gerekçelendirmez. Nedensel/gelecek dalı karşıörneği de farklı süreçlerde pass/fail eşitliğinin olmadığını gösterir; nedensel dalın geçip nedensel simüle edilmesi kendi başına kalite kaybı değildir. Geçmiş araştırmanın yanlış olduğu iddiası yoktur.
+P4A is not permanently discarded. The goal is to eliminate the duplicated check phase in the initial leakcheck stage for eligible strategies while still running the **exact same complete scientific check once** prior to backtesting. It does not depend on a P3 feature API or P4B weight caching. The fixed-random-sign example from initial review passes both existing checks as well and does not by itself justify a blanket P4A ban. Likewise, the causal/lookahead branch counterexample shows only the absence of universal pass/fail equivalence across processes; passing and simulating a causal branch is not itself a quality loss. No claim is made that past research is invalid.
 
-**Üç satırlık önerinin eksiği:** `SAFE_IMPORTS` import modül adlarını sınırlar. `numpy.random` girdisini silmek `import numpy as np; np.random...` veya `from numpy import random` erişimini kendi başına kapatmaz. Açık random import/isim/attribute erişimlerini static_check ile kapatmak yararlıdır; fakat unseeded `pandas.Series/DataFrame.sample()` hâlâ rastgele davranış üretebilir. Yeni probe bunu gerçek validator/Guard ile gösterdi. İki mevcut kontrol de genel determinizm sertifikası değildir.
+**Deficiency of the three-line proposal:** `SAFE_IMPORTS` restricts imported module names. Deleting the `numpy.random` entry does not block `import numpy as np; np.random...` or `from numpy import random`. Blocking explicit random imports/names/attribute accesses in `static_check` is useful, yet unseeded `pandas.Series/DataFrame.sample()` can still produce stochastic behavior. The new probe demonstrated this using the real validators and `StrategyGuard`. Neither of the two existing checks is a general determinism certificate.
 
-#### Somut uygulama kapsamı
+#### Concrete Implementation Scope
 
-1. **Ucuz kaynak uygunluğu:** İlk hızlı yol, desteklenen sayısal işlem/helper kapsamı açıkça tanımlanmış deterministik kaynaklar için çalışır. Import alias'ları ve doğrudan/dolaylı RNG yolları, saat/süreç ortamına bağlı kararlar, sırasız koleksiyonlardan değişken karar üretimi ve dış/mutable state bağımlılıkları bu kapsama göre ele alınır. Birkaç yasak kelimeyi eşlememek yeterli onay değildir. Tanınmayan dinamik davranışa sahip kaynak **araştırmadan elenmez**, mevcut iki fresh kontrol yoluna gider. Genel Python saflık kanıtlayıcısı, yeni DSL veya yeni LLM denetim katmanı kurulmaz; desteklenebilen ilk kapsam dar kalabilir.
-2. **Kimlik:** Uygunluk source hash ve kullanılan helper/import/engine/policy/spec/data sürümleriyle bağlıdır. Kaynak veya destek sözleşmesi değişince eski onay taşınmaz. Geçmiş adaylara yeni RNG politikasını geriye dönük uygulayıp sonuçlar silinmez. RNG politikası tek başına P4A onayı sayılmaz.
-3. **Kalan bilimsel yol:** Tek `_checks(..., freeze_candidate=True)`; static/runtime, bütün varyantlar, beş kesim, Hyblock bağımlılık müdahaleleri, input read stamps ve simülasyon öncesi identity denetimini korur. Mevcut check→research→validation/stress çağrı sırası değiştirilmez. Aynı kontrolün ürettiği weights simülasyon için cache'lenmez; P4B açılmaz. P4A için kaldırılan ayrı sürecin denkliği gerekir; keyfi çağrıları silmeye izin veren daha güçlü saflık sözleşmesi gerekmez.
-4. **Lifecycle ve kesinti:** İlk kontrol başarısızlığının gerekçesi, bounded repair/lesson davranışı, implemented geçişi, frozen candidate, result/trial kayıtları ve restart'ta tam bir kez işleme korunur. Tek yeni action seçilirse `spec_ready` girdisi, `implemented` checkpoint'i ve başarılı `freeze_candidate` geçişi açıkça tasarlanır. `allowed` veya freeze kapısını sessizce gevşeterek birleştirme yapılmaz. Source/data/policy değişiminde başarısız/yeniden değerlendirme davranışı eski yol kadar sıkı kalır.
-5. **Uygulama kabulü:** Desteklenen deterministik gerçek kaynaklar ve sızıntılı/uygunsuz/yan etkili kaynak fixture'larıyla eski/yeni sonuç, kontrol ve lifecycle karşılaştırılır. Her varyant/kesim/dependency kontrolü, aday kimliği, işlem/ağırlık/metrik, crash/recovery ve 12 GiB tepe bellek kapsamı doğrulanır. Desteklenmeyen kaynakta eski yolun seçildiği ayrıca test edilir. Bu sürümlü uygulama kabulüdür; her yeni stratejiye sürekli tam legacy+fast replay vergisi konmaz.
-6. **Kazanç:** Önce uygun kaynak oranı, aday bazında kaldırılan tekrar ve kritik yol ölçülür. Uygunluk taraması/kimlik maliyeti dahil net kazanç yoksa hızlı yol açılmaz. P1/P5 teslimi bu araştırmaya bağımlı değildir. İlk uygulama kontrolü geçen kapsam için açılır; bütün gelecekteki Python kaynakları otomatik uygun sayılmaz.
+1. **Low-cost source eligibility:** The initial fast path applies strictly to deterministic sources whose supported numerical operations and helpers are explicitly defined. Import aliases, direct and indirect RNG paths, wall-clock or process-environment-dependent branching, nondeterministic ordering over unordered collections, and external/mutable state dependencies are governed by this scope. Simply failing to match a handful of blocklisted keywords is not sufficient approval. Sources containing unrecognized dynamic behavior are **never eliminated from research**; they route to the existing two-fresh-check path. Neither a general Python purity prover, a new DSL, nor an extra LLM audit layer is introduced; the initial supported scope may remain narrow.
+2. **Identity:** Eligibility is bound to source hash along with the helper/import/engine/policy/spec/data versions used. Any change to source or support contract invalidates prior approval. New RNG rules are never retroactively applied to erase historical candidate results. An RNG rule alone does not constitute P4A approval.
+3. **Remaining scientific path:** A single `_checks(..., freeze_candidate=True)` preserves static/runtime checks, all variants, all five cuts, Hyblock dependency interventions, input read stamps, and pre-simulation identity checks. The existing `check → research → validation/stress` invocation order is unchanged. Weights produced during this check are never cached for simulation; P4B stays disabled. P4A requires equivalence with the eliminated separate check process, not the stronger purity contract needed to delete arbitrary invocations.
+4. **Lifecycle and interruption:** Initial check failure reasons, bounded repair/lesson behavior, `implemented` transitions, frozen candidates, result/trial records, and exactly-once restart handling are preserved. If a single new action is introduced, `spec_ready` input, the `implemented` checkpoint, and successful `freeze_candidate` transitions are explicitly designed. Consolidation never silently relaxes `allowed` or freeze gates. Under source/data/policy changes, failure and re-evaluation behavior remains at least as strict as the legacy path.
+5. **Implementation acceptance:** Compare legacy vs. fast outcomes, checks, and lifecycles across real supported deterministic sources plus leaky, ineligible, and side-effecting fixture sources. Verify every variant/cut/dependency check, candidate identity, trades/weights/metrics, crash/recovery, and the 12 GiB peak memory ceiling. Separately verify that unsupported sources route to the legacy path. This is versioned implementation acceptance; no recurring full legacy+fast replay tax is imposed on every new strategy.
+6. **Measured gain:** Measure eligible source rate, per-candidate eliminated duplication, and critical-path impact first. If net savings including eligibility scanning and identity overhead are not positive, the fast path is not enabled. P1/P5 delivery does not block on this investigation. Initial rollout opens strictly for the scope passing acceptance; arbitrary future Python sources are not automatically treated as eligible.
 
-**Dosya haritası:** `lab/native/worker.py::preload/execute`, `lab/harness/leak.py::static_check`, gerekirse engine hash kapsamında küçük bir uygunluk helper'ı; `runner.py::_checks/run_backtest/recover_backtest`, `candidate.py` freeze/read-stamp entegrasyonu; `planner.py::plan_candidate`, `processes.py` action/reconcile ve ilgili testler. Developer talimatı/örneği yalnız desteklenen sözleşmeyi açıklamak için güncellenir; model/bağlam veya bilimsel kapsam azaltılmaz. Bayrak ancak uygunluk sözleşmesi ve uygulama kabulü tamamlanınca, §13 kimlik kurallarıyla eklenir.
+**File map:** `lab/native/worker.py::preload/execute`, `lab/harness/leak.py::static_check`, optionally a small eligibility helper inside engine hash scope; `runner.py::_checks/run_backtest/recover_backtest`, `candidate.py` freeze/read-stamp integration; `planner.py::plan_candidate`, `processes.py` action/reconcile, and associated tests. Developer instructions/examples are updated solely to document the supported contract without trimming model/context or scientific coverage. Any config flag is added only once the eligibility contract and implementation acceptance are complete, under §13 identity rules.
 
-### P4B — Kontrol ağırlıklarının ölçümde yeniden kullanılması
+### P4B — Reusing Check Weights During Measurement
 
-Bu, P4A'dan daha güçlü bir saflık koşulu gerektirir. Aynı full-context görünse bile `target_weights` çağrı sayısı veya global state sonucu değiştirebilir. `runtime` → dependency → truncation full/cuts → research → validation sırasından çağrı eksiltmek sonucu etkileyebilir. Dolayısıyla ilk sürümde **kapalı ve kapsam dışı** kalmalıdır; P4A'nın kabul edilmiş varsayımsal alt maddesi gibi paketlenmemelidir.
+This requires a strictly stronger purity condition than P4A. Even under an apparently identical full context, invocation count of `target_weights` or global module state can alter outputs. Dropping calls from the `runtime` → dependency → truncation full/cuts → research → validation chain can change results. Accordingly, P4B remains **disabled and out of scope** for the initial release and must never be bundled as an assumed sub-item of P4A.
 
-### P4C — Kontrol sayısını koruyan aşama teslimi
+### P4C — Stage Handoff Preserving Check Count
 
-P0 anlamlı bir ara bekleme gösterirse, mevcut başarılı leakcheck sonucundan `implemented` geçişi ve normal backtest sevkine kadar geçen gecikme azaltılabilir. Bu teklif iki tam kontrolü, iki fresh worker başlangıcını, mevcut kaynak/veri dondurma sınırlarını, bütün varyantları ve kesimleri korur. Tek ağır worker sınırı değişmez.
+If P0 reveals material inter-stage idle delay, latency between a passing leakcheck result, the `implemented` transition, and normal backtest dispatch can be reduced. This proposal preserves both full checks, both fresh worker launches, existing source/data freeze boundaries, all variants, and all cuts. The single heavy worker limit remains unchanged.
 
-Somut en küçük kod alanı: `lab/native/planner.py::plan_candidate` ve gerekirse `broker.py`/`processes.py` seviyesinde mevcut işin tamamlanmasını izleyen sonraki hazır aşamanın aynı uygun planlama döngüsünde seçilmesi. Sıfırdan ikinci bir worker yönetim sistemi veya aynı süreçte iki strateji state'ini paylaşan executor kurulmaz.
+Minimal concrete code surface: `lab/native/planner.py::plan_candidate` and, if needed, `broker.py`/`processes.py` selecting the next ready stage within the same eligible planning cycle after the current job finishes. Neither a second worker management system nor an in-process executor sharing state across two strategies is built.
 
-Mevcut planner `spec_ready` dalında leakcheck sonucunu işleyip döner; backtest sonraki plan döngüsünde seçilir. Normal poll yaklaşık saniyeler düzeyindeyse bu fırsat küçüktür; P0 ölçmeden ayrı karmaşık action/journal önerilmez. Bu yolun kazancı `%45` olarak yazılamaz.
+Currently, the planner processes a leakcheck result in the `spec_ready` branch and returns, deferring backtest selection to the next planning cycle. If normal polling is on the order of seconds, this opportunity is small; no complex separate action/journal is proposed without P0 measurement. This path's gain cannot be cited as `45%`.
 
-**P4C kabulü:** Ara bekleme azalmış; ilk kontrol başarısızsa backtest açılmamış; `implemented` geçişi ve handled receipt tek kez yazılmış; STOP/bakım/kaynak değişimi kontrolü arada korunmuş; fresh worker, `_checks` adedi ve bilimsel çıktı değişmemiş; restart'ta aynı ölçüm tekrar kaydedilmemiş. Mevcut `test_native_pipeline.py`, `test_native_processes.py`, `test_harness_runner.py` ve recovery testleri esas alınır; sadece gerçek değişen geçişe dar regresyon eklenir.
+**P4C acceptance:** Reduced inter-stage wait; backtest never opens when the first check fails; `implemented` transition and handled receipt written once; intermediate `STOP`/maintenance/source-change gates preserved; fresh workers, `_checks` count, and scientific outputs unchanged; zero duplicate measurement recordings across restarts. Grounded in existing `test_native_pipeline.py`, `test_native_processes.py`, `test_harness_runner.py`, and recovery tests, plus narrow regressions for the modified transition.
 
-## 10. P5 — Mevcut görev zinciriyle sade mekanik onarım
+## 10. P5 — Simple Mechanical Repair via the Existing Task Chain
 
-### Sınır
+### Boundary
 
-Inline workflow subprocess/repair_journal/persistent developer döngüsü ilk kapsamdan çıkar. Yalnız **ölçüm başlamadan yakalanan, anlamı açık mekanik kaynak hatası** mevcut kuyrukla doğrudan successor developer işine döner. `clarification_required`, veri anlamı, ekonomik amaç, seçim politikası veya ölçüm sonrası bilimsel sorun mevcut review hattını kullanır. Bu paket yalnız apply aşamasındaki mekanik kaynak redlerini değiştirir. Worker hata sınıflandırması kapsam dışıdır: mevcut kod OOM için özel bakım yolu içerir, fakat bütün sıradan import/ortam hatalarını otomatik bakım diye ayırmaz. Bu davranış düzeltilmiş gibi yazılmaz; genel failure_class/failure_stage refactor'u bu teslimin gizli önkoşulu değildir.
+Inline workflow subprocesses, `repair_journal`, and persistent developer loops are excluded from initial scope. Strictly **unambiguous mechanical source errors caught prior to measurement** route back directly to a successor developer task through the existing queue. `clarification_required`, data semantics, economic intent, selection policy, and post-measurement scientific issues remain on the existing review track. This package alters only apply-stage mechanical source rejections. Worker error classification is out of scope: existing code includes a dedicated maintenance path for OOM, but does not automatically classify arbitrary import or environment errors as maintenance. That behavior is not portrayed as fixed, and a broad `failure_class`/`failure_stage` refactor is not a hidden prerequisite of this deliverable.
 
-### Durum akışı
+### State Flow
 
-1. `apply_result` mevcut immutable kaynak artefaktını yazar. Yeni `preflight_source(spec, source)` yalnız parse/deklarasyon kontrolü yapar: mevcut static kurallar, native kesin import listesi ve spec/DATASETS/Hyblock çağrı sözleşmesi. Tek ortak işlev worker ve apply tarafından kullanılır; iki kopya politika yok.
-2. Worker `preload()`'unun import yürütmesi broker'a taşınmaz. İzinli modül adları AST'den doğrulanır; gerçek trusted worker preload, Guard, runtime, dependency ve truncation kontrollerini aynen çalıştırır. AST kontrolü, erişimin ekonomik etkisini kanıtladığı iddia edilmez.
-3. Mekanik hata halinde `_implementation_problem()` ve `remember(implementation:<task>)` mevcut idempotent bütçeyi tüketir. Tamamlanmış hatalı kaynak/mesajlar korunur. Budget dolmuşsa mevcut lifecycle ret/retire davranışı sürer.
-4. Apply receipt açık `implementation_rejected`, `repair_exhausted`, source/spec hash'i, trusted hata listesi ve **önceki görev kimliğini** taşır. Ekleme sürümlü/idempotent yapılır; eski receipt'ler yazıldığı biçimde korunur.
-5. Planner, geçerli spec sürümünün kök developer görevinden başlayıp parent/receipt bağlantılarıyla **güncel successor ucunu** çözümler. Yeni anahtar örneği developer:<hid>:<version>:repair:<failed_task_id>:<receipt_digest> biçimindedir. Yalnız yeni key üretmek yeterli değildir: her tick kök DONE işe dönmek başarılı successor'ın ölçülmesini engeller. Bounded resolver, current tip READY/RUNNING iken bekler; DONE+implementation_rejected ise bütçe izin veriyorsa tek successor'a ilerler; DONE+implemented_source ise leakcheck'i **o başarılı tip'in task_id ve source_sha256 değeriyle** açar. FAILED transport retry'ları mevcut node mekanizmasında kalır. Spec/questions kökü değişirse eski zincir korunarak yeni kök değerlendirilir. Aynı receipt ve restart aynı ucu bulur; döngü/kimlik çelişkisi başarıya çevrilmez.
-6. Successor iş tam güncel mevcut developer bağlamını, aynı frozen spec'i, önceki kaynağın tamamını, tam trusted hata listesini ve parent kimliğini alır. Prompt küçültülmez. Gerekirse `context.py` sıralama/son-turn alanları yeni onarım girdilerini kayıpsız taşır. Eski frozen task'ın payload'ı değiştirilmez.
-7. Aynı receipt birden çok broker tick/restart'ta tek successor üretir. Ara apply crash'inde mevcut journal ve remember anahtarı tekrar saymayı önler. `max_task_attempts` ve `max_implementation_repairs` birlikte korunur; yeni task adıyla limitsiz onarım açılamaz.
-8. Canonical strateji yalnız tam statik kabulden sonra mevcut apply yolu ile yazılır. Frozen candidate source yerinde değiştirilmez. Düzelen kaynak normal bütün trusted kontrolleri ve aynı iki audit'i tamamlar.
+1. `apply_result` writes the existing immutable source artifact. A new `preflight_source(spec, source)` performs parse and declaration checks only: existing static rules, native exact import allowlist, and spec/`DATASETS`/Hyblock call contract. One shared function is called by both worker and apply—never two duplicated policies.
+2. Worker `preload()` import execution is never moved into the broker. Allowed module names are verified from the AST; the real trusted worker continues executing full `preload`, `StrategyGuard`, runtime, dependency, and truncation checks. AST inspection is not claimed to prove economic effect of an input.
+3. On mechanical failure, `_implementation_problem()` and `remember(implementation:<task>)` consume the existing idempotent budget. Completed failing sources and messages are preserved. When budget is exhausted, existing lifecycle reject/retire behavior applies.
+4. The apply receipt records explicit `implementation_rejected`, `repair_exhausted`, source/spec hashes, the trusted error list, and the **predecessor task ID**. Additions are versioned and idempotent; prior receipts remain untouched as written.
+5. Starting from the active spec version's root developer task, the planner traverses parent/receipt links to resolve the **current successor tip**. Example key format: `developer:<hid>:<version>:repair:<failed_task_id>:<receipt_digest>`. Generating a new key alone is insufficient: returning to the root `DONE` task on every tick would prevent the winning successor from being measured. The bounded resolver waits while the current tip is `READY`/`RUNNING`; on `DONE+implementation_rejected`, advances to a single successor if budget allows; on `DONE+implemented_source`, launches leakcheck bound to **that winning tip's `task_id` and `source_sha256`**. Transport `FAILED` retries remain in the existing node mechanism. If the spec/questions root changes, the old chain is preserved and the new root is evaluated. Identical receipts and restarts resolve the exact same tip; cycles or identity mismatches never convert to success.
+6. The successor task receives the full current developer context, the same frozen spec, the entire prior source, the full trusted error list, and the parent ID. Prompts are never shrunk. Where needed, `context.py` ordering/recent-turn fields forward the new repair inputs losslessly. Prior frozen task payloads are never mutated.
+7. The same receipt yields at most one successor across multiple broker ticks and restarts. Mid-apply crashes avoid double-counting via the existing journal and `remember` key. Both `max_task_attempts` and `max_implementation_repairs` remain enforced together; new task names can never open unbounded repairs.
+8. Canonical strategy artifacts are written via the existing apply path only after full static acceptance. Frozen candidate sources are never edited in place. Repaired sources undergo all standard trusted checks and both independent audits.
 
-Dosyalar: `apply.py::_developer/_implementation_problem/apply_result`, `planner.py::plan_candidate`, `tasks.py::node/hypothesis_context/INSTRUCTIONS` ve `context.py::focus/render_task_turns`, `context.py` (yalnız tam aktarım), `worker.py::preload/hyblock_requirements`, `leak.py::static_check` ve küçük ortak preflight helper. Developer/protocol skill'leri ortak sözleşmeyi anlatsın. `native_task.py`'ye bu iş için ayrı subprocess onarım katmanı eklenmesin.
+Files: `apply.py::_developer/_implementation_problem/apply_result`, `planner.py::plan_candidate`, `tasks.py::node/hypothesis_context/INSTRUCTIONS`, `context.py::focus/render_task_turns`, `context.py` (lossless forwarding only), `worker.py::preload/hyblock_requirements`, `leak.py::static_check`, and a small shared preflight helper. Developer/protocol skills document the shared contract. No separate subprocess repair layer is added to `native_task.py` for this work.
 
-### Kuyruk sıralaması
+### Queue Ordering
 
-Doğrudan retry teslimi önce yapılabilir; aged priority ayrı küçük alt iştir. Öncelik bağımlılığı aşmaz, audit çiftini aynı candidate'a bağlar, mevcut işe sonuç uygulamasını yeni fikirden önce tamamlayabilir. Düşük öncelikli data/idea işi yaşlandırmayla ilerler. FIFO geri dönüş modu korunur. Metadata-only sorgu, gerçek READY backlog okuma maliyeti gösterirse uygulanır; bütün context'i content-addressed yeni depoya taşımak bu revizyonun zorunlu işi değildir.
+Direct retry delivery may ship first; aged priority is a small separate sub-item. Priority never overrides dependencies, keeps audit pairs bound to the same candidate, and can finish applying results for in-flight work ahead of new ideation. Lower-priority data/idea work progresses via aging. FIFO fallback mode is preserved. Metadata-only queries are implemented only if actual `READY` backlog parsing overhead is demonstrated; migrating all context into a new content-addressed store is not mandatory in this revision.
 
-**Ortak helper'ın kimliği:** Yeni source preflight helper gerekiyorsa harness'in engine hash kapsamındaki küçük bir modülde tutulur; örneğin lab/harness/source_contract.py. Static/import/declaration kuralının daha sonra değişmesi engine/source kimliğinden gizlenmez. İlk aşama yalnız açık mekanik AST/deklarasyon hatalarıdır; ekonomik anlam, kaynak seçimi veya belirsiz düzeltme mevcut clarification/review yoluna gider. Üretilmiş Python broker'da import/exec edilmez.
+**Identity of the shared helper:** If a new source preflight helper is introduced, keep it in a small module within the harness engine hash scope—for example `lab/harness/source_contract.py`. Future edits to static/import/declaration rules must never be hidden from engine or source identities. The first phase handles strictly clear mechanical AST/declaration errors; economic meaning, data-source selection, or ambiguous fixes stay on the existing clarification/review track. Generated Python is never imported or executed in the broker.
 
-**Zorunlu zincir kabulü:** A-red → B-başarı → bir leakcheck(B); A-red → B-red → C-başarı; aynı receipt/restart → aynı child; bütçe dolunca child açılmaması; spec değişince eski ucun kullanılmaması; başarılı source hash'inin worker kimliğine bağlanması. Eski max_task_attempts ve toplam max_implementation_repairs sınırları ayrı ayrı korunur.
+**Mandatory chain acceptance:** `A-reject → B-success → single leakcheck(B)`; `A-reject → B-reject → C-success`; identical receipt/restart → identical child; zero new children once budget is exhausted; old tip ignored upon spec change; winning source hash bound to worker identity. Legacy `max_task_attempts` and total `max_implementation_repairs` caps remain independently enforced.
 
-## 11. P6 — Ek tam gruplar: tasarım ve kapalı açılış kapıları
+## 11. P6 — Additional Full Groups: Design and Closed Opening Gates
 
-**Durum:** Koşullu tasarım; bu revizyon P6 üretim genişlemesini açmaz. P2/P3'e mimari bağımlılığı yoktur; P1, kaynak/feedback kapasitesi ve aşağıdaki bilimsel kalite kapısı birlikte gerekir.
+**Status:** Conditional design; this revision does not enable P6 production expansion. It has no architectural dependency on P2/P3; it requires P1, resource/feedback capacity, and the scientific quality gate below together.
 
-Her ek grup mevcut **iki tam fikir → iki tam kör eleştiri → bir tam sentez** akışıdır. Denetim sayısı, bağlam kapsamı ve model politikası değişmez. İlave LLM kalite kapısı yoktur.
+Each additional group runs the complete existing flow: **two full ideas → two full blind critiques → one full synthesis**. Audit count, context coverage, and model policy remain unchanged. No auxiliary LLM quality gate is introduced.
 
-### Grup kimliği ve kapasite
+### Group Identity and Capacity
 
-- Tek controller, tek broker, tek SQLite ve altı mantıksal lane korunur. Tek versioned campaign container içinde groups bulunur; daha önceki tek campaign geriye uyumlu group 0 sayılır.
-- Round kimliği `len(rows)+1` ile değil tamamlanmış+rezerve sıra üstünden kalıcı, atomik ayırılır. Root önerisi batch DB transaction'ıyla hizalanmalı; JSON ve DB ayrı iki authority yaratılmamalı. `_close_round` bir group/round için bir defa append eder; crash'ten sonra campaign/round journal uzlaştırılır.
-- Başlangıç iki grup hedeflenir, mevcut `max_pending_hypotheses=2` kalır. Aktif aday + aday kapasitesi rezerve edilmiş grup sayısı limiti aşmaz. İlk sürümde rezervasyon group admission anında, ilk fikir sevkinden önce alınır; böylece aktif aday + admitted/reserved grup toplamı limiti aşmaz. Aynı rezervasyon registration sırasında aktif H kaydıyla iki kez sayılmaz. Yeni reservation/iş transaction'ı tek sahipte tutulur.
-- Hâlihazırda iki aktif aday varsa ek grup için sınırsız spekülatif backlog üretme. İleride ayrı bounded proposal kapasitesi gerekirse o ayrı ölçülen iş olur; ilk sürümde iki grup/iki aday toplamını aşma. Token bütçesi sınır gerekçesi değildir; kaynak, feedback ve downstream kapasitesidir.
-- Aynı lane'de iki eşzamanlı child isteniyorsa slot migration'ı zorunludur. Mevcut active_lane unique indeksi varken dört iş aynı anda çalışıyor varsayılmaz. P1'in iki çocuklu dalgaları ilk kullanım için yeterlidir; dört child genişliği ayrıca kabul edilir.
+- Single controller, single broker, single SQLite DB, and six logical lanes are preserved. Groups reside inside a single versioned campaign container; prior single-campaign state maps backward-compatibly to group 0.
+- Round IDs are allocated durably and atomically from completed+reserved sequence counters rather than `len(rows)+1`. Root proposal creation must align with the batch DB transaction so JSON and DB never diverge into two competing authorities. `_close_round` appends at most once per group/round; post-crash reconciliation aligns campaign and round journals.
+- Initial target is two groups while preserving existing `max_pending_hypotheses=2`. Active candidates plus groups holding reserved candidate capacity never exceed the cap. In the first version, reservation is taken at group admission before dispatching the first idea so active candidates + admitted/reserved groups never exceed the limit. During registration, the same reservation is never double-counted alongside its active `H` record. New reservation and job transactions stay under a single owner.
+- When two active candidates already exist, never build an unbounded speculative backlog for additional groups. Should separate bounded proposal capacity be desired later, it is a separately measured item; the initial version never exceeds two groups / two candidates combined. Token budget is not the limiting rationale; resources, feedback integrity, and downstream capacity are.
+- Running two concurrent children on the same lane requires explicit slot migration. While the current `active_lane` unique index stands, four concurrent jobs must not be assumed. P1's two-child waves suffice for initial adoption; four-child width requires separate acceptance.
 
-### Sonlu tazelik modeli
+### Finite Freshness Model
 
-1. Grup başlangıcı collect/apply tamamlanmış bütün mevcut kanıtlarla tam context'i dondurur. Fikir çocukları kördür.
-2. İlk eleştiri claim'inden hemen önce bir **tek evidence barrier** alınır. O ana kadar uygulanmış yeni lessons/history bütün mevcut kapsamıyla eklenir. Proposals korunur. `evidence_revision`+digest iki critique node'una ve synthesis node'una girer; aynı anahtarla yeni payload takası yapılmaz.
-3. İlk critique başladıktan sonra bu critique+synthesis revision'ı sabit kalır. Olağan yeni araştırma dersleri mevcut append-only hafızada ve `pending_feedback` provenance'ında kalıcıdır; görevleri her gelişte başa sarmaz. Sonraki grubun ilk bariyeri bu feedback'i tam içerikle alır. Pending feedback bariyerde tam nesne olarak gerçek immutable payload'a konur; dosya yolu saklamak araçsız worker'a teslim değildir. Hangi grubun/context digest'inin hangi tam girdileri aldığı ayrı izlenir; bir grubun enqueue edilmesi diğer grupların teslimini tüketmez. İptal/teslim başarısızlığında pending kalır. History penceresinden düşse de tüketilmemiş tam nesne korunur. Mevcut lossless multi-turn ve toplam native bağlam kapasitesine kayıpsız aktarım gösterilemiyorsa ek admission bekler; kırpma/özetleme/kompaksiyon yoktur.
-4. Source/spec/data/policy kimliği gerçekten bozulursa normal stale/invalid yol çalışır; sonuç mevcut geçerli kanıt diye uygulanmaz. Bu durum sıradan yeni dersle karıştırılmaz. Yeni native kaynak için eski payload'ı yerinde yamama yok.
-5. Aynı revision'da iki eleştiri tamamlanmadan sentez başlamaz. Tamamlanan revision ve sonra gelen feedback sınırı sonuç kaydında görünür. ‘Her yanıt, bittikten sonra gelen bilgiyi de kullanmıştır’ vaadi verilmez.
-6. Ciddi schema/kanıt değişimi için successor gerekecekse tek coalesced successor ve açık parent zinciri kullanılır. Sürekli değişim sürerse yalnız ek grup admission'ı durur, mevcut tamamlanan kayıtlar silinmez. Sınırsız yeni revision döngüsü yoktur.
+1. Group start freezes full context using all collected and applied evidence available at that point. Idea children remain blind to each other.
+2. Immediately prior to claiming the first critique, a **single evidence barrier** is taken. All newly applied lessons and history up to that point are incorporated in full existing scope while preserving proposals. `evidence_revision` + digest enter both critique nodes and the synthesis node; payloads are never swapped under the same key.
+3. Once the first critique starts, that critique+synthesis revision stays fixed. Routine new research lessons persist in existing append-only memory and `pending_feedback` provenance rather than restarting in-flight tasks on every arrival. The next group's first barrier ingests that feedback in full. Pending feedback is embedded as full objects directly inside immutable payloads at the barrier—storing only a file path is not delivery to a tool-less worker. Tracking of which group/context digest received which complete inputs is maintained per group; enqueueing one group never consumes delivery for other groups. Unconsumed feedback remains pending on cancellation or delivery failure, and full unconsumed objects persist even if they age out of the history window. If lossless delivery cannot fit within existing multi-turn transfer and total native context capacity, extra admission waits; zero truncation, summarization, or compaction is allowed.
+4. If source/spec/data/policy identity is genuinely invalidated, the normal stale/invalid path executes and results are never applied as valid current evidence. This is never conflated with routine new lessons. Old payloads are never patched in place for new native sources.
+5. Synthesis never begins until both critiques complete under the same revision. The completed revision and subsequent feedback boundary are recorded in the result. No claim is made that "every response incorporated information arriving after it finished."
+6. If a major schema/evidence shift requires a successor, use a single coalesced successor with an explicit parent chain. Under continuous churn, pause only new group admission without deleting completed records. Zero unbounded revision loops.
 
-Bu bariyer mevcut `plan_round`un tüm round boyunca frozen campaign context kullanmasına göre bir bilgi kapsamı azaltımı değildir; mevcut kapsam korunur ve kritik aşama başında güncellenir. Bağlam güncellemesini gerekli bir araştırma aşamasını atlama gerekçesi yapmaz.
+This barrier does not narrow information scope relative to today's `plan_round` (which holds campaign context frozen for an entire round); existing coverage is preserved and refreshed at the critical stage boundary. Context refreshes never justify skipping any required research stage.
 
-### Çeşitlilik ve holdout
+### Diversity and Holdout
 
-Tam hafıza bütün gruplara verilir. İkinci gruba farklı mevcut araştırma lensi/mechanism odağı verilebilir; sonuç çeşitliliği sırf farklı family etiketiyle kanıtlanmış sayılmaz. Fikirler isim benzerliğiyle silinmez. Existing fingerprint/duplicate politikası korunur, mükerrer olmayan tamamlanmış aday üretimi ölçülür.
+Full memory is supplied to all groups. A second group may receive a distinct existing research lens or mechanism focus, though outcome diversity is never considered proven solely by a different family tag. Ideas are never discarded based on name similarity. Existing fingerprint/duplicate policy is preserved, and non-duplicate completed candidate yield is measured.
 
-AGENTS, `retrospective_archive` / `practical_historical_v1` kullanıyor: p-değeri, çoklu deneme ve örneklem bilgisi mevcut politikada warning/sıralama alanlarıdır. Bu hız projesi bunları sessizce yeni katı ret kapısına çeviremez. Aynı 138 günlük testin tekrar kullanılması yeni bağımsız sınav değildir; `qualified_historical` ve `historical_only` iddiaları korunur. Exposure sayacı eksiksiz artar; deneme/retry kimliği iki kez sayılmaz. Benchmark amacıyla test açılmaz; kapalı arşiv LLM/analist/developer'a verilmez. Aynı adayın test sonucuna bakarak kaynak/split/eşik optimize edilmez.
+`AGENTS.md` mandates `retrospective_archive` / `practical_historical_v1`: p-values, multiple-testing counts, and sample sizes are warning/ranking metadata under active policy. This acceleration effort cannot silently convert them into hard rejection gates. Reusing the same 138-day test split is not a fresh independent exam; `qualified_historical` and `historical_only` qualifications remain strictly enforced. Exposure counters increment completely without double-counting retries/attempts. The holdout split is never opened for benchmarking, and locked archives are never exposed to LLMs, analysts, or developers. Source, splits, and thresholds are never tuned after viewing test results.
 
-**Kalite açılış kapısı:** Kullanıcının kalite şartı bilimsel sonuç güvenini de kapsar; operasyonel kontrollerin korunması bunun yerine geçmez. P6'nın daha çok uyarlamalı hipotez/test denemesi üretmesinin bu şartı koruduğu henüz gösterilmemiştir. Mevcut warning-only politika değiştirilmez ve sınırsız denemenin kalite açısından eşdeğer olduğu varsayılmaz. Bu belirsizlik sonuç görülmeden tanımlanan, kullanıcı şartıyla uyumlu bir değerlendirme yaklaşımıyla çözülene kadar **P6'nın ek araştırma/test admission'ı üretimde kapalıdır**. Yeni LLM audit katmanı veya sonuç sonrası eşik ayarı bu kapının çözümü değildir. Mevcut sabit işlerin zamanını kısaltan bağımsız işler ilerler; bu aşamada daha çok uyarlamalı adayın hiç kalite riski olmadan test edildiği sonucu kazanılmış sayılmaz.
+**Quality opening gate:** The user's quality mandate encompasses scientific confidence in outcomes; preserving operational checks does not substitute for it. It has not yet been demonstrated that P6 generating more adaptive hypotheses and test trials preserves that mandate. Existing warning-only policy will not be altered, nor will unbounded trials be assumed quality-equivalent. Until this uncertainty is resolved via a pre-specified evaluation methodology consistent with the user's requirement, **extra P6 research/test admission remains disabled in production**. Adding a new LLM audit layer or tuning thresholds post hoc does not resolve this gate. Independent work items that shorten existing fixed jobs proceed normally; testing more adaptive candidates with zero quality risk is not treated as an already-won outcome.
 
-P6 dosyaları: `planner.py`, `tasks.py`, `context.py`, `contracts.py`, `queue.py`, `broker.py`, `status.py`, `settings.py`, `apply.py` group provenance; mevcut analysis/synthesis/protocol talimatları yalnız yeni kimlik/tazelik sözleşmesi kadar güncellenir.
+P6 files: `planner.py`, `tasks.py`, `context.py`, `contracts.py`, `queue.py`, `broker.py`, `status.py`, `settings.py`, and `apply.py` group provenance; existing analysis/synthesis/protocol instructions update only as needed for the new identity and freshness contract.
 
-### Rezervasyon kapanışı ve crash toparlanması
+### Reservation Closure and Crash Recovery
 
-SQLite reservation otoritesi reserved → registering(hid, candidate_intent) → consumed veya reserved → released(reason) durumlarını taşır. Aday dosya yazımı ile SQLite tek dağıtık transaction değildir. Mevcut candidate_intent/apply journal aynı H kimliğini bağlar; active kart ve ona bağlı registering reservation **tek kapasite** sayılır. Round append/campaign temizliği de journal ile tam bir kez uzlaştırılır.
+SQLite reservation authority tracks `reserved → registering(hid, candidate_intent) → consumed` or `reserved → released(reason)`. Candidate file writes and SQLite updates do not form a distributed transaction. Existing `candidate_intent` and the apply journal bind the same `H` identity; an active card and its linked `registering` reservation count as **a single capacity unit**. Round appends and campaign cleanup reconcile exactly once via the journal.
 
-| Son | Rezervasyon işlemi |
+| Outcome | Reservation Action |
 |---|---|
-| Geçerli yeni aday | Intent/H kimliği bağlanır, canonical kayıt sonrası consumed; aynı H iki kapasite sayılmaz |
-| NO_CANDIDATE / NEEDS_EVIDENCE | Sonuç/ders tam saklanıp group kapanışı kesinleşince released |
-| Exact duplicate / application_failed | Özgün sonuç ve neden saklanır; mevcut duplicate politikası korunur; kesin kapanışta released |
-| Bounded terminal failure / gerçek iptal | İlgili bütün işler gerçek terminal olduktan ve group sonucu kaydedildikten sonra released |
-| Native terminal veya dosya yazımı belirsiz | Erken release yok; mevcut intent ve gerçek terminal kanıtından recovery |
-| Aday yazıldı, consumed öncesi crash | Intent/H bulunur; aynı aday tekrar yaratılmaz ve kapasite iki sayılmaz |
+| Valid new candidate | Bind intent/`H` identity; mark `consumed` after canonical write; same `H` never counts as two capacity slots |
+| `NO_CANDIDATE` / `NEEDS_EVIDENCE` | Mark `released` once full result/lesson is stored and group closure is finalized |
+| Exact duplicate / `application_failed` | Preserve original result and rationale; uphold existing duplicate policy; mark `released` on final closure |
+| Bounded terminal failure / genuine cancellation | Mark `released` after all associated tasks reach real terminal states and group outcome is recorded |
+| Ambiguous native terminal state or file write | Never release early; recover from existing intent and real terminal evidence |
+| Crash after candidate write, before `consumed` | Locate intent/`H`; never duplicate the candidate or double-count capacity |
 
-İki duplicate sentez, bütün no-candidate sonları, kayıt öncesi/sonrası crash ve çift release ayrı kabul testidir. İlk sürümde sınırsız speculative fikir kuyruğu veya ek bağımsız proposal kapasitesi yoktur; bu ikinci bir kapasite mekanizması gerektirir ve bu küçük kapsamın dışındadır.
+Duplicate dual synthesis, all no-candidate endings, pre-/post-registration crashes, and double-release attempts are explicit acceptance tests. No unbounded speculative idea queue or extra independent proposal capacity exists in the first version; that would require a second capacity mechanism outside this narrow scope.
 
-### İleride dört child slotu
+### Future Four-Child Slot Expansion
 
-İki farklı lane'li P1, aynı lane'de iki child'ı otomatik desteklemez. Böyle bir genişleme ayrıca seçilirse Attempt/manifest/hash/claim/recovery/status'a slot_id eklenir; active_task korunur, active_lane ancak güvenli migration ile lane+slot benzersizliğine dönüşür. Eski payload/receipt yeniden serileştirilmez; sürümlü decoder eski kaydı slot 0 yorumlar ve özgün hash'i korur. Mevcut altı fiziksel lane, tek dış controller rezervasyonu ve tek ağır worker değişmez. P6 kalite kapısı kapalıyken slot sayısını artırmak bu kapıyı dolaşamaz.
+Distinct-lane P1 does not automatically support two children on the same lane. Should such expansion be explicitly chosen later, `slot_id` is added to attempts, manifests, hashes, claims, recovery, and status; `active_task` remains preserved while `active_lane` transitions via safe migration to `(lane, slot)` uniqueness. Legacy payloads/receipts are never re-serialized; a versioned decoder interprets legacy records as slot 0 while preserving original hashes. The six physical lanes, single outer controller reservation, and single heavy worker remain unchanged. Increasing slot count cannot bypass a closed P6 quality gate.
 
-## 12. P7 — Yalnız ölçülen yayın gecikmesi için
+## 12. P7 — Strictly for Measured Publish Latency
 
-**Öncelik:** İlk üretim paketinde yoktur. P0, yayın veya yayın kilidinin gerçek kritik gecikmesini göstermezse bu bölüm uygulanmaz. Toplam ortak boş zamanın %4,1 olması yayın payının %4,1 olduğunu kanıtlamaz.
+**Priority:** Excluded from the initial production package. Unless P0 empirically shows publish execution or publish locking causes material critical-path latency, this section is not implemented. A 4.1% combined idle figure does not prove a 4.1% publish cost.
 
-P0 ağ yayınını anlamlı bekleme kaynağı olarak gösterirse `publish(root)` içini iki sorumluluğa ayır:
+If P0 demonstrates network publishing is a meaningful bottleneck, split `publish(root)` into two responsibilities:
 
-- `checkpoint_evidence(root)`: mevcut izinli dosya kapsamıyla yerel kalıcı commit/checkpoint; mevcut kilit ve partial-staging kuralları korunur.
-- `sync_commit(root, captured_commit_sha)`: yalnız yakalanmış immutable Git commit'ini uzakla eşitleyen tek arka plan işi; aynı sidecar içinde, yeni servis yok.
+- `checkpoint_evidence(root)`: local durable commit/checkpoint restricted to the existing file allowlist, preserving current lock and partial-staging rules.
+- `sync_commit(root, captured_commit_sha)`: single background job inside the same sidecar synchronizing only the captured immutable Git commit to remote; zero new services.
 
-Pending commit SHA ağ çağrısından önce journal'a yazılır. Uzak iş hareket eden `HEAD` yerine yakalanan SHA'yı gönderir, araştırma dosyalarını stage/commit etmez. Yeni yerel commit gelirse ancak ancestry kanıtıyla birleştirilir. Push sonrası ack öncesi crash'te uzak commit kontrol edilerek aynı başarı toparlanır; kanıt silinmez. Ağ hatasında yerel kalıcı kayıt kalır ve mevcut kontrollü retry sürer.
+Persist the pending commit SHA to a journal prior to any network call. Remote sync pushes the captured SHA rather than a moving `HEAD` and never stages or commits research files. Newer local commits coalesce only with verified ancestry. On crash after push and before acknowledgement, reconcile success by inspecting the remote commit without deleting evidence. On network failure, durable local commits remain intact and existing controlled retries continue.
 
-Remote divergence, ilgisiz commit, symlink, yanlış branch ve force-push yasakları aynen korunur. Eski senkron `publish()` CLI/uyumluluk wrapper'ı kalabilir. `broker._tick` sonuç toplamayı bloklamadan hazır yayın sonucunu uzlaştırır.
+Remote divergence, unrelated commit, symlink, wrong-branch, and force-push prohibitions stay fully intact. A synchronous `publish()` CLI/compatibility wrapper may remain. `broker._tick` reconciles finished publish outcomes without blocking result collection.
 
-Yavaş uzak ağ işlemi boyunca tutulan kilit ana checkpoint veya broker tick yolunu bekletemez. Kısa yerel checkpoint kilidi ile tek uzak senkronizasyon sahipliği ayrılır. Bakımda Git geçmişi uzlaştırılmadan önce arka plan senkronizasyonu güvenli duruma alınır.
+Locks held across slow remote network calls must never stall local checkpoints or broker ticks. Decouple the short local checkpoint lock from single-owner remote sync. Before maintenance reconciles Git history, drain background sync to a safe state.
 
-**Dosyalar:** `lab/native/publish.py`, `broker.py`; mevcut runtime altında küçük yayın journal'ı. **Testler:** `test_native_publish.py`, `test_native_broker.py`; uzak ağ beklerken yeni araştırma sonucu, crash-after-push-before-ack ve yakalanmış SHA izolasyonu. Yayın sıklığı azaltılmaz; hiçbir arşiv veya receipt kaldırılmaz.
+**Files:** `lab/native/publish.py`, `broker.py`, plus a small publish journal under existing runtime storage. **Tests:** `test_native_publish.py`, `test_native_broker.py` covering new research outputs arriving during slow remote sync, crash-after-push-before-ack, and captured-SHA isolation. Publish cadence is not reduced, and no archive or receipt is dropped.
 
-## 13. Yapılandırma ve gerçek rollback sınırı
+## 13. Configuration and Real Rollback Boundary
 
-1. Kök `config/*.toml`, `settings.source_identity` kapsamındadır. `native.toml` flag değişikliği `source_hash` değiştirir ve mevcut controller kabulünü geçersiz kılar. Bir bayrağı değiştirmek çalışma sırasında anında ücretsiz rollback değildir.
-2. Fiilî sıra doğrudur: broker readiness false olduğunda yeni dispatch'i durdurur. Yeniden kabulden sonra eski hash'li READY payload dispatch edilirse `Framework source changed before dispatch` ile FAILED olur; hepsi config dosyası yazıldığı anda topluca FAILED'a dönmez. `tasks.node` framework-refresh successor desteği vardır fakat geçiş bunun kendiliğinden toparlayacağı varsayımıyla plansız yapılmaz.
-3. Kaynak değişimi tamamlanmış fakat henüz uygulanmamış result'ı da `validate_result` içinde stale yapabilir. Önce mevcut sonuçları eski kaynakta uygula ve kalıcılaştır; old-source queued işleri envantere al. Eski engine ile frozen olan ve audit/holdout bekleyen adayları eski sürümde tamamla. Geçiş için lock silme, kuyruk sıfırlama, eski audit'i yeni candidate'a taşıma yok.
-4. Acil durumda mevcut bakım/admission durdurma yolu yeni iş açılmasını engeller. Bu, çalışan işin terminal olduğunun kanıtı değildir. Kaynak/flag rollback yalnız bütün etkin ve belirsiz işlerin uzlaştırıldığı güvenli noktada uygulanır. Kullanıcının STOP dosyası kendiliğinden kaldırılmaz.
-5. Runtime flag'i kapatmak mevcut yeni uyumlu binary içinde seri/eski algoritma yolunu seçer. Slot migration uygulanmış DB'yi eski binary'ye açmak rollback değildir. Yeni kayıtları silen yedek geri yüklemesi yok; gerekiyorsa bütün kayıtları koruyan dönüştürme yolu gerekir.
-6. Her kaynak/workflow/profile/hook/config kimliği değişiminde finalize ve gerçek native kabul yeniden gerekir. Yalnız doküman dosyasını güncellemek `source_hash`/engine hash değiştirmiyorsa bu kabulü gereksiz yere tekrar isteme.
-7. Native.toml bayrağı **source hash'i** değiştirir; her operasyon flag'i otomatik **candidate_id** değiştirir diye genelleme yapma. Candidate.freeze'ın input seti ayrıdır. Hesap hız yolunun güvenlik/qualification kimliğine etki eden flag/implementation sürümleri açıkça bağlanmalı; bu bağ yüzünden yeni candidate kimliği gerekirse bütün frozen geçiş kuralları uygulanmalı.
+1. Root `config/*.toml` files lie inside `settings.source_identity`. Modifying a flag in `native.toml` changes `source_hash` and invalidates current controller acceptance. Toggling a flag at runtime is not an instant, zero-cost rollback.
+2. Actual runtime sequence: once broker readiness turns false, new dispatch halts. After re-acceptance, dispatching a `READY` payload stamped with an old hash fails with `Framework source changed before dispatch`; queued items do not all flip to `FAILED` instantaneously the moment the config file is written. Although `tasks.node` supports framework-refresh successors, transitions are never run unplanned on the assumption that refresh will self-heal everything.
+3. Source changes can also cause `validate_result` to treat completed-but-unapplied results as stale. First apply and persist all pending results under the old source, and inventory old-source queued tasks. Complete candidates frozen under the legacy engine that await audit or holdout before switching engines. Never delete locks, wipe queues, or copy legacy audits onto new candidates during transition.
+4. In an emergency, the existing maintenance/admission pause path blocks new task launches, which does not prove running jobs are terminal. Source or flag rollback applies only at a safe point after all active and ambiguous jobs have reconciled. A user's `STOP` file is never removed automatically.
+5. Disabling a runtime flag selects the serial/legacy code path inside the compatible new binary. Opening a slot-migrated DB with an older binary is not a valid rollback. Restoring a stale backup that erases newer records is forbidden; if downgrade is required, use a record-preserving transformation path.
+6. Every change to source, workflow, profile, hook, or config identity requires running `finalize` and fresh real native acceptance. Updating documentation files that do not alter `source_hash` or engine hash must not trigger unnecessary re-acceptance.
+7. A `native.toml` flag alters **`source_hash`**; do not generalize that every operational flag automatically alters **`candidate_id`**. `Candidate.freeze`'s input set is distinct. Any flag or implementation version affecting compute safety or qualification identity must be explicitly bound; whenever that binding yields a new candidate identity, full frozen-transition rules apply.
 
-İlk önerilen yeni ayarlar yalnız llm_parallelism (varsayılan 1, kabul sonrası 2) ve developer_static_retry (varsayılan false, kabul sonrası true) olabilir. İsimler yeni tasarımdır; bugünkü config bunları destekliyormuş gibi kullanılmaz. Tür/sınır denetimi eklenir. P4B/inline_static_repair/prepare_features bayrağı eklenmez. P4A bayrağı yalnız §9'daki destek kapsamı ve uygulama kabulü tamamlanınca eklenebilir; ilk varsayılan kapalıdır ve desteklenmeyen kaynak eski yola gider. P2/P3/P6/P7 için anahtar ancak o iş gerçekten seçilip kabul edildiğinde eklenir; genişlik veya cache güvenliği hash dışı kontrol deposuna taşınmaz.
+The only new settings proposed initially are `llm_parallelism` (default `1`, set to `2` post-acceptance) and `developer_static_retry` (default `false`, set to `true` post-acceptance). These names are design proposals and must not be assumed supported by today's config; type and bounds checks are added alongside them. No `P4B`, `inline_static_repair`, or `prepare_features` flags are added. A P4A flag may be added only after the §9 eligibility scope and implementation acceptance pass, defaulting to off with unsupported sources falling back to the legacy path. Keys for P2/P3/P6/P7 are added only if and when those items are selected and accepted; concurrency width and cache safety are never moved into unhashed side-channel stores.
 
-Mevcut runtime.max_active=1, max_pending_hypotheses=2, worker_memory_max_gb=12 ve worker_memory_swap_max_gb=0 sınırları ilk teslimde korunur. Native.toml değişimi source_hash'i kesin etkiler; yeni controller kabulü gerektirir. Eski READY işler flag yazıldığı anda topluca FAILED olmaz; readiness dispatch'i durdurur, yeni kabulden sonra eski payload sevk edilirse stale-source reddi oluşur. Acil durdurma ile kimlik değiştiren rollback ayrı işlemlerdir.
+Existing `runtime.max_active=1`, `max_pending_hypotheses=2`, `worker_memory_max_gb=12`, and `worker_memory_swap_max_gb=0` limits remain intact in the initial release. Modifying `native.toml` definitively changes `source_hash` and requires fresh controller acceptance. Legacy `READY` tasks do not fail en masse when the flag is written; readiness halts dispatch, and stale-source rejection triggers only if an old payload is dispatched after re-acceptance. Emergency pause and identity-changing rollback are distinct procedures.
 
-## 14. Eşdeğerlik, test ve güvenli devreye alma
+## 14. Equivalence, Testing, and Safe Rollout
 
-### 14.1 Asgari doğrulama matrisi
+### 14.1 Minimum Verification Matrix
 
-| Alan | Zorunlu kanıt |
+| Area | Mandatory Evidence |
 |---|---|
-| Prompt/hafıza | Her çocuğun canonical packet alanları ve tam içerik kapsamı korunmuş; Unicode bölme/ACK testleri geçer. Sadece hash sayısı, modelin bütün alanları kullandığını kanıtlıyor diye sunulmaz. |
-| Bağımsızlık | Eşleşmiş fikir/eleştiri/audit çocukları peer yanıtını ilk teslimden önce görmez; aynı audit candidate_id'si korunur. |
-| Veri | Miss/hit/fallback eşit satır, sıra, dtype, kategori ve null maskesi; kaynak değişimi cache'i geçersiz kılar. |
-| Hesap | Bütün varyant, bütün kesim, research sınırı ve dependency müdahalelerinde eşdeğer çıktı; toleranslar gevşetilmez. |
-| Sonuç | İşlem/ağırlık, maliyet/funding, getiri/risk, research screen ve aday seçimi aynı; metadata sürüm farkları beklenen olarak ayrı. |
-| Kayıt | Retry/crash kısmi sonucu kaybetmez; task, attempt, round, H/RC, ledger/trial bir kez uygulanır. |
-| Holdout | Benchmark için yeni holdout açılmaz; mevcut erişim ve exposure sayacı değişmez. Boundary/caching testleri sentetik fixture veya zaten izinli kayıtlarla yapılır. |
-| Kaynak | Aynı 2 vCPU/16 GB; worker sınırı ve disk bütçesi aşılmaz. Ortalama RSS ile peak gizlenmez. |
-| Süre | READY bekleme, gerçek agent await, CPU/I/O servis ve end-to-end süre ayrı; eşzamanlı işler iki kez sayılmaz. |
+| Prompt / memory | Canonical packet fields and full content scope preserved for every child; Unicode chunking/ACK tests pass. Hash equality alone is not presented as proof that the model utilized every field. |
+| Independence | Paired idea/critique/audit children never see peer responses prior to initial submission; shared audit `candidate_id` preserved. |
+| Data | Identical rows, ordering, dtypes, categories, and null masks across miss/hit/fallback; source modifications invalidate cache. |
+| Compute | Equivalent outputs across all variants, all cuts, research boundaries, and dependency interventions; tolerances never relaxed. |
+| Outcomes | Identical trades/weights, costs/funding, returns/risk, research screen, and candidate selection; expected metadata version deltas isolated. |
+| Records | Retries and crashes never drop partial results; task, attempt, round, `H`/`RC`, and ledger/trial apply exactly once. |
+| Holdout | Zero new holdout openings for benchmarking; existing access and exposure counters untouched. Boundary/caching tests use synthetic fixtures or already-authorized records. |
+| Resources | Same 2 vCPU / 16 GB host; worker memory cap and disk budget respected. Mean RSS never masks peak spikes. |
+| Timing | `READY` queue wait, true agent await, CPU/I/O service time, and end-to-end duration separated; concurrent intervals never double-counted. |
 
-### 14.2 Test ve ölçüm yürütmesi
+### 14.2 Test and Measurement Execution
 
-1. Her iş paketinin ilgili mevcut testleri ve eklenen somut hata senaryoları çalıştırılır. Bu belgeyi eklemek için uygulama testlerinin koştuğu iddia edilmez.
-2. Birleştirmeden önce değişiklik etkisini kapsayan regresyon kümesi; deployment öncesi projenin zorunlu mevcut test kapısı uygulanır. Yalnız opsiyonel tekrarlar uğruna teslim bekletilmez.
-3. Temsilî hafif ve ağır açık-bölge replay'leri seçilir: H-0027 benzeri küçük, H-0037/H-0038 benzeri 30 varyantlı büyük akış. Kaynak/spec/data/engine/cost kimlikleri dondurulur. Güncel sonuçları eski sürüme kıyaslarken farkın stratejiden gelmediği doğrulanır.
-4. Differential replay ayrı geçici bilimsel çıktı alanı kullanır; canonical ledger, sonuç, trial veya holdout exposure sayacı değiştirilmez. Ham veri kopyalamak mevcut disk bütçesine sığmıyorsa salt okunur doğrulanmış kaynak ve ayrı çıktı alanı kullanılır.
-5. Eski/yeni yollar aynı worker sınırında sırayla çalıştırılır. Cache soğuk ve sıcak koşullar ayrı raporlanır; OS global page cache temizlenmez veya VM'nin diğer servisleri etkilenmez. Helper/engine sürümü doğrulaması için yapılan replay maliyeti toplam geçiş maliyetine dahil edilir; her yeni benzersiz stratejiye iki tam bilimsel replay zorunlu üretim vergisi getirilmez.
-6. Native batch önce terminal/restart fixture'larıyla, ardından gerçek mevcut controller'da sınırlı kabul koşumuyla doğrulanır. Model cevapları stokastik olduğu için byte-identical prose beklenmez; girdi, model politikası, bağımsızlık ve mevcut tüm kalite kapıları korunur. Kalite eşdeğerliği sınırsız gelecek görevler için matematiksel garanti diye sunulmaz.
-7. Özellik yalnız ölçülen kazanç ve tam kabul kanıtı varsa açılır. Kazanç yoksa kapalı kalır; kullanıcıdan daha düşük kalite veya daha büyük VM istenmez.
+1. Run existing relevant test suites plus concrete new fault scenarios for each work package. Adding this document does not imply application tests were executed.
+2. Run the change-impact regression suite prior to merge and the project's mandatory test gate prior to deployment, without stalling delivery on optional repetitions.
+3. Select representative light and heavy open-region replays: small flows like `H-0027` and heavy 30-variant flows like `H-0037`/`H-0038`. Freeze source/spec/data/engine/cost identities. When comparing new results against older versions, confirm deltas do not originate from strategy changes.
+4. Differential replays write to an isolated temporary scientific output area; canonical ledger, results, trials, and holdout exposure counters remain untouched. If duplicating raw data exceeds available disk budget, read verified read-only source data with an isolated output directory.
+5. Run legacy and new paths sequentially within identical worker limits. Report cold and warm cache states separately without flushing global OS page caches or disrupting other VM services. Include helper/engine verification replay cost in total transition cost; do not impose a permanent two-full-replay tax on every unique new strategy in production.
+6. Verify native batching first with terminal/restart fixtures, then with a bounded live acceptance run on the existing registered controller. Because model prose is stochastic, byte-identical prose is not expected; inputs, model policy, independence, and all quality gates are preserved. Quality equivalence is not asserted as a mathematical guarantee over unbounded future tasks.
+7. Enable a feature only with measured gain and complete acceptance evidence. Without demonstrated gain, keep it disabled rather than requesting lower quality or a larger VM.
 
-### 14.3 Dağıtım ve geri dönüş
+### 14.3 Deployment and Rollback
 
-1. Önce mevcut controller/worker/queue durumu ve gerçek kaynak kimliği kaydedilir. B'nin doğrulanmış Python'u ile `scripts/native_doctor.py` mevcut `-E -S -B` yolundan, ardından mevcut status/preflight sürecinden yararlanılır. Bu komutlar bu belge hazırlanırken canlı VM'de çalıştırılmadı.
-2. STOP kaydı varsa korunur. Aktif veya terminali belirsiz attempt sırasında şema/workflow güncelleme, lock silme, registry elle değiştirme veya zorla refresh yapılmaz. Mevcut bakım akışında güvenli noktaya geçilir. Güvenli nokta yalnız çalışan process bulunmaması değildir: eski engine ile ölçülmüş frozen adaylar, yarım ölçümler, recovery ve audit/holdout bekleyen işler geçiş öncesinde mevcut engine altında kesin durumlarına ulaştırılmalıdır. İlk teslimde yeni tur admission'ı kontrollü durdurulur ve bu işler eski sürümde tamamlanır; çözülemeyen iş varken motor geçişi bekler. Mevcut ürün paketi eski engine kodunu/ortamını yeniden çalıştırabilen bir yürütme arşivi değildir; böyle bir yetenek varmış gibi alternatif yol kullanılmaz. Belirsiz aday yeniden ölçülerek veya geçmiş onayı taşınarak zorla geçirilmez.
-   Eski source/workflow hash'li hazır görevler ve henüz uygulanmamış sonuçlar da geçiş envanterine alınır. Sonuçlar mevcut sürümde uygulanıp kalıcılaştırılır; yeniden paketleme gerekiyorsa eski görev/çıktı korunarak açık successor kimliği ve tam bağlamla yapılır. Kuyruk veya campaign sıfırlanmaz.
-3. SQLite yedeği SQLite backup API/checkpoint ile tutarlı alınır; yalnız `.sqlite3` dosyasını WAL çalışırken kopyalama yok. Campaign, inbox/outbox, receipt ve yayın journal'ı birlikte tutarlı checkpoint'te korunur. Disk bütçesine sığmayan yedekleme için arşiv silinmez.
-4. Migration eklemeli/idempotent ve transaction'lıdır. Slot index dönüşümü etkin işler yokken yapılır. Eski görevleri yeniden numaralandırma veya immutable payload değiştirme yok.
-5. Kaynak/workflow/profile/hook hash'leri mevcut finalize ve gerçek native kabul süreciyle yenilenir. Yeni workflow gözlenmeden kabul receipt'i oluşturulmaz.
-6. Önce bir özellik açılır; doğru sonuç, bellek, restart ve süre gözlenir. Sonraki özellik ondan sonra açılır. Ağır replay ve canlı ağır worker aynı anda koşturulmaz. Motorun yanında source/candidate kimliğine giren config veya özellik bayrağı değişmeden önce de aynı güvenli geçiş koşulları uygulanır; `settings.source_identity` kök config TOML'lerini hash'ler.
-7. Sorunda yeni hızlı iş admission'ı durdurulur; etkin işler uzlaştırılıp kimlik güvenli noktası sağlanınca hızlı yol bayrağı kapatılır, kanıtlar korunur ve eski davranış yeni uyumlu koddan sürdürülür. Veritabanını geçmiş yedeğe geri alıp yeni sonuçları silmek yasaktır. Daha eski binary gerekiyorsa bütün yeni kayıtları koruyan dönüş migration'ı gerekir; doğrulanana kadar uyumlu seri mod kullanılır.
-8. Motor değişimi candidate kimliğini değiştirebilir. Eski audit/holdout geçişi yeni kimliğe kopyalanmaz. Daha önce mühürlü ürünün geçmiş kanıtı kendi engine kimliğiyle saklanır; yeni adayın normal kabul yolu tamamlanır.
+1. Record current controller/worker/queue status and verified source identity first. Run `scripts/native_doctor.py` with System B's verified Python using `-E -S -B`, followed by existing status/preflight checks. These commands were not executed on the live VM while authoring this document.
+2. Preserve any active `STOP` record. Never perform schema/workflow upgrades, lock deletions, manual registry edits, or forced refreshes while active or terminal-ambiguous attempts exist. Transition to a safe point through existing maintenance flow. A safe point requires more than zero running processes: frozen candidates measured under the legacy engine, partial measurements, active recoveries, and pending audits/holdouts must reach definite dispositions under the legacy engine prior to cutover. In the initial release, pause new-round admission cleanly and finish in-flight work under the legacy version; engine migration waits while unresolved work remains. The current product bundle is not an execution archive capable of re-running legacy engine code/environments, and no workaround assumes such capability. Ambiguous candidates are never forced through by re-measuring or copying past approvals.
+   Ready tasks bearing legacy source/workflow hashes and unapplied results are also inventoried before transition. Apply and persist pending results under the current version; if repacking is required, preserve original tasks/outputs and create explicit successors with full context. Never wipe queues or campaigns.
+3. Capture consistent SQLite backups via the SQLite backup API / checkpoint; never copy `.sqlite3` files raw while WAL is active. Snapshot campaign state, inbox/outbox, receipts, and publish journal consistently together. Never delete archives to free space for backups.
+4. Migrations must be additive, idempotent, and transactional. Slot-index migrations execute only when zero active jobs exist. Never renumber old tasks or mutate immutable payloads.
+5. Refresh source/workflow/profile/hook hashes via existing `finalize` and real native acceptance. Never fabricate an acceptance receipt without observing execution of the new workflow.
+6. Enable one capability at a time; observe correctness, memory, restart behavior, and timing before enabling the next. Never run heavy differential replays concurrently with a live heavy worker. Apply identical safe-transition rules before changing any config or feature flag included in source or candidate identity (`settings.source_identity` hashes root config TOMLs).
+7. On incident, halt admission of new accelerated work; once active jobs reconcile and an identity-safe point is reached, disable the fast-path flag, preserve all evidence, and continue legacy behavior from the compatible new code. Rolling the database back to an older backup and discarding newer records is forbidden. If reverting to an older binary is required, a record-preserving reverse migration is mandatory; stay in compatible serial mode until verified.
+8. Engine changes may alter `candidate_id`. Legacy audit/holdout passes are never copied onto a new identity. Prior sealed products retain their historical evidence under their original engine ID while new candidates traverse the full standard acceptance path.
 
-### 14.4 Bu revizyonda kapatılması zorunlu somut senaryolar
+### 14.4 Mandatory Concrete Scenarios to Close in This Revision
 
-- P1: Ters child bitişi, DB kabulünden önce lease expiry, kabul edilmiş kardeşin retry edilmemesi, çocuk receipt/join/final batch receipt arası crash, belirsiz pending dispatch ve STOP yarışı.
-- P1: Çocuk active sayısı sıfırken açık batch'in finalize, maintenance, controller bind, supervisor refresh ve startup restart'ını engellemesi; ortak lock sırası.
-- P5: Bir ve iki red sonrası başarılı successor ucuna ilerleme; tip task/source kimliğiyle tek leakcheck; bütçenin yeni task adıyla sıfırlanmaması.
-- P6: Grup bazlı tam feedback teslimi; sonsuz revision yenilemesi olmaması; NO_CANDIDATE/duplicate/failure için reservation release; registering H'nin tek kapasite sayılması.
-- P2/P3: Dtype/null/kategori/sıra/duplicate eşitliği, stratejinin in-place yazısının diğer çağrılara sızmaması, open/locked ve cut/müdahale izolasyonu.
-- P4A: Uygun/uygun olmayan kaynak ayrımı; aynı kalan tam kontrol/freeze sırası; failure lifecycle ve source/data değişimi; crash/recovery; P4B ağırlık paylaşımının eklenmemesi.
-- P4C: Aynı iki fresh worker ve iki tam kontrol; ilk kontrol başarısızken backtest açılmaması; ara STOP/kaynak/kimlik kapısının atlanmaması.
+- P1: Reversed child completion order, lease expiry prior to DB acceptance, non-re-execution of an accepted sibling, crashes between child receipt / join / final batch receipt, ambiguous pending dispatch, and `STOP` races.
+- P1: Open batch with zero active children blocking `finalize`, maintenance, controller bind, supervisor refresh, and startup restart; unified lock acquisition order.
+- P5: Progression to winning successor tip after one and two rejections; single leakcheck using tip task/source identity; repair budget never resetting via new task names.
+- P6: Group-scoped full feedback delivery; prevention of infinite revision churn; reservation release across `NO_CANDIDATE`/duplicate/failure; `registering` `H` counted as a single capacity unit.
+- P2/P3: Exact dtype/null/category/order/duplicate parity; strategy in-place mutation isolated from other calls; open/locked and cut/intervention isolation.
+- P4A: Eligible vs. ineligible source separation; identical remaining full checks and freeze order; failure lifecycle and source/data invalidation; crash/recovery; confirmation that P4B weight sharing is absent.
+- P4C: Same two fresh workers and two full checks; backtest blocked if initial check fails; intermediate `STOP`/source/identity gates never skipped.
 
-Bu senaryolar yeni implementasyonun geliştirme kabulüdür; mevcut testlerin geçmesiyle uygulanmış sayılmaz. Yeni özellik için dar unit/fault testleri, ilgili mevcut regresyonlar ve gerekiyorsa gerçek native kabul ayrı sonuç kayıtları taşır. Native kabiliyet veya bilimsel kalite kapısı kapalıyken bir checkbox ile açılmaz.
+These scenarios constitute development acceptance for future implementation; passing existing tests does not mark them implemented. Each new feature maintains separate evidence records for narrow unit/fault tests, existing regressions, and real native acceptance where applicable. Neither native capability gates nor scientific quality gates are bypassed via a checklist tick.
 
-## 15. Teslim ve tamamlanma koşulları
+## 15. Delivery and Definition of Done
 
-Her uygulama PR'ı somut darboğazı, değişen dosya/fonksiyonları, korunan sözleşmeleri, kimlik/schema geçişini, gerçek test sonuçlarını, aynı kaynak bütçesindeki önce/sonra süre ve peak belleği, recovery ve geri dönüşü göstermelidir. Ölçülmeyen alan ölçülmedi olarak kalır. Tasarım önerisi, sentetik karşıörnek, mevcut regresyon sonucu ve canlı kabul ayrı etiketlenir.
+Every implementation PR must document the targeted bottleneck, modified files and functions, preserved invariants, identity/schema transitions, real test results, before/after latency and peak memory under the same resource budget, recovery behavior, and rollback procedure. Unmeasured fields stay explicitly unmeasured. Design proposals, synthetic counterexamples, existing regression results, and live acceptance results are labeled distinctly.
 
-| Paket | Tamamlanma koşulu |
+| Package | Definition of Done |
 |---|---|
-| P0A | Aynı pencere için yeniden üretilebilir rapor; 41/42 scope açıklaması veya açık unknown; occupancy/CPU ayrımı |
-| P1 | Normal son batch receipt ile kapanış ve kesinti recovery; gerçek çift örtüşmesi; sabit apply sırası; bütün busy okurları; kayıpsız kayıt; ek idle API yok |
-| P5 | Bounded zincirin doğru ucundan ölçüm; tam source/error bağlamı; mevcut bütçe ve bilimsel review sınırı |
-| P4A | Açık destek kapsamı ve ucuz uygunluk; aynı tam kontroller/freeze/lifecycle; desteklenmeyende iki-kontrol yolu; ölçülmüş net kazanç |
-| P4C | Kontrol sayısı/worker izolasyonu korunurken ölçülmüş ara bekleme kazancı |
-| P2/dar P3 | Desteklenen dönüşümde tam sonuç/veri eşdeğerliği, mevcut kaynak bütçesinde net kazanç |
-| P6 | Teknik reservation/feedback kabulüne ek olarak kullanıcı kalite şartını karşılayan bilimsel açılış kanıtı; o zamana kadar kapalı |
-| P7 | Ölçülmüş yayın darboğazı ve crash/push/ack toparlanması; yoksa yapılmaz |
+| P0A | Reproducible report for the target window; reconciled 41/42 scope explanation or explicit `unknown`; occupancy vs. CPU separation |
+| P1 | Normal closure via final batch receipt plus interruption recovery; verified real pair overlap; deterministic apply order; all busy readers updated; zero record loss; no extra idle API |
+| P5 | Measurement triggered from the winning bounded-chain tip; full source/error context; existing budgets and scientific review boundary preserved |
+| P4A | Explicit supported scope and low-cost eligibility check; identical full checks/freeze/lifecycle; legacy two-check fallback for unsupported sources; measured net savings |
+| P4C | Measured inter-stage wait reduction while preserving check count and worker isolation |
+| P2 / narrow P3 | Full data and outcome equivalence on supported transforms with net savings inside existing resource limits |
+| P6 | Scientific opening evidence satisfying the user's quality mandate in addition to technical reservation/feedback acceptance; closed until then |
+| P7 | Empirically measured publish bottleneck plus verified crash/push/ack recovery; skipped otherwise |
 
-Koşulsuz P4A, P4B ve keyfi prepare paylaşımı bu sürümün tamamlanma listesinde değildir. Koşullu P4A'nın tamamlanması ayrıca §9 kabulünü gerektirir; bunun sonuçlanması P1/P5'i geciktirmez. Daha çok ajan veya daha çok taslak tek başına kapasite kazanımı sayılmaz. Kanıtlanmış bir hız yüzdesi bu dokümana ancak gerçek önce/sonra ölçümle eklenebilir.
+Unconditional P4A, P4B, and arbitrary `prepare` sharing are not on the completion checklist for this release. Conditional P4A additionally requires §9 acceptance; its outcome does not delay P1 or P5. More agents or more drafts alone do not count as throughput gains. A verified speedup percentage may be added to this document only after real before/after measurement.
 
-## 16. Planın depoya teslimi ve işletim kaynakları
-İki ayrı koruma var: `publish.py` remote HEAD'in local HEAD atası olmasını ister; ayrıca `_pending_scope(remote, HEAD)` her bekleyen commit'in yalnız kanıt allowlist'ine dokunmasını ister. `docs/` bu listede değildir. Bu nedenle:
+## 16. Delivering the Plan to the Repository and Operational References
 
-### Tercih edilen uzak merge + fast-forward
+Two distinct safeguards apply: `publish.py` requires remote `HEAD` to be an ancestor of local `HEAD`, and `_pending_scope(remote, HEAD)` requires every pending commit to touch only the evidence allowlist—which excludes `docs/`. Accordingly:
 
-1. VM'nin mevcut izinli bakım/Git yazıcı koordinasyonunda güvenli pencere açılır. Kaynak kodu değişmeyen doküman merge'i için frozen adayları yeniden ölçme gerekmez; ama Git yazıcısının aynı anda yeni commit üretmesi önlenir.
-2. Merge öncesi VM'nin bütün bekleyen evidence commit'leri normal publisher ile remote'a gönderilir. Yerel/uzak HEAD ve temiz commit kapsamı doğrulanır; ilgisiz kullanıcı dosyaları silinmez/stash'e zorlanmaz.
-3. Publisher'ın Git işlemleri kontrollü bekletilir; mevcut STOP ayrıca korunur. PR uzak tarafta normal merge edilir.
-4. VM fetch ile yeni remote commit'i alır, **fast-forward only** ile ilerler. Local/remote eşitliği ve çalışma ağacı doğrulanır. Sonra publisher devam eder.
-5. Bu arada local commit oluşmuşsa reset/force-push yok; açık tarih koruyan uzlaştırma gerekir. Hata çözülmeden publisher'a bilinmeyen geçmiş bırakılmaz.
+### Preferred Remote Merge + Fast-Forward
 
-### Yerel merge alternatifi
+1. Open a safe window through the VM's authorized maintenance / Git-writer coordination. Merging documentation with zero code changes does not require re-measuring frozen candidates, but prevents concurrent Git commits from racing.
+2. Prior to merge, push all pending VM evidence commits to remote via the normal publisher. Verify local/remote `HEAD` alignment and clean commit scope without deleting or force-stashing unrelated user files.
+3. Pause publisher Git operations in a controlled manner while preserving any active `STOP` state. Merge the PR normally on the remote.
+4. Fetch the new remote commit on the VM and advance via **fast-forward only**. Verify local/remote equality and a clean working tree, then resume the publisher.
+5. If a local commit occurred in the interim, never reset or force-push; perform explicit history-preserving reconciliation. Never leave unknown history for the publisher before resolving the conflict.
 
-PR VM'de merge/cherry-pick edilirse docs içeren commit bakım kapsamında incelenmiş normal push ile remote'a mutlaka gönderilir. `_pending_scope` docs commit'ini kendi başına otomatik yayınlayamaz. Manuel push bittiğinde local/remote eşitliği doğrulanır; sonra evidence publisher devam eder.
+### Local Merge Alternative
 
-`_allowed` listesini docs'a genişletmek bu işin çözümü değildir. PR'ın eski ortak atadan gelmesi tek başına hata değildir. Çalışan branch'e uzlaştırılmamış dış commit göndermemek için revize plan aynı ayrı docs PR'ında kalır; native kabul çalışmış gibi kaydedilmez.
+If the PR is merged or cherry-picked locally on the VM, the commit containing `docs/` must be pushed to remote via a reviewed manual push under maintenance scope. `_pending_scope` cannot auto-publish docs commits on its own. Once the manual push completes, verify local/remote equality and then resume the evidence publisher.
 
-### Kaynak haritası
+Expanding `_allowed` to include `docs/` is not the right solution here. Having a PR branch descend from an older common ancestor is not itself an error. To avoid pushing unreconciled external commits onto the live branch, the revised plan stays on the same separate docs PR, and native acceptance is never recorded as having run.
 
-- [Güncel çalışma sözleşmesi](../AGENTS.md), [işletim belgesi](14-antigravity-otonom-isletim.md), [VM ve yayın takibi](15-uzaktan-vm-baglanti-ve-takip.md).
+### Reference Map
+
+- [Active operating contract](../AGENTS.md), [operations specification](14-antigravity-otonom-isletim.md), [remote VM connection and monitoring](15-uzaktan-vm-baglanti-ve-takip.md).
 - [Queue](../lab/native/queue.py), [broker](../lab/native/broker.py), [controller](../lab/native/controller.py), [bootstrap](../lab/native/bootstrap.py), [startup](../lab/native/startup.py), [maintenance](../lab/native/maintenance.py), [hook](../scripts/native_hook.py), [native workflow](../workflows/native_task.py).
-- [Planner](../lab/native/planner.py), [apply](../lab/native/apply.py), [tasks](../lab/native/tasks.py), [context](../lab/native/context.py), [worker/process yönetimi](../lab/native/processes.py), [kaynak kimliği](../lab/native/settings.py).
-- [Runner](../lab/harness/runner.py), [leak kontrolleri](../lab/harness/leak.py), [candidate kimliği](../lab/harness/candidate.py), [trusted worker/Guard](../lab/native/worker.py), [holdout](../lab/harness/holdout.py), [gate](../lab/gate.py), [policy](../lab/policy.py).
-- [Veri yükleyici](../lab/data/load.py), [spool](../lab/data/spool.py), [bar cache](../lab/harness/bar_cache.py), [publisher](../lab/native/publish.py).
-- [Kanıt, test komutları ve bağımsız eleştiri kapanışları](17-analiz-hizlandirma-kanit-ve-elestiri.md).
-- [Google Antigravity Dynamic Workflows](https://antigravity.google/docs/dynamic-workflows): parallel hata/iptal semantiği, ayrı agent bağlamları ve gerçek native çalışma. Kurulu VM'nin sunduğu builtin skill/şema esas alınır.
-- [Linux cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html): memory.max, memory.stat, file/file_mapped ve OOM sınırları.
-- [Generalization in Adaptive Data Analysis and Holdout Reuse](https://arxiv.org/abs/1506.02629): uyarlamalı test tekrarının istatistiksel sınırı. Bu kaynak mevcut uygulamanın yöntemini değiştirdiğimiz anlamına gelmez.
+- [Planner](../lab/native/planner.py), [apply](../lab/native/apply.py), [tasks](../lab/native/tasks.py), [context](../lab/native/context.py), [worker/process management](../lab/native/processes.py), [source identity](../lab/native/settings.py).
+- [Runner](../lab/harness/runner.py), [leak checks](../lab/harness/leak.py), [candidate identity](../lab/harness/candidate.py), [trusted worker/Guard](../lab/native/worker.py), [holdout](../lab/harness/holdout.py), [gate](../lab/gate.py), [policy](../lab/policy.py).
+- [Data loader](../lab/data/load.py), [spool](../lab/data/spool.py), [bar cache](../lab/harness/bar_cache.py), [publisher](../lab/native/publish.py).
+- [Evidence, test commands, and independent critique closures](17-analiz-hizlandirma-kanit-ve-elestiri.md).
+- [Google Antigravity Dynamic Workflows](https://antigravity.google/docs/dynamic-workflows): parallel error/cancellation semantics, isolated agent contexts, and live native execution. The installed VM's builtin skill and schema remain authoritative.
+- [Linux cgroup v2](https://docs.kernel.org/admin-guide/cgroup-v2.html): `memory.max`, `memory.stat`, `file`/`file_mapped`, and OOM boundaries.
+- [Generalization in Adaptive Data Analysis and Holdout Reuse](https://arxiv.org/abs/1506.02629): statistical limits of adaptive test reuse. Citing this source does not mean we alter the active system's methodology.
 
-Göreli kaynak bağlantıları repo dosyalarıdır; sabit inceleme SHA'sı başta verilmiştir. Yeni helper/API/table/config isimleri geliştirme önerisidir. Mevcut uygulamada varmış gibi çağrılmaz. Runtime, araştırma kayıtları ve canlı branch bu dokümantasyon teslimiyle değiştirilmez.
+Relative links point to repository files; the pinned review SHA is given at the top. Proposed new helper, API, table, and config names represent development proposals and must not be invoked as if already present in the codebase. Runtime code, research records, and live branches are unchanged by this documentation deliverable.

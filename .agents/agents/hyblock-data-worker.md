@@ -1,6 +1,6 @@
 ---
 name: hyblock-data-worker
-description: Hyblock B arastirmasi icin ucretsiz kamuya acik ek veri kaynaklarini arar ve bildirimli kaynak tanimi verir.
+description: Searches for free, publicly accessible auxiliary data sources for Hyblock System B research and returns declarative source definitions.
 tools:
   - search_web
   - read_url_content

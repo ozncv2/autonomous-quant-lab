@@ -1,69 +1,59 @@
-# 1. Amaç ve kapsam
+# 1. Purpose and Scope
 
-## Projenin amacı
+## Project Objective
 
-Binance USDT-M sürekli vadeli (perpetual) piyasalarında **maliyetler düşüldükten sonra kâr eden, sağlam bir
-işlem stratejisi bulmak**. Bunu insan müdahalesi olmadan, kendi kendine çalışan çok ajanlı bir araştırma
-döngüsüyle yapmak.
+Discover **a robust trading strategy that remains profitable net of all trading costs** on Binance USDT-M perpetual futures markets, achieved through an autonomous multi-agent research loop operating without manual intervention.
 
-Döngü bir araştırma ekibi gibi çalışır:
+The loop functions like a quantitative research desk:
 
-1. Analist bir fikir (hipotez) ve onun sınanabilir tarifini (spec) yazar.
-2. Geliştirici tarifi strateji koduna çevirir.
-3. Harness stratejiyi geçmiş veride sınar ve sonucu kapıya sokar.
-4. Analist sonucu okur, fikri öldürür ya da düzeltir.
-5. Kapıyı geçen fikir denetçiye, sonra hiç dokunulmamış kilitli veriyle ikinci sınava gider.
+1. The Analyst formulates an idea (hypothesis) and writes its testable specification (`spec`).
+2. The Developer translates the specification into strategy source code.
+3. The Harness backtests the strategy on historical data and evaluates the results against the gate.
+4. The Analyst reviews the results and either kills the hypothesis or revises it.
+5. Any candidate that passes the gate proceeds to the Auditor and then faces the second exam on untouched, locked holdout data.
 
-**Örnek:** Analist "BTC'de büyük tasfiye dalgası bittikten sonra fiyat geri döner" diye bir fikir yazar.
-Geliştirici bunu "tasfiye toplamı şu eşiği aşıp düştüğünde 24 saat long tut" kuralına çevirir. Harness bu kuralı
-2023–2026 verisinde ücret, kayma ve fonlama dahil sınar. Sonuç kapı ölçütlerini karşılamazsa fikir mezarlığa
-gider ve analist bir sonraki fikre geçer.
+**Example:** The Analyst hypothesizes that "price reverts after a large liquidation wave concludes on BTC." The Developer translates this into a rule: "hold a 24-hour long position when cumulative liquidations exceed a threshold and then subside." The Harness tests this rule over 2023–2026 data including fees, slippage, and funding. If the outcome fails the gate criteria, the idea moves to the graveyard and the Analyst moves on to the next hypothesis.
 
-## Başarı ölçütü: "demoya hazır" strateji
+## Success Criterion: "Demo-Ready" Strategy
 
-Bir aday şu dört adımı sırayla geçince **demoya hazır** sayılır ve `research/<H-id>/demoya_hazir.md` dosyası
-üretilir:
+A candidate is classified as **demo-ready** once it passes the following four stages in sequence, producing `research/<H-id>/demoya_hazir.md`:
 
-| Adım | Soru | Nerede |
+| Stage | Question | Implementation |
 |---|---|---|
-| Araştırma ön elemesi | Araştırma döneminde maliyet sonrası kârlı mı? | `lab/harness/runner.py` |
-| Kapı (ilk sınav) | Doğrulama döneminde de kârlı, istikrarlı ve maliyete dayanıklı mı? | `config/gate.toml`, `lab/gate.py` |
-| Denetim | Kodda geleceğe bakış ya da tarife aykırılık var mı? | `.claude/agents/auditor.md` |
-| İkinci sınav | Hiç görülmemiş kilitli dönemde maliyet sonrası kârlı ve düşüş %25'in altında mı? | `lab/harness/holdout.py` |
+| Research screen | Is it profitable net of costs during the research period? | `lab/harness/runner.py` |
+| Gate (first exam) | Is it also profitable, stable, and cost-resilient during the validation period? | `config/gate.toml`, `lab/gate.py` |
+| Audit | Is the code free of look-ahead bias and faithful to the spec? | `.claude/agents/auditor.md` |
+| Second exam (holdout) | On completely unseen locked data, is net return positive with max drawdown ≤ 25%? | `lab/harness/holdout.py` |
 
-Hedef mütevazı ama sağlam bir kârdır. Sahibinin sözüyle kapılar "makul" olmalı, aşırı katı değil. Olağanüstü
-iyi görünen bir sonuç önce hata şüphesiyle incelenir.
+The target is modest but durable profitability. Per the owner's guidance, gates should be "reasonable," not overly restrictive. Any result that looks extraordinarily good is investigated first under suspicion of a bug.
 
-## Kapsam dışı
+## Out of Scope
 
-- **Demo (kâğıt üzerinde ileri test) ve canlı işlem.** Demoya hazır bir aday bulununca ayrıca konuşulacak.
-- **Veriyi 2020'ye uzatmak.** Pencere 3 yıl (2023-11-01 – 2026-11-15) olarak sabit; Hyblock da 3 yıldan eski
-  veri vermiyor.
-- **Otomatik başlatma (zamanlayıcı).** Turları sahibi kendisi başlatır.
-- **Konteyner ya da izolasyon altyapısı (Docker vb.).** Koruma dosya düzeyinde yapılır (bkz. mimari).
-- **Veritabanı.** Bütün durum düz dosyalarda (JSON, JSONL, Markdown) tutulur.
-- Eski hipotezler yeni kurallarla yeniden koşulmaz.
+- **Paper trading (forward demo) and live execution.** To be discussed separately once a demo-ready candidate is found.
+- **Extending data back to 2020.** The window is fixed at 3 years (2023-11-01 – 2026-11-15); Hyblock also does not provide history older than 3 years.
+- **Automated scheduling (cron/timers).** The owner initiates tours manually.
+- **Container or OS-level isolation infrastructure (Docker, etc.).** Enforcement is performed at the file layer (see [Architecture](02-mimari.md)).
+- **Databases.** All state is stored in plain files (JSON, JSONL, Markdown).
+- Historical hypotheses are not re-run retroactively under newly adopted rules.
 
-## Sahibinin temel kararları
+## Owner's Key Decisions
 
-| Tarih | Karar |
+| Date | Decision |
 |---|---|
-| 2026-11-15 | Hedef kazanan bir strateji; kapılar makul olsun. Durum saatlik güncellensin, takip dosya tabanlı olsun. |
-| 2026-11-15 | İşlem yeri Binance USDT-M. Depo `origin` uzaktan deposuna her döngüde commit ve push yapılabilir. |
-| 2026-11-16 | 1 dakikalık mum temel çözünürlük; kaldıraç 100x'e kadar; 10.000 USDT kâğıt sermaye; Binance VIP 0 ücretleri. |
-| 2026-11-16 | Evren: hacme göre ilk 20 Binance USDT-M sözleşmesi (`config/universe.toml`). |
-| 2026-11-16 | Pratik kurulum: Docker yok. Planı Claude yazar, kodu Codex yazar. |
-| 2026-11-19 | Analist kod yazmaz, betik çalıştırmaz, veri analizi yapmaz (`NOTLAR.md`). |
-| 2026-11-22 | Kapsam "demoya hazır strateji"; ikinci sınav onaylandı: kilitli dönemde net kâr > 0 ve düşüş ≤ %25, Sharpe şartı yok. |
-| 2026-11-23 | Yeni hipotezler en az bir Hyblock veri seti kullanır (`NOTLAR.md`). |
-| 2026-11-26 | Hyblock yönergesi netleştirildi: yanına başka veri eklenebilir, Hyblock tablolarının hepsini ya da yalnızca Hyblock'u kullanmak zorunlu değil. |
-| Sürekli | Satın alınan verinin tamamı ham hâliyle sisteme girer; hiçbir parça sormadan atılmaz ya da özetlenmez. |
-| Sürekli | Kota sıfırlanması beklenmez; tur istenince hemen başlatılır. |
+| 2026-11-15 | Target a profitable strategy with reasonable gates. Update status hourly; maintain file-based tracking. |
+| 2026-11-15 | Venue is Binance USDT-M. The repository may commit and push to `origin` after every cycle. |
+| 2026-11-16 | Base resolution is 1-minute bars; leverage up to 100x; 10,000 USDT paper capital; Binance VIP 0 fees. |
+| 2026-11-16 | Universe: top 20 Binance USDT-M perpetual contracts by volume (`config/universe.toml`). |
+| 2026-11-16 | Practical setup: no Docker. Claude writes plans; Codex writes code. |
+| 2026-11-19 | The Analyst does not write code, execute scripts, or perform direct data analysis (`NOTLAR.md`). |
+| 2026-11-22 | Scope is a "demo-ready strategy"; second exam approved: locked-period net profit > 0 and max drawdown ≤ 25%, no Sharpe requirement. |
+| 2026-11-23 | All new hypotheses must use at least one Hyblock dataset (`NOTLAR.md`). |
+| 2026-11-26 | Hyblock directive clarified: supplementary datasets may be combined; strategies do not need to use all Hyblock tables or Hyblock exclusively. |
+| Ongoing | All purchased data enters the system raw and complete; no subset is dropped or summarized without owner approval. |
+| Ongoing | Do not wait for quota resets; start tours immediately when requested. |
 
-## Kim ne yapar
+## Roles and Responsibilities
 
-- **Sahip (insan):** Turları başlatır, kuralları ve eşikleri belirler (`config/*.toml`, `config/data_catalog.md`,
-  `NOTLAR.md`), veri satın alır. Ondan iş istenmez, yalnızca karar sorulur.
-- **Ajanlar:** Fikir üretir, kod yazar, denetler. İnsana ait dosyalara yazamaz, kilitli veriyi okuyamaz.
-- **Deterministik kod (`lab/`):** Sıradaki işi seçer, backtest yapar, kapıyı uygular, ikinci sınavı yürütür,
-  durum raporunu yazar. Bu kodu yalnızca insan ya da onun yönlendirdiği geliştirme oturumu değiştirir.
+- **Owner (human):** Starts tours, defines rules and thresholds (`config/*.toml`, `config/data_catalog.md`, `NOTLAR.md`), and procures data. The system never delegates operational chores to the owner—only decisions.
+- **Agents:** Generate hypotheses, implement code, and audit candidates. They cannot write to human-owned files or read locked holdout data.
+- **Deterministic code (`lab/`):** Selects the next task, runs backtests, applies gate rules, executes the second exam, and renders status reports. Only the human or a human-directed engineering session modifies this codebase.

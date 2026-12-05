@@ -1,6 +1,6 @@
 ---
 name: hyblock-research-worker
-description: Hyblock B sisteminin verilen analiz, strateji kodu ve denetim paketini sabit sonuc semasiyla isler.
+description: Processes assigned Hyblock System B analysis, strategy-code, and audit packets under a fixed result schema.
 tools: []
 mainAgent: false
 subagent: true

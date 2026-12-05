@@ -1,100 +1,96 @@
-# 5. Geçmiş ve sonuçlar
+# 5. History and Results
 
-## Kronoloji
+## Chronology
 
-| Tarih | Ne yapıldı |
+| Date | Milestone |
 |---|---|
-| 2026-11-15 | Otonom algoritmik trade araştırma yöntemleri üzerine derin araştırma raporu (`reports/`). Tasarım kararları. |
-| 2026-11-16 | **Faz 0:** sözleşmeler, dosya deposu, kapı ve durum iskeleti. **Faz 1a:** 20 sembolün veri katmanı. **Faz 1b:** backtest harness'i ve sızıntı denetimi. **Faz 2:** orkestratör, ajan rolleri, görev metinleri, brifingler. Veri kalite raporu. İlk hipotez (H-0001). |
-| 2026-11-18 | İki bağımsız incelemeden sonra roller sıkılaştırıldı. Fonlama her backtest'e eklendi. Analiste web araması verildi. |
-| 2026-11-19 | Bar önbelleği (barlar bir kez kurulup süreçler arasında paylaşılır). Ölen adımlardan anında kurtarma. Analistin yalnızca fikir ve kayıt yazması kuralı. |
-| 2026-11-20 – 21 | Yeni hipotez taslağının Codex'e yazdırılması (Claude kotası tasarrufu). Ajan çalıştırmalarının token maliyeti düşürüldü. Analist özeti 2.000 kelimeye çıkarıldı. H-0006 – H-0016 bu günlerde denendi. |
-| 2026-11-22 | **Altyapı aşaması 1:** brifing bütçesi, sahipsiz dersler, 60/100/200 tur ölçek testi, elle tur başlatma. **Aşama 2:** ikinci sınav, demoya hazır çıktısı, kilit sertleştirme, uçtan uca prova. **Aşama 3:** araştırma ön elemesi, ön elemede kalan fikre kısa inceleme, aile rotasyonu. |
-| 2026-11-23 | Hyblock veri katmanı ve arşivin ilk 7 tablosunun ham içe aktarımı. Sahibin Hyblock yönergesi. Turların gizli konsolda çalışması. Proje, veri ve kilitli verinin H: SSD'ye taşınması. Ders hafızası derlemesi (her 10 turda). H-0018 – H-0026 bu gün denendi. |
-| 2026-11-24 | İki bağımsız araştırma raporu (Codex astra, Gemini carbon): fikirler neden başarısız, neler denenmeli. Önerilerin Fable ile önem sıralaması. |
-| 2026-11-26 | Fonlama sınırı düzeltmesi ve sonuç kartına bağımsız dönem ve yoğunlaşma ölçüleri. Hyblock yönergesi netleşti. 13 yeni Hyblock veri seti (hacim/CVD, emir defteri, fonlama/konumlanma) içe aktarıldı ve doğrulandı. Gemini ile keşif denemesi. |
-| 2026-11-27 | Yönerge 20 Hyblock veri setinin tamamını listeliyor. |
-| 2026-11-29 | `docs/` belgeleri yazıldı. Bağımsız denetim öncesi bütün dosyalar eşlendi: JSON şemaları yeniden üretildi, `STATUS.md` durum satırı gerçek çalışma durumunu gösterir oldu, kapsama tablosu tüm veri girdilerini sayar oldu, `EKSIKLER.md` açık maddelerle güncellendi. |
+| 2026-11-15 | Deep research report on autonomous algorithmic trading research methodologies (`reports/`). Core architectural decisions. |
+| 2026-11-16 | **Phase 0:** contracts, file store, gate, and status skeleton. **Phase 1a:** 20-symbol data layer. **Phase 1b:** backtest harness and leakage checks. **Phase 2:** orchestrator, agent roles, prompts, and briefings. Data quality report. First hypothesis (`H-0001`). |
+| 2026-11-18 | Tightened agent roles following two independent reviews. Enabled funding charges across all backtests. Granted web search to the Analyst. |
+| 2026-11-19 | Added bar caching (bars built once and shared across processes). Instant recovery from dead cycles. Instituted the rule restricting the Analyst strictly to ideas and records. |
+| 2026-11-20 – 21 | Offloaded new-hypothesis drafting to Codex (conserving Claude quota). Reduced agent token overhead. Expanded Analyst summary budget to 2,000 words. Tested `H-0006` – `H-0016`. |
+| 2026-11-22 | **Infrastructure Stage 1:** briefing budget, orphan-lesson checks, 60/100/200-tour scale tests, manual tour launch. **Stage 2:** second exam, demo-ready deliverable, lock hardening, end-to-end rehearsal. **Stage 3:** research screen, short review for screen-failed ideas, family rotation. |
+| 2026-11-23 | Built Hyblock data layer and raw-imported the first 7 archive tables. Owner issued the Hyblock directive. Moved tour execution to a hidden console. Relocated repo, data, and locked data onto the `H:` SSD. Added lesson curation every 10 tours. Tested `H-0018` – `H-0026`. |
+| 2026-11-24 | Two independent research critiques (Codex astra, Gemini carbon) diagnosing why hypotheses failed and what to try next. Prioritized recommendations with Fable. |
+| 2026-11-26 | Fixed bar-open funding boundary bug and added independent episode and concentration metrics to result cards. Clarified the Hyblock directive. Imported and verified 13 additional Hyblock datasets (volume/CVD, order book, funding/positioning). Tested exploratory counting with Gemini. |
+| 2026-11-27 | Directive updated to list all 20 Hyblock datasets. |
+| 2026-11-29 | Authored `docs/`. Synchronized all files ahead of an independent audit: regenerated JSON schemas, wired the `STATUS.md` status line to live run state, updated the coverage table to count every data input, and updated `EKSIKLER.md` with open items. |
 
-## Sayılarla durum (2026-11-29)
+## Status by the Numbers (2026-11-29)
 
-| Gösterge | Değer |
+| Metric | Value |
 |---|---|
-| Hipotez | 26 (24 öldürüldü, 2 ikinci sınavda reddedildi) |
-| Deneme (backtest koşusu) | 161 |
-| Sonuç kartı (kol) | 95 |
-| Doğrulama dönemine giren kol | 64 |
-| Doğrulama Sharpe'ından kalan kol | 62 |
-| Kapıyı geçen | 2 (H-0003 RC-0016, H-0013 RC-0046) |
-| İkinci sınavı geçen (demoya hazır) | 0 |
-| Revizyon yapılan hipotez | 0 (her hipotez ilk sürümünde öldü) |
-| Aktif ders | 56 |
+| Hypotheses | 26 (24 killed, 2 rejected in the second exam) |
+| Trials (backtest runs) | 161 |
+| Result cards (variants) | 95 |
+| Variants reaching validation | 64 |
+| Variants failing validation Sharpe | 62 |
+| Variants passing the gate | 2 (`H-0003` `RC-0016`, `H-0013` `RC-0046`) |
+| Variants passing the second exam (demo-ready) | 0 |
+| Hypotheses revised | 0 (every hypothesis died on v1) |
+| Active lessons | 56 |
 
-Doğrulamaya giren 64 kolun 62'si doğrulama Sharpe ölçütünden kaldı; yalnızca bir kol tek bir ölçütten kaldı, o da
-doğrulama Sharpe'ıydı. Yani gecikme, en iyi ay ya da işlem sayısı ölçütleri tek başına hiçbir fikri öldürmedi.
-Kapıyı gevşetmek ölü fikirleri kurtarmazdı.
+Of the 64 variants that entered validation, 62 failed the validation Sharpe threshold; only a single variant failed on exactly one criterion, and that criterion was also validation Sharpe. Neither execution delay, best-month concentration, nor trade count killed any idea on its own. Loosening the gate would not have rescued dead hypotheses.
 
-## Kapıyı geçen iki aday
+## The Two Gate-Passing Candidates
 
-| | H-0003 (RC-0016) | H-0013 (RC-0046) |
+| Metric | `H-0003` (`RC-0016`) | `H-0013` (`RC-0046`) |
 |---|---|---|
-| Fikir | Perp fiyatı mark fiyatının altında kapanınca (zorunlu satış izi) sembolü long, evren sepetini short tut | Cardano ödül dağıtımından sonra satış baskısı güçlenince ADA'yı ETH'ye karşı sat |
-| Doğrulama Sharpe | 1,30 | 2,09 |
-| Doğrulama net getiri | %8,4 | %5,7 |
-| En büyük düşüş | %7,0 | %5,2 |
-| Bağımsız dönem (yaklaşık) | 21 | 29 |
-| Kârın en iyi aydan gelen payı* | ~%62 | ~%56 |
-| Sonuç | İkinci sınavda reddedildi | İkinci sınavda reddedildi |
+| Idea | Go long a symbol and short the universe basket when perp closes below mark price (forced-selling footprint) | Short ADA against ETH when selling pressure intensifies after Cardano staking reward epochs |
+| Validation Sharpe | 1.30 | 2.09 |
+| Validation net return | 8.4% | 5.7% |
+| Max drawdown | 7.0% | 5.2% |
+| Independent episodes (approx.) | 21 | 29 |
+| Share of profit from best month* | ~62% | ~56% |
+| Outcome | Rejected in second exam | Rejected in second exam |
 
-\* Sonuç kartındaki doğrulama net getirisi ile "en iyi ay hariç" getirisinden bileşik olarak hesaplandı.
+\* Compounded from validation net return and validation net return excluding the best month on the result card.
 
-İki adayın ortak özelliği az sayıda bağımsız dönem ve kârın tek aya yoğunlaşmasıydı. H-0003, dört parametre
-kombinasyonunun en iyisiydi (`p04`), yani seçim şansı da payına düştü.
+Both candidates shared two structural weaknesses: too few independent episodes and heavy reliance on a single calendar month. `H-0003` was also the best of four parameter combinations (`p04`), giving selection luck a material role.
 
-## Denenen fikirler
+## Tested Hypotheses
 
-| Kimlik | Aile | Fikir (kısa) | Sonuç |
+| ID | Family | Idea (Summary) | Outcome |
 |---|---|---|---|
-| H-0001 | positioning | Perakende hesap kalabalığına karşı kesitsel long/short | Araştırmada Sharpe 1,0–1,8, doğrulamada −1,0/−1,9: tersine döndü |
-| H-0002 | liquidation | Piyasa geneli satış dalgası sonrası toparlanma | Doğrulamada maliyet öncesi de zarar |
-| H-0003 | basis | Mark altı kapanışta sembol long, sepet short | Kapıyı geçti, ikinci sınavda reddedildi |
-| H-0004 | positioning | Kaybeden taraftaki hesapların kapanışı sonrası | Doğrulama Sharpe en çok 0,10 |
-| H-0005 | order_flow | Yoğun satışa rağmen fiyatı koruyan sözleşme | Olay ölçülemeyecek kadar nadir |
-| H-0006 | volatility | Likidite riski primi | Örneklem yeterli, araştırmada net −%1,4 |
-| H-0007 | pairs | En likit sözleşmeden takipçilere fiyat aktarımı | Doğrulama Sharpe −1,03 / −0,46 |
-| H-0008 | seasonality | Dünkü hareketten sonra eski kaybedenleri al | İki dönemde de zarar |
-| H-0009 | open_interest | BTC'de OI artarken fonlama değişimi yönünde devam | Kapıdan kaldı |
-| H-0010 | basis | Mark altı kapanışın 5 dakikalık tekrarı | Kapıdan kaldı |
-| H-0011 | event | BTC opsiyon cuma vadesi sonrası geri dönüş | Kapıdan kaldı |
-| H-0012 | trend | BTC ve XRP trendinde karşı taraf zarardayken ağırlık artır | Kapıdan kaldı |
-| H-0013 | event | Cardano ödül dağıtımı sonrası ADA/ETH | Kapıyı geçti, ikinci sınavda reddedildi |
-| H-0014 | mean_reversion | Kaldıraç ayarı sonrası DOGE taker akışını tersine işle | Kapıdan kaldı |
-| H-0015 | order_flow | Fonlama tahsilatı sonrası ENA/TAO satışının devamı | Kapıdan kaldı |
-| H-0016 | event | Lido çekim penceresinde ETH/BTC | Örneklem yetersiz |
-| H-0017 | liquidation | BTC–ETH'de long tasfiyesi yoğunlaşan tarafın toparlanması | Araştırma ön elemesinde kaldı |
-| H-0018 | pairs | Ortak zorunlu satıştan sonra alt tasfiye bandı payı | Ön elemede kaldı |
-| H-0019 | positioning | Yakın tasfiye seviyelerindeki alım-satım farkı | Ön elemede kaldı; dört kol aynı işlemleri yaptı |
-| H-0020 | open_interest | Binance coin ve USDT teminatlı sözleşmeler arası OI kayması | Ön elemede kaldı |
-| H-0021 | liquidation | Bybit'te tasfiyede OI korunursa Binance'te zorunlu akış | Ön elemede kaldı; yön doğru ama kazanç ~9 bps |
-| H-0022 | breakout | Kırılma yönündeki tasfiye bandı güçlenince devam | Ön elemede kaldı |
-| H-0023 | pairs | Kaldıraç boşalırken ETH'yi BTC'ye karşı sat | Aday kontrol kollarının gerisinde |
-| H-0024 | seasonality | Deribit uzlaşmasından sonra korumanın yeniden kurulması | Ön elemede kaldı; kazanç ~+1 bps |
-| H-0025 | mean_reversion | Fiyat giriş maliyetine dönünce çıkış baskısı | Ön elemede kaldı; plasebo `fiyat` kolu adaydan iyiydi |
-| H-0026 | liquidation | OKX'te başlayan tasfiyenin Binance'te gecikmeli kısmı | Örneklem yetersiz (18/20/29 giriş) |
+| `H-0001` | `positioning` | Cross-sectional long/short fading crowded retail accounts | Research Sharpe 1.0–1.8, validation −1.0 / −1.9: flipped sign |
+| `H-0002` | `liquidation` | Rebound following market-wide selloffs | Unprofitable even gross of costs in validation |
+| `H-0003` | `basis` | Long symbol / short basket on close below mark price | Passed gate; rejected in second exam |
+| `H-0004` | `positioning` | Post-capitulation closures by losing account cohorts | Max validation Sharpe 0.10 |
+| `H-0005` | `order_flow` | Contracts holding price despite heavy selling pressure | Events too rare to evaluate |
+| `H-0006` | `volatility` | Liquidity risk premium | Adequate sample; research net return −1.4% |
+| `H-0007` | `pairs` | Lead-lag price transmission from most liquid contract to followers | Validation Sharpe −1.03 / −0.46 |
+| `H-0008` | `seasonality` | Buy prior losers following previous-day moves | Negative in both periods |
+| `H-0009` | `open_interest` | BTC continuation in direction of funding change during rising OI | Failed gate |
+| `H-0010` | `basis` | 5-minute repetition of close-below-mark signal | Failed gate |
+| `H-0011` | `event` | Mean reversion after Friday BTC options expiry | Failed gate |
+| `H-0012` | `trend` | Overweight BTC and XRP trends when opposing side is underwater | Failed gate |
+| `H-0013` | `event` | Short ADA/ETH following Cardano reward distribution | Passed gate; rejected in second exam |
+| `H-0014` | `mean_reversion` | Fade DOGE taker flow after leverage adjustments | Failed gate |
+| `H-0015` | `order_flow` | Post-funding-settlement continuation of ENA/TAO selling | Failed gate |
+| `H-0016` | `event` | ETH/BTC around Lido withdrawal windows | Insufficient sample |
+| `H-0017` | `liquidation` | Rebound on the BTC–ETH leg experiencing concentrated long liquidations | Failed research screen |
+| `H-0018` | `pairs` | Lower liquidation-band share following joint forced selling | Failed research screen |
+| `H-0019` | `positioning` | Buy/sell imbalance across nearby liquidation levels | Failed research screen; all four variants executed identical trades |
+| `H-0020` | `open_interest` | OI migration between Binance coin-margined and USDT-margined contracts | Failed research screen |
+| `H-0021` | `liquidation` | Forced Binance flow when OI holds steady during Bybit liquidations | Failed research screen; right direction, ~9 bps gross edge |
+| `H-0022` | `breakout` | Continuation when liquidation band strengthens in breakout direction | Failed research screen |
+| `H-0023` | `pairs` | Short ETH vs. BTC during deleveraging | Lead candidate underperformed control variants |
+| `H-0024` | `seasonality` | Hedge re-establishment after Deribit settlement | Failed research screen; ~+1 bps gross edge |
+| `H-0025` | `mean_reversion` | Exit pressure when price returns to average entry cost | Failed research screen; placebo `fiyat` variant beat the candidate |
+| `H-0026` | `liquidation` | Lagged Binance leg of liquidations originating on OKX | Insufficient sample (18/20/29 entries) |
 
-Ayrıntılı ölüm nedenleri `state/graveyard.jsonl`, dersler `state/lessons.jsonl` içindedir.
+Detailed failure causes reside in `state/graveyard.jsonl`, and extracted lessons live in `state/lessons.jsonl`.
 
-H-0017 – H-0026 arası on fikir Hyblock yönergesiyle, yalnızca BTC ve ETH üzerinde kuruldu ve hepsi öldü. Ölçülen
-maliyet öncesi kazançları kabaca −67 ile +9 bps arasındaydı; tek bacakta 14, çiftte 28 bps maliyetin altında.
+The ten ideas from `H-0017` through `H-0026` were designed under the Hyblock directive strictly on BTC and ETH, and all ten failed. Measured gross edge ranged roughly from −67 to +9 bps—well below the 14 bps single-leg and 28 bps pair round-trip cost barriers.
 
-## Kota tüketimi (5 turluk ölçüm, 2026-11-23)
+## Quota Consumption (5-Tour Measurement, 2026-11-23)
 
-Sahibi yalnızca 5 saatlik ve haftalık kota yüzdeleriyle ilgileniyor. H-0022 – H-0026 turlarında bir turun etkisi:
+The owner tracks only 5-hour and weekly quota percentages. Per-tour impact measured across `H-0022` – `H-0026`:
 
-| Kaynak | 5 saatlik kota | Haftalık kota |
+| Resource | 5-Hour Quota | Weekly Quota |
 |---|---|---|
-| Claude (tüm modeller) | +12 ile +29 puan | +0 ile +2 puan |
-| Claude Fable (haftalık) | — | +1 ile +3 puan |
-| Codex taslak hesabı | +20 ile +27 puan | +3 ile +4 puan |
+| Claude (all models) | +12 to +29 percentage points | +0 to +2 percentage points |
+| Claude Fable (weekly) | — | +1 to +3 percentage points |
+| Codex drafting account | +20 to +27 percentage points | +3 to +4 percentage points |
 
-Gemini ile yapılan tek bir keşif sayımı (2026-11-26) Gemini kotasının 5 saatlikte %9'unu, haftalıkta %4'ünü kullandı.
+A single exploratory event-count run on Gemini (2026-11-26) consumed 9% of Gemini's 5-hour quota and 4% of its weekly quota.

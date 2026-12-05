@@ -1,6 +1,6 @@
 ---
 name: hyblock-auditor-cli
-description: Hyblock B bagimsiz denetim gorevini resmi agy CLI uzerinde yalniz finish araciyla isler.
+description: Processes independent Hyblock System B audit tasks via the official agy CLI using only the finish tool.
 tools:
   - finish
 mainAgent: true

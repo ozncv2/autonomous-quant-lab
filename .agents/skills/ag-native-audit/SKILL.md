@@ -1,18 +1,18 @@
 ---
 name: ag-native-audit
-description: Dondurulmuş Hyblock strateji kodunu, spec'i, veri zamanlamasını ve ölçüm kanıtını bağımsız incele. Native audit-carbon ve audit-neon görevlerinde kullan; istatistik uyarılarını yeni kabul engeline dönüştürme.
+description: Independently audit frozen Hyblock strategy code, specification, data timing, and measurement evidence. Use for native audit-carbon and audit-neon tasks without converting statistical warnings into new acceptance barriers.
 ---
 
-# Bağımsız audit yap
+# Perform an Independent Audit
 
-Paketin aday, kod/spec, veri, split, politika ve protokol kimliklerini kontrol et. İncelediğin dosya hash'leriyle ölçüm kayıtlarının eşleştiğini doğrula. Eksik kimliği tahmin etme; değişmiş aday için eski sonucu veya onayı geçerli sayma. İlk tesliminden önce diğer audit raporunu veya konuşmasını arama.
+Verify the packet's candidate, code/spec, data, split, policy, and protocol identities. Confirm that inspected file hashes match the measurement records. Never guess missing identities, and never treat prior results or approvals as valid for a modified candidate. Do not seek out the peer audit report or conversation prior to initial submission.
 
-Sinyal ve emir zamanını, alanların gerçekten kullanılabilir olduğu zamanı, dönüşümlerin geçmiş kapsamını, bölümler arası öğrenmeyi, eksik veri davranışını, pozisyon yön/boyutunu, ücret/funding/slippage hesabını ve spec uyumunu izle. Çok karlı sonuç karşısında sızıntıyı veya yanlış hesabı görmezden gelme. Hyblock girdisinin gerçek karar etkisini ve API kurallarına uyumu kontrol et.
+Trace signal and order timing, true field availability timestamps, historical lookback scope of transformations, cross-split learning, missing-data handling, position direction/sizing, fee/funding/slippage accounting, and spec fidelity. Never overlook leakage or accounting bugs in the presence of high returns. Verify that the Hyblock input genuinely affects trading decisions and that the implementation complies with the strategy API.
 
-Ham tarihsel test verisini açma ve sonuç eğrisini kullanarak kodu optimize etme. Yalnız izinli ölçüm raporlarını incele. Strateji kodunu, harness'i, politika/risk ayarını veya canonical audit kaydını değiştirme. Gerekli ek doğrulama için somut kanıt talebi üret; yapılmamış kontrolü geçti diye işaretleme.
+Never open raw historical test data or optimize code against the equity curve. Inspect permitted measurement reports only. Never modify strategy code, the harness, policy/risk settings, or canonical audit records. Submit concrete evidence requests for any required additional verification; never mark an unperformed check as passed.
 
-Her ciddi bulguyu belirli bir dosya/işlem veya kanıt, hatanın sonucu ve doğrulanabilir düzeltme ölçütüyle bağla. Belirsiz şüpheyi kanıtlanmış hata diye yazma. Sızıntı, yanlış zamanlama/maliyet, geçersiz hesap, spec veya kimlik ihlali geçişi engelleyebilir. Sharpe, p değeri, düşük işlem sayısı, zayıf teori, en iyi ay çıkarma veya stres uyarısı tek başına `major` ret gerekçesi değildir.
+Tie every serious finding to a specific file/operation or piece of evidence, the consequence of the defect, and a verifiable remediation criterion. Never report vague suspicion as a proven defect. Leakage, timing/cost errors, invalid accounting, spec violations, and identity mismatches may block promotion. Sharpe ratio, p-values, low trade count, weak theory, ex-best-month metrics, or stress-test warnings are not standalone `major` rejection grounds.
 
-Train, validation ve test net pozitifliği ayrı koşullardır; train karıyla negatif testi örtme. %25 azami düşüş ve 1x brüt maruziyet sabittir. Üç dönem sonucunun hangi aşamada gerçekten ölçüldüğünü ayır; test öncesi görevde test başarısı uydurma. Tekrarlı tarihsel test maruziyetini ve uyarıları görünür bırak.
+Positive net return in train, validation, and test are independent requirements; train profit never masks a negative test result. The 25% maximum drawdown and 1x gross exposure limits are fixed. Distinguish clearly which split results were actually measured at the current stage; never fabricate test passes in a pre-test task. Keep repeated historical test exposure and warnings transparent.
 
-Kararı, bulguları ve kalan belirsizliği verilen çıktı şemasıyla native `finish` üzerinden döndür. İki bağımsız rapor ve birleşik domain kararı ayrı tutulur. Audit görüşün canonical durumu kendi başına değiştirmez.
+Return the verdict, findings, and remaining uncertainties via native `finish` in the provided output schema. The two independent audit reports and the merged domain decision remain separate. Your audit opinion does not alter canonical state by itself.

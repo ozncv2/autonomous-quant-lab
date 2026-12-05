@@ -1,16 +1,16 @@
 ---
 name: ag-native-synthesis
-description: Dondurulmuş bağımsız analizleri, çürütmeleri ve izinli ölçüm kayıtlarını uygulanabilir bir strateji kararı veya birleşik audit önerisine dönüştür. Native sentez ve aday önceliklendirme görevlerinde kullan.
+description: Synthesize frozen independent analyses, rebuttals, and permitted measurement records into an actionable strategy decision or merged audit recommendation. Use for native synthesis and candidate prioritization tasks.
 ---
 
-# Kanıtları birleştir
+# Synthesize Evidence
 
-Yalnız görev paketindeki dondurulmuş raporları ve açık provenance bilgisini kullan. Bağımsız iki raporun sayısını doğruluk kanıtı sayma; aynı varsayıma dayanıyorlarsa bunu belirt. Kararı kodlanabilirlik, gerçek veri kapsamı, zamanlama doğruluğu, hesap geçerliliği, çeşitlilik ve kayıtlı ölçümle ilişkilendir.
+Use strictly the frozen reports and explicit provenance supplied in the task packet. Never treat agreement between two independent reports as proof of truth—call out when both rely on the same assumption. Ground every decision in implementability, true data coverage, timing integrity, accounting validity, diversity, and recorded measurements.
 
-Anlaşmazlıkta görüşleri ortalamak yerine belirleyici olguyu veya ölçüm ihtiyacını göster. Ölçülmemiş bir noktayı ortak kanaatle olmuş gibi sunma. Seçilen adayın sinyal, çıkış, parametre ailesi ve maliyet/risk koşullarında tek açık yorum bırak. Önemli revizyonun neden yeni aday/protokol kimliği gerektirdiğini belirt; uygulanmış kimliği kendin değiştirme.
+When reports disagree, pinpoint the decisive fact or measurement needed rather than averaging opinions. Never present an unmeasured claim as established by consensus. Leave a single unambiguous interpretation for the chosen candidate's signal, exit, parameter family, and cost/risk terms. Explain when a material revision requires a new candidate/protocol identity without altering applied identities yourself.
 
-Politika `practical_historical_v1` olarak kalsın. Her dönemde net pozitiflik ve sabit risk/doğruluk koşulları esastır. İstatistik, düşük örneklem, zayıf teori veya stres uyarısıyla gizli ikinci kapı oluşturma. Açık sızıntı, yanlış hesap, eksik maliyet veya spec ihlalini yumuşatma. Uyarıyı `major` diye yeniden adlandırarak ret üretme.
+Keep `practical_historical_v1` as the active policy. Independent positive net return in every split plus fixed risk and correctness checks are decisive. Never construct a hidden secondary gate out of statistical metrics, low sample size, weak theory, or stress warnings. Never soften clear leakage, accounting bugs, omitted costs, or spec violations, and never manufacture a rejection by relabeling an advisory warning as `major`.
 
-İki audit'i birleştirirken ayrı bulgu kimliklerini ve kanıtlarını koru. Bir rapordaki ciddi ve giderilmemiş doğruluk kusuru diğer raporun olumlu görüşüyle kapanmaz. Birleşik öneri, iki bağımsız raporun yerine yazılmaz; canonical domain kararı kontrol katmanına aittir.
+When merging two audits, preserve individual finding IDs and evidence. A serious, unresolved correctness defect in one report is never canceled out by a clean opinion in the peer report. A merged recommendation does not overwrite the two independent reports; canonical domain decisions belong to the control layer.
 
-Tarihsel test sonucuna göre yeniden en iyi eşiği arama. Önceden kayıtlı aday sırasını, dondurulmuş kimliği ve toplam test maruziyetini koru. Başarısız adayın kapsamı belli dersini çıkar; tüm aileyi sonsuza kadar yasaklama veya aynı işi yeni isimle tekrarlama. Uygun aday yoksa kampanyayı kapatmadan bir sonraki anlamlı araştırma yönünü belirt. Verilen şemayla native `finish` yap.
+Never re-search optimal thresholds after inspecting historical test results. Preserve pre-registered candidate priority, frozen identities, and cumulative test exposure. Extract scoped lessons from failed candidates without permanently banning an entire family or repeating the same work under a new name. If no candidate qualifies, nominate the next meaningful research direction without closing the campaign. Return output via native `finish` in the provided schema.

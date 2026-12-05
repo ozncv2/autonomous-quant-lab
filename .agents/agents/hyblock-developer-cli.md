@@ -1,6 +1,6 @@
 ---
 name: hyblock-developer-cli
-description: Hyblock B strateji kodlama ve mekanik duzeltme gorevlerini resmi agy CLI uzerinde yalniz finish araciyla isler.
+description: Processes Hyblock System B strategy implementation and mechanical repair tasks via the official agy CLI using only the finish tool.
 tools:
   - finish
 mainAgent: true

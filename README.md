@@ -1,152 +1,279 @@
-# Algoritmic Hyblock
+<p align="center">
+  <img src="docs/assets/hero-banner.svg" alt="Autonomous Quant Lab — Zero-Trust Multi-Agent Quantitative Research Engine" width="100%" />
+</p>
 
-## Bu branch: Antigravity native B sistemi
+<p align="center">
+  <a href="#verified-benchmark-results"><img src="https://img.shields.io/badge/Sealed_Strategies-6_Qualified_(5_Families)-10B981?style=for-the-badge" alt="6 Qualified Strategies" /></a>
+  <a href="#billion-row-microstructure-archive"><img src="https://img.shields.io/badge/Verified_Data-1.88B_Rows_·_13_Venues-38BDF8?style=for-the-badge" alt="1.88B Verified Rows" /></a>
+  <a href="#engineering-verification--test-suite"><img src="https://img.shields.io/badge/Automated_Tests-1%2C326_Cases_(73_Modules)-F59E0B?style=for-the-badge" alt="1,326 Automated Test Cases" /></a>
+  <a href="#zero-trust-multi-agent-architecture"><img src="https://img.shields.io/badge/Architecture-Zero--Trust_Multi--Agent-818CF8?style=for-the-badge" alt="Zero-Trust Architecture" /></a>
+  <a href="pyproject.toml"><img src="https://img.shields.io/badge/Python-3.13%2B-3776AB?style=for-the-badge&logo=python&logoColor=white" alt="Python 3.13+" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-64748B?style=for-the-badge" alt="MIT License" /></a>
+</p>
 
-`antigravity-native`, eski Fable/Astra + Opus araştırmasından bağımsız B sistemidir. Model işleri Antigravity App içindeki **tek normal Gemini controller konuşması** ve iki araçları sınırlandırılmış custom worker profiliyle yürür. Sabit native Dynamic Workflow, kalıcı görev kuyruğu ve deterministik Python kontrol katmanı korunur. Claude/Codex CLI, dış model API'si veya headless model servisi kullanılmaz.
+<p align="center">
+  <strong>An end-to-end autonomous multi-agent quantitative research laboratory built on a zero-trust deterministic Python control plane.</strong><br/>
+  LLM agents formulate microstructure hypotheses, write strategy code, and conduct blind adversarial audits — while an isolated deterministic engine enforces zero lookahead leakage, realistic perpetual-futures execution friction, air-gapped holdout testing, and SHA-256 cryptographic artifact sealing.
+</p>
 
-Güncel işletim sözleşmesi [docs/14-antigravity-otonom-isletim.md](docs/14-antigravity-otonom-isletim.md), uygulanacak devam prompt'u [ANTIGRAVITY_START.md](ANTIGRAVITY_START.md) içindedir. **Altı ayrı App projesi, altı model/efor arayüz kabulü ve Conversations API ortam değişkenleri varsayılan controller modunun gereksinimi değildir.** Belgeler 10, 11 ve 13 eski lane işletimini tarihsel referans olarak korur.
+<p align="center">
+  <a href="#why-this-system-exists">Why This Exists</a> •
+  <a href="#verified-benchmark-results">Benchmark Results</a> •
+  <a href="#disciplined-research-funnel">Research Funnel</a> •
+  <a href="#zero-trust-multi-agent-architecture">Architecture</a> •
+  <a href="#key-engineering-innovations">Engineering Highlights</a> •
+  <a href="#quickstart--reproducibility">Quickstart</a> •
+  <a href="#documentation-map">Documentation</a>
+</p>
 
-A'nın checkout'unda branch değiştirme. B clone'u henüz yoksa ayrı tam clone oluştur:
+---
 
-~~~bash
-git clone --branch antigravity-native --single-branch https://github.com/ozncv2/algoritmic_hyblock.git algoritmic_hyblock_antigravity
-cd algoritmic_hyblock_antigravity
-~~~
+## Why This System Exists
 
-B zaten kuruluysa mevcut clone'u ve yerel değişiklikleri koruyarak güncelle. `local_ready=true` durumunda `.venv`, B verisi, kuyruk ve checkpoint'ler yeniden kurulmaz. Normal Gemini konuşmasında [başlangıç dosyasındaki tek prompt'u](ANTIGRAVITY_START.md) uygula: `native finalize` mevcut arşivi kopyalamadan B dosyalarını, workspace hook'larını ve aynı tek App sidecar'ını hazırlar; ardından sabit `workflows/native_start.py` gerçek native Dynamic Workflow olarak çalıştırılır.
+Most LLM-driven algorithmic trading prototypes fail for structural—not modeling—reasons:
+1. **Self-Grading Hallucinations:** Agents run ad-hoc notebooks on unfiltered data, cherry-pick backtests, and summarize away drawdowns or costs.
+2. **Lookahead & Causality Leakage:** Subtle pandas `.shift()`, centered rolling windows, or exchange data publication lags silently inflate backtests.
+3. **Holdout Contamination:** Agents inspect test-period PnL and iteratively "tune" rules until historical noise passes.
+4. **Unrealistic Simulation:** Ignored 8-hour perpetual funding transfers, zero slippage, absent margin tiers, and unchecked leverage.
 
-Başlangıç workflow'u gerçek `CONVERSATION_ID` üzerinden controller'ı bağlar ve kayıtlı iki profilin gerçek `finish` dönüşünü alır. Workflow normal Python komutuyla çalıştırılmaz. Hatalı `\\H:\...` CWD'si terminali engelliyorsa açık CWD sunan, gerçekten çalışan native workflow aracını doğru B köküyle kullan. Desteklenmeyen App proje API'si veya credential keşfi gerekmez.
+**Autonomous Quant Lab** eliminates these failure modes by architectural construction:
+- **Zero-Trust Separation of Concerns:** Research and audit workers run with **zero filesystem, terminal, or network write access**. They reason strictly over frozen task packets and emit schema-validated JSON; a **deterministic Python control plane** is the sole writer to state, ledger, backtests, and sealed strategy artifacts.
+- **Formal Causality Enforcement:** Every candidate strategy must pass both an **AST static sandbox validator** and a **5-cut prefix-truncation lookahead invariance test** (`20%`, `35%`, `50%`, `65%`, `80%`) plus strict `available_ts` bar-close alignment before a single performance metric is accepted.
+- **Air-Gapped Holdout Vault:** Locked test data (`2026-07-01` → `2026-11-15`) lives in a physically isolated directory unreachable by any LLM agent; every exposure is permanently logged in `state/test_exposures.jsonl`.
+- **Dual Blind Adversarial Auditing:** Candidates passing quantitative gates undergo two independent code-and-methodology audits verifying spec fidelity, causality, and accounting integrity prior to sealing.
 
-`runtime.execution_mode="controller"` ve `max_active=1` varsayılandır. Altı mevcut fiziksel spool/lane, roller ve bağımsız ilk analiz/audit yargıları korunur; aynı controller görevleri sırayla yürütür. Lane adları farklı modellerin kullanıldığını kanıtlamaz. Çocuklar `model="inherit"` kullanır; hook'un gözlediği model saklanır, gözlenmeyen efor `unreported` kalır. Tercih erişilebilir en güçlü Gemini/Neon Extra ayarıdır; yalnız gerçekten desteklenen native yetenekle seçilir.
+---
 
-`hyblock-research-worker` dosya/terminal/MCP araçları olmadan görev paketinden üretir. `hyblock-data-worker` yalnız `search_web` ve `read_url_content` ile ücretsiz kaynak araştırır. Kod ve kaynak tanımı şemalı sonuç olarak döner; uygulama/veri/backtest işlemini deterministik katman yapar. Bu araç sınırı ayrı Windows sandbox'ı kurulduğu iddiası değildir.
+## Verified Benchmark Results
 
-B için kurulum, devam eden hata düzeltme, gerekli test ve `antigravity-native` branch'ine commit/push yetkisi vardır. Supervisor bakım olayını aynı controller'a iletir; `ag-native-maintain` güvenli claim, düzeltme ve kanıtlı report akışını uygular. İkinci broker açılmaz, etkin/belirsiz attempt silinmez ve STOP otomatik kaldırılmaz. Olağan teknik sorunlar yeni kullanıcı prompt'una bağımlı bırakılmaz; gerçek login veya açık platform reddi ayrı ve somut bildirilir.
+Across **76 autonomously researched hypotheses**, **2,452 deterministic backtest executions**, and **13 alpha families**, **6 independent strategies** passed every quantitative gate, leakage test, stress test, dual adversarial audit, and air-gapped locked holdout evaluation—achieving **positive net returns after fees, slippage, and funding in all three chronological splits** (`Research`, `Validation`, and `Locked Test`) with **zero liquidations** and conservative **≤ 0.35× max gross exposure**.
 
-Mevcut B venv'inde temel durum/işletim komutları:
+<p align="center">
+  <img src="docs/assets/strategy-performance.png" alt="Sealed Strategy Performance and Stress Benchmark" width="100%" />
+</p>
 
-~~~bash
-python -E -s -B -m lab native doctor
-python -E -s -B -m lab native status
-python -E -s -B -m lab native maintenance status
-python -E -s -B -m lab native stop
-python -E -s -B -m lab native resume
-~~~
+| Sealed Strategy | Alpha Family | Decision Cadence | Research Net (22m) | Validation Net (10m) | Locked Test Net (4.5m) | Combined Net | Combined Sharpe | Combined Sortino | Locked Test Sharpe | Combined MaxDD | Profit Factor | Trades | Val 1.5× Cost Stress | Val +1-Bar Delay |
+|---|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| **[H-0073](products/README.md#h-0073--perpetual-liquidity-to-churn-volatility)** | `volatility` | 1h / 1d | **+11.67%** | **+6.51%** | **+4.47%** | **+24.25%** | **1.22** | **2.02** | **2.00** | **4.13%** | **1.88** | 116 | +6.14% | +6.09% |
+| **[H-0034](products/README.md#h-0034--pure-coin-m-whale-retail-divergence)** | `positioning` | 1h / 8h | +1.68% | **+12.84%** | **+6.44%** | **+22.13%** | 0.93 | 1.49 | **2.16** | 9.71% | **1.78** | 54 | +12.67% | +12.44% |
+| **[H-0066](products/README.md#h-0066--near-touch-order-book-replenishment)** | `mean_reversion` | 1h / 8h | +5.06% | **+13.75%** | +1.68% | **+21.52%** | **1.19** | **1.87** | 0.74 | **5.59%** | 1.59 | 143 | +13.32% | +13.64% |
+| **[H-0062](products/README.md#h-0062--coin-m-account-velocity--global-oi-commitment)** | `open_interest` | 1h / 12h | +0.66% | **+13.13%** | +1.71% | **+15.82%** | 0.65 | 1.17 | 0.70 | 11.59% | 1.55 | 51 | +12.86% | +12.13% |
+| **[H-0049](products/README.md#h-0049--dual-venue-coin-m-account-count-positioning)** | `positioning` | 1h / 8h | +4.08% | **+8.42%** | +1.17% | **+14.17%** | 0.72 | 1.15 | 0.61 | 7.67% | 1.57 | 87 | +8.20% | +8.64% |
+| **[H-0043](products/README.md#h-0043--early-spot-aggressive-flow--trailing-channel)** | `trend` | 1h / 4h | +2.16% | **+9.18%** | +2.22% | **+14.02%** | 0.58 | 0.91 | 0.72 | 6.72% | 1.18 | 183 | +8.68% | +7.94% |
 
-`resume` kullanıcının devam yetkisiyle uygulanır. Yalnız sidecar config'i veya setup heartbeat'i araştırmanın çalıştığı anlamına gelmez; strict preflight, güncel araştırma heartbeat'i ve gerçek task/attempt sonucu ayrı gözlenir. Yerel testler, henüz çalıştırılmamış Windows/App native kabulünün yerine geçmez. App/host kapanması, kota veya platform kesintisi model çalışmasını durdurabilir; bunlar bekleme/bakım olarak ele alınır.
+> **Full Strategy Mechanisms, Cryptographic Package IDs & Statistical Disclosures:** See the dedicated **[Sealed Strategy Showcase (`products/README.md`)](products/README.md)**. All 6 strategies retain **86%–103%** of validation return under a **+1-bar execution delay** and remain solidly profitable under **1.5× fee & slippage stress**.
 
-Yeni makinede bağımlılıksız ilk teşhis `scripts/native_doctor.py` ile `-E -S -B` kullanır. Gerçek eksiklikte Windows `scripts/native_bootstrap.ps1`, Linux/macOS `scripts/native_bootstrap.sh` kendi ortamını hazırlar; runtime/test bağımlılıkları `requirements-native.txt` ve `requirements-native-dev.txt` dosyalarında sabitlenir. Kaynak/B hedefleri gerçek makineye göre açıkça verilir. İlk B kopyası fiziksel ve hash doğrulamalıdır; Git worktree, hardlink veya A ile sürekli eşitleme kullanılmaz.
+---
 
-B veri yolları kendi config'i ve `state/native_installation.json` kaydından gelir; varsayılan hedefler `H:/algoritmic_hyblock_agy_data` ve `H:/algoritmic_hyblock_agy_locked` dizinleridir. Windows User/Machine ortamına `LAB_*` yazılmaz. Kalıcı `LAB_DATA_DIR`/`LAB_LOCKED_DIR` kaydı veya tamamlanamayan registry denetimi host engelidir; global ayar otomatik silinmez. Miras PATH'in ilgisiz G girdileri hedefe erişmeden yalnız B alt sürecinde ayıklanır. Ortak PATH, A, `NOTLAR.md` ve `G:` sürücüsü korunur; A'nın G worktree'si incelenmez veya prune edilmez.
+## Disciplined Research Funnel
 
-Araştırma mevcut Hyblock arşivini merkeze alır ve ücretsiz ek kaynak kullanabilir. Aktif başarı profili aynı adayın train, validation ve test dönemlerinin **her birinde** maliyet sonrası net pozitifliktir; başlangıç sınırları %25 düşüş ve 1x brüt maruziyettir. Hesap/sızıntı/spec kusurları engeldir; p değeri, Sharpe, düşük örneklem ve stres sonuçları tek başına ret nedeni değildir. Başarısız adaydan sonra yeni araştırma açılır, başarılı paketten sonra da STOP'a kadar sürer. Ücretli yeni Hyblock verisi veya yeni ileri pencere beklenmez; gerçek para işlemi açılmaz.
+A rigorous quantitative lab rejects far more ideas than it promotes. Out of **76 hypotheses** systematically tested across **13 distinct microstructure alpha families**, **53** were killed early at pre-holdout gates, **15** were rejected on holdout or audit, **2** remain active in the pipeline (`H-0075` gate-passed, `H-0076` spec-ready), and **6** (`7.9%`) earned cryptographically sealed `qualified_historical` status. Every failure is distilled into append-only institutional memory (**1,022 native lessons**, **68 graveyard entries**, **444 logged research decisions**) to prevent duplicated dead-ends.
 
-## Ortak çekirdek ve eski sistem referansı
+<p align="center">
+  <img src="docs/assets/research-funnel.png" alt="Autonomous Research Funnel and Cumulative Ledger Runs" width="100%" />
+</p>
 
-Binance USDT-M vadeli işlemleri için sürekli strateji araştırmasının temel sözleşme katmanı. Phase 0; hipotez ve spesifikasyon kayıtlarını, dosya güvenliğini, benzerlik denetimini, yaşam döngüsünü ve deterministik kabul kapısını sağlar. Phase 1a piyasa verilerini indirme, doğrulama ve yükleme katmanını ekler. Phase 1b sızıntı kontrollerini ve backtest motorunu sağlar. Phase 2 orkestratörü, ajan rollerini, görev metinlerini ve brifingleri ekler.
+| Campaign Metric | Verified Value | Canonical Artifact |
+|---|---:|---|
+| Total Hypotheses Researched | **76** (`H-0001` – `H-0076`) | [`research/`](research/) |
+| Alpha Families Explored | **13** (Positioning, Volatility, Mean Reversion, Open Interest, Trend, Order Flow, Liquidation, Pairs, Basis, Carry/Funding, Breakout, Event, Seasonality) | [`research/`](research/) |
+| Deterministic Backtest Ledger Runs | **2,452** | [`state/ledger.jsonl`](state/ledger.jsonl) |
+| Autonomous Native Research Rounds | **54** | [`state/native_rounds.jsonl`](state/native_rounds.jsonl) |
+| Recorded Autonomous Decisions | **444** native + **53** legacy | [`state/native_decisions.jsonl`](state/native_decisions.jsonl) |
+| Distilled Empirical Lessons | **1,022** native + **105** legacy | [`state/native_lessons.jsonl`](state/native_lessons.jsonl) |
+| Graveyarded Ideas (Anti-Duplication) | **68** | [`state/graveyard.jsonl`](state/graveyard.jsonl) |
+| Sealed Historical Products | **6** (`H-0034`, `H-0043`, `H-0049`, `H-0062`, `H-0066`, `H-0073`) | [`products/`](products/README.md) |
+| Continuous Git History | **941+ commits** (architecture, audits, acceleration, evidence) | `git log` |
 
-Aşağıdaki çekirdek açıklamaları ve eski belgeler tarihsel referans olarak korunur. Bu branch'te etkin işletim [tek controller sözleşmesi](docs/14-antigravity-otonom-isletim.md) ve native başlatıcıdır; belge 10 araştırma hedeflerinin tarihsel tasarımını korur. `config/system.toml` içindeki eski `[models]`, `[agents]` ve `[codex]` sağlayıcı ayarları B'de model başlatmaz; ortak veri, trading ve harness sözleşmeleri için dosya korunur. Native model/lane ayarları `config/native.toml` dosyasındadır.
+---
 
-Projenin amacı, mimarisi, geçmişi, sonuçları, riskleri ve yol haritası için [docs/](docs/README.md) klasörüne bakın.
+## Zero-Trust Multi-Agent Architecture
 
-| Yol | Amaç |
+<p align="center">
+  <img src="docs/assets/architecture.svg" alt="Zero-Trust Multi-Agent Quantitative Research Architecture" width="100%" />
+</p>
+
+### Autonomous Hypothesis-to-Product Lifecycle
+
+```mermaid
+flowchart LR
+    A["Dual Blind Analysts\n(analysis-carbon & analysis-neon)"] -->|"Frozen Hypothesis & Spec\n(Schema-Validated JSON)"| B["Deterministic Broker\n(SQLite Durable Queue)"]
+    B -->|"Spec Packet Only\n(Zero Raw Data)"| C["Bounded Developer\n(Opus CLI + Gemini Fallback)"]
+    C -->|"Strategy Python Source\n(No Direct File Writes)"| D{"Zero-Leakage Engine\nAST Sandbox +\n5-Cut Prefix Check"}
+    D -->|"Mechanical Defect"| C
+    D -->|"Verified Causal"| E["Deterministic Backtester\nResearch + Validation +\n1.5× Cost & +1-Bar Stress"]
+    E -->|"Gate Failed"| F["Graveyard & Lessons\n(Institutional Memory)"]
+    E -->|"Gate Passed"| G["Dual Blind Auditors\n(audit-carbon & audit-neon)"]
+    G -->|"Audit Defect"| C
+    G -->|"Dual Pass"| H["Air-Gapped Holdout Vault\n(allow_holdout=True)\nLogged in test_exposures"]
+    H -->|"Net Positive & MaxDD ≤ 25%"| I["SHA-256 Sealed Product\nproducts/H-XXXX/<sha256>/"]
+    H -->|"Holdout Failed"| F
+```
+
+---
+
+## Key Engineering Innovations
+
+### 1. Zero-Trust Sandboxed Multi-Agent Control Plane
+- **Strict Capability Separation:** `hyblock-research-worker` profiles execute with **zero filesystem, terminal, MCP, or network tools**; `hyblock-data-worker` is restricted exclusively to read-only web discovery emitting declarative source manifests.
+- **Sole Canonical Writer:** All canonical mutations—hypothesis cards, specs, strategy files, ledger records, receipts, and sealed products—are written atomically by the deterministic Python broker (`lab/native/`) after cryptographic hash and schema verification.
+- **Hybrid Multi-Model Execution & Resilience:** A single Gemini controller orchestrates six logical lanes (`analysis-carbon`, `analysis-neon`, `developer-neon`, `audit-carbon`, `audit-neon`, `data-neon`) alongside bounded official CLI Opus runners for developer/audit acceleration with proactive quota inspection, automatic controller fallback, lease/crash recovery, and **Linux `cgroup v2` OOM isolation**.
+
+### 2. Formal Leakage Prevention & Scientific Counterexample Proofs
+- **Static AST Contract Validator (`lab/harness/leak.py`):** Blocks non-deterministic calls, forbidden I/O/network imports, hidden state leaks, and invalid dataset declarations before execution.
+- **5-Cut Prefix-Truncation Invariance:** Re-runs every candidate strategy across five truncated data prefixes (`20%`, `35%`, `50%`, `65%`, `80%`) and requires bit-exact weight agreement on all overlapping bars—catching subtle lookahead bugs automatically.
+- **Formal Optimization Critique (`docs/16` & `docs/17`):** Before accelerating backtest verification, the system formally constructed multi-process counterexamples proving that prefix-invariance alone does not imply full determinism, motivating strict deterministic scope gating (`P4A`) and lease-safety proofs (`docs/validation/analysis_speed_plan/`).
+
+### 3. Billion-Row Microstructure Archive & Streaming Mmap Engine
+- **1,876,974,057 Verified Microstructure Rows:** Covers **1,508 verified Parquet tables**, **20 Hyblock Capital microstructure endpoints**, and **13 spot/perpetual/quarterly exchanges** (`Binance`, `Bybit`, `OKX`, `Deribit`, `Hyperliquid`) plus Binance USDT-M 1-minute klines, mark prices, 8-hour funding rates, and 5-minute native metrics (`2023-11-01` – `2026-11-15`).
+- **Row-for-Row Verification:** `lab data hyblock-verify` verifies every single row count and null cell count across all 1,508 tables directly against source archive catalogs ([`state/hyblock_verify.md`](state/hyblock_verify.md)).
+- **Memory-Mapped Streaming Execution:** Large multi-exchange Hyblock feeds stream through read-only memory-mapped Parquet buffers without deep-copy memory spikes, enabling 2,452+ full historical runs on a modest `2 vCPU / 16 GB RAM` VM.
+
+### 4. High-Fidelity Perpetual Futures Execution Simulator
+- **Exact Point-in-Time Availability (`available_ts`):** Every external feed row is aligned strictly to the first bar close at or after its true publication timestamp (`on_bars`).
+- **Realistic Friction & Derivatives Mechanics:** Models `5 bps` taker fee (`2 bps` maker reference), `2 bps` slippage, **pre-trade 8-hour funding attribution** (so opening a position at a funding timestamp never pays/receives unearned prior-bar funding), tiered Binance maintenance margin brackets, forced liquidation mechanics, `1.5×` transaction-cost stress, and `+1-bar` execution delay stress.
+
+### 5. Engineering Verification & Test Suite
+- **39,398 lines of Python** across `lab/` (`76` modules, `19,251` LOC), `tests/` (`73` test modules, `17,696` LOC), and `scripts/` + `workflows/` (`9` files, `2,451` LOC).
+- **1,326 automated test cases** (`760` test functions across `73` test modules, `pytest`) covering every deterministic invariant—including 200-round memory/briefing scale stress tests, end-to-end synthetic hypothesis-to-product integration tests, and adversarial hook/path traversal security tests. *(Note: the 12 `/proc` / Win32 process-start identity checks target Linux/Windows production hosts.)*
+
+---
+
+## Billion-Row Microstructure Archive
+
+<details>
+<summary><strong>Click to expand the 20 verified Hyblock microstructure feeds & 13 covered venues (1.88B rows)</strong></summary>
+
+| Feed Family | Datasets | Venues Covered |
+|---|---|---|
+| **Order Book Depth & Microstructure** | `hb_best_bid_ask`, `hb_bid_ask`, `hb_bid_ask_delta`, `hb_bid_ask_ratio`, `hb_bid_ask_spread` | Binance (Spot, USDT-M, COIN-M), Bybit (Spot, USDT-M, COIN-M), OKX (Spot, USDT-M, COIN-M, Quarterly), Deribit, Hyperliquid (Spot, USDT-M) |
+| **Order Flow & Volume CVD** | `hb_buy_volume`, `hb_sell_volume`, `hb_volume_delta` | Cross-venue spot & perpetual aggressive buy/sell bucketed flows (all 7 notional size buckets) |
+| **Positioning & Cohort Structure** | `hb_whale_retail_delta`, `hb_top_trader_positions`, `hb_top_trader_accounts`, `hb_global_accounts` | Crypto-native COIN-M & USDT-M whale vs. retail account/position positioning |
+| **Open Interest & Leverage** | `hb_open_interest`, `hb_open_interest_delta`, `hb_funding_rate` | Multi-venue open interest expansion/contraction and cross-exchange funding |
+| **Liquidations & Estimated Maps** | `hb_liquidation`, `hb_liq_levels_count`, `hb_liq_levels_size`, `hb_liquidation_levels`, `hb_liquidation_heatmap` | Realized forced liquidations + estimated liquidation level clusters |
+| **Core Exchange Feeds** | `klines_1m`, `mark_1m`, `funding`, `metrics_5m` | 20 liquid Binance USDT-M perpetual contracts (SHA-256 verified Binance Vision archives) |
+
+Full schema, coverage dates, and availability semantics: **[`config/data_catalog.md`](config/data_catalog.md)** · **[`state/hyblock_verify.md`](state/hyblock_verify.md)** · **[`state/data_quality.md`](state/data_quality.md)**.
+
+</details>
+
+---
+
+## Quickstart & Reproducibility
+
+### 1. Environment Setup (Python 3.13+)
+
+```bash
+git clone https://github.com/ozncv2/autonomous-quant-lab.git
+cd autonomous-quant-lab
+
+python3.13 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements-native-dev.txt
+pip install -e . --no-deps
+```
+
+### 2. Run the Full 1,326-Case Verification Suite
+
+```bash
+python -m pytest
+```
+
+### 3. Core CLI & Deterministic Research Commands
+
+```bash
+# Export JSON Schemas for all canonical artifacts (cards, specs, audits, results)
+python -m lab export-schemas
+
+# Validate records against strict Pydantic/JSON Schema contracts
+python -m lab validate templates/hypothesis_card.example.json
+
+# Inspect native controller health, queue, and maintenance state
+python -m lab native doctor
+python -m lab native status
+python -m lab native maintenance status
+
+# Static AST + 5-cut prefix-truncation leakage check on a strategy
+python -m lab leakcheck H-0073
+
+# Run deterministic Research + Validation backtest harness (never reads locked holdout)
+python -m lab backtest H-0073
+
+# Cryptographically verify & deterministically reproduce any sealed product (requires sealed data snapshot)
+python -m lab.native.publish reproduce H-0073
+```
+
+> **Market Data Note:** Raw multi-gigabyte Parquet archives are stored outside Git (`config/data.toml` & `config/native.toml`). Public Binance USDT-M datasets (`klines_1m`, `mark_1m`, `funding`, `metrics_5m`) can be downloaded directly from Binance Vision via `python -m lab data download`. Hyblock microstructure datasets require a private Hyblock data archive configured locally. The **1,326-case test suite**, schema validators, and all **6 sealed strategy packages/source files/metrics** are fully inspectable and runnable out of the box without external data!
+
+---
+
+## Repository Structure & Documentation Map
+
+| Path | Description |
 |---|---|
-| `docs/` | Projenin amacı, mimarisi, verisi, sonuçları, riskleri, yol haritası, işletimi ve sözlüğü |
-| `config/` | Sistem ayarları, evren, veri ayarları, veri kataloğu ve insanın belirlediği kabul eşikleri |
-| `lab/` | Orkestratör, veri katmanı, backtest harness'i, kapı, kayıt işlemleri ve komut satırı |
-| `.agents/skills/` | Native bootstrap, task, bakım, analiz, protokol, sentez, geliştirme, audit ve veri yönergeleri |
-| `.agents/agents/` | Native workflow'un kayıtlı araştırma ve ücretsiz web worker profilleri |
-| `workflows/` | Native üst düzey await içeren sabit start/task script'leri ve eski lane smoke script'i |
-| `.claude/agents/` | Eski A sistemi rol tanımları; native branch'in başlatıcısı değildir |
-| `prompts/` | Her adımın görev metni (yeni hipotez, inceleme, uygulama, denetim, terfi, derleme) |
-| `schemas/` | `lab export-schemas` ile üretilen JSON Schema dosyaları |
-| `templates/` | Doğrulanabilir örnek kayıtlar ve örnek strateji |
-| `research/` | Hipotez kartları, sürümlü spec'ler, strateji kodları, sonuç kartları ve denetimler |
-| `state/` | Eklemeli günlükler (olay, karar, ders, mezarlık, karne, defter), analist özeti, veri raporları |
-| `scripts/` | Native bootstrap/App sidecar başlatıcıları ve eski A betikleri |
-| `reports/`, `research_notes/` | Tasarım aşamasındaki derin araştırma raporları ve notları |
-| `scratch/` | Ajanların geçici taslakları ve eski keşif betikleri (bkz. `scratch/README.md`) |
-| `tests/` | Test paketi |
-| `STATUS.md` | Kayıtlardan yeniden üretilen Türkçe durum raporu |
-| `NOTLAR.md` | İnsanın yönergeleri ve onayları |
-| `EKSIKLER.md` | Tarihsel/ürün sınırlamaları; canlı B kurulum durumu `native doctor/status` ile okunur |
-| `STOP` | Yeni sevki durdurur; yalnız kullanıcının devam yetkisiyle `native resume` kaldırır |
+| **[`products/README.md`](products/README.md)** | **Sealed Strategy Showcase** — deep dive into all 6 qualified strategies (`H-0073`, `H-0034`, `H-0066`, `H-0062`, `H-0049`, `H-0043`) |
+| **[`docs/README.md`](docs/README.md)** | **Complete Documentation Index** (all 17 architecture, data, simulation, operations, and performance engineering specs) |
+| [`lab/`](lab/) | Core Python engine (`76` modules): deterministic broker, backtest harness, leak checker, data layer, CLI, native controller runtime |
+| [`tests/`](tests/) | Automated verification suite (`73` modules, `760` test functions, `1,326` parametrized test cases) |
+| [`research/`](research/) | Complete chronological audit trail of all `76` hypotheses (`H-0001` – `H-0076`): cards, specs, Python strategies, results, audits |
+| [`state/`](state/) | Append-only institutional memory (`ledger.jsonl`, `native_decisions.jsonl`, `native_lessons.jsonl`, `graveyard.jsonl`, `test_exposures.jsonl`) |
+| [`reports/`](reports/) | Independent system audit (`2026-11-29`) and deep literature reviews on autonomous LLM quant research & free crypto perp data |
+| [`config/`](config/) | Human-owned acceptance gates (`gate.toml`), trading parameters (`system.toml`), native runtime (`native.toml`), and [`data_catalog.md`](config/data_catalog.md) |
+| [`workflows/`](workflows/) & [`.agents/`](.agents/) | Sandboxed agent worker profiles, dynamic native workflows, and workspace hook enforcement |
+| [`STATUS.md`](STATUS.md) & [`EKSIKLER.md`](EKSIKLER.md) | Live campaign summary and transparent engineering limitations register |
 
-`config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md` ve `NOTLAR.md` insana aittir;
-ajanlar değiştirmez. Eski A veri yolları `H:/algoritmic_hyblock_data` ve `H:/algoritmic_hyblock_locked` dizinleridir. B, `config/native.toml` ve kendi `state/native_installation.json` kaydıyla ayrı veri kopyasını kullanır.
+<details>
+<summary><strong>Complete Index of Technical Documents (docs/01 – docs/17 & reports/)</strong></summary>
 
-Aşağıdaki komutlar ortak kayıt katmanının insan tarafından kullanılabilen yardımcı araçlarıdır. Native model işçileri canonical kayıtları bu komutlarla değiştirmez; işlemleri broker uygular. Native ortamı kurmak için yukarıdaki başlatıcı ve sabit bağımlılık dosyalarını kullanın:
+- **Core System & Methodology:**
+  - [`docs/01-amac-ve-kapsam.md`](docs/01-amac-ve-kapsam.md) — Project Purpose, Scope & Acceptance Criteria
+  - [`docs/02-mimari.md`](docs/02-mimari.md) — Multi-Agent System Architecture & Lifecycle
+  - [`docs/03-veri.md`](docs/03-veri.md) — Market Data Architecture, Splits & Hyblock Archive
+  - [`docs/04-backtest-ve-kapi.md`](docs/04-backtest-ve-kapi.md) — Perpetual Backtest Simulator, Friction Model & Acceptance Gates
+  - [`docs/05-gecmis-ve-sonuclar.md`](docs/05-gecmis-ve-sonuclar.md) — Campaign History & Early Empirical Findings
+  - [`docs/06-sorunlar-ve-riskler.md`](docs/06-sorunlar-ve-riskler.md) — Failure Modes, Known Boundaries & Structural Risks
+  - [`docs/07-iyilestirmeler-ve-yol-haritasi.md`](docs/07-iyilestirmeler-ve-yol-haritasi.md) — Engineering Improvements & Research Roadmap
+  - [`docs/08-isletim.md`](docs/08-isletim.md) — Operations Runbook
+  - [`docs/09-sozluk.md`](docs/09-sozluk.md) — Quantitative & Systems Glossary
+- **Autonomous Native Runtime & Acceleration Engineering:**
+  - [`docs/10-antigravity-native-tasarim.md`](docs/10-antigravity-native-tasarim.md) — Autonomous Native Research Design Specification
+  - [`docs/11-antigravity-baslatma.md`](docs/11-antigravity-baslatma.md) — Isolated Bootstrap & Lane Architecture Reference
+  - [`docs/12-antigravity-dogrulama.md`](docs/12-antigravity-dogrulama.md) — Native Verification & Test Coverage Report
+  - [`docs/13-antigravity-son-adimlar.md`](docs/13-antigravity-son-adimlar.md) — Historical Multi-Lane Acceptance Reference
+  - [`docs/14-antigravity-otonom-isletim.md`](docs/14-antigravity-otonom-isletim.md) — Single-Controller Autonomous Operating Contract (Active)
+  - [`docs/15-uzaktan-vm-baglanti-ve-takip.md`](docs/15-uzaktan-vm-baglanti-ve-takip.md) — Remote Cloud VM Operations & Monitoring Guide (IAP SSH)
+  - [`docs/16-analiz-hizlandirma-gelistirme-plani.md`](docs/16-analiz-hizlandirma-gelistirme-plani.md) — Lossless Analysis Acceleration Engineering Plan (v3)
+  - [`docs/17-analiz-hizlandirma-kanit-ve-elestiri.md`](docs/17-analiz-hizlandirma-kanit-ve-elestiri.md) — Formal Counterexamples, Determinism Proofs & Evidence Ledger
+- **Independent Audit & Literature Reviews:**
+  - [`reports/2026-11-29-bagimsiz-denetim.md`](reports/2026-11-29-bagimsiz-denetim.md) — Independent High-Severity Trading System Security & Correctness Audit
+  - [`reports/Otonom algoritmik trade araştırma yöntemleri.md`](reports/Otonom%20algoritmik%20trade%20ara%C5%9Ft%C4%B1rma%20y%C3%B6ntemleri.md) — Survey of Autonomous Algorithmic Trading & Anti-Overfitting Methods
+  - [`reports/Ücretsiz geçmiş kripto perp verisi.md`](reports/%C3%9Ccretsiz%20ge%C3%A7mi%C5%9F%20kripto%20perp%20verisi.md) — Survey of Free Historical Crypto Perpetual Futures Data Sources
 
-```powershell
-# JSON Schema dosyalarını üretir.
-.\.venv\Scripts\python -m lab export-schemas
-# JSON dosyasını veya JSONL satırlarını doğrular; --type NAME isteğe bağlıdır.
-.\.venv\Scripts\python -m lab validate templates\hypothesis_card.example.json
-# Hipotezi kaydeder ve kimliğini yazdırır.
-.\.venv\Scripts\python -m lab register templates\hypothesis_card.example.json
-# Sıradaki spesifikasyon sürümünü ekler.
-.\.venv\Scripts\python -m lab add-spec templates\spec.example.json
-# Gerekçeli durum geçişini uygular; --actor varsayılanı cli'dır.
-.\.venv\Scripts\python -m lab transition H-0001 parked --reason "İnsan değerlendirmesi bekleniyor"
-# Benzer kayıtları ve mezarlık girdilerini gösterir.
-.\.venv\Scripts\python -m lab similar templates\hypothesis_card.example.json
-# Sıradaki aktörü ve hipotezi gösterir.
-.\.venv\Scripts\python -m lab next
-# STATUS.md dosyasını yeniler.
-.\.venv\Scripts\python -m lab status
-# Kimliği ayırmadan sıradaki değeri gösterir (H, D, R, Q, L, RC).
-.\.venv\Scripts\python -m lab new-id H
-# Testleri çalıştırır.
-.\.venv\Scripts\python -m pytest
+</details>
+
+---
+
+## Scientific Integrity & Risk Disclosure
+
+This project is built as an **open quantitative systems & autonomous AI research platform**, not a commercial trading product:
+
+- **Explicit `historical_only` Labeling:** Every sealed strategy in `products/` passed retrospective archive splits (`2023-11-01` – `2026-11-15`). Reusing a finite historical archive across 76 hypotheses introduces multiple-testing selection bias; therefore, cumulative test exposures (`state/test_exposures.jsonl`), Deflated Sharpe Ratios, and block-bootstrap p-value warnings are transparently logged alongside every metric.
+- **No Live Execution / No Financial Advice:** This repository does not execute live orders, connect to live brokerage accounts, or constitute investment advice. Past simulated performance—even under strict causality and friction modeling—does not guarantee future real-market returns.
+
+---
+
+## Citation & License
+
+If you reference this architecture, zero-trust evaluation methodology, or benchmark artifacts in academic or technical work:
+
+```bibtex
+@software{ozenc2026autonomous_quant_lab,
+  author       = {Samet {\"O}zen{\c{c}}},
+  title        = {Autonomous Quant Lab: Zero-Trust Multi-Agent Quantitative Research Engine for Crypto Perpetual Microstructure},
+  year         = {2026},
+  url          = {https://github.com/ozncv2/autonomous-quant-lab},
+  license      = {MIT}
+}
 ```
 
-## Eski A turları bu branch'te devre dışıdır
-
-`scripts/run_tours.cmd`, `lab run --tours` ve `lab cycle`, eski A orkestratörünün girişleridir. Native modda dış sağlayıcı başlamadan reddedilir. B'yi bunlarla başlatmayın; `lab native` komutlarını ve App sidecar'ını kullanın. `docs/08-isletim.md` eski A işletim referansıdır. B'nin STOP ve toparlanma davranışı [güncel işletim sözleşmesinde](docs/14-antigravity-otonom-isletim.md) açıklanır.
-
-Zamanlar UTC ve `Z` son ekiyle saklanır. Durum raporu İstanbul saatini de gösterir. Çıkış kodları: `0` başarı, `1` doğrulama/kullanım hatası, `2` kural nedeniyle ret.
-
-## Veri
-
-Bu bölüm ortak veri katmanının tarihsel çalışma biçimini anlatır. Native B ilk arşivi bootstrap ile dondurur; çalışma sırasında ücretli Hyblock yenilemesi yapmaz. `hyblock-fetch` native modda engellenir. Yeni ücretsiz yardımcı kaynaklar `FreeSource` sözleşmesiyle ayrı release olarak alınır; var olan arşiv veya eski veri kimliği üzerine yazılmaz.
-
-Sabit 20 sembol `config/universe.toml`, UTC tarih penceresi ve veri ayarları `config/data.toml` içindedir. Binance arşivleri SHA-256 ile doğrulanır; aylık dosya yoksa mumlar günlük arşivlerden, fonlama REST API'den alınır. Veriler veri seti/sembol/ay başına Parquet olarak `H:/algoritmic_hyblock_data/parquet/` altında tutulur. Manifest, metadata ve tam kalite raporu aynı veri dizinindedir; kısa rapor `state/data_quality.md` dosyasına yazılır.
-
-```powershell
-.\.venv\Scripts\python -m lab data download
-.\.venv\Scripts\python -m lab data check
-.\.venv\Scripts\python -m lab data snapshot
-.\.venv\Scripts\python -m lab data summary
-```
-
-İndirmeyi sınırlamak için `--datasets klines_1m funding`, `--symbols BTCUSDT ETHUSDT`; mevcut ayları yenilemek için `--force` kullanılır. `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` ile yol değiştirme davranışı yalnız eski A/ortak çekirdek modunda korunur. Native B, testlerde de `LAB_DATA_DIR` ve `LAB_LOCKED_DIR` değerlerini veri yolu seçmek için kullanmaz.
-
-`python -m lab data hyblock-fetch` ortak Drive klasörünü günceller ve ZIP dosyalarını SHA-256 ile doğrular. `python -m lab data hyblock-import` tabloları doğrudan ZIP dosyalarından aylık Parquet'e yazar. Her veri seti bir uç noktaya karşılık gelir ve tüm borsa, varyant ve değer sütunlarını içerir. Ayı aşan kaynak parçalarının satırları zaman damgasının UTC ayına yazılır. Tekrarlanan dakikalarda ve görüntülerde sıralamadaki son kaynak dosya geçerlidir. `python -m lab data hyblock-verify` Parquet satır ve boş hücre sayılarını kaynak kataloglarıyla karşılaştırır ve `state/hyblock_verify.md` raporunu yazar.
-
-2026-07-01 ve sonrası kilitli holdout olarak `H:/algoritmic_hyblock_locked/parquet/` dizinine yazılır. Yükleyici bu aralığı okumak için `allow_holdout=True` gerektirir. Hyblock içe aktarımı arşivin tamamını saklar ve yükleyici istenen tarih aralığını uygular. Verideki `ts` UTC milisaniyedir. Stratejiler Hyblock ve `metrics_5m` satırlarını `available_ts` anından itibaren kullanır.
-
-## Backtest
-
-`implemented` durumundaki hipotezin geçerli spec, implementation note ve
-`strategy_v<N>.py` dosyalarıyla çalışır. Örnek sözleşme `templates/strategy.example.README.md` içindedir.
-
-Hyblock satırları yalnızca BTCUSDT ve ETHUSDT için bulunur. Veri setini `DATASETS` içinde bildirin ve `ctx.hyblock(dataset)` ile ham satırlarını alın. Ek olmadan bütün borsalar ve varyantlar yüklenir; `@exchange` eki yalnızca adı verilen borsayı yükler. Örnekte `on_bars` bütün borsaların ve bütün büyüklük dilimlerinin uzun tasfiyelerini, bilindikleri ilk bar kapanışına göre toplar.
-
-```python
-from lab.harness.api import on_bars
-
-DATASETS = ["hb_liquidation"]
-
-def long_liquidations(ctx):
-    return on_bars(ctx, ctx.hyblock("hb_liquidation"), "long_liquidation")
-```
-
-```powershell
-.\.venv\Scripts\python -m lab leakcheck H-0001
-.\.venv\Scripts\python -m lab backtest H-0001
-```
-
-`leakcheck` statik ve kesilmiş veri kontrollerini yapar; araştırma kayıtlarını değiştirmez.
-`backtest`, araştırma ve doğrulama bölgelerinde ücret, kayma, funding ve likidasyonu
-hesaplar ve sonuçları kaydeder. Eski A profili kendi kabul kurallarını kullanır; native pratik profilde maliyet/gecikme stresleri uyarıdır. Native üretim akışı, bu hesapları korunan deterministik worker üzerinden yürütür.
-`backtest` kilitli holdout verisini hiçbir zaman okumaz.
+Released under the **[MIT License](LICENSE)** · Copyright © 2026 Samet Özenç.

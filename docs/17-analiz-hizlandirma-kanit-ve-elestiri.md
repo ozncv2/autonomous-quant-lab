@@ -1,152 +1,152 @@
-# Analiz hızlandırma planı — kanıt ve bağımsız eleştiri kaydı
+# Analysis Acceleration Plan — Evidence and Independent Critique Record
 
-**Tarih:** 3 Aralık 2026 (Europe/Istanbul)  
-**İlgili plan:** [Geliştirme planı v3](16-analiz-hizlandirma-gelistirme-plani.md)  
-**Kaynak sürümü:** [f7157b7f42cd3993ba3ecf67f291fd1e94653300](https://github.com/ozncv2/algoritmic_hyblock/tree/f7157b7f42cd3993ba3ecf67f291fd1e94653300)  
-**V3 yeniden kontrolü:** [03bbe077928292a195b669bb5a84f874ff32739d](https://github.com/ozncv2/algoritmic_hyblock/tree/03bbe077928292a195b669bb5a84f874ff32739d), manifestteki 185 dosya değişmemiş.
-**Kapsam:** Kaynak incelemesi, mevcut sözleşme regresyonları, sentetik karşıörnekler ve geliştirme tasarımının karşılıklı eleştirisi. V3 düzeltmeleri ve iki yeni probe §10'da. Yeni optimizasyon implementasyonu, canlı native App kabulü veya VM hız benchmark'ı değildir.
+**Date:** December 3, 2026 (Europe/Istanbul)  
+**Related plan:** [Development Plan v3](16-analiz-hizlandirma-gelistirme-plani.md)  
+**Source revision:** [f7157b7f42cd3993ba3ecf67f291fd1e94653300](https://github.com/ozncv2/algoritmic_hyblock/tree/f7157b7f42cd3993ba3ecf67f291fd1e94653300)  
+**V3 re-verification:** [03bbe077928292a195b669bb5a84f874ff32739d](https://github.com/ozncv2/algoritmic_hyblock/tree/03bbe077928292a195b669bb5a84f874ff32739d); all 185 files in the manifest remain unchanged.  
+**Scope:** Source inspection, existing contract regressions, synthetic counterexamples, and adversarial peer review of the engineering design. V3 corrections and two new probes are documented in §10. This record is not a new optimization implementation, live native App acceptance, or VM speed benchmark.
 
-## 1. Sonuç ve kanıt sınıfları
+## 1. Conclusions and Evidence Classes
 
-V2'de genel iki _checks çağrısını bire indirmek ve keyfi strateji hesaplarını paylaşmak ilk üretim kapsamından çıkarılmıştı. Üç tasarım alanı farklı üç eleştirmen tarafından incelendi. Son kullanıcı eleştirisi üzerine yapılan V3 incelemesi, normal P1 için ek harici final/idle şartının gereksiz olduğunu doğruladı; bu şart kaldırıldı. P4A kapsamı belirli, desteklenmeyen kaynağı eski yola gönderen koşullu geliştirme olarak geri alındı. Önceki karşıörnekler bütün P4A seçeneklerinin yasaklanması veya geçmiş kalite kaybı iddiası değildir. V2 bulguları ve test sonuçları tarihsel kanıt olarak korunur; güncel kararlar §10 ve plan v3'tedir.
+In V2, collapsing the general two `_checks` invocations into one and sharing arbitrary strategy computations were excluded from initial production scope. Three design areas were reviewed by three independent critics. Following a V3 review triggered by user critique, we confirmed that an additional external final/idle requirement is unnecessary for normal P1 execution and removed it. P4A was reinstated as a conditional development item with an explicitly bounded eligibility scope that routes unsupported sources to the legacy path. Prior counterexamples neither impose a blanket ban on all P4A options nor assert historical quality degradation. V2 findings and test results are preserved as historical evidence; current decisions reside in §10 and Plan v3.
 
-| Kanıt sınıfı | Gerçekte yapılan |
+| Evidence Class | What Was Actually Executed |
 |---|---|
-| Kaynak doğrulaması | 185 kaynak/config/workflow/skill/test dosyasının yerel byte içeriği pinli Git tree blob kimlikleriyle karşılaştırıldı; eksik/farklı dosya yok |
-| Mevcut regresyon | 12 test modülünde **397 passed**, 0 failed, 0 error, 0 skipped; 57,61 saniye |
-| Hesap karşıörneği | Gerçek validator'larla 8 ayrı süreç; dört üst seviye kanıt koşulu doğru; bağımsız tekrar aynı sonuçları verdi |
-| Lease karşıörneği | Gerçek NativeQueue fonksiyonlarıyla durable-but-unaccepted sonucun lease sonrası reddi yeniden üretildi |
-| Kullanıcı/VM raporu | 32,65 saatlik süreler, 42 worker, 12 GiB/OOM bilgisi kullanıcı tarafından sağlandı; burada bağımsız VM gözlemi yapılmadı |
-| Canlı kabul bekleyen | P1 mevcut receipt modeliyle gerçek join/hata izolasyonu/kesinti recovery; VM kaynak/hız ölçümü |
-| Koşullu geliştirme | P4A destek kapsamı/uygunluk ve aynı kalan kontroller/freeze/lifecycle kabulü; henüz uygulanmadı |
-| Üretim kapsamı dışında | Koşulsuz P4A, P4B ağırlık paylaşımı, keyfi prepare API; P6 bilimsel açılış koşulu çözülene kadar ek admission |
+| Source verification | Local byte contents of all 185 source/config/workflow/skill/test files were compared against pinned Git tree blob IDs; zero missing or mismatched files |
+| Existing regressions | Across 12 test modules: **397 passed**, 0 failed, 0 error, 0 skipped; 57.61 seconds |
+| Compute counterexample | 8 separate processes using real validators; all four top-level proof assertions passed; independent reruns reproduced identical results |
+| Lease counterexample | Reproduced post-lease rejection of a durable-but-unaccepted result using real `NativeQueue` functions |
+| User/VM report | The 32.65-hour durations, 42 workers, and 12 GiB/OOM data were supplied by the user; no independent VM observation was conducted here |
+| Pending live acceptance | Real join/error isolation/interruption recovery under P1's existing receipt model; VM resource and speed measurements |
+| Conditional development | P4A supported scope/eligibility and preservation of remaining checks/freeze/lifecycle acceptance; not yet implemented |
+| Out of production scope | Unconditional P4A, P4B weight sharing, arbitrary `prepare` API; additional P6 admission until its scientific opening gate is resolved |
 
-**397 test, henüz yazılmamış batch/cache/repair implementasyonunun geçtiği anlamına gelmez.** Bu testler planın dayandığı mevcut davranışları sınar. Karşıörnekler yanlış teknik gerekçeleri çürütür; gelecekteki bütün stratejiler veya yeni implementasyon için evrensel doğruluk kanıtı değildir.
+**Passing 397 tests does not mean that unwritten batch/cache/repair implementations have passed.** These tests exercise the existing behaviors on which the plan relies. Counterexamples refute invalid technical justifications; they are not universal correctness proofs for all future strategies or new implementations.
 
-## 2. Ortam ve kaynak bütünlüğü
+## 2. Environment and Source Integrity
 
-Testler izole Linux inceleme ortamında Python 3.13.5 ile çalıştırıldı. Bağımlılıklar depodaki requirements-native-dev.txt ve requirements-native.txt pinleriyle eşleşti: NumPy 2.5.5, pandas 3.1.1, pyarrow 26.0.1, pydantic 2.14.4, pytest 9.2.0. Test koşucusunda üçüncü taraf pytest plugin autoload kapalıydı. Bu ortam kullanıcı VM'sinin kendisi değildir; VM'nin Python patch sürümü, App sürümü, cgroup veya iki vCPU performansı gözlenmiş sayılmaz.
+Tests were executed in an isolated Linux review environment using Python 3.13.5. Dependencies matched the pins in the repository's `requirements-native-dev.txt` and `requirements-native.txt`: NumPy 2.5.5, pandas 3.1.1, pyarrow 26.0.1, pydantic 2.14.4, and pytest 9.2.0. Third-party pytest plugin autoloading was disabled in the test runner. This environment is not the user's VM itself; the VM's Python patch version, App version, cgroup configuration, or two-vCPU performance cannot be treated as observed.
 
-Kaynak snapshot eksikleri tamamlandıktan sonra hash kontrolü yapıldı. İlk denemede alt süreçlerin -E seçeneği PYTHONPATH'i yok saydığı için bir launcher testi dependency bulamadı; kaynak kod değiştirilmeden izole venv kurularak giderildi. Aşağıdaki nihai JUnit raporu tam ve başarılı son koşumdur; başarısız ön koşum performans kazanımı veya runtime hatası olarak yorumlanmaz.
+Hash verification was performed after filling in missing files in the source snapshot. On the initial attempt, a launcher test failed to locate a dependency because child processes invoked with `-E` ignore `PYTHONPATH`; this was resolved by building an isolated venv without modifying source code. The final JUnit report below represents the complete, passing final run; the failed preliminary run is neither interpreted as a performance gain nor as a runtime bug.
 
-- [Pinli kaynak manifesti](validation/analysis_speed_plan/source_manifest.json): Git blob SHA, SHA-256 ve byte sayısı.
-- [Test özeti](validation/analysis_speed_plan/baseline_test_summary.json): modül bazında sayılar ve kapsam.
-- [Ham JUnit sonucu](validation/analysis_speed_plan/baseline_tests.xml): 397 testin tek tek kaydı.
+- [Pinned source manifest](validation/analysis_speed_plan/source_manifest.json): Git blob SHA, SHA-256, and byte count.
+- [Test summary](validation/analysis_speed_plan/baseline_test_summary.json): per-module counts and coverage.
+- [Raw JUnit output](validation/analysis_speed_plan/baseline_tests.xml): individual record of all 397 tests.
 
-Bu teslim yalnız docs altındaki plan, doğrulama araçları ve kanıt dosyalarını değiştirir. Araştırma/ledger/holdout verileri ile uygulama/config/workflow kaynakları değiştirilmez. Docs dosyaları mevcut source_identity/engine hash kapsamına girmez; bu sınır publisher'ın docs commit'ini otomatik gönderebildiği anlamına gelmez.
+This deliverable modifies only the plan, validation scripts, and evidence files under `docs/`. Research/ledger/holdout data and application/config/workflow source files remain untouched. Documentation files are outside the current `source_identity`/engine hash scope; this boundary does not imply that the publisher can automatically push docs commits.
 
-## 3. Çalıştırılan mevcut regresyonlar
+## 3. Existing Regressions Executed
 
-| Test modülü | Korunan sözleşme alanı |
+| Test Module | Protected Contract Area |
 |---|---|
-| test_harness_leak.py | Statik kurallar ve prefix/truncation kontrolü |
-| test_native_queue.py | Attempt, lease, terminal, sonuç kabulü ve kuyruk kimliği |
-| test_native_broker.py | Sevk, toplama, recovery, native taşıma sınırları |
-| test_native_pipeline.py | Aşama ilerlemesi ve tam bir kez uygulama |
-| test_native_worker.py | Trusted çalıştırma ve Hyblock kontrolleri |
-| test_native_publish.py | Git ancestry, izinli kapsam ve yayın toparlanması |
-| test_native_workflow.py | Workflow kimliği, tam bağlam ve sonuç/receipt |
-| test_native_hook.py | Controller ve worker araç/erişim sınırı |
-| test_native_maintenance.py | Bakım sahipliği ve busy sınırı |
-| test_native_controller.py | Gerçek kabul/source kimliği ve controller kaydı |
-| test_native_startup.py | Başlatma/supervisor akışı |
-| test_candidate.py | Veri/kod/runtime kimliğine bağlı frozen aday |
+| `test_harness_leak.py` | Static rules and prefix/truncation checks |
+| `test_native_queue.py` | Attempt, lease, terminal state, result acceptance, and queue identity |
+| `test_native_broker.py` | Dispatch, collection, recovery, and native transport boundaries |
+| `test_native_pipeline.py` | Stage progression and exactly-once application |
+| `test_native_worker.py` | Trusted execution and Hyblock checks |
+| `test_native_publish.py` | Git ancestry, allowed scope, and publish recovery |
+| `test_native_workflow.py` | Workflow identity, full context, and result/receipt handling |
+| `test_native_hook.py` | Controller and worker tool/access boundaries |
+| `test_native_maintenance.py` | Maintenance ownership and busy boundary |
+| `test_native_controller.py` | Real acceptance/source identity and controller registration |
+| `test_native_startup.py` | Startup/supervisor flow |
+| `test_candidate.py` | Frozen candidate bound to data/code/runtime identity |
 
-Yeni P1/P5/P2 kodu yazıldığında plandaki fault senaryoları ayrıca uygulanmalı ve ilgili regresyonlar tekrar geçmelidir. Bugünkü sonuç bu gelecekteki testi ikame etmez.
+Once new P1/P5/P2 code is implemented, the fault scenarios specified in the plan must also be implemented and the relevant regressions must pass again. Today's results do not substitute for those future tests.
 
-## 4. Hesap karşıörneği: prefix tutarlılığı determinizm değildir
+## 4. Compute Counterexample: Prefix Consistency Is Not Determinism
 
-Araç: [compute_proof.py](validation/analysis_speed_plan/compute_proof.py).  
-Ham sonuç: [compute_proof_result.json](validation/analysis_speed_plan/compute_proof_result.json).
+Tool: [compute_proof.py](validation/analysis_speed_plan/compute_proof.py).  
+Raw output: [compute_proof_result.json](validation/analysis_speed_plan/compute_proof_result.json).
 
-Gerçek repo fonksiyonları kullanıldı: static_check, preload, StrategyGuard, _import_strategy, _runtime_check, hyblock_requirements, check_hyblock_dependency ve truncation_check. Validator yerine stub konulmadı. Guard'ın dosya açmayı engellediği ayrıca bağımsız negatif kontrolle doğrulandı.
+Real repository functions were used throughout: `static_check`, `preload`, `StrategyGuard`, `_import_strategy`, `_runtime_check`, `hyblock_requirements`, `check_hyblock_dependency`, and `truncation_check`. No validators were stubbed out. That `StrategyGuard` blocks file opens was independently verified via a separate negative control.
 
-100 sentetik saatlik bar ve gerçek hb_liquidation şemasına uygun long_liquidation/short_liquidation/count/exchange/variant sütunları kullanıldı. Dtype'lar ve available_ts = ts + availability_ms eşitliği gerçek şema nesnesine karşı doğrulandı. İki varyant ve config'teki beş kesim (0.2, 0.35, 0.5, 0.65, 0.8) korundu. Dış test koşucusu seed 0/1 ile iki geçerli başlangıç RNG durumunu seçti; strateji kaynak kodu iki süreçte aynıdır.
+The fixture used 100 synthetic hourly bars and columns matching the real `hb_liquidation` schema: `long_liquidation`/`short_liquidation`/`count`/`exchange`/`variant`. Dtypes and the identity `available_ts = ts + availability_ms` were validated against the real schema object. Two variants and all five configured cuts (`0.2`, `0.35`, `0.5`, `0.65`, `0.8`) were preserved. The external test harness selected two valid initial RNG states via seeds `0` and `1`; strategy source code was identical across both processes.
 
-| Deney | Gerçek sonuç | Kanıtladığı |
+| Experiment | Observed Result | What It Proves |
 |---|---|---|
-| Deterministik nedensel kontrol | İki süreçte bütün denenmiş kontroller geçer, weights hash aynı | Deneyin referans davranışı |
-| Import sırasında bir kez seçilen rastgele işaret | İki süreçte bütün kontroller geçer; weights hash farklı | Prefix kontrolü ve Guard süreçler arası determinizm ispatlamaz |
-| Import sırasında rastgele nedensel/geleceğe bakan dal | Aynı kaynak bir süreçte geçer; diğerinde iki varyantın beşer kesiminde weights differ | İlk bağımsız kontrolün geçmesi ikincisinin geçeceği anlamına gelmez |
-| Her çağrıda RNG kullanan pozitif kontrol | Her iki süreçte iki varyantın beşer kesiminde ret | Mevcut kontrol bazı rastgele davranışları gerçekten yakalar |
+| Deterministic causal control | All tested checks pass in both processes; weights hash is identical | Baseline reference behavior of the experiment |
+| Random sign chosen once at import time | All tested checks pass in both processes; weights hashes differ | Prefix checks and `StrategyGuard` do not prove cross-process determinism |
+| Random causal vs. lookahead branch at import time | Identical source passes in one process; in the other, `weights differ` on all five cuts across both variants | Passing the first independent check does not guarantee the second check will pass |
+| Positive control calling RNG on every invocation | Rejected on all five cuts across both variants in both processes | Existing checks genuinely catch some forms of stochastic behavior |
 
-Assertions, aynı vaka çiftinin aynı kaynak hash'ini, fixture şemasını ve iddia edilen bütün beş kesim hatasını açıkça denetler. Nihai betik farklı eleştirmen tarafından yeniden çalıştırıldı; sekiz süreç sonucu created_utc dışında yayımlanan JSON ile birebir eşleşti.
+Assertions explicitly verify identical source hashes per test pair, fixture schema conformance, and all five claimed cut failures. The final script was independently re-executed by a separate critic; results across all eight processes matched the published JSON bit-for-bit except for `created_utc`.
 
-**Kapsam sınırı:** Loader, candidate freeze, tam simulate/ledger/holdout yaşam döngüsü çalıştırılmadı. Bu, mevcut dayanağın yanlışlığını gösteren dar karşıörnektir. Gerçek stratejilerin rastgele davranış kullandığı veya geçmiş sonuçların yanlış olduğu sonucu çıkarılmaz. Bu sonuçla bütün kaynaklar için eşdeğerlik kurulmuş sayılamaz. Bununla birlikte iki kontrol de sabit rastgele işareti yakalamaz; süreçlerin farklı pass/fail vermesi tek başına gerçek simülasyonda kalite kaybı kanıtı değildir. V3 bu sınırı açıklaştırır ve uygun kaynaklar için P4A geliştirmesini açık tutar (§10).
+**Scope boundary:** The data loader, candidate freeze, and full simulate/ledger/holdout lifecycle were not executed. This is a narrow counterexample refuting an unsound premise. It does not imply that real strategies rely on randomness or that historical results are invalid. Likewise, universal equivalence across arbitrary sources cannot be claimed from this result. At the same time, neither of the two existing checks catches a fixed random sign; differing pass/fail outcomes across processes do not by themselves prove quality loss in real simulations. V3 clarifies this boundary and keeps P4A development open for eligible sources (§10).
 
-İlk fixture'ın value adı gerçek veri şemasında yoktu. Bağımsız eleştiri bunu yakaladı; nihai fixture gerçek kolonlar/availability ile değiştirildi ve yeniden çalıştırıldı. Bu düzeltme kanıtı gerçek loader testine dönüştürmez; kapsam sınırlaması korunur.
+The initial fixture included a `value` column not present in the real data schema. Independent review caught this; the final fixture was replaced with real columns and availability semantics and re-executed. This correction does not turn the proof into a full real-loader test; the scope limitation remains.
 
-## 5. Lease karşıörneği: dosya kalıcılığı sonuç kabulü değildir
+## 5. Lease Counterexample: File Durability Is Not Result Acceptance
 
-Araç: [lease_race_probe.py](validation/analysis_speed_plan/lease_race_probe.py).  
-Ham sonuç: [lease_race_result.json](validation/analysis_speed_plan/lease_race_result.json).
+Tool: [lease_race_probe.py](validation/analysis_speed_plan/lease_race_probe.py).  
+Raw output: [lease_race_result.json](validation/analysis_speed_plan/lease_race_result.json).
 
-Gerçek NativeQueue kullanılarak yalnız geçici sentetik kuyruk oluşturuldu:
+A temporary synthetic queue was constructed using the real `NativeQueue`:
 
-1. Saat 1000'de lease 1010'da dolacak şekilde claim.
-2. Saat 1002'de result ve receipt dosyaları kalıcı, fakat DB'ye henüz submit edilmemiş.
-3. Saat 1011'de reap_expired attempt'i invalidated yapar.
-4. Completed terminal doğrulansa da submit_result StaleAttemptError verir.
-5. Raw result/receipt dosyaları korunur.
+1. Claimed at timestamp `1000` with lease expiry at `1010`.
+2. At timestamp `1002`, result and receipt files are durable on disk, but not yet submitted to the DB.
+3. At timestamp `1011`, `reap_expired` marks the attempt `invalidated`.
+4. Even though `completed` terminal status is confirmed, `submit_result` raises `StaleAttemptError`.
+5. Raw result/receipt files remain preserved on disk.
 
-Buradaki receipt metadata'sı açıkça unit fixture'dır; gerçek native yürütme kanıtı değildir. Probe, broker'ın bütün çalışma yaşam döngüsünü değil kullandığı queue sözleşmesini sınar.
+The receipt metadata here is explicitly a unit fixture, not evidence of live native execution. The probe tests the queue contract used by the broker rather than the broker's full runtime lifecycle.
 
-**Plan düzeltmesi:** Yeniden üretmeme güvencesi DB'de kimliği doğrulanıp kabul edilmiş kardeş içindir. Yalnız diskteki, lease ile geçersizleşmiş çıktı geçmişte korunur; mevcut bounded retry gerekebilir. P1, geç sonuç kabul yetkisini sessizce genişletmez. Performans hesabı bu yeniden işleri sayar.
+**Plan correction:** The non-recomputation guarantee applies only to a sibling whose identity has been verified and accepted in the DB. Output that exists only on disk and has been invalidated by lease expiry is preserved in history and may require existing bounded retry. P1 does not silently expand late-result acceptance authority. Performance accounting includes these retries.
 
-## 6. Tasarım ve bağımsız inceleme düzeni
+## 6. Design and Independent Review Structure
 
-| Tasarım alanı | Tasarımı hazırlayan çalışma | Farklı eleştirmen | Sonuç |
+| Design Area | Design Authoring Track | Independent Critic | Outcome |
 |---|---|---|---|
-| P1 batch/native yaşam döngüsü | batch_design_v2 | batch_redteam_v2 | Lease, canonical sıra, lock ve child bağlamı bulguları işlendi; plan düzeyinde kapandı |
-| P2/P3/P4 hesap güvenliği | compute_proof_v2 | harness_review | Karşıörnek bağımsız tekrarlandı; fixture/assertion/bellek ayrıntıları kapandı |
-| P0/P5/P6/rollout/yayın | operations_design_v2 | orchestration_review | Retry zinciri, kapasite/feedback ve mevcut olmayan engine arşivi varsayımı düzeltildi; plan düzeyinde kapandı |
+| P1 batch/native lifecycle | `batch_design_v2` | `batch_redteam_v2` | Lease, canonical ordering, locking, and child-context findings addressed; closed at plan level |
+| P2/P3/P4 compute safety | `compute_proof_v2` | `harness_review` | Counterexample independently reproduced; fixture/assertion/memory details closed |
+| P0/P5/P6/rollout/publish | `operations_design_v2` | `orchestration_review` | Retry chain, capacity/feedback, and non-existent legacy engine archive assumptions corrected; closed at plan level |
 
-Ana birleştirme ayrıca iş paketleri arasındaki sıra, kimlik, kabul ve kapsam çelişkilerini kontrol etti. Eleştirmenler düzeltmelerden sonra ana planın kendi alanlarını yeniden okudu. Bu çalışma adları insan imzası veya üretim yetkilendirmesi değildir; inceleme izidir.
+Primary integration also audited cross-work-package consistency across ordering, identity, acceptance, and scope. Critics re-read their respective sections of the main plan after revisions. These track names represent an audit trail of review passes, not human sign-off or production authorization.
 
-### Bulgular ve nasıl kapatıldıkları
+### Findings and How They Were Closed
 
-| Bulgu | Nihai karar / ana plan yeri |
+| Finding | Final Decision / Location in Main Plan |
 |---|---|
-| Her benzersiz stratejide tam eski+yeni replay hız kazancını tüketebilir | Genel prepare API ve aday başına zorunlu çift replay çıkarıldı; §8 |
-| Guard + beş prefix kesimi genel saflık kanıtı değil | Karşıörnek geçerli; V3'te P4A koşullu destek kapsamına döndü, P4B kapalı; plan §9 ve bu kayıt §10 |
-| %45,4 yanlış hız garantisine dönüşebilir | Worker servis payı olarak adlandırıldı; eşleşmeyen 18/16 kohortu açık; §2–3 |
-| 41 işlem ile 42 worker sayımı farklı | Ham kayıtla çözülene kadar unknown; retry açıklaması uydurulmadı; §2,5 |
-| Mevcut timestamp'ler gerçek CPU/model süreleri değil | Occupancy/proxy/unknown ayrımı; P0A/P0B ayrıldı; §5 |
-| V2, normal receipt'e ayrıca dış final/idle eklemişti | V3 düzeltmesi: mevcut normal güven modeli bunu istemiyor; final batch receipt yeterli, eksik/unknown arızada recovery; plan §6 |
-| İptal sıradan hata gibi yutulabilir | İç/dış katmanda cancellation yeniden fırlatılır; exception terminal sayılmaz; §6 |
-| Startup/supervisor busy okurları eksik kalabilir | Bootstrap runtime_status, startup restart ve refresh dahil tam okuyucu listesi; §6 |
-| Diskte sonuç varken lease expiry retry doğurabilir | Gerçek queue probe; accepted/durable ayrımı, ham kayıt korunması; §6 |
-| Tek writer canonical sıra garantisi değil | Manifest ordinal ve önceki üye disposition'ına bağlı apply; §6 |
-| Dosya kapıları SQL transaction sanılabilir | Binding/dispatch sahipliği ile dosya kapıları, SQL ile reservation ayrıldı; §6 |
-| Child global args/CWD paylaşımı | Açık immutable child parametreleri ve ayrı yollar; §6 |
-| P5 yeni key üretse de planner kök DONE'a takılabilir | Bounded successor tip resolver, başarılı tip task/source ile leakcheck; §10 |
-| Genel environment bakım sınıflandırması mevcut sanılıyor | İlk P5 yalnız apply mekanik redleri; OOM özel yoluyla genel hata ayrıldı; §10 |
-| Cache mmap ile memory.max dışında sanılabilir | File cache dahil cgroup bütçesi; ağır tahsis öncesi kapı; OOM fallback değil; §7–8 |
-| Sürekli feedback bütün critique'leri yeniden başlatabilir | Tek revision bariyeri, sonraki tam feedback, sınırsız invalidation yok; §11 |
-| Feedback referansı araçsız worker'a teslim değildir | Tam nesne actual payload, grup bazlı teslim, taşmada admission bekler; §11 |
-| Reservation no-candidate/duplicate/crash sonunda sızabilir | Reserved/registering/consumed/released; candidate_intent ile tek H/tek kapasite; §11 |
-| Kalite şartı operasyonel şartlara daraltılabilir | Daraltma kaldırıldı; P6 bilimsel açılış koşulu çözülene kadar ek admission kapalı; §1,4,11,15 |
-| Feature flag anında ücretsiz rollback sanılıyor | Source hash/readiness/READY successor ve güvenli geçiş açık; §13–14 |
-| Mevcut ürün paketi eski engine'i çalıştırabilir sanılıyor | Böyle yetenek iddiası kaldırıldı; frozen/partial/recovery/audit/holdout işleri eski engine'de tamamlanır; §14 |
-| Docs PR publisher tarafından kendiliğinden pushlanır sanılıyor | Evidence flush → Git writer koordinasyonu → remote merge/FF-only veya reviewed normal push; §16 |
-| DB büyüklüğü her tick bütün geçmiş parse ediliyor diye sunulmuş | Yanlış iddia çıkarıldı; aktif durum filtrelemesi korundu; DB yeniden tasarımı eklenmedi |
-| İşlev haritasında context.py::hypothesis adı yanlış | tasks.py::hypothesis_context ve context.py::focus/render_task_turns olarak düzeltildi; §10 |
+| Full legacy+new replay per unique strategy can erase speed gains | Removed general `prepare` API and mandatory per-candidate double replay; §8 |
+| `StrategyGuard` + five prefix cuts do not prove general purity | Counterexample stands; in V3 P4A returned to conditional supported scope while P4B stays closed; Plan §9 and this record §10 |
+| 45.4% could be misread as a guaranteed speedup | Re-labeled as worker service share; unmatched 18/16 cohort made explicit; §2–3 |
+| 41 phase runs vs. 42 worker launches diverge | Marked `unknown` until resolved from raw logs; no fabricated retry explanation; §2, §5 |
+| Existing timestamps are not true CPU/model durations | Separated occupancy/proxy/unknown; split P0A/P0B; §5 |
+| V2 added an extra external final/idle requirement onto normal receipts | V3 fix: existing normal trust model does not require it; final batch receipt suffices, while missing/unknown failures stay in recovery; Plan §6 |
+| Cancellation could be swallowed as a routine error | Cancellation is re-raised across inner/outer layers; an exception is not terminal proof; §6 |
+| Startup/supervisor busy readers could be missed | Enumerated full reader set including bootstrap `runtime_status`, startup restart, and refresh; §6 |
+| Lease expiry with on-disk output can trigger retries | Verified via real queue probe; distinguished accepted vs. durable, preserved raw records; §6 |
+| A single writer does not guarantee canonical order | Apply bound to manifest ordinal and predecessor member disposition; §6 |
+| File gates could be mistaken for SQL transactions | Separated file gates under binding/dispatch ownership from SQLite reservation; §6 |
+| Shared global args/CWD across children | Explicit immutable child parameters and isolated paths; §6 |
+| Even when P5 creates a new key, planner may stall on root `DONE` | Bounded successor tip resolver; leakcheck launched with winning tip's task/source; §10 |
+| Broad environment maintenance classification assumed to exist | Initial P5 scoped strictly to apply-stage mechanical rejections; OOM special path separated from general errors; §10 |
+| Cache mmap mistakenly treated as outside `memory.max` | Full cgroup budget including file cache; pre-allocation gate; OOM is never fallback control flow; §7–8 |
+| Continuous feedback could endlessly restart all critiques | Single revision barrier, complete feedback to subsequent group, no unbounded invalidation; §11 |
+| Passing a feedback file reference is not delivery to a tool-less worker | Full object embedded in actual payload, group-scoped delivery, admission waits on overflow; §11 |
+| Reservations could leak on no-candidate/duplicate/crash paths | `reserved`/`registering`/`consumed`/`released`; single H/single capacity via `candidate_intent`; §11 |
+| Quality requirement risked narrowing to operational checks | Narrowing removed; extra P6 admission remains disabled until its scientific opening condition is met; §1, §4, §11, §15 |
+| Feature flag treated as instant, zero-cost rollback | Explicit `source_hash`/readiness/`READY` successor and safe-point transition rules; §13–14 |
+| Current product bundle assumed able to execute legacy engines | Removed claim; frozen/partial/recovery/audit/holdout work completes on the legacy engine; §14 |
+| Docs PR assumed to auto-push via publisher | Evidence flush → Git writer coordination → remote merge/FF-only or reviewed manual push; §16 |
+| DB growth described as re-parsing full history every tick | Removed false claim; preserved active-state filtering; no DB redesign added |
+| Wrong function name `context.py::hypothesis` in file map | Corrected to `tasks.py::hypothesis_context` and `context.py::focus/render_task_turns`; §10 |
 
-## 7. Açık kalan üretim kapıları
+## 7. Open Production Gates
 
-Bunlar gizlenmiş plan hataları veya geçmiş incelemenin geçti saydığı testler değildir. Uygulama aşamasının hangi kanıt olmadan açılmayacağını belirler:
+These are neither hidden plan defects nor tests falsely claimed to have passed during prior review. They specify the evidence required before each implementation stage may be enabled:
 
-- **P1:** Mevcut App'te gerçek join/final batch receipt, kardeş hata izolasyonu ve kesinti/recovery entegrasyonu sınanmalı; normal batch operatör veya ek dış idle API'si gerektirmez. Eksik/unknown terminal durumları mevcut recovery'de kalır.
-- **P4A:** Desteklenen deterministik kaynak kapsamı/ucuz uygunluk, aynı kalan tam kontroller/freeze/lifecycle ve desteklenmeyende eski yol doğrulanmalı. Genel saflık iddiası ya da yalnız RNG satırı silmek bu kabulü karşılamaz.
-- **P2/dar P3:** Gerçek veri yolunda net süre kazancı ve mevcut 12 GiB limitinde önleyici bellek kabulü gerekir. Şu an hız çarpanı ölçülmedi.
-- **P6:** Ek uyarlamalı araştırma/test admission'ının bilimsel kalite koşulu karşılanmış değil. Mevcut warning-only politika sessizce değiştirilmez; ek admission kapalıdır.
-- **P7:** Ağ yayınının gerçekten kritik bekleme kaynağı olması gerekir; ortak boş zaman yüzdesi yeterli kanıt değildir.
+- **P1:** Must pass integration testing on the real App covering live join/final batch receipt, sibling fault isolation, and interruption/recovery; normal batches do not require an operator or an extra external idle API. Missing/unknown terminal states remain handled by existing recovery.
+- **P4A:** Must verify the supported deterministic source scope and low-cost eligibility check, preservation of all remaining checks/freeze/lifecycle behavior, and fallback to the legacy path for unsupported sources. Neither a blanket purity claim nor deleting a single RNG line satisfies this gate.
+- **P2 / narrow P3:** Requires verified net wall-time reduction on real data paths and proactive memory acceptance within the existing 12 GiB limit. No speedup multiplier has been measured yet.
+- **P6:** The scientific quality condition for additional adaptive research/test admission has not been met. Existing warning-only policy will not be silently altered; extra admission remains closed.
+- **P7:** Network publishing must be empirically shown to be a material critical-path bottleneck; shared idle percentage alone is insufficient proof.
 
-İlk planın “bütün işler yapılırsa kesin hızlanır” yorumu bu sürüm için geçerli değildir. Kapsam, kanıtla güvenli görülen geliştirme işleri ve açık açılış koşullarıyla sınırlandırılmıştır.
+The initial plan's implication that "executing all work packages guarantees speedup" does not apply to this revision. Scope is restricted to work items shown to be safe by evidence, governed by explicit opening gates.
 
-## 8. Yeniden üretim
+## 8. Reproduction
 
-Komutlar üretim VM'sinde aktif araştırmanın yanında ağır iş başlatma talimatı değildir. İnceleme checkout'unda uygun Python ve depodaki pinli bağımlılıklar kullanılmalıdır. Kanıt çıktıları ayrı review-results dizinine gider; canonical araştırma/ledger/test exposure alanına yazılmaz.
+These commands are not instructions to launch heavy workloads alongside active research on the production VM. Execute them in a review checkout using the appropriate Python version and pinned repository dependencies. Evidence outputs write to a separate `review-results` directory and never touch canonical research, ledger, or test exposure storage.
 
 ~~~bash
 python -m pip install -r requirements-native-dev.txt
@@ -168,57 +168,57 @@ python docs/validation/analysis_speed_plan/lease_race_probe.py \
   > review-results/lease_race_result.json
 ~~~
 
-Betiklerde reviewed-sha bir etikettir; kendi başına checkout doğrulamaz. Kaynak bütünlüğü source_manifest.json ile ayrıca denetlenir. Yeni commit veya dependency sürümünde sonuçlar yeniden kaydedilmelidir. Seed'ler üretim stratejisine eklenmez; yalnız karşıörneği yeniden üretir.
+In these scripts, `--reviewed-sha` is a metadata label and does not validate the checkout on its own. Source integrity is verified separately via `source_manifest.json`. Results must be re-recorded whenever commits or dependency versions change. Seeds are never injected into production strategies; they serve solely to reproduce the counterexample.
 
-## 9. İlk planla ilişki
+## 9. Relationship to the Initial Plan
 
-[İlk plan commit'i](https://github.com/ozncv2/algoritmic_hyblock/commit/6189bfb7e6665bf468dd356b6775104609a8411b) Git geçmişinde korunur. Revizyon, bu ilk planın kapsamını ve gerekçelerini düzeltir; geçmiş araştırma veya kullanıcı tercihlerini silmez. Uygulama tamamlandı, native kabul edildi veya belirli bir hız kazanıldı iddiası bu dokümantasyon PR'ının sonucu değildir.
+The [initial plan commit](https://github.com/ozncv2/algoritmic_hyblock/commit/6189bfb7e6665bf468dd356b6775104609a8411b) is preserved in Git history. This revision corrects the initial plan's scope and rationale without deleting prior research or user preferences. Neither completed implementation, live native acceptance, nor any achieved speedup is claimed as an outcome of this documentation PR.
 
 
-## 10. V3 — Pragmatik eleştirinin yeniden sınanması ve düzeltmeler
+## 10. V3 — Re-testing Pragmatic Critique and Corrections
 
-Üç ayrı çalışma P1 receipt yetkisini, P4A/RNG iddiasını ve hız aritmetiğini bağımsız inceledi. Ana çalışma kaynak okumalarını ve iki yeni probe'u yeniden çalıştırdı. Yeni sonuçlar aşağıda; geçmiş 397 test bu turda yeniden koşulmuş gibi sunulmaz. Runtime uygulama kodu değişmedi.
+Three independent tracks re-examined P1 receipt authority, the P4A/RNG claim, and the speedup arithmetic. The primary track re-verified source readings and re-executed two new probes. New results are recorded below; the prior 397 tests are not represented as having been re-run in this pass. No runtime application code was modified.
 
-### 10.1 P1: Normal yolda ek dış final/idle şartı kaldırıldı
+### 10.1 P1: External Final/Idle Requirement Removed from the Normal Path
 
-Kod: `native_task.py:361–390`, `broker.py:112–139`, `queue.py:345–368`. Bugünkü workflow result ve receipt'i yazdıktan sonra log/lock cleanup yapar. Broker receipt/result kimlik ve hash'lerini doğrulayarak attempt'i inactive yapabilir; dış workflow return/idle API'sini ayrıca sorgulamaz. Dolayısıyla V2'de P1'e eklenen daha güçlü dış kapanış şartı, mevcut kalite/güvenlik modelini korumak için gerekli değildi.
+Code references: `native_task.py:361–390`, `broker.py:112–139`, `queue.py:345–368`. Today's workflow writes result and receipt before running log/lock cleanup. The broker can verify receipt/result identities and hashes to mark the attempt inactive without separately querying an external workflow return or idle API. Consequently, the stronger external closure requirement added to P1 in V2 was unnecessary to uphold the existing quality and safety model.
 
 - [receipt_authority_probe.py](validation/analysis_speed_plan/receipt_authority_probe.py)
 - [receipt_authority_result.json](validation/analysis_speed_plan/receipt_authority_result.json)
 
-Probe gerçek değiştirilmemiş workflow ve gerçek NativeQueue kullanır. Model cevabı/native log callback'i sentetik fixture'dır; broker'ın bütün akışı veya gerçek App çalışması değildir. Workflow'un tamamlanma log'u içindeyken receipt mevcut, running.lock hâlâ mevcut, fakat `confirm_terminal` attempt'i inactive ve `submit_result` görevi RESULT_READY yapar. Dış return sonrası lock temizlenir. Bütün gözlemler doğru; ana çalışma aynı probe'u tekrar geçirdi.
+The probe runs the real, unmodified workflow and real `NativeQueue`. Model responses and native log callbacks are synthetic fixtures; this is neither the full broker loop nor live App execution. While inside the workflow's completion log hook, the receipt already exists and `running.lock` is still present, yet `confirm_terminal` transitions the attempt to inactive and `submit_result` moves the task to `RESULT_READY`. The lock is cleaned up after outer return. All assertions passed; the primary track independently re-ran and confirmed the same probe.
 
-**Düzeltilen sözleşme:** Her child sonucu hemen kalıcılaştırır ve cleanup'ını join öncesi bitirir. Gerçek terminal durumları ve bütün kimlik/hash'ler doğrulandıktan sonra son atomik batch receipt yazılır; ardından native await veya state mutasyonu yapılmaz. Broker normal batch'i bu receipt ile kapatır. Exception zarfı döndü diye native child terminal sayılmaz. Eksik receipt, unknown child, timeout/cancel veya pending teslim için mevcut recovery ve slot rezervasyonu korunur. Bu ayrım 154/155 başarı beyanına veya poll süresine dayanmaz; bu sayılar burada bağımsız ölçülmedi.
+**Corrected contract:** Each child persists its result immediately and completes its cleanup prior to the join. After real terminal states and all identities/hashes are verified, the final atomic batch receipt is written; no subsequent native await or state mutation occurs. The broker closes normal batches using this receipt. Returning an exception envelope does not prove a native child has terminated. Existing recovery and slot reservation remain intact for missing receipts, unknown children, timeouts/cancellations, or pending deliveries. This distinction does not rely on any claimed 154/155 success ratio or polling interval; those figures were not independently measured here.
 
-### 10.2 P4A: Kalıcı yasak yok; üç satırla genel determinizm de yok
+### 10.2 P4A: No Permanent Ban; No Three-Line Universal Determinism Guarantee Either
 
-Kullanıcının sabit rastgele işaret örneğine itirazı haklıdır: iki mevcut kontrol de o örneği geçirir. Bu tek örnek bütün P4A tasarımlarını kapatmaz. Önceki causal/future dalı örneği de yalnız evrensel kabul eşitliğinin olmadığını gösterir; causal dalın doğru kontrol edilip simüle edilmesi bir kalite kaybı değildir.
+The user's objection to the fixed-random-sign example is well-founded: both existing checks also pass that example. That single example does not foreclose all P4A designs. Likewise, the causal/lookahead branch counterexample demonstrates only the absence of universal acceptance equivalence across arbitrary sources; verifying and simulating a causal branch properly is not a quality regression.
 
 - [rng_policy_probe.py](validation/analysis_speed_plan/rng_policy_probe.py)
 - [rng_policy_result.json](validation/analysis_speed_plan/rng_policy_result.json)
 
-Yeni probe önceki gerçek şemalı sentetik fixture'ı ve gerçek validator/Guard zincirini kullanır. `SAFE_IMPORTS` yalnız probe sürecinde `numpy.random` girdisi çıkarılarak daraltılır. Ek bir AST taraması açık random isim/import/attribute erişimlerini ayrı raporlar; bunun gelecekteki tam static_check implementasyonu olduğu iddia edilmez. Validator'lar değiştirilmez/mock'lanmaz.
+The new probe uses the same real-schema synthetic fixture and the real validator/`StrategyGuard` chain. `SAFE_IMPORTS` is narrowed exclusively within the probe process by removing the `numpy.random` entry. An additional AST scan separately reports explicit random names/imports/attribute accesses; this is not presented as a complete future `static_check` implementation. Validators are neither modified nor mocked.
 
-| Vaka | Gözlem |
+| Case | Observation |
 |---|---|
-| Deterministik kontrol | İki fresh süreç geçer, ağırlıklar aynı |
-| NumPy root import ile RNG | SAFE_IMPORTS girdisi silinmişken erişim sürer; iki süreç geçer, ağırlıklar farklı |
-| `pd.Series(...).sample(n=1)` ile sabit seçim | Açık RNG taraması temiz; iki süreç geçer, ağırlıklar farklı |
-| Pandas sample ile causal/future seçim | Aynı source hash; bir süreç geçer, diğeri iki varyantın beşer kesiminde reddedilir |
+| Deterministic control | Both fresh processes pass; weights are identical |
+| RNG via NumPy root import | Access persists even after deleting the `SAFE_IMPORTS` entry; both processes pass with differing weights |
+| Constant draw via `pd.Series(...).sample(n=1)` | Explicit RNG scan passes cleanly; both processes pass with differing weights |
+| Causal/lookahead branch via pandas `sample` | Identical source hash; one process passes, the other fails on all five cuts across both variants |
 
-**4 assertion / 8 fresh süreç geçti; ana çalışma betiği bağımsız tekrar çalıştırdı.** Bu, önerilen dar yasağın bütün rastgele davranışı kapatmadığını gösterir. Tam backtest/freeze/holdout, mevcut stratejilerde üretim hatası veya bütün P4A seçeneklerinin güvensizliği kanıtı değildir.
+**4 assertions across 8 fresh processes passed; the primary track independently re-ran the script.** This demonstrates that the proposed narrow ban does not eliminate all stochastic behavior. It is not a full backtest/freeze/holdout test, nor evidence of production defects in existing strategies, nor proof that all P4A options are unsafe.
 
-Güncel ağaçta yayımlanmış 45 strateji kaynak dosyası da AST ile envanterlendi (ürün kopyası dahil). Tanınan RNG/sample/saat/süreç kimliğine bağlı çağrı desenlerinde eşleşme bulunmadı. Bu, pratik kapsamın daraltılabileceğini destekler; dolaylı davranışın yokluğunu veya gelecek LLM kaynaklarının uygunluğunu kanıtlamaz. Dosya/blob kimlikleri ve taramanın sınırı [v3_review_summary.json](validation/analysis_speed_plan/v3_review_summary.json) içindedir.
+All 45 published strategy source files in the current tree (including product copies) were also inventoried via AST. Zero matches were found for known RNG, `sample`, wall-clock, or process-ID-dependent call patterns. While this supports defining a narrow practical eligibility scope, it does not prove the absence of indirect side effects or guarantee eligibility for future LLM-generated sources. File/blob IDs and scan boundaries are documented in [v3_review_summary.json](validation/analysis_speed_plan/v3_review_summary.json).
 
-**Düzeltilen plan:** P4A için desteklenen deterministik kaynak/helper kapsamı, ucuz uygunluk kararı, source/spec/data/engine/policy kimliği, kalan `_checks(freeze_candidate=True)` ve check→simulation sırası korunur. Beş kesim, bütün varyantlar, dependency, audits ve holdout eksilmez. Lifecycle/freeze/failure/recovery eşdeğerliği uygulama kabulünde sınanır. Desteklenmeyen kaynak iki kontrol yolunda kalır; fikir elenmez. Her yeni stratejide zorunlu tam eski+yeni replay yoktur; P4B ağırlık paylaşımı açılmaz. Yeni uygunluk yordamı henüz yazılmadı/doğrulanmadı.
+**Revised plan:** For P4A, the supported deterministic source/helper scope, low-cost eligibility check, source/spec/data/engine/policy identity binding, remaining `_checks(freeze_candidate=True)`, and check→simulation order are all preserved. All five cuts, all variants, dependency interventions, audits, and holdout remain intact. Lifecycle/freeze/failure/recovery equivalence is verified during implementation acceptance. Unsupported sources remain on the two-check path; ideas are never discarded. Mandatory legacy+new full replay per new strategy is excluded; P4B weight sharing remains closed. The new eligibility routine has not yet been written or verified.
 
-### 10.3 Hız tablosu: hedef ile ölçüm ayrıldı
+### 10.3 Speed Table: Targets Separated from Measurements
 
-%1–2, 1,3x ve 1,5–1,7x değerleri eldeki toplu VM rakamlarından türemiyor. 1,5x için 32,65 saatten 10,88 saat; 1,7x için 13,44 saat tasarruf gerekir. Leakcheck toplamı 4,35 saattir; 18 ilk kontrol ile 16 backtest aynı kohort değildir ve başarısız ilk kontrolün işi yine gereklidir. Worker'ın önemli kısmı zaten LLM ile örtüşür. Bu nedenle %45,37 worker faz payı, aynı oranda duvar süresi kazancı değildir. P1 sonrası darboğaz değişebilir; rakamlar olanaksız ilan edilmez, ölçülmeden beklenen sonuç sayılmaz.
+The figures `1%–2%`, `1.3x`, and `1.5–1.7x` cannot be derived from the aggregate VM figures on hand. Achieving `1.5x` on 32.65 hours requires 10.88 hours of net wall-time savings; `1.7x` requires 13.44 hours. Total leakcheck time is 4.35 hours; the 18 initial checks and 16 backtests do not form the same cohort, and work performed by failed initial checks remains necessary. A substantial share of worker execution already overlaps with LLM time. Consequently, the 45.37% worker-phase share does not translate into an equivalent end-to-end wall-time reduction. Bottlenecks may also shift after P1; these figures are neither declared impossible nor treated as expected outcomes prior to measurement.
 
-P1 kazancı çift bazında `min(t1,t2) − batch ek yükü − çift bekleme maliyeti`; P5 kazancı gerçekten kaldırılan tekrar işten, P4A kazancı uygun adaylarda atlanan tekrar ve kritik yoldan hesaplanır. P1/P5 geliştirmesi, bütün toplam kazancın önceden hesaplanmasını veya P4A araştırmasının bitmesini beklemez.
+P1 savings per pair equal `min(t1,t2) − batch overhead − pair wait cost`; P5 savings derive from actually eliminated rework; P4A savings derive from skipped redundant checks on eligible candidates along the critical path. Implementing P1/P5 does not block on pre-computing total aggregate speedup or completing P4A research.
 
-### 10.4 Yeniden üretim ve kabul sınırı
+### 10.4 Reproduction and Acceptance Boundary
 
 ~~~bash
 python docs/validation/analysis_speed_plan/receipt_authority_probe.py \
@@ -228,14 +228,14 @@ python docs/validation/analysis_speed_plan/rng_policy_probe.py \
   --repo . --output review-results/rng_policy_result.json
 ~~~
 
-Önce review-results dizini oluşturulur; Python/dependency pinleri §2 ile aynıdır. İki probe da geçici fixture alanında çalışır, canonical araştırma/ledger/holdout'a yazmaz. V3 kaynaklarıyla runtime optimizasyonu uygulanmadı ve canlı hızlanma ölçülmedi. V2'nin gereksiz normal kapanış engeli kaldırıldı; henüz yapılmamış P4A kabulü yapılmış gibi gösterilmedi.
+Create the `review-results` directory beforehand; Python and dependency pins match §2. Both probes operate in temporary fixture spaces and never write to canonical research, ledger, or holdout storage. No runtime optimization was implemented with V3 sources and no live speedup was measured. V2's unnecessary normal-closure hurdle has been removed, while unexecuted P4A acceptance is not represented as complete.
 
-### 10.5 Son metnin çapraz incelemesi
+### 10.5 Cross-Review of the Final Text
 
-| Çalışma | İncelediği alan ve çapraz kontrol | Kapanış |
+| Track | Area Reviewed and Cross-Check | Closure |
 |---|---|---|
-| receipt_reassessment | P1'in bütün bölüm/tabloları, probe kapsamı; P4A'nın gereksiz ek engeller bakımından çapraz okuması | Normal harici idle şartı kalmamış; unknown/recovery ayrımı tutarlı; plan düzeyinde kalan somut engel bulunmadı |
-| rng_reassessment | P4A destek kapsamı/bayrak/kabul, karşıörneklerin iddia sınırı; P1 kapanışının çapraz okuması | Kalıcı yasak veya üç satırlık garanti yok; uygun olmayanda eski yol; plan düzeyinde kalan somut engel bulunmadı |
-| speed_reassessment | Hız aritmetiği, bağımsız teslim sırası, P1/P4A ve probe iddiaları | Ölçülmemiş hız tahmini başarı gibi sunulmuyor; plan düzeyinde kalan somut engel bulunmadı |
+| `receipt_reassessment` | All P1 sections/tables and probe scope; cross-read of P4A for unnecessary extra gates | Normal external idle requirement fully removed; unknown/recovery boundary consistent; no concrete plan-level blockers remain |
+| `rng_reassessment` | P4A supported scope/flag/acceptance and counterexample claim boundaries; cross-read of P1 closure | Neither permanent ban nor three-line guarantee; unsupported sources fall back to legacy path; no concrete plan-level blockers remain |
+| `speed_reassessment` | Speedup arithmetic, independent delivery ordering, P1/P4A and probe claims | Unmeasured speedup estimates are not presented as achieved results; no concrete plan-level blockers remain |
 
-Bu kapanışlar insan onayı veya üretim kabulü değildir. İlgili inceleyicilerin son metinde buldukları somut sorunların giderildiğini kaydeder; gelecekteki implementasyon testlerini ikame etmez.
+These closures represent neither human approval nor production acceptance. They record that the concrete issues identified by each reviewer in the final text have been resolved; they do not substitute for future implementation testing.

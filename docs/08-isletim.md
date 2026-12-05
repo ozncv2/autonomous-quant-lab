@@ -1,20 +1,18 @@
-# 8. İşletim
+# 8. Operations
 
-Bütün komutlar depo kökünde (`H:\github\algoritmic_hyblock`), sanal ortamın Python'uyla çalışır.
+All commands are executed from the repository root (`autonomous-quant-lab`; historically `H:\github\algoritmic_hyblock` in the legacy Windows System A setup) using the virtual environment's Python interpreter.
 
-## Turları başlatmak
+## Launching Tours
 
-Arka planda, görünmez bir pencerede N tur başlatmak için:
+To start N tours in the background inside a hidden window:
 
 ```powershell
 scripts\run_tours.cmd 5
 ```
 
-Süreç WMI ile başlatıldığı için terminal ya da uygulama kapansa da çalışmaya devam eder. Günlük
-`H:\algoritmic_hyblock_data\logs\run.log` dosyasına eklenir: başta `RUN START: pid …, N tur`, sonda `RUN DONE: N tur`
-satırı yazılır. Her adım bir satır bırakır (adım, hipotez, sonuç, süre).
+Because the process is spawned via WMI, it continues running even if the launching terminal or application closes. Logs append to `H:\algoritmic_hyblock_data\logs\run.log`, starting with `RUN START: pid …, N tur` and ending with `RUN DONE: N tur`. Each cycle appends one summary line (step, hypothesis, outcome, duration).
 
-Ön planda çalıştırmak ya da tek adım atmak için:
+To run in the foreground or execute a single step:
 
 ```powershell
 .\.venv\Scripts\python -m lab run --tours 5
@@ -24,64 +22,53 @@ satırı yazılır. Her adım bir satır bırakır (adım, hipotez, sonuç, sür
 .\.venv\Scripts\python -m lab cycle
 ```
 
-`lab run`, istenen sayıda hipotez dinlenmeye (öldürülme, ret ya da kabul) ulaşana kadar adımları çalıştırır. Her
-adım ayrı bir Python sürecidir. Kota sıfırlanması beklenmez: tur istenince hemen başlatılır.
+`lab run` executes steps until the requested number of hypotheses reach a terminal state (killed, rejected, or accepted). Each cycle executes in a separate Python subprocess. The system never waits for quota resets—tours begin immediately when launched.
 
-## Durdurmak
+## Stopping
 
-Kökte `STOP` adlı bir dosya oluşturmak, çalışmayı bir sonraki adımdan önce bitirir (`RUN STOPPED: STOP dosyası var`).
-Yeniden başlatmadan önce dosya silinir. Yarıda kesilen bir adım bir sonraki çalıştırmada otomatik kapatılır.
+Creating a file named `STOP` in the repository root halts execution cleanly before the next cycle (`RUN STOPPED: STOP dosyası var`). Delete `STOP` before restarting. Any interrupted cycle is automatically closed out on the subsequent run.
 
-## Duraklamalar
+## Pauses and Recovery
 
-- **Kota dolduğunda:** Ajan kota sınırına takılırsa sistem sınırın açılacağı saate (bilinmiyorsa 30 dakika) kadar
-  duraklar ve sonra kendiliğinden devam eder (`state/pause.json`).
-- **Ardışık hata:** Aynı adım art arda 3 kez başarısız olursa (`state/failures.json`): yeni hipotez adımıysa sistem
-  60 dakika duraklar; belirli bir hipotezin adımıysa o hipotez kenara alınır (`parked`) ya da spec'e geri döner,
-  döngü diğer işlerle sürer.
-- Döngü yeniden başlarken **yarım yazımları** durum kilidi altında kontrol eder.
-  Eksik satırın özgün baytları aynı dizindeki `*.interrupted-*.tail` dosyasına alınır. Yarım kalan spec kaydı
-  spec, kart ve tek `spec_added` olayını tamamlayarak devam eder.
-- **Kilit:** Başka bir çalıştırma kilidi tutuyorsa yeni çalıştırma bekler. Kilidi tutan süreç ölmüşse kilit hemen
-  bayat sayılır.
+- **Quota exhaustion:** If an agent hits a rate/quota ceiling, the loop pauses until the quota reset timestamp (or 30 minutes if unknown) and resumes automatically (`state/pause.json`).
+- **Consecutive failures:** If the same step fails 3 times in a row (`state/failures.json`), a new-hypothesis failure pauses the loop for 60 minutes, whereas a hypothesis-specific failure moves that hypothesis to `parked` or back to `spec_ready` so the loop can continue with other work.
+- **Partial writes:** On startup, the loop checks for truncated records under the state lock. Raw bytes from an incomplete line are preserved in a sibling `*.interrupted-*.tail` file. An interrupted spec registration completes the spec, card, and single `spec_added` event before continuing.
+- **Locking:** If another process holds the state lock, a new run waits. If the lock-holding PID is no longer alive, the lock is immediately treated as stale.
 
-## Durumu okumak
+## Reading Status
 
-- `STATUS.md`: durum satırı, sayaçlar, sıradaki iş, kapıyı geçen ve demoya hazır adaylar, son kararlar, uyarılar.
-  Her adımda, çalışma bitince ve `python -m lab status` ile yenilenir. Durum satırı şunlardan biridir:
+- `STATUS.md`: status headline, counters, next queued task, gate-passing and demo-ready candidates, recent decisions, and active warnings. Regenerated on every cycle, on run exit, and via `python -m lab status`. The status headline takes one of the following literal forms:
 
-  | Durum | Anlamı |
+  | Emitted Status Line | Meaning |
   |---|---|
-  | `ÇALIŞIYOR (N tur, başlangıç …)` | `lab run` süreci yaşıyor |
-  | `DURAKLADI (çalışma sürüyor, devam …)` | Süreç yaşıyor ama kota ya da hata beklemesinde |
-  | `BOŞTA (son çalışma … bitti: …)` | Çalışan tur yok; son çalışmanın nasıl bittiği yazar |
-  | `BOŞTA (son çalışma yarıda kesildi, …)` | Süreç bitiş kaydı yazamadan sona erdi (kapanma, çökme) |
-  | `DURDURULDU (STOP dosyası var)` | Kökte `STOP` dosyası var |
+  | `ÇALIŞIYOR (N tur, başlangıç …)` | Running: `lab run` process is alive |
+  | `DURAKLADI (çalışma sürüyor, devam …)` | Paused: process is alive, waiting on quota or retry backoff |
+  | `BOŞTA (son çalışma … bitti: …)` | Idle: no active tour; reports how the last run finished |
+  | `BOŞTA (son çalışma yarıda kesildi, …)` | Idle (aborted): prior process exited without writing a completion record (crash/shutdown) |
+  | `DURDURULDU (STOP dosyası var)` | Stopped: `STOP` sentinel file exists in the repository root |
 
-  Karar `state/run.json` dosyasına dayanır: `lab run` başlarken buraya süreç kimliğini, bitince sonucu yazar (git'e
-  girmez). `ÇALIŞIYOR` yazarken "Son güncelleme" bir saatten eskiyse süreç takılmış olabilir.
-- `state/events.jsonl`: bütün olaylar; `error` ve `brake` olayları sorun gösterir.
-- `state/decisions.jsonl` ve `state/summary.md`: analistin son kararları ve araştırma yönü.
-- `git log --oneline -20`: her adım bir commit'tir (`cycle <adım> <H-id>: ok`).
-- `EKSIKLER.md`: açık eksik sayısı.
+  State determination reads `state/run.json`, where `lab run` records its PID on start and exit outcome on finish (excluded from Git). If the status reads running (`ÇALIŞIYOR`) while the last update timestamp is more than one hour old, the process may be hung.
+- `state/events.jsonl`: complete event stream; `error` and `brake` entries flag operational issues.
+- `state/decisions.jsonl` and `state/summary.md`: latest Analyst decisions and overall research direction.
+- `git log --oneline -20`: every cycle produces a commit (`cycle <step> <H-id>: ok`).
+- `EKSIKLER.md`: count and details of open system limitations.
 
-"Son durum ne?" sorusunun cevap sırası `CLAUDE.md` içinde tanımlıdır.
+The checklist for answering status queries is defined in `CLAUDE.md`.
 
-## Kota ölçümü
+## Quota Measurement
 
-Sahibi yalnızca 5 saatlik ve haftalık kota yüzdeleriyle ilgilenir; fiyat ve token sayısı raporlanmaz.
+The owner monitors only 5-hour and weekly quota percentages; dollar costs and raw token counts are not reported.
 
-- **Claude:** Masaüstü uygulamasının kullanım bilgisi (5 saatlik, haftalık, model başına haftalık).
+- **Claude:** Usage breakdown from the desktop application (5-hour, weekly, and per-model weekly).
 - **Codex:**
 
 ```powershell
 & "$HOME\.claude\skills\delegate\scripts\route.ps1" status
 ```
 
-Tur öncesi ve sonrası ölçülür; tur içine bir sıfırlanma düşerse fark yanıltıcıdır ve raporda bu not düşülür.
-`hesap1` sahibinin kişisel Codex hesabıdır ve 5 saatlik kullanımı %80'e ulaşınca seçilmez. Bu sınır değiştirilmez.
+Measure before and after a tour; if a quota window resets mid-tour, the delta is skewed and should be noted in the report. `hesap1` is the owner's personal Codex account and is skipped whenever its 5-hour utilization reaches 80%. This cap must not be modified.
 
-## Veri komutları
+## Data Commands
 
 ```powershell
 .\.venv\Scripts\python -m lab data download
@@ -103,9 +90,9 @@ Tur öncesi ve sonrası ölçülür; tur içine bir sıfırlanma düşerse fark 
 .\.venv\Scripts\python -m lab data hyblock-verify
 ```
 
-Ayrıntılar kök `README.md` ve [03-veri.md](03-veri.md) içindedir.
+See the root [`README.md`](../README.md) and [03-veri.md](03-veri.md) for details.
 
-## Hipotez ve backtest komutları
+## Hypothesis and Backtest Commands
 
 ```powershell
 .\.venv\Scripts\python -m lab next
@@ -119,23 +106,20 @@ Ayrıntılar kök `README.md` ve [03-veri.md](03-veri.md) içindedir.
 .\.venv\Scripts\python -m lab backtest H-0001
 ```
 
-`backtest` kilitli veriyi hiçbir zaman okumaz. Diğer komutlar için `python -m lab --help`.
+`backtest` never reads locked holdout data. Run `python -m lab --help` for the full command list.
 
-## Testler
+## Tests
 
 ```powershell
 .\.venv\Scripts\python -m pytest
 ```
 
-Tam paket birkaç dakika sürer (2026-11-29'da 555 test). Tur sürerken `lab/` kodunu değiştirmeyin; değişiklik
-yapılacaksa önce `STOP` ile çalışmayı durdurun.
+The full suite takes a few minutes (555 tests as of 2026-11-29). Never modify `lab/` code while a tour is running; stop execution first with `STOP`.
 
-## Değişmez kurallar
+## Invariant Rules
 
-- `config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md` ve `NOTLAR.md` insana aittir.
-- Kilitli veri (`H:/algoritmic_hyblock_locked`) yalnızca ikinci sınav tarafından okunur; ajanlar ve keşif betikleri
-  asla okumaz.
-- Proje tamamen H: SSD'de çalışır; G: HDD'ye hiçbir dosya, veri, önbellek ya da geçici çıktı yazılmaz ve oradan
-  okunmaz.
-- Satın alınan veri sormadan kısılmaz, birleştirilmez ya da özetlenmez.
-- Bu projede her adımdan sonra commit ve push yapılabilir.
+- `config/gate.toml`, `config/universe.toml`, `config/data.toml`, `config/data_catalog.md`, and `NOTLAR.md` are human-owned.
+- Locked holdout data (`H:/algoritmic_hyblock_locked`) is read solely by the second-exam module; agents and exploratory scripts never access it.
+- The legacy System A workspace operates strictly on the `H:` SSD; no files, data, caches, or temporary outputs are ever read from or written to the `G:` HDD.
+- Purchased data is never trimmed, aggregated, or dropped without explicit owner approval.
+- Committing and pushing to remote after each cycle is permitted in this project.

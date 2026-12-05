@@ -1,73 +1,63 @@
-# 2. Mimari
+# 2. Architecture
 
-## Genel bakış
+## Overview
 
-Sistem üç katmandan oluşur:
+The system consists of three layers:
 
-1. **Deterministik çekirdek (`lab/`):** Python kodu. Sıradaki işi seçer, ajanları çalıştırır, backtest yapar,
-   kapıyı uygular, ikinci sınavı yürütür ve durum raporunu yazar. Aynı girdiyle her zaman aynı kararı verir.
-2. **Ajanlar:** Fikir üreten, kod yazan ve denetleyen dil modelleri. Rolleri `.claude/agents/`, her adımın görev
-   metni `prompts/` altındadır. Ajan her görev için sıfırdan başlar; bildiği her şey kendisine verilen brifingdir.
-3. **Dosya tabanlı durum:** Bütün kayıtlar depodaki düz dosyalardadır (`research/`, `state/`, `STATUS.md`).
-   Veritabanı yoktur; her adım bir git commit'idir, yani geçmiş commit geçmişinden de izlenebilir.
+1. **Deterministic core (`lab/`):** Python codebase that selects the next work item, invokes agents, runs backtests, enforces gate criteria, executes the second exam, and generates status reports. Identical inputs always yield identical decisions.
+2. **Agents:** Language models responsible for hypothesis generation, implementation, and auditing. Role definitions reside under `.claude/agents/`, and per-step prompts live under `prompts/`. Every agent starts from a clean slate on each task; everything it knows is supplied in its briefing.
+3. **File-based state:** All records live as plain files inside the repository (`research/`, `state/`, `STATUS.md`). There is no database; every cycle produces a Git commit, so the entire research history is also auditable via Git log.
 
 ```mermaid
 flowchart LR
-    S[Sahip] -->|scripts/run_tours.cmd N| R[lab run --tours N]
-    R -->|her adım yeni Python süreci| C[lab cycle]
+    S[Owner] -->|scripts/run_tours.cmd N| R[lab run --tours N]
+    R -->|new Python process per cycle| C[lab cycle]
     C --> P{pick_next}
-    P -->|draft yok| AN[Analist: yeni hipotez]
-    P -->|spec_ready| DEV[Geliştirici]
-    P -->|implemented| H[Harness + kapı]
-    P -->|gate_failed| AR[Analist: inceleme]
-    P -->|gate_passed| AU[Denetçi]
-    P -->|audit_passed| AP[Analist: terfi]
-    P -->|holdout_test| HO[İkinci sınav]
-    AN -.taslak.- CX[Codex]
+    P -->|no draft| AN["Analyst: new hypothesis"]
+    P -->|spec_ready| DEV[Developer]
+    P -->|implemented| H[Harness + gate]
+    P -->|gate_failed| AR["Analyst: review"]
+    P -->|gate_passed| AU[Auditor]
+    P -->|audit_passed| AP["Analyst: promote"]
+    P -->|holdout_test| HO[Second exam]
+    AN -.draft.- CX[Codex]
     C --> G[git commit + push]
     C --> ST[STATUS.md]
 ```
 
-## Bir tur nasıl ilerler
+## How a Tour Progresses
 
-**Tur**, bir fikrin yazılmasından dinlenmeye (öldürülme, ret ya da kabul) kadar geçen adımların tamamıdır.
-**Adım** ise orkestratörün tek seferde yaptığı tek iştir (`python -m lab cycle`). Tipik bir tur dört adımdır:
+A **tour** encompasses every step from drafting a new hypothesis through its terminal state (killed, rejected, or accepted). A **cycle** is a single atomic step executed by the orchestrator (`python -m lab cycle`). A typical tour consists of four cycles:
 
-| Adım | Kim | Ne yapar | Ortalama süre* |
+| Step | Actor | Action | Average Duration* |
 |---|---|---|---|
-| `analyst_new` | Codex taslağı + analist | Codex taslağı yazar; analist düzeltir, benzerlik denetimiyle kaydeder, spec'i ekler | ~23 dk |
-| `developer_implement` | Geliştirici | Spec'i `strategy_v<N>.py` koduna çevirir, sızıntı denetimini geçirir | ~5 dk |
-| `harness` | Kod | Bütün kolları backtest eder, sonuç kartlarını yazar, kapıyı uygular | ~2,5 dk (en uzun ~9 dk) |
-| `analyst_review` | Analist | Sonucu okur, ders ve karar kaydı yazar, fikri öldürür ya da revize eder | ~3 dk |
+| `analyst_new` | Codex draft + Analyst | Codex drafts the hypothesis; the Analyst refines it, registers it after similarity checks, and attaches the spec | ~23 min |
+| `developer_implement` | Developer | Translates the spec into `strategy_v<N>.py` and clears the leakage checks | ~5 min |
+| `harness` | Deterministic code | Backtests all variants, writes result cards, and evaluates the gate | ~2.5 min (max ~9 min) |
+| `analyst_review` | Analyst | Reads results, records lessons and decisions, and kills or revises the hypothesis | ~3 min |
 
-\* `H:\algoritmic_hyblock_data\logs\run.log` içindeki son 10 turun ortalaması (2026-11-23).
+\* Mean across the last 10 tours recorded in `H:\algoritmic_hyblock_data\logs\run.log` (2026-11-23).
 
-Bir tur yaklaşık 35–40 dakika sürer. Darboğaz yeni hipotez adımıdır (Codex taslağı ve analistin incelemesi);
-backtest turun yalnızca küçük bir kısmıdır.
+A full tour takes roughly 35–40 minutes. The bottleneck is the new-hypothesis step (Codex drafting and Analyst review); backtesting accounts for only a small fraction of wall-clock time.
 
-Kapıyı geçen bir aday için tur uzar: `auditor_review` (denetçi) → `analyst_promote` (analist adayı ikinci sınava
-gönderir ya da öldürür) → `holdout` (ikinci sınav, kod). Her 10 turda bir, yeni hipotez yerine `analyst_curate`
-adımı çalışır: analist ders hafızasını derler, birleştirir ve özetini (`state/summary.md`) yeniler.
+When a candidate passes the gate, the tour extends: `auditor_review` (Auditor) → `analyst_promote` (Analyst sends the candidate to the second exam or kills it) → `holdout` (second exam, deterministic code). Every 10 tours, an `analyst_curate` step runs in place of a new hypothesis: the Analyst consolidates and merges the lesson memory and refreshes `state/summary.md`.
 
-## Roller
+## Roles
 
-| Rol | Model (`config/system.toml`) | Görev | Yapamadıkları |
+| Role | Model (`config/system.toml`) | Responsibility | Restrictions |
 |---|---|---|---|
-| Analist | Claude Fable 5.2, effort high | Fikir, spec, tahmin, karar, ders ve özet yazar | Kod yazamaz, betik çalıştıramaz, veri analizi ve backtest yapamaz (`NOTLAR.md`) |
-| Taslakçı | Codex gpt-6.2-astra, effort max | Yeni hipotezin kartını, spec'ini ve kararını taslak olarak yazar | Kayıt yapamaz; taslağı analist inceler |
-| Geliştirici | Claude Opus 5.5, effort high | Spec'i tam olarak strateji koduna çevirir; yorum katmaz | Veri doğrulama ya da kendi kontrol betiğini yazamaz |
-| Harness | Kod (`lab/harness/`) | Backtest, maliyet, fonlama, tasfiye, stres testleri, kapı | — |
-| Denetçi | Claude Opus 5.5, effort high | Kapıyı geçen kodu geleceğe bakış ve spec'e uygunluk açısından denetler | Fikri yargılamaz |
-| İkinci sınav | Kod (`lab/harness/holdout.py`) | Adayı kilitli veride bir kez sınar, kararı yayımlar | — |
+| Analyst | Claude Fable 5.2, effort high | Writes hypotheses, specs, forecasts, decisions, lessons, and research summaries | Cannot write code, execute scripts, analyze raw data, or run backtests (`NOTLAR.md`) |
+| Drafter | Codex gpt-6.2-astra, effort max | Drafts the initial card, spec, and decision for a new hypothesis | Cannot commit records directly; the Analyst reviews all drafts |
+| Developer | Claude Opus 5.5, effort high | Translates the spec literally into strategy code without editorializing | Cannot run exploratory data validation or write standalone inspection scripts |
+| Harness | Deterministic code (`lab/harness/`) | Runs backtests, fees, slippage, funding, liquidations, stress tests, and gate checks | — |
+| Auditor | Claude Opus 5.5, effort high | Inspects gate-passing code for look-ahead bias and strict spec compliance | Does not judge the economic merit of the idea |
+| Second exam | Deterministic code (`lab/harness/holdout.py`) | Tests an audited candidate once on locked holdout data and publishes the verdict | — |
 
-Taslakçı, Claude kotasını korumak için vardır: yeni hipotezin en pahalı kısmını (taslak) Codex kendi hesaplarında
-yazar. Codex hesaplarının hepsi doluysa analist taslağı kendisi yazar (`lab/codex_draft.py`). Google'ın kullanım
-koşulları Gemini modellerinin başka bir modelin ajanı olarak çağrılmasını yasakladığı için Gemini kullanılmaz (2026-11-29).
+The Drafter exists to conserve Claude quota: Codex authors the most expensive part of a new hypothesis (the initial draft) using its own accounts. If all Codex accounts are exhausted, the Analyst writes the draft directly (`lab/codex_draft.py`). Gemini was not invoked as a subordinate agent here because Google's terms of service prohibit invoking Gemini models as a sub-agent of another model (2026-11-29).
 
-## Hipotez yaşam döngüsü
+## Hypothesis Lifecycle
 
-Her hipotezin durumu `research/<H-id>/card.json` içindedir. Geçişler `lab/state.py` ile sınırlıdır; izin
-verilmeyen bir geçiş hata verir.
+Each hypothesis stores its current state in `research/<H-id>/card.json`. Allowed transitions are enforced by `lab/state.py`; any invalid transition raises an error.
 
 ```mermaid
 stateDiagram-v2
@@ -78,7 +68,7 @@ stateDiagram-v2
     needs_clarification --> spec_ready
     implemented --> gate_passed
     implemented --> gate_failed
-    gate_failed --> spec_ready: revizyon
+    gate_failed --> spec_ready: revision
     gate_failed --> killed
     gate_passed --> audit_passed
     gate_passed --> audit_failed
@@ -93,92 +83,78 @@ stateDiagram-v2
     killed --> [*]
 ```
 
-`parked` durumu (gösterilmedi), denetimin kendisi tekrar tekrar çalışamadığında orkestratörün çıkış yoludur.
-Sıradaki işin seçimi önceliklidir (`lab/state.py` `PRIORITY`): önce ikinci sınav, sonra soru cevapları, denetim,
-backtest, uygulama; hiçbiri yoksa yeni hipotez.
+The `parked` state (not shown) provides an orchestrator escape hatch if an audit repeatedly fails to execute. Task selection follows strict priority (`lab/state.py` `PRIORITY`): second exam first, then clarification answers, audit, backtest, and implementation; if none are pending, a new hypothesis is created.
 
-Bir hipotez en çok 10 revizyon (yeni spec sürümü) alabilir (`max_revisions_per_hypothesis`). Spec'teki kombinasyon
-sayısı en çok 30'dur (`max_param_combos_per_spec`).
+Each hypothesis may receive at most 10 revisions (new spec versions; `max_revisions_per_hypothesis`). A single spec may define at most 30 parameter combinations (`max_param_combos_per_spec`).
 
-## Brifing: ajanın bildiği her şey
+## Briefing: Everything an Agent Knows
 
-Ajan her görevde sıfırdan başladığı için orkestratör ona rolüne özel bir brifing verir (`lab/context.py`,
-`lab/briefing_parts.py`). Brifingde şunlar bulunur:
+Because every agent starts stateless on each invocation, the orchestrator assembles a role-specific briefing (`lab/context.py`, `lab/briefing_parts.py`). The briefing contains:
 
-- İnsan yönergeleri (`NOTLAR.md`) en başta.
-- Analistin güncel özeti (`state/summary.md`), aktif dersler (`state/lessons.jsonl`), mezarlık
-  (`state/graveyard.jsonl`), son kararlar.
-- Hipotezin kartı, spec'i ve sonuç tablosu (kollar, kapı ölçütleri, yeni bağımsız dönem ve yoğunlaşma sütunları).
-- Kapsama tablosu (hangi aile ve veriyle kaç fikir denendi) ve veri kataloğu.
+- Human directives (`NOTLAR.md`) placed first.
+- The Analyst's current summary (`state/summary.md`), active lessons (`state/lessons.jsonl`), graveyard (`state/graveyard.jsonl`), and recent decisions.
+- The focus hypothesis's card, spec, and result table (variants, gate criteria, plus independent episode and concentration columns).
+- The coverage matrix (how many hypotheses were tested per family and dataset) and the data catalog.
 
-Brifingin 100.000 karakterlik bir bütçesi vardır (`lab/context.py` `MAX_CONTEXT`). Ders dizini en çok 150 ders
-gösterir, özet 20.000 karakteri aşarsa kısaltılır. Bütçe yine aşılırsa sırayla kapsama tablosu, mezarlık başlıkları ve
-son kararlar kısaltılır. Veri kataloğu ve odak hipotez hiç kesilmez. Her kesme `STATUS.md` uyarılarında görünür.
-Uzun geçmişte eski dersler sessizce kaybolmasın diye ders hafızası her 10 turda derlenir. 200 turluk ölçek testi
-(`tests/test_scale.py`) bütçenin yettiğini denetler.
+The briefing operates under a 100,000-character budget (`lab/context.py` `MAX_CONTEXT`). The lesson index displays up to 150 lessons, and the summary is truncated if it exceeds 20,000 characters. If the budget is still exceeded, sections are trimmed in order: coverage matrix, graveyard titles, and recent decisions. The data catalog and focus hypothesis are never truncated. Any truncation is surfaced under warnings in `STATUS.md`. To prevent older lessons from silently dropping out over long campaigns, lesson memory is curated every 10 tours. A 200-tour scale test (`tests/test_scale.py`) verifies that the budget remains sufficient.
 
-## Dosya tabanlı durum
+## File-Based State
 
-| Yol | İçerik |
+| Path | Contents |
 |---|---|
-| `research/<H-id>/card.json` | Hipotez kartı: başlık, aile, mekanizma, veri girdileri, durum |
-| `research/<H-id>/spec_v<N>.json` | Değişmez spec sürümü: kurallar, kollar, tahminler, öldürme ölçütleri |
-| `research/<H-id>/strategy_v<N>.py`, `impl_v<N>.json` | Strateji kodu ve uygulama notu |
-| `research/<H-id>/results/RC-*.json` | Her kolun sonuç kartı: araştırma, doğrulama, stres, kapı kontrolleri |
-| `research/<H-id>/audit_v<N>.json` | Denetim bulguları |
-| `research/<H-id>/holdout_v<N>.json`, `demoya_hazir.md` | İkinci sınav sonucu ve teslim dosyası (ajanlar okuyamaz) |
-| `state/events.jsonl` | Bütün olaylar (adım başlangıcı/sonu, durum geçişi, hata) |
-| `state/decisions.jsonl` | Analistin kararları (D-…) |
-| `state/lessons.jsonl` | Dersler (L-…), revizyonlarıyla |
-| `state/graveyard.jsonl` | Ölen fikirler, ölüm nedeni ve yeniden açılma koşulu |
-| `state/outcomes.jsonl` | Analist tahminlerinin karnesi (tahmin isabeti) |
-| `state/ledger.jsonl` | Her backtest koşusunun satırı; kilitli metrik de içerir, ajanlar okuyamaz |
-| `state/summary.md` | Analistin araştırma özeti ve ön koşulları |
-| `state/run.json` | Son `lab run` çalışmasının izi (süreç kimliği, başlangıç, bitiş, sonuç); git'e girmez |
-| `STATUS.md` | Kayıtlardan yeniden üretilen Türkçe durum raporu; durum satırı çalışma izine dayanır |
-| `NOTLAR.md` | İnsan yönergeleri ve onayları |
-| `EKSIKLER.md` | Bilinen eksiklerin tek listesi |
-| `STOP` | Varsa çalışma bir sonraki adımdan önce durur |
-| `scratch/` | Ajanların geçici JSON taslakları (Codex taslağı, karar dosyası) ve eski keşif betikleri; bkz. `scratch/README.md` |
+| `research/<H-id>/card.json` | Hypothesis card: title, family, mechanism, data inputs, status |
+| `research/<H-id>/spec_v<N>.json` | Immutable spec version: rules, variants, forecasts, kill criteria |
+| `research/<H-id>/strategy_v<N>.py`, `impl_v<N>.json` | Strategy source code and implementation notes |
+| `research/<H-id>/results/RC-*.json` | Per-variant result card: research, validation, stress tests, gate checks |
+| `research/<H-id>/audit_v<N>.json` | Audit findings |
+| `research/<H-id>/holdout_v<N>.json`, `demoya_hazir.md` | Second-exam verdict and demo-ready deliverable (unreadable by agents) |
+| `state/events.jsonl` | Complete event log (cycle start/end, state transitions, errors) |
+| `state/decisions.jsonl` | Analyst decision records (`D-…`) |
+| `state/lessons.jsonl` | Lessons (`L-…`) with revision history |
+| `state/graveyard.jsonl` | Killed ideas, death reasons, and reopening conditions |
+| `state/outcomes.jsonl` | Scorecard of Analyst forecasts (forecast calibration) |
+| `state/ledger.jsonl` | One row per backtest run; includes holdout metrics, unreadable by agents |
+| `state/summary.md` | Analyst's synthesis and pre-flight research checklist |
+| `state/run.json` | Trace of the latest `lab run` invocation (PID, start, end, outcome); untracked by Git |
+| `STATUS.md` | Status report regenerated from state logs; its status line reflects `state/run.json` |
+| `NOTLAR.md` | Human directives and approvals |
+| `EKSIKLER.md` | Single canonical list of known gaps and limitations |
+| `STOP` | Sentinel file; when present, execution stops before the next cycle |
+| `scratch/` | Temporary agent JSON drafts (Codex drafts, decision files) and legacy exploratory scripts; see `scratch/README.md` |
 
-Kayıtlar eklemelidir (append-only) ve atomik yazılır (`lab/store.py`). Paylaşılan durum tek bir dosya kilidiyle
-korunur; kilidi tutan süreç ölmüşse kilit hemen bayat sayılır ve yarıda kalan adım kapatılır.
+Logs are append-only and written atomically (`lab/store.py`). Shared state is guarded by a single lockfile; if the lock-holding PID has died, the lock is immediately treated as stale and the interrupted step is cleanly closed out.
 
-## Koruma katmanları
+## Protection Layers
 
-Kilitli veri ve insan kuralları birkaç katmanla korunur. Hepsi dosya düzeyindedir, konteyner yoktur:
+Locked holdout data and human-owned rules are enforced through multiple file-level layers without containers:
 
-1. **Fiziksel ayrım:** Kilitli veri depo dışında, `H:/algoritmic_hyblock_locked` altındadır.
-2. **Yükleyici koruması:** `lab/data/load.py`, kilitli döneme dokunan her istekte `allow_holdout=True` ister;
-   bunu yalnızca ikinci sınav kodu verir.
-3. **Araç izinleri:** Her rolün yalnızca izin verilen araçları vardır (`config/system.toml` `[agents]`).
-   `config/`, `lab/`, `tests/` yazma, `git`, `state/ledger.jsonl`, `STATUS.md`, `holdout_v*.json` ve
-   `demoya_hazir.md` okuma herkese yasaktır.
-4. **Sızıntı denetimi:** `lab/harness/leak.py`, strateji kodunu AST ile tarar ve veriyi farklı noktalardan
-   keserek sonucun geçmişe dönük değişip değişmediğine bakar (prefix invariance).
-5. **Denetçi:** Kapıyı geçen kodu geleceğe bakış açısından elle okur.
+1. **Physical separation:** Locked holdout data resides outside the repository under `H:/algoritmic_hyblock_locked`.
+2. **Loader guard:** `lab/data/load.py` rejects any read intersecting the locked period unless `allow_holdout=True` is explicitly passed—a flag supplied solely by the second-exam module.
+3. **Tool permissions:** Each role is restricted to an explicit tool allowlist (`config/system.toml` `[agents]`). Writing to `config/`, `lab/`, or `tests/`, running `git`, and reading `state/ledger.jsonl`, `STATUS.md`, `holdout_v*.json`, or `demoya_hazir.md` are forbidden for all agents.
+4. **Leakage checks:** `lab/harness/leak.py` scans strategy code via AST analysis and truncates the input series at multiple cutoffs to verify that past outputs never change retroactively (prefix invariance).
+5. **Auditor:** Manually reviews gate-passing source code for subtle look-ahead leakage and spec adherence.
 
-## Kod haritası
+## Code Map
 
-| Modül | Görev |
+| Module | Responsibility |
 |---|---|
-| `lab/orchestrator.py` | Tek adımı yürütür: durumu seçer, görevi kurar, ajanı çalıştırır, son koşulu denetler |
-| `lab/run.py` | N tur boyunca adımları ayrı Python süreçlerinde çalıştırır |
-| `lab/state.py` | Yaşam döngüsü, geçiş kuralları, sıradaki işin seçimi |
-| `lab/agents.py` | Başsız (headless) Claude ajan çalıştırma |
-| `lab/codex_draft.py` | Yeni hipotez taslağını Codex'e yazdırma |
-| `lab/context.py`, `lab/briefing_parts.py` | Rol brifingleri |
-| `lab/registry.py`, `lab/records.py`, `lab/schemas.py` | Kayıt, sözleşmeler, doğrulama |
-| `lab/fingerprint.py` | Fikir benzerliği denetimi (eşik 0,6) |
-| `lab/memory.py` | Ders hafızası ve derleme |
-| `lab/status.py` | `STATUS.md` üretimi |
-| `lab/store.py`, `lab/gitops.py` | Atomik dosya yazımı, kilit, git |
-| `lab/gate.py` | Kapı ölçütleri |
-| `lab/harness/runner.py` | Kolları koşar, ön eleme, stres testleri, kapı |
-| `lab/harness/simulate.py` | Çapraz teminatlı vektörel simülasyon |
-| `lab/harness/metrics.py` | Bölge metrikleri ve işlem atfı |
-| `lab/harness/holdout.py` | İkinci sınav |
-| `lab/harness/leak.py`, `lab/harness/bars.py`, `lab/harness/bar_cache.py`, `lab/harness/api.py` | Sızıntı denetimi, barlar, önbellek, strateji arayüzü |
-| `lab/data/*` | İndirme, dönüştürme, kalite, Hyblock içe aktarma ve doğrulama, korumalı yükleme |
+| `lab/orchestrator.py` | Executes one cycle: selects state, builds task, invokes agent, validates postconditions |
+| `lab/run.py` | Runs steps across N tours in fresh Python subprocesses |
+| `lab/state.py` | Lifecycle state machine, transition rules, next-task priority |
+| `lab/agents.py` | Headless Claude agent runner |
+| `lab/codex_draft.py` | Delegates new-hypothesis drafting to Codex |
+| `lab/context.py`, `lab/briefing_parts.py` | Role-specific briefing assembly |
+| `lab/registry.py`, `lab/records.py`, `lab/schemas.py` | Record registration, contracts, and schema validation |
+| `lab/fingerprint.py` | Hypothesis similarity check (threshold 0.6) |
+| `lab/memory.py` | Lesson memory and periodic curation |
+| `lab/status.py` | `STATUS.md` generation |
+| `lab/store.py`, `lab/gitops.py` | Atomic file I/O, locking, and Git operations |
+| `lab/gate.py` | Gate criteria evaluation |
+| `lab/harness/runner.py` | Variant execution, research screening, stress testing, and gating |
+| `lab/harness/simulate.py` | Cross-margin vectorized portfolio simulator |
+| `lab/harness/metrics.py` | Period metrics and trade attribution |
+| `lab/harness/holdout.py` | Second exam (locked holdout evaluation) |
+| `lab/harness/leak.py`, `lab/harness/bars.py`, `lab/harness/bar_cache.py`, `lab/harness/api.py` | Leakage checks, bar construction, bar caching, and strategy API |
+| `lab/data/*` | Download, conversion, quality checks, Hyblock import/verification, and guarded loading |
 
-Testler `tests/` altındadır (2026-11-29 itibarıyla 555 test, hepsi geçiyor): `.venv/Scripts/python -m pytest`.
+The test suite lives under `tests/` (555 tests as of 2026-11-29, all passing): `.venv/Scripts/python -m pytest`.
