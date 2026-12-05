@@ -1,0 +1,266 @@
+{
+  "result_id": "RC-1479",
+  "created": "2026-12-05T11:22:15Z",
+  "hypothesis_id": "H-0073",
+  "spec_version": 1,
+  "variant_id": "p27",
+  "candidate_id": "411643fcb7269cf803a998fa7804b167074f8262d5ada8268c2ae51172bfb595",
+  "evaluation_mode": "retrospective_archive",
+  "gate_policy": "practical_historical_v1",
+  "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+  "protocol_id": "3abddb646fbc2108b1e2e4e108ca9e2032269e5ffd7b3b7fd92b3d9237bdaa50",
+  "split_id": "fe668e75968c098c560ea384ee61cd1bc8e372428d8bfe11d53dac05037bddbb",
+  "run_ids": [
+    "R-002322",
+    "R-002323"
+  ],
+  "research": {
+    "net_return": 0.0948909811937273,
+    "cagr": 0.05062641177544645,
+    "sharpe": 0.8806670293543943,
+    "sortino": 1.3983061162923904,
+    "max_drawdown": 0.03594466946649433,
+    "max_gross_exposure": 0.3126337134656251,
+    "trades": 44,
+    "closed_trades": 42,
+    "sample_evidence": {
+      "observations": 31,
+      "active_blocks": 31,
+      "positive_blocks": 18,
+      "p_value": 0.23656482994556427,
+      "selection_trials": 1482
+    },
+    "win_rate": 0.5714285714285714,
+    "profit_factor": 1.8282239956824375,
+    "exposure": 0.6340796019900498,
+    "turnover": 5.318491962754353,
+    "fees_paid": 0.0068338978918679235,
+    "funding_paid": 0.004351730441682667,
+    "liquidations": 0,
+    "ex_best_month_net_return": 0.05477517929956943,
+    "price_pnl": 0.10455821008618892,
+    "entry_bars": 42,
+    "episodes": 10,
+    "best_month_share": 0.4043785188318106,
+    "best_symbol": "ETHUSDT",
+    "best_symbol_share": 0.934476366517185
+  },
+  "validation": {
+    "net_return": 0.046180007171464865,
+    "cagr": 0.05588906004321124,
+    "sharpe": 0.9182492324886532,
+    "sortino": 1.3771188185424397,
+    "max_drawdown": 0.04077703573978775,
+    "max_gross_exposure": 0.3123807043935215,
+    "trades": 37,
+    "closed_trades": 39,
+    "sample_evidence": {
+      "observations": 20,
+      "active_blocks": 20,
+      "positive_blocks": 11,
+      "p_value": 0.41190147399902344,
+      "selection_trials": 1482
+    },
+    "win_rate": 0.5384615384615384,
+    "profit_factor": 1.3635052507915755,
+    "exposure": 0.852035203520352,
+    "turnover": 10.75731510474168,
+    "fees_paid": 0.006251031599221124,
+    "funding_paid": -0.0009565795912287769,
+    "liquidations": 0,
+    "ex_best_month_net_return": 0.013978453867680818,
+    "price_pnl": 0.051983588146527454,
+    "entry_bars": 34,
+    "episodes": 11,
+    "best_month_share": 0.672864797051588,
+    "best_symbol": "BTCUSDT",
+    "best_symbol_share": 1.6417970992619297
+  },
+  "combined": {
+    "net_return": 0.14545305455723456,
+    "cagr": 0.05226242425042442,
+    "sharpe": 0.8929995710169922,
+    "sortino": 1.3892395240284185,
+    "max_drawdown": 0.045995405104651166,
+    "max_gross_exposure": 0.3126337134656251,
+    "trades": 81,
+    "closed_trades": 81,
+    "sample_evidence": null,
+    "win_rate": 0.5555555555555556,
+    "profit_factor": 1.6144421815798662,
+    "exposure": 0.7019527235354573,
+    "turnover": 7.012185089190283,
+    "fees_paid": 0.013084929491089047,
+    "funding_paid": 0.00339515085045389,
+    "liquidations": 0,
+    "ex_best_month_net_return": 0.10348470464390824,
+    "price_pnl": 0.15654179823271636,
+    "entry_bars": 76,
+    "episodes": 21,
+    "best_month_share": 0.2699036641222513,
+    "best_symbol": "BTCUSDT",
+    "best_symbol_share": 0.5909694693857009
+  },
+  "stress": {
+    "cost_stress_net_return": 0.04291492356613236,
+    "delay_net_return": 0.048665897167953664
+  },
+  "gate": {
+    "profile": "practical_historical_v1",
+    "passed": true,
+    "checks": [
+      {
+        "name": "research_net_return",
+        "value": 0.0948909811937273,
+        "threshold": 0.0,
+        "op": ">",
+        "passed": true,
+        "severity": "required"
+      },
+      {
+        "name": "research_max_drawdown",
+        "value": 0.03594466946649433,
+        "threshold": 0.25,
+        "op": "<=",
+        "passed": true,
+        "severity": "required"
+      },
+      {
+        "name": "research_max_gross_exposure",
+        "value": 0.3126337134656251,
+        "threshold": 1.0,
+        "op": "<=",
+        "passed": true,
+        "severity": "required"
+      },
+      {
+        "name": "validation_net_return",
+        "value": 0.046180007171464865,
+        "threshold": 0.0,
+        "op": ">",
+        "passed": true,
+        "severity": "required"
+      },
+      {
+        "name": "validation_max_drawdown",
+        "value": 0.04077703573978775,
+        "threshold": 0.25,
+        "op": "<=",
+        "passed": true,
+        "severity": "required"
+      },
+      {
+        "name": "validation_max_gross_exposure",
+        "value": 0.3123807043935215,
+        "threshold": 1.0,
+        "op": "<=",
+        "passed": true,
+        "severity": "required"
+      },
+      {
+        "name": "combined_max_drawdown",
+        "value": 0.045995405104651166,
+        "threshold": 0.25,
+        "op": "<=",
+        "passed": true,
+        "severity": "required"
+      },
+      {
+        "name": "combined_max_gross_exposure",
+        "value": 0.3126337134656251,
+        "threshold": 1.0,
+        "op": "<=",
+        "passed": true,
+        "severity": "required"
+      },
+      {
+        "name": "validation_sharpe",
+        "value": 0.9182492324886532,
+        "threshold": 1.0,
+        "op": ">=",
+        "passed": false,
+        "severity": "warning"
+      },
+      {
+        "name": "sharpe_ratio_val_to_research",
+        "value": 1.042674702108253,
+        "threshold": 0.5,
+        "op": ">=",
+        "passed": true,
+        "severity": "warning"
+      },
+      {
+        "name": "trades_total",
+        "value": 81.0,
+        "threshold": 100.0,
+        "op": ">=",
+        "passed": false,
+        "severity": "warning"
+      },
+      {
+        "name": "trades_validation",
+        "value": 37.0,
+        "threshold": 30.0,
+        "op": ">=",
+        "passed": true,
+        "severity": "warning"
+      },
+      {
+        "name": "cost_stress_net_return",
+        "value": 0.04291492356613236,
+        "threshold": 0.0,
+        "op": ">",
+        "passed": true,
+        "severity": "warning"
+      },
+      {
+        "name": "delay_profit_retained",
+        "value": 1.0538304376449914,
+        "threshold": 0.5,
+        "op": ">=",
+        "passed": true,
+        "severity": "warning"
+      },
+      {
+        "name": "ex_best_month_net_return",
+        "value": 0.013978453867680818,
+        "threshold": 0.0,
+        "op": ">",
+        "passed": true,
+        "severity": "warning"
+      },
+      {
+        "name": "research_observations",
+        "value": 31.0,
+        "threshold": 30.0,
+        "op": ">=",
+        "passed": true,
+        "severity": "warning"
+      },
+      {
+        "name": "validation_observations",
+        "value": 20.0,
+        "threshold": 15.0,
+        "op": ">=",
+        "passed": true,
+        "severity": "warning"
+      },
+      {
+        "name": "validation_block_p_value",
+        "value": 0.41190147399902344,
+        "threshold": 3.3738191632928474e-05,
+        "op": "<=",
+        "passed": false,
+        "severity": "warning"
+      }
+    ],
+    "failed": [],
+    "warnings": [
+      "validation_sharpe",
+      "trades_total",
+      "validation_block_p_value"
+    ]
+  },
+  "deflated_sharpe": 0.0025473760900665554,
+  "trials_at_time": 1479
+}
