@@ -1,0 +1,29 @@
+{
+  "hypothesis_id": "H-0072",
+  "spec_version": 1,
+  "created": "2026-12-05T09:38:19Z",
+  "files": [
+    "research/H-0072/strategy_v1.py"
+  ],
+  "deviations": [
+    "Hyblock chunk scan: instead of slicing a full DataFrame with df.iloc[st:en] per chunk, the code builds the category lookup tables once from .cat.categories, slices the code arrays by chunk, and reads only the needed rows of each column by position. Row selection, the -1 code guard and the output are the same; this follows the memory guidance in the developer contract.",
+    "_candidate_subsets uses itertools.combinations instead of the nested recursive helper. It produces the same subsets in the same lexicographic order, largest subset first.",
+    "_pack_eval takes q_override=None as its default instead of np.nan and converts None to NaN inside, so the signature avoids a non-literal default. Behaviour is unchanged.",
+    "The spec's per-chunk filtering steps (variant/exchange/symbol match, timestamp sanity, block assignment, final-hour window for funding) were moved into one shared helper, _block_index_rows, with the same logic.",
+    "In the p16/p17 return-orthogonalised profiles, the second regressor (mu * z_rv) is now masked after the final row mask is complete. This gives the same result as the pseudocode and avoids a length mismatch when that mask changes."
+  ],
+  "assumptions": [
+    "ctx.hyblock() returns pd.Categorical symbol/exchange/variant and int64 ms ts/available_ts columns, per the strategy contract. The spec's unit-safe _series_to_ms is kept unchanged as a fallback for other column types.",
+    "ctx.close is indexed by int64 UTC-millisecond bar-open times. Bar close is taken as bar open + 3,600,000 ms, as the spec says.",
+    "params is either None or a dict with an optional 'profile' key. A missing profile or a value of None selects p01.",
+    "The funding and metrics_5m datasets are declared but only read inside the Hyblock-free diagnostic profiles p05..p09, as the spec says. p01 uses only hb_funding_rate and hb_global_accounts for its signal and its exits.",
+    "Row-selection and freeze checks are the same as the spec. Each row is assigned to a block only when its available_ts is at or before that block's decision-bar close, so no future data is used."
+  ],
+  "data_anomalies": [
+    "The spec relies on Bybit hb_funding_rate and hb_global_accounts data being unavailable or excluded from 2025-02-21 to 2025-02-24. The code removes that 72-hour window by setting those blocks to NaN, exactly as the spec says.",
+    "hb_global_accounts long/short values are only filled about every 5 minutes, with blanks in between. Blank rows and rows where every value is zero are dropped after de-duplication, and the 8-hour median is built from one value per 5-minute bucket, as the spec says."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
