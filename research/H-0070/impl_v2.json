@@ -1,0 +1,20 @@
+{
+  "hypothesis_id": "H-0070",
+  "spec_version": 2,
+  "created": "2026-12-05T08:21:50Z",
+  "files": [
+    "research/H-0070/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Implementation follows the frozen v2 spec pseudocode exactly; the only changes are the removed source comment and switching string quotes from double to single, which does not change behaviour.",
+    "Q-0010 fix: every array taken from ctx.close, ctx.hyblock(...) or ctx.metric(...) that is later written to is copied first (to_numpy(..., copy=True), np.array(..., copy=True) or fancy-index copies), or is replaced with an out-of-place np.where. Zero-copy Hyblock views (categorical codes, int64 timestamps, float64 values) are only sliced and fancy-indexed, never written in place.",
+    "ctx.hyblock is called with the base dataset names 'hb_open_interest' and 'hb_bid_ask'. The DATASETS '@exchange' entries limit loading to CORE4 and BIN2, and exchange filtering is repeated during the chunked scan.",
+    "The ctx.close index is treated as int64 UTC-millisecond bar opens, with a DatetimeIndex fallback. Bar close = bar open + 3,600,000 ms.",
+    "The mandatory unit tests and diagnostic telemetry in notes_for_developer are for outside verification. They are not included in the strategy source because the source must do no I/O."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
