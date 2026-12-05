@@ -1,0 +1,32 @@
+{
+  "hypothesis_id": "H-0064",
+  "spec_version": 1,
+  "created": "2026-12-05T01:18:31Z",
+  "files": [
+    "research/H-0064/strategy_v1.py"
+  ],
+  "deviations": [
+    "The module 'gc' is not on the allowed import list, so gc.collect() calls are omitted. Raw table DataFrames are released with del only. Signal results are unchanged.",
+    "The module-level PROFILE_CFG = {...: _hb_cfg(...)} would make function calls at module level and fail P4A. Profiles are now built by _profile_cfg() inside target_weights(), with identical contents.",
+    "The pseudocode entry point strategy(ctx, params) is exposed as target_weights(ctx, params), as the harness contract requires.",
+    "Per-chunk df.iloc slicing, per-chunk pd.factorize and pd.to_numeric on numeric columns are replaced with category lookup tables built once, plus numpy views sliced in 2,000,000-row chunks. The filtering, ordering and values match the pseudocode.",
+    "The recursive _rec subset enumerator is replaced by itertools.combinations over k from n down to min_v. This gives the same lexicographic subset order.",
+    "Venue lists are module-level tuples instead of lists. They are never mutated, as P4A requires.",
+    "If a required symbol is missing (a degenerate case), the zero DataFrame's columns are limited to symbols in ctx.symbols, so the output stays a subset of ctx.symbols as the harness contract requires."
+  ],
+  "assumptions": [
+    "ctx.close index equals ctx.index (int64 UTC ms bar opens); bar_close_ms = bar_open_ms + 3_600_000 matches ctx.bar_close_ts for 1h bars.",
+    "ctx.hyblock rows provide categorical symbol/exchange/variant, int64 ts/available_ts and float64 value columns as stated in the strategy contract; generic fallbacks are kept for non-categorical or non-numeric columns.",
+    "metrics_5m frames returned by ctx.metric are indexed on ctx.index and already respect available_ts <= bar close, so reindex(close_df.index) introduces no look-ahead.",
+    "params is a dict holding 'profile'; None, non-dict or {'profile': None} default to p01, and an unknown non-None profile raises ValueError.",
+    "Only p01 is the production variant. p02..p30 are diagnostic profiles reachable via the profile parameter and are not promoted.",
+    "hb_liq_levels_count and hb_liq_levels_size are Hyblock retrospective model estimates, so any passing result is qualified_historical and historical_only."
+  ],
+  "data_anomalies": [
+    "For float64 value columns the spec's corruption test (non-null and non-finite, or inf) reduces exactly to isinf, because NaN counts as null. That equivalent form is used for numeric dtypes; object columns still get the full pd.to_numeric check.",
+    "Rows whose eff_av = max(available_ts, ts + 1h) falls after the last bar close are dropped for the current call, as the spec's eff_av <= max_close_ms rule requires."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
