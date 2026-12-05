@@ -1,0 +1,22 @@
+{
+  "hypothesis_id": "H-0070",
+  "spec_version": 1,
+  "created": "2026-12-05T07:38:53Z",
+  "files": [
+    "research/H-0070/strategy_v1.py"
+  ],
+  "deviations": [
+    "Large-table scanning is restructured to save memory without changing results. Instead of slicing the whole DataFrame with iloc for each chunk, category codes, timestamp arrays and value arrays are read once as zero-copy numpy views where possible. The lookup table is built once from .cat.categories, and 2M-row slices index into those arrays. The selected rows, dedup order (keep last by ts for each key and av), corruption marks and all downstream reductions are the same as in the pseudocode.",
+    "The diagnostic telemetry and mandatory unit tests in notes_for_developer are not in the strategy source. The source cannot do I/O or logging, and the tests must be run by the deterministic harness. Weights are unaffected."
+  ],
+  "assumptions": [
+    "The DATASETS list follows the spec exactly. It names per-exchange hb_open_interest and hb_bid_ask entries plus metrics_5m. The harness is assumed to merge per-exchange entries of the same base dataset into one ctx.hyblock(base_name) frame.",
+    "Hyblock value columns (close, bid, ask) are assumed to be numeric, per the harness contract (float64 values, int64 ts and available_ts, categorical symbol, exchange and variant). A value counts as null when it is NaN. Non-numeric object columns are a fallback only: they are coerced with pd.to_numeric, so a non-numeric string is treated as null, not as corrupt.",
+    "When params is None or has no 'profile', the profile defaults to p01, the only eligible variant. An unknown profile raises ValueError.",
+    "Numpy floating-point warnings are turned off inside target_weights with np.errstate. This changes no values."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
