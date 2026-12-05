@@ -1,0 +1,31 @@
+{
+  "hypothesis_id": "H-0066",
+  "spec_version": 1,
+  "created": "2026-12-05T03:25:18Z",
+  "files": [
+    "research/H-0066/strategy_v1.py"
+  ],
+  "deviations": [
+    "The entry point is named target_weights(ctx, params) instead of strategy(ctx, params) because the harness contract requires that name.",
+    "The `gc` import and the gc.collect() calls were removed because `gc` is not on the allowed import list. Explicit `del` of the chunk arrays and the raw rows reference is kept.",
+    "The PROFILES dictionary is built inside target_weights by a helper, _profiles(), and is no longer a module-level _cfg(...) call. This is needed for P4A eligibility. The profile contents are identical to the spec.",
+    "Inline comments and f-strings were removed. Error messages now use string concatenation.",
+    "The chunked hb_bid_ask scan now reads each column once as a numpy array and slices that array per 2M-row chunk. Categorical columns are mapped through a lookup table built from .cat.categories, with a codes>=0 mask, instead of chunk-level rows.iloc, pd.factorize and pd.to_numeric. A non-categorical column falls back to the spec's factorize mapping. Filtering, the corruption checks (non-null and non-finite or negative, with unparseable strings caught via the to_numeric fallback), timing and block assignment, dedup and median logic are unchanged, so results should be identical.",
+    "Ring_1_5 key packing explicitly casts available_ts to int64 before subtracting grid_origin_ms. The values do not change.",
+    "The non-veto telemetry described in notes_for_developer (coverage, freeze rates, subset-switch counts, b_ols / R^2 statistics) is not computed inside the strategy. This keeps the returned weights unaffected and leaves that logging to the audit tooling."
+  ],
+  "assumptions": [
+    "ctx.hyblock('hb_bid_ask') returns the union of the three @exchange-scoped DATASETS entries under the base name, as the strategy contract describes.",
+    "Bar close is taken as bar_open_ms + 3,600,000, following the spec. This matches ctx.bar_close_ts on the 1h grid.",
+    "ctx.metric(name) returns a frame with one column per symbol. It is reindexed onto ctx.close.index exactly as in the spec pseudocode, and is only used by the Hyblock-free diagnostic profiles p09 and p10.",
+    "ctx.close columns are only guarded for missing symbols. The returned columns are always SYMBOLS = ['BTCUSDT', 'ETHUSDT'], as the spec requires.",
+    "params is a dict or None. A missing or None 'profile' defaults to p01, and an unknown profile raises ValueError."
+  ],
+  "data_anomalies": [
+    "Untested here: the spec's research-zone coverage telemetry for hb_bid_ask on binance_spot, binance_perp_stable and bybit_perp_coin cannot be checked inside the developer task. The deterministic harness has to measure it.",
+    "bybit_perp_coin is loaded through DATASETS as the spec demands, but only the non-eligible diagnostics p26 and p27 use it. For p01 its rows are dropped by the exchange filter in each chunk."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
