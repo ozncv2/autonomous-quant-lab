@@ -1,0 +1,25 @@
+{
+  "hypothesis_id": "H-0071",
+  "spec_version": 1,
+  "created": "2026-12-05T08:40:16Z",
+  "files": [
+    "research/H-0071/strategy_v1.py"
+  ],
+  "deviations": [
+    "The module-level EPOCH_UTC = pd.Timestamp(...) was replaced by a helper function _epoch() called inside the conversion functions. A function call at module level breaks the P4A rules. Results are unchanged.",
+    "Hyblock chunk streaming now builds the category lookup tables once, outside the chunk loop, and slices to_numpy(copy=False) column arrays instead of doing DataFrame .iloc chunks with per-chunk factorize. Global row positions are computed as st + idx[row_sel]. Filtering, dedup, corruption checks and medians match the pseudocode, so results are unchanged.",
+    "The pseudocode comments were removed because generated source must contain none. Negative indexing on NumPy arrays was kept where the pseudocode uses it; no negative pandas .iloc/.iat indexing was used.",
+    "The spec's required Research-only check of INST2 venue coverage and its six deterministic unit tests are not emitted or run by the strategy source. They are left to the harness and test runner, and were not executed here."
+  ],
+  "assumptions": [
+    "Implementation note: the source follows the frozen H-0071 v1 pseudocode. The default profile is p01 (when params is None or params['profile'] is None). DATASETS declares hb_bid_ask_ratio@deribit_perp_stable, hb_bid_ask_ratio@okx_qtrly and metrics_5m. The strategy reads the depth_2 band through one base ctx.hyblock('hb_bid_ask_ratio') call. That data drives Z_book and therefore every p01 entry.",
+    "Per the contract, ctx.close.index holds int64 UTC millisecond bar-open times. A datetime index is converted to milliseconds as a fallback.",
+    "Per the contract, ctx.hyblock returns categorical symbol/exchange/variant, int64 ts/available_ts and a float64 bid_ask_ratio column. Fallback code covers non-categorical or non-numeric dtypes and produces the same results.",
+    "ctx.metric('taker_buy_sell_ratio') and ctx.metric('global_account_ls_ratio') are assumed to be already aligned by the harness to the strategy bar index, so they are reindexed onto close_df.index with no shift or forward-fill, as the spec requires.",
+    "Declaring two dataset@exchange entries for the same base table is assumed to load the union of both exchanges under the base name 'hb_bid_ask_ratio'."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
