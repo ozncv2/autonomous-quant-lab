@@ -1,0 +1,27 @@
+{
+  "hypothesis_id": "H-0067",
+  "spec_version": 1,
+  "created": "2026-12-05T04:20:57Z",
+  "files": [
+    "research/H-0067/strategy_v1.py"
+  ],
+  "deviations": [
+    "The gc module is not on the allowed import list, so all gc.collect() calls were removed. Explicit del statements remain. Results are unchanged.",
+    "PROFILE_CFG = {... _make_cfg(...)} in the spec calls a function at module level, which breaks P4A. It is replaced by a pure literal PROFILE_OVERRIDES dict that is merged into the base config by _make_cfg inside target_weights. All 30 profiles have identical settings.",
+    "The entry function is named target_weights(ctx, params=None), as the harness contract requires, instead of strategy(ctx, params).",
+    "Chunked hb_liquidation ingestion reads each column's numpy view (categorical codes with a code >= 0 mask, int64 timestamps, float64 values) sliced per 2M-row chunk. It does not slice the DataFrame with iloc and does not run pd.to_numeric on columns that are already numeric. The spec's row filters are applied in a different order: the active-day / has-close / RAW_MIN filter on the availability day runs before searchsorted. The final set of rows and the corruption checks are the same as the spec's.",
+    "_price_flat_24h is computed for all bars at once with pandas rolling count/max/min/median over 24 hours, then looked up per bar. It applies the same branch rules (h>=23 with fewer than 2 prices, median <= 1e-30, ptp <= 1e-12*median), so results match the per-bar version.",
+    "The returned DataFrame keeps only the SYMBOLS columns present in ctx.close, so its columns stay a subset of ctx.symbols. A missing symbol would have all-zero weights anyway."
+  ],
+  "assumptions": [
+    "Declaring the three hb_liquidation@exchange entries makes ctx.hyblock('hb_liquidation') return one frame with rows from binance_perp_stable, bybit_perp_coin and okx_perp_coin, with the exchange column holding those exact names.",
+    "ctx.close.index holds int64 UTC millisecond bar-open timestamps. A tz-aware or naive DatetimeIndex is also handled through the int64-safe _index_to_ms path.",
+    "params is a dict-like object with an optional 'profile' key. A missing or None profile defaults to p01, and an unknown profile raises ValueError.",
+    "The hb_liquidation variant category labels normalize to '1'..'7' (after strip and removal of a trailing '.0'). Rows with any other variant are excluded.",
+    "Metric frames from ctx.metric() share the bar index of ctx.close, so reindex(close_df.index) aligns them causally with no shift or fill."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
