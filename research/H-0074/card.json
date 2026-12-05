@@ -1,0 +1,66 @@
+{
+  "id": "H-0074",
+  "title": "BTC and ETH 09/21 UTC Institutional Derivatives (Deribit+OKX-Qtrly) Cumulative Taker-Persistence Breakout (1h/12h)",
+  "created": "2026-12-05T11:12:46Z",
+  "updated": "2026-12-05T11:12:46Z",
+  "status": "spec_ready",
+  "family": "breakout",
+  "mechanism": "In BTCUSDT and ETHUSDT perpetual markets, sustained multi-week trends are frequently driven by multi-day directional accumulation or distribution from professional and institutional derivatives participants rather than single-bar retail spikes (Kyle 1985; Easley & O'Hara 1987; Brunnermeier & Pedersen 2009). This single-axis breakout hypothesis isolates executed aggressive taker flow on two non-retail derivatives venues absent from all 5 qualified_historical strategies: deribit_perp_stable (Deribit's USDC-margined linear perpetual, explicitly distinct from Deribit's flagship inverse perpetual which is not in the archive) and okx_qtrly (OKX dated quarterly futures), using 100% live-recorded separate hb_buy_volume and hb_sell_volume tables (0 missing 1m locked-holdout grid rows, 2023-11-23+ full history). Computing dimensionless hourly taker imbalance I_1h = (B_1h - S_1h)/(B_1h + S_1h) in [-1, +1] across all 7 size buckets guarantees exact 16-digit invariance to exchange unit conventions, nominal BTC/ETH price appreciation (eliminating fixed-$10k USD bucket drift seen in holdout-failed H-0031/H-0037), and cross-tier CLT denominator bias (avoiding Proposal 0's fatal hb_volume_delta L1 path-efficiency flaw). Because okx_qtrly fixed-maturity futures experience structural basis/cash-and-carry hedger selling during positive-basis bull expansions and deribit_perp_stable dealer-hedging polarity varies across long-gamma (covered-call/DOV pinning) versus short-gamma regimes, each venue's hourly imbalance is causally median-centered over W_90 (90d) and bounded via Winsorized MAD tanh before equal-time 12h block averaging, equal-weight pooling across a locked quorum, and Stage-2 unit-RMS scaling (u_pool). Evaluating u_pool on a fixed off-funding 12h UTC cadence (09:00/21:00 UTC, 1h post-08:00 UTC funding/options/quarterly settlements and 1h post-US-ETF close in EDT / at-close in EST; audited against 03:00/15:00 UTC in p26), an asymmetric 2:1 local cumulative flow-persistence breakout channel (N_entry=20 [10.0d], N_exit=10 [5.0d]) invokes the Discrete Ballot Theorem: C_cur > max(C[0:20]) holds iff every trailing 1..20-block cumulative flow sum is strictly positive, capturing sustained multi-day institutional conviction with low expected turnover and zero klines_1m price inputs in signal, entry, or exit. Predictable failure regimes are explicitly tracked without non-policy veto gates: (1) choppy range-bound whipsaws where 10d persistence enters near exhaustion; (2) steep positive-basis bull expansions where okx_qtrly basis-hedger selling outpaces W_90 median adaptation; (3) Deribit long-gamma pinning regimes near major expiries where flows mean-revert; and (4) prolonged deribit_perp_stable trade-volume droughts reducing INST2 to solo okx_qtrly.",
+  "data_inputs": [
+    "hb_buy_volume",
+    "hb_sell_volume",
+    "klines_1m",
+    "metrics_5m"
+  ],
+  "timeframes": [
+    "12h",
+    "1h"
+  ],
+  "universe": "BTCUSDT, ETHUSDT perpetual futures (Binance USDT-M execution)",
+  "direction": "both",
+  "signal_components": [
+    "dimensionless_hourly_taker_imbalance_i_1h_=_(b_1h_s_1h)/(b_1h_+_s_1h)_in_[_1,_+1],_causally_w_90_median_centered_and_5%_95%_winsorized_mad_tanh_bounded_(floor_i=0.02)",
+    "discrete_contract_safe_feed_freeze_detector_(>=3_consecutive_12h_identical_positive_totals_or_>=6_consecutive_identical_positive_hourly_totals)",
+    "feed_present_hourly_gate_(>=210/420_1m_bucket_rows_present_in_both_buy_and_sell_tables)_separated_from_active_trade_hour_gate_(>=2_trade_hours_per_12h_block)",
+    "full_recovery_readiness_locked_w_90_quorum_(w_90_coverage_>=50%,_current_block_clean,_cnt_ent_>=_min_ent_and_cnt_ext_>=_min_ext;_min_v=1_resilient_fallback_locked_on_entry)",
+    "hb_buy_volume_+_hb_sell_volume_(all_7_buckets_bucket_1..bucket_7)_on_inst2_=_(deribit_perp_stable,_okx_qtrly)",
+    "klines_1m_1h_realized_volatility_(20d/480h_rolling_rms,_6%_target,_15%_floor,_<=0.175/sym_<=0.35x_gross,_hourly_>=1.50x_downward_trim)_and_1h_price_freeze_detector_(risk/sizing_only;_zero_signal_input)",
+    "metrics_5m_(lazy_loaded_strictly_for_hyblock_free_diagnostic_controls_p09_taker_buy_sell_ratio_breakout_and_p10_contrarian_global_long_short_ratio_ema)",
+    "stage_2_unit_rms_pooled_12h_flow_u_pool_(floor_rms_p=0.05)_feeding_local_2:1_asymmetric_cumulative_flow_persistence_breakout_channel_(n_entry=20_[10d],_n_exit=10_[5d],_th_bar=0.50,_min_exc=2.0)"
+  ],
+  "entry_logic": [
+    "apply_discrete_contract_safe_freeze_detection_(zero_non_consecutive_1m_equality_checks):_flag_venue_block_b_frozen_only_if_>=3_consecutive_12h_blocks_have_bit_identical_positive_(b_tot_blk,_s_tot_blk)_or_>=6_consecutive_feed_present_hours_have_bit_identical_positive_(b_tot_hr,_s_tot_hr).",
+    "at_each_decision_close_eval_b_>=_active_start_ms_(2024_06_01t00:00z_+_shift_ms),_compute_causal_w_90_(180_blocks_=_90d)_hourly_median_med_v_(use_med=true_to_subtract_rolling_basis/hedger_baseline_skew)_and_5%_95%_winsorized_mad_scale_sc_v_=_max(1.4826_*_mad_w,_0.02),_transform_active_hours_via_z_hr_=_tanh((i_1h_med_v)_/_(2_*_sc_v)),_average_equally_across_active_hours_per_block_to_obtain_v_blk,_enforce_full_recovery_readiness_quorum_(w_90_coverage_>=50%,_current_block_clean,_and_both_cnt_ent_>=_min_ent_over_n_ent_and_cnt_ext_>=_min_ext_over_n_ext;_min_v=1_resilient_fallback_locked_on_entry,_strict_2_of_2_audited_in_p25),_pool_equally_across_active_sub,_and_normalize_by_causal_stage_2_rms_(floor_rms_p=0.05)_to_obtain_unit_rms_u_pool.",
+    "construct_local_cumulative_flow_path_c[0..n_ent]_(n_ent=20_[10.0d],_c[0]=0,_c[k]=sum_{j=0}^{k_1}_u_clean[j])_with_zero_klines_1m_price_input._enter_long_on_ballot_theorem_breakout_c[n_ent]_>_max(c[0:n_ent])_and_u_pool_cur_>=_+0.50_and_(c[n_ent]_min(c[0:n_ent]))_>=_2.0;_enter_short_symmetrically_on_c[n_ent]_<_min(c[0:n_ent])_and_u_pool_cur_<=_0.50_and_(max(c[0:n_ent])_c[n_ent])_>=_2.0._size_each_symbol_at_min(0.175,_0.5_*_(0.06_/_max(ann_vol_1h,_0.15)))_for_<=0.35x_total_gross_exposure.",
+    "execute_on_a_strictly_increasing_1h_utc_bar_grid_(timeframe='1h',_bar_ms=3_600_000,_blk_ms=43_200_000)_with_exact_completed_bar_closes_bar_close_ms_=_bar_open_ms_+_3_600_000_and_fixed_off_funding_12h_utc_decision_closes_at_09:00_and_21:00_utc_(shift_h=9;_1h_after_08:00_utc_funding/options/quarterly_settlements,_3h_clear_of_00:00_utc_settlement;_6h_phase_shift_03:00/15:00_utc_audited_in_p26)._target_weights_execute_strictly_at_the_next_1h_bar_open.",
+    "separate_feed_liveness_from_trade_sparsity:_mark_an_hour_feed_present_when_>=210_of_420_expected_1m_bucket_rows_(including_0.0_volume_rows)_exist_in_both_hb_buy_volume_and_hb_sell_volume;_compute_dimensionless_total_volume_hourly_taker_imbalance_i_1h_=_(b_1h_s_1h)_/_(b_1h_+_s_1h)_in_[_1,_+1]_whenever_feed_present_and_b_1h_+_s_1h_>_0;_require_>=6_feed_present_hours_and_>=2_active_trade_hours_per_12h_block.",
+    "stream_hb_buy_volume_and_hb_sell_volume_strictly_sequentially_(one_table_loaded_at_a_time,_2,000,000_row_chunks,_zero_np.lexsort,_immediate_del_release)_for_inst2_=_(deribit_perp_stable,_okx_qtrly)_across_all_7_size_buckets_(bucket_1..bucket_7),_using_exact_1m_bar_availability_avail_ms_=_timestamp_+_60_000_mapped_into_completed_hourly_bars_(avail_ms_1_hr_open_ms[0])_//_bar_ms."
+  ],
+  "exit_logic": [
+    "priority_1_(kline_price_freeze,_every_1h_bar):_if_>=6_consecutive_finite_1h_closes_on_a_symbol_are_bit_identical,_immediately_flatten_target_weight_to_0.0_and_release_locked_quorum.",
+    "priority_2a_(confirmed_hyblock_feed_freeze,_on_12h_decision_closes):_if_any_venue_in_locked_active_sub_triggers_the_discrete_contract_safe_freeze_detector,_immediately_flatten_target_weight_to_0.0_at_next_1h_open_without_swapping_venues.",
+    "priority_2b_(asymmetric_2:1_pure_hyblock_flow_reversal_exit,_on_12h_decision_closes):_exit_long_when_c[n_ent]_<_min(c[n_ent_n_ext_:_n_ent])_(n_ext=10_[5.0d],_meaning_every_trailing_1..10_block_cumulative_flow_sum_is_strictly_negative);_exit_short_symmetrically_when_c[n_ent]_>_max(c[n_ent_n_ext_:_n_ent])._opposite_direction_breakout_flips_directly;_same_bar_same_direction_re_entry_is_algebraically_impossible.",
+    "priority_3_(exact_48.0h_wall_clock_outage_cap,_every_1h_bar_after_priority_2):_if_in_position_and_(bar_close_ms_last_valid_ts)_>=_48_*_3_600_000_while_active_sub_remains_non_ready,_flatten_immediately_to_0.0_without_silent_mid_trade_quorum_swapping.",
+    "priority_4_(hourly_downward_volatility_trim,_every_1h_bar_including_during_hyblock_outages):_whenever_max(ann_vol_1h,_0.15)_>=_1.50_*_entry_eff_vol,_ratchet_position_magnitude_downward_to_min(|cur_w|,_0.5_*_(0.06_/_cur_eff_vol))_and_update_entry_eff_vol_(never_re_leverage_upward_on_vol_drop)."
+  ],
+  "mode": "explore",
+  "parent_id": null,
+  "fingerprint": "5e3a95cfa51159d3",
+  "similar_to": [],
+  "novelty_note": "0/73 qualified in family='breakout' (16 rounds untouched since H-0057); 0/73 tested combination of hb_buy_volume + hb_sell_volume on INST2=(deribit_perp_stable, okx_qtrly); 0% venue overlap with all 5 qualified_historical strategies (H-0034, H-0043, H-0049, H-0062, H-0066); 0% table and family overlap with both in-flight candidates (H-0071 resting hb_bid_ask_ratio order_flow; H-0073 hb_bid_ask_delta volatility); breaks the 0/4 streak of sub-additive multi-axis AND-gates (H-0068, H-0070, H-0071 v1, H-0072). Disclosed overlaps: shares the INST2 venue pair and 09/21 UTC sub-clock with in-flight H-0071, and reflects shared round-000052 anchoring on the 1h/12h <=0.35x directional BTC+ETH risk shell (not independent dual confirmation).",
+  "revision_count": 0,
+  "current_spec_version": 1,
+  "tags": [
+    "09_21_utc",
+    "1h_12h",
+    "ballot_theorem",
+    "breakout",
+    "cumulative_flow",
+    "deribit_perp_stable",
+    "hb_buy_volume",
+    "hb_sell_volume",
+    "institutional_derivatives",
+    "okx_qtrly",
+    "single_axis"
+  ]
+}
