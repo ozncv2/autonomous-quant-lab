@@ -1,0 +1,24 @@
+{
+  "hypothesis_id": "H-0071",
+  "spec_version": 2,
+  "created": "2026-12-05T10:27:07Z",
+  "files": [
+    "research/H-0071/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Implementation note: the source is a direct, behaviour-preserving copy of the frozen v2 pseudocode. Changes are limited to dropping the inline comments in _profiles() and removing the unused module-level DAY_MS-dependent logic (there is none; DAY_MS stays as a pure constant). Signal, exits, sizing, thresholds, EMA kernel, quorum logic and the 30 profiles are unchanged.",
+    "Production variant p01 (mode inst_only) reads only ctx.hyblock('hb_bid_ask_ratio'), filtered to deribit_perp_stable and okx_qtrly with variant depth_2, plus ctx.close. It makes zero ctx.metric calls. metrics_5m is declared in DATASETS but is only read by diagnostic profiles p08-p10 and p21-p22.",
+    "DATASETS declares both venue-scoped hb_bid_ask_ratio entries. ctx.hyblock is called once, with the base dataset name, as the strategy contract requires.",
+    "ctx.hyblock rows come as pd.Categorical symbol/exchange/variant, int64 ts/available_ts and float64 bid_ask_ratio, so the zero-copy view paths are taken. The pd.factorize and _series_to_ms fallbacks run only if the dtypes differ.",
+    "Hyblock rows are bucketed with searchsorted(bar_close_ms, available_ts, side='left'). This places each row on the first bar closing at or after its available_ts, which matches the harness on_bars timing. Rows whose resulting bar falls in a different 6h block from their available_ts are discarded, as the spec requires.",
+    "Target weights are emitted per completed 1h bar. The harness applies them at the next bar open; there are no intrabar orders. Per-symbol size is at most 0.20, total gross at most 0.40, and a defensive row clamp keeps gross at or below 1.0.",
+    "Nothing in this result was executed or tested locally. Compilation, the prefix-invariance leak check, peak memory, and the bit-for-bit p01 vs v1 p12 equivalence are left to the deterministic harness."
+  ],
+  "data_anomalies": [
+    "The okx_qtrly feed has a quarterly expiry-week roll. The frozen spec only monitors this through diagnostic profile p24; no extra handling was added beyond the spec's freeze and cadence checks."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
