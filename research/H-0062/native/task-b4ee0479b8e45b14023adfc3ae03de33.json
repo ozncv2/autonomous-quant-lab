@@ -1,0 +1,71 @@
+{
+  "task_id": "task-b4ee0479b8e45b14023adfc3ae03de33",
+  "kind": "audit",
+  "lane": "audit-carbon",
+  "payload_hash": "7edc4cb2fadc0e12787f764bd401155fac207930bfdd8af0c445bd6654a4d904",
+  "hashes": {
+    "candidate_id": "6e98e61336044b68e1f8b29b5574f58fa466d063ccf5183357c8161b4d3dc0a7",
+    "context_sha256": "ebe9bf26199b2246af5d4164369fbf9b988f27b66833f00e6e8deb85c5a2391d",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "66b18b445c2c515f2d9b1655de7ad3094a23917d10b930676ad8ff064de61616",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "6e98e61336044b68e1f8b29b5574f58fa466d063ccf5183357c8161b4d3dc0a7",
+    "summary": "Independent pre-holdout audit of H-0062 v1 (sole eligible variant p01, candidate_id 6e98e61336044b68e1f8b29b5574f58fa466d063ccf5183357c8161b4d3dc0a7, RC-1063, runs R-001681/R-001682): NO critical or major correctness, timing, leakage, spec, or risk defects were identified in research/H-0062/strategy_v1.py or its measured train/validation results. All identities across candidate_binding and RC-1063..RC-1092 (hypothesis_id=H-0062, spec_version=1, policy_id, protocol_id, split_id, practical_historical_v1, retrospective_archive) are consistent. Bar-close alignment (bar_close_ms = bar_start_ms + 3_600_000, 06:00/18:00 UTC decision blocks executing at next 1h bar open), strict Hyblock availability filtering (0 <= av - ts <= 1h, grid_start < av <= grid_close), immutable 3-bar/3-block freeze quarantine (_zero_run3), causal EMA/W_90/W_120_H/30d-vol windows, fee/slippage/funding accounting (~7 bps/side + Binance funding, exact 16-digit research/validation compounding), and risk limits (max_gross_exposure=0.35 <= 1.0x, max_drawdown 11.59% research / 4.84% validation / 11.59% combined <= 25%, 0 liquidations) are clean. All three live-recorded Hyblock datasets (hb_top_trader_accounts, hb_global_accounts, hb_open_interest on Nov/Dec 2023-start venues) materially drive p01 decisions, and 16-digit polarity/leg invariants (p27 vs p01, p29+p30 vs p01) are mathematically sound and empirically corroborated in research results. Eligible variant p01 passes all required pre-holdout practical_historical_v1 checks (+0.657% research, +13.136% validation, +13.879% combined); locked holdout (2026-07-01..2026-11-15) has NOT yet been evaluated and remains required for qualification. Before holdout promotion, confirm the trusted controller's leakcheck (prefix-causality) receipt, raw weight-matrix invariant/overlap test logs, and diagnostic attribution report, which were not attached to this packet. Material non-veto diagnostic warnings include razor-thin research return (+0.657%, Sharpe 0.086, ex-best-month -3.23%) dependent on 2 single-venue COIN2 fallback trades (strict 2-of-2 p25 fails research at -2.247%) and research funding, >100% combined PnL concentration in ETHUSDT, full long/short leg regime flip across splits, ablation reversals (p11/p13/p15/p20/p28/p10), low sample/block counts (49 total / 21 val trades, val block p=0.50, DSR=0.0066), and high retrospective multiple-testing exposure (1,092 trials, test_exposure_count=17; any passing holdout outcome is strictly qualified_historical and historical_only).",
+    "findings": [
+      {
+        "category": "correctness",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"Pending trusted native leakcheck and historical harness\"",
+        "issue": "Trusted leakcheck (prefix-causality), raw weight-matrix invariant tests, synthetic 10-hour flat-OI freeze test, and the spec-requested diagnostic attribution log are not attached in the frozen evidence packet (implementation.tests still lists pending verification). While static code review confirms causal windowing, immutable freeze scanning, and exact mathematical invariants (further corroborated to 16 digits in research by RC-1063 vs RC-1089/RC-1091/RC-1092), unattached controls must not be marked passed without confirming the trusted controller's leakcheck and invariant-check receipts before holdout evaluation. Also clarify that p01 vs p10 0.00% held-bar overlap holds strictly per symbol (BTC and ETH run independent state machines and could hold opposite-gate waves concurrently at the portfolio level)."
+      },
+      {
+        "category": "leakage",
+        "severity": "minor",
+        "line": 288,
+        "quote": "av_name = \"available_ts\" if \"available_ts\" in cols else \"ts\"",
+        "issue": "Defensive timestamp fallback in _scan_table falls back to raw ts if available_ts were ever absent, and _col_to_utc_ms uses a whole-column median heuristic (np.median(np.abs(vals))) to infer timestamp units if a column is not int64. Neither causes leakage on the fixed Hyblock archive because every Hyblock table carries int64 millisecond available_ts = ts + 1 min (so _ms_column bypasses _col_to_utc_ms and av_name resolves to 'available_ts'), and both match spec.pseudocode; however, requiring available_ts explicitly (or adding 60_000 ms on fallback) and using row-wise unit checks would prevent accidental look-ahead on malformed or non-int64 inputs."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 138,
+        "quote": "if pd.api.types.is_integer_dtype(idx.dtype):\n        return np.asarray(idx, dtype=np.int64)",
+        "issue": "_index_to_ms adds an integer-dtype fast path that bypasses pd.to_datetime(idx, utc=True) from spec.pseudocode. This is actually a beneficial bug fix over spec.pseudocode (where pd.to_datetime on int64 millisecond indices would misinterpret milliseconds as nanoseconds), and matches the harness int64-ms index contract, but it was listed only in implementation.assumptions rather than implementation.deviations. Similarly, raw source/spec file SHA256 hashes are not exposed in the packet to independently recompute candidate_id, though candidate_binding and RC-1063..RC-1092 IDs are internally consistent."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 733,
+        "quote": "m = np.isfinite(u_w) & np.isfinite(p_w)",
+        "issue": "In _eval_pos_axis, when ret_orth=False (diagnostic profile p11, described in the spec as a 100% pure-Hyblock exit/control), validity masking still requires klines_1m log-price MACD u_px to be finite on each block in the W_90 window (in addition to using klines_1m returns in Axis 2 OI unit-snapping/orthogonalization and 30d vol sizing). This matches spec.pseudocode exactly and does not affect eligible variant p01 or leak future data, so it is a minor spec-clarity nuance on a diagnostic control only."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"best_symbol\":\"ETHUSDT\",\"best_symbol_share\":1.033682372661814",
+        "issue": "Eligible variant p01 (RC-1063) passes pre-holdout practical_historical_v1 gates on a razor-thin research margin (+0.657% net return, Sharpe 0.086, ex-best-month -3.232%) that depends on two single-venue COIN2 fallback trades and research funding tailwinds: strict 2-of-2 COIN2 quorum (p25, RC-1087, 26 trades) fails research at -2.247% vs p01's 28 trades (+0.657%), solo binance_perp_coin (p23) fails research at -2.399% while solo okx_perp_coin (p24) passes (+1.114% res / +8.452% val), and p01 research price_pnl minus fees_paid is only +0.460% (+0.560% net funding received). Furthermore, ETHUSDT accounts for 103.4% of combined PnL (530.9% research, 68.9% validation; BTCUSDT is net negative overall), and directional legs invert completely between splits (p29 long +8.171% res / -2.526% val; p30 short -6.963% res, implicitly driving ~+15.7% in val). Diagnostic only (non-veto under practical_historical_v1)."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "\"variant_id\":\"p10\",\"candidate_id\":\"f52eb6eb57c0ca817342a8dc18357191f336f08f3a7b34b57d05c3f7c9af3c25\"",
+        "issue": "Ablation profiles do not support the claimed incremental benefit of p01's return-MACD orthogonalization, OI orthogonalization, or off-settlement 06/18 UTC phase within the measured archive: removing ret_orth (p11: +2.968% res / +14.038% val), removing both orthogonalizations (p13: +14.533% res / +13.644% val), using pure uncentered OI (p20: +14.991% res / +14.076% val), using same-exchange COIN2 OI (p15: +5.215% res / +14.489% val), and switching to 00/12 UTC phase (p28: +13.455% res / +8.645% val) all outperformed p01 (+0.657% res / +13.136% val) in research and combined return. Moreover, the CORE4 OI gate flipped sign across splits (p01 +0.657% vs vetoed complement p10 +16.967% in research; p01 +13.136% vs p10 -13.110% in validation), and +12h lag (p04) failed research (-4.917%). Diagnostic only (non-veto under practical_historical_v1)."
+      }
+    ],
+    "warnings": [
+      "Holdout/test period (2026-07-01..2026-11-15) is not yet measured in this pre-holdout audit; qualification under practical_historical_v1 requires separate positive holdout net return and <=25% drawdown / <=1x gross exposure.",
+      "Trusted leakcheck (prefix-causality) output, raw weight-matrix invariant/overlap test logs (including validation-period p27/p30 and per-symbol p01/p10 overlap), and the spec-requested diagnostic attribution report (R^2, BTC/ETH breakdown, p01 vs p07/p14 overlap, 1-of-2 vs 2-of-2 fallback block counts) were not attached in the evidence packet and should be verified from controller records prior to holdout promotion.",
+      "Policy statistical/sample warnings triggered on p01 (RC-1063): trades_total=49 (<100), trades_validation=21 (<30), research_observations=26 (<30), validation_observations=15 (<20), validation_block_p_value=0.50 (8/15 positive blocks vs 4.58e-5 threshold), deflated_sharpe=0.0066 at trials_at_time=1063 (selection_trials=1092).",
+      "High retrospective archive reuse (test_exposure_count=17 and round-000039 shared shell anchoring disclosed in card.mechanism); any passing holdout result must be labeled qualified_historical and historical_only, never untouched independent evidence.",
+      "Research-split fragility and fallback/funding sensitivity: p01 research net return is +0.657% (Sharpe 0.086, ex-best-month -3.232%, funding received +0.560%), whereas strict 2-of-2 COIN2 quorum (p25, 26 trades vs p01's 28) fails research at -2.247% and solo binance_perp_coin (p23) fails research at -2.399%.",
+      "Concentration and regime instability: ETHUSDT accounts for 530.9% of research PnL, 68.9% of validation PnL, and 103.4% of combined PnL (BTCUSDT is net negative overall); long leg (p29) earned +8.171% in research and lost -2.526% in validation, while short leg (p30) lost -6.963% in research and drove validation gains.",
+      "Mechanism/ablation warnings: unorthogonalized or alternative variants (p11 +17.42%, p13 +30.16%, p15 +20.46%, p20 +31.18%, p28 +23.26% combined) and pro-trend price-MACD x CORE4 OI (p14: +7.13% res / +10.58% val, 17 trades) outperformed p01 (+13.88% combined) in research and combined returns; OI gate polarity flipped between research (p10 vetoed +16.97% vs p01 +0.66%) and validation (p10 -13.11% vs p01 +13.14%); +12h lag (p04) failed research (-4.92%), although +1h execution delay (+12.13% val, 92.3% retained) and 1.5x cost stress (+12.86% val) held up in validation."
+    ]
+  }
+}
