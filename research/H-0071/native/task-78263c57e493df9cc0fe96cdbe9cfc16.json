@@ -1,0 +1,57 @@
+{
+  "task_id": "task-78263c57e493df9cc0fe96cdbe9cfc16",
+  "kind": "audit",
+  "lane": "audit-neon",
+  "payload_hash": "efc4f562bbf0d4f37ce655a9ba35bf3a0e7d18be051a269c12b0b37db6cbe108",
+  "hashes": {
+    "candidate_id": "40d42bde7595d3b0d2b04fe7f6866b11ca0b88f3d7bb747aa1166b452d0621a0",
+    "context_sha256": "33156b28c513b486d3df46bbac8b6b97140ccec2a2dc8b4af0eb47c73281b926",
+    "policy_id": "f0681c99da8f1bef9008520941f9b751a283591ee6d818caa53fec7fffe5cd32",
+    "source_hash": "66b18b445c2c515f2d9b1655de7ad3094a23917d10b930676ad8ff064de61616",
+    "worker_profile_sha256": "abd73fe1ca22222c981e9383e2ddad8a9fa370a498cd08adbc57e39c35005940",
+    "workflow_sha256": "ea5ecc06abf1f379132a64e5b9795ccd2d2ddd618fbf414d795118efb76b1c0d"
+  },
+  "output": {
+    "candidate_id": "40d42bde7595d3b0d2b04fe7f6866b11ca0b88f3d7bb747aa1166b452d0621a0",
+    "summary": "Independent audit of H-0071 v2, production variant p01 (RC-1423; validation run R-002217). I found no critical or major defects. The frozen source matches the v2 pseudocode apart from removed comments, so it does not deviate from the spec. Timing is causal. Each Hyblock hb_bid_ask_ratio row is placed with searchsorted(bar_close_ms, available_ts, 'left'). A row is used only when its bar and its available_ts fall in the same 6h block, and that block must have a real closing 1h bar. The 6h block median therefore only uses rows with available_ts at or before the decision bar's close. The EMA uses np.convolve(full)[:n] with w[0] on the newest block, so it looks only backward. All W_90 scales, Gram-Schmidt slopes, the quorum and the freeze scans use data up to eval_b only. Weights are emitted on completed 1h bars for the next open; there are no intrabar orders. Per-symbol weight is at most 0.20, giving a theoretical gross of 0.40, and a gross clamp at 1.0 backs this up. The measured maximum gross is 0.345 in research and 0.377 in validation. Maximum drawdown is 5.92% in research, 5.72% in validation and 5.92% combined, well inside 25%. Net return is positive in research (+14.92%) and validation (+3.56%). The test (holdout) period has NOT been measured, so no test result is claimed. The Hyblock input changes trading decisions. The price-free book variant p11 passes both periods by itself (+13.59% research, +8.97% validation). The exact negation p28 reverses price PnL exactly (-0.15214 vs +0.15214) with the same fees. The Hyblock-free regressor p05 differs from p01. p25 is identical to p01, and the research and validation metrics match the v1 p12 (RC-1374) numbers in the lessons. This supports the claimed equivalence. Fees, funding and slippage are applied by the harness; the strategy code does no cost accounting of its own. Validation was already seen under v1 p12, so the research and validation results for this candidate are not independent evidence. The spec discloses this correctly.",
+    "findings": [
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": null,
+        "quote": "Enter or flip LONG (+1) when Z_book >= +1.00, SHORT (-1) when Z_book <= -1.00, and exit cleanly when Z_book crosses equilibrium 0.00 (exact unmodified v1 p12 specification; zero metrics_5m dependency on p01).",
+        "issue": "The hypothesis card's mechanism, entry_logic, exit_logic and signal_components still describe the v1 conjunction: Z_taker x Z_book, entry at |Q_spons| >= 0.25 with both axes >= 0.511, and taker-based exits. They also cite v1 profile numbers (for example p13 as standalone taker, p12 as standalone INST2 book, p05/p06 as conjunctions). The frozen v2 spec and source are book-only: th_in = 1.00, and p12 = cubic, p13 = vol, p05 = hf_ux_d. The spec and code agree with each other, so this is a documentation inconsistency, not a code defect. The card should be updated so that later readers and the holdout record describe the strategy that actually trades."
+      },
+      {
+        "category": "spec",
+        "severity": "minor",
+        "line": 289,
+        "quote": "raw_df = ctx.hyblock(\"hb_bid_ask_ratio\")",
+        "issue": "DATASETS names two venue-scoped entries plus metrics_5m, while the code calls the base dataset name once and filters venues itself. p01 makes no ctx.metric call, but the harness still loads metrics_5m for every profile. The results show that the base-name call does return rows for both declared venues, so this is not a correctness defect. It is a dependency on how the harness loads data, and the leakcheck evidence should record it."
+      },
+      {
+        "category": "robustness",
+        "severity": "minor",
+        "line": null,
+        "quote": "if any_fl:\n                        dir_st = 0",
+        "issue": "In _eval_book_axis, any degenerate window returns (True, True, NaN). That covers coverage below W90_MIN, near-zero std of the EMA'd book or regressor, and sy <= 1e-6. target_weights treats all of these as a confirmed freeze (any_fl) and flattens immediately, clearing last_valid_ts. This matches the pseudocode exactly, so it is not a spec deviation. In practice, a statistically degenerate but live book window is handled as a frozen feed, which can cause extra exits and re-entries and the turnover cost that comes with them."
+      },
+      {
+        "category": "theory",
+        "severity": "minor",
+        "line": null,
+        "quote": "Hyblock fetched these sets after the fact; the vendor may have corrected values later.",
+        "issue": "The card says hb_bid_ask_ratio is '100% live-recorded exchange data'. The catalogue says Hyblock fetched these sets after the fact and may have corrected values later. Any pass must therefore be labelled qualified_historical and historical_only, as the spec already requires. The 'live-recorded' wording should not be used as evidence that there is no vendor revision risk."
+      }
+    ],
+    "warnings": [
+      "Validation evidence is not independent. v2 p01 is v1 p12, which was promoted after its v1 validation result was seen (selection_trials = 1452). Only the locked holdout is untouched. Do not relabel a repeated validation as fresh evidence.",
+      "Test (holdout) net return, drawdown and exposure have not been measured. The three-period requirement is still unresolved; nothing in this audit implies test success.",
+      "The implementation's tests field still reads 'Pending trusted native leakcheck and historical harness'. The code review found no look-ahead, but the controller should attach the prefix-invariance leakcheck result for p01 on hb_bid_ask_ratio and the peak-RSS measurement before the holdout run.",
+      "Validation edge is thin and concentrated: net +3.56%, Sharpe 0.59, block p-value 0.75, best-month share 0.74, ex-best-month net +0.76%. best_symbol_share is BTCUSDT 1.49, which implies ETHUSDT lost money in validation. These are diagnostics only, not vetoes.",
+      "Cost and delay stress hold up: validation +3.10% at 1.5x costs and +3.57% with one bar of extra delay. Validation fees (0.89%) are about 25% of net return, so live slippage around the 09/15/21 UTC expiry and US open could take a meaningful share of the edge.",
+      "Robustness across venues is uneven. Solo okx_qtrly (p24) loses in validation (-6.57%), and the Deribit-minus-OKX diff (p26) loses in research (-14.25%). Solo Deribit (p23) is strong (+17.80% validation). Much of the pooled signal may come from Deribit. The okx_qtrly expiry-week roll has no explicit handling beyond the freeze and cadence checks.",
+      "Neighbouring parameter settings mostly pass: h_blk 8/20, +6h delay, thresholds 0.75/1.25, depth_1/5/10, shift_h = 0, and the cubic/vol/neg_only orthogonalizations. The spec's own Hyblock-free controls p07, p09 and p10 lose in validation; p05, p06 and p08 are positive. This is ranking information only."
+    ]
+  }
+}
