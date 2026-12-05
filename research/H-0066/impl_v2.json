@@ -1,0 +1,21 @@
+{
+  "hypothesis_id": "H-0066",
+  "spec_version": 2,
+  "created": "2026-12-05T04:40:45Z",
+  "files": [
+    "research/H-0066/strategy_v2.py"
+  ],
+  "deviations": [],
+  "assumptions": [
+    "Implementation note: this is the frozen H-0066 spec v2 pseudocode, copied over faithfully. The EMA weights go straight into np.convolve without reversal. With the 'valid' mode, the current block gets w[0] (the largest weight) and the oldest block gets w[klen-1]. This fixes the v1 reversed-kernel defect.",
+    "_profiles() is built inside target_weights. At module level the code only has imports, defs and plain constant assignments, as P4A requires. Imports are limited to math, numpy and pandas. There is no gc import.",
+    "The ctx.close index is int64 UTC milliseconds of bar opens, as the contract says. A datetime index is converted to the same form as a fallback. Bar close is taken as bar open plus 3,600,000 ms.",
+    "hb_bid_ask rows come from the harness with categorical symbol/exchange/variant, int64 ts/available_ts and float64 bid/ask. A non-categorical or non-numeric fallback path is kept as in the spec.",
+    "ctx.hyblock('hb_bid_ask') is called only for profiles with src == 'hb'. ctx.metric is called only for p09 and p10. klines_1m is left out of DATASETS because it is loaded automatically through ctx.close.",
+    "None of the tests the spec asks for (impulse response, Gram-Schmidt against normal-equation OLS, the p22/p29/p30 identities, truncation equality) were run here. They are left to the deterministic harness."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
