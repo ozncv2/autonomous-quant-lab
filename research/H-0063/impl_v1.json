@@ -1,0 +1,26 @@
+{
+  "hypothesis_id": "H-0063",
+  "spec_version": 1,
+  "created": "2026-12-05T00:16:55Z",
+  "files": [
+    "research/H-0063/strategy_v1.py"
+  ],
+  "deviations": [
+    "The 'gc' import and the gc.collect() calls from the pseudocode are removed because gc is not an allowed import. Memory stays bounded through 2M-row chunk scanning over to_numpy(copy=False) column views and by dropping DataFrame references.",
+    "PROFILE_CFG is no longer a module-level dict(...) call. It is built inside _profile_cfg(prof) from one base literal plus per-profile override literals. All 30 profiles keep the frozen spec's values.",
+    "The per-chunk pd.factorize, ch.loc[m0] sub-DataFrames and pd.to_numeric calls on numeric columns are replaced by: one categorical-code LUT built from .cat.categories outside the loop, a codes >= 0 mask before LUT indexing, and direct numpy slices. The filter conditions are identical (symbol/exchange/variant, finite timestamps, av > 0, av <= last close, av >= ts, bar mapping, and the same-day window after raw_start_ms). Non-numeric value columns still go through notna plus pd.to_numeric(errors='coerce').",
+    "The Python loops for the 48h/480h sigma_eff, the 1440h beta, day_has_close and the corruption flags are replaced by vectorised numpy code using the same formulas and thresholds. In _ingest_m5_daily, the per-day bar slices come from searchsorted on the non-decreasing bar_to_day instead of a full-array equality scan. Results should be the same, but nothing has been run.",
+    "The entry point is named target_weights(ctx, params) instead of strategy(ctx, params). The output is a DataFrame on close_df.index with columns ['BTCUSDT', 'ETHUSDT']."
+  ],
+  "assumptions": [
+    "ctx.close.index is the int64 UTC millisecond bar-open index (ctx.index), so _to_utc_ms takes the integer path; a datetime fallback is kept as in the spec.",
+    "ctx.hyblock() returns rows sorted by available_ts, with categorical symbol/exchange/variant columns. If a column is not categorical, the code falls back to a one-time pd.factorize with the same strip-based lookup the spec uses.",
+    "Per the catalog, hb_whale_retail_delta and hb_global_accounts use variant 'native' and hb_bid_ask_spread uses variant 'quote', as in the spec pseudocode.",
+    "The default profile is p01 when params is None or has no 'profile' key. Unknown profiles raise ValueError.",
+    "Hourly klines come from ctx.close (loaded automatically) and are not listed in DATASETS. metrics_5m is declared and read only for p05/p06 through ctx.metric('global_account_ls_ratio') and ctx.metric('top_position_ls_ratio')."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
