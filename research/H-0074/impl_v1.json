@@ -1,0 +1,23 @@
+{
+  "hypothesis_id": "H-0074",
+  "spec_version": 1,
+  "created": "2026-12-05T11:54:10Z",
+  "files": [
+    "research/H-0074/strategy_v1.py"
+  ],
+  "deviations": [
+    "DATASETS is ['hb_buy_volume', 'hb_sell_volume', 'metrics_5m'] instead of the spec pseudocode's list, which also includes 'klines_1m'. Kline data is still used for volatility sizing, the price-freeze check and the price-based diagnostic profiles, through ctx.close, which the harness always loads.",
+    "Diagnostic profiles p09 and p10 build their hourly metrics_5m value from the ctx.metric() frame already aligned to the 1h bars (the value as of each hourly bar close), not from an average of raw 5-minute rows per hour. This is because ctx.metric() provides bar-aligned frames rather than raw rows. These profiles are not eligible and p01 is unaffected.",
+    "SYMBOLS stays as a literal list. Profile settings are pure literal dicts (PROFILE_BASE plus PROFILE_OVERRIDES) merged inside a helper called at run time, so the module has no function calls at import time and stays compatible with the P4A checks."
+  ],
+  "assumptions": [
+    "The reported failure 'line 6: Invalid DATASETS definition' is caused by listing 'klines_1m' in DATASETS. The strategy contract says DATASETS may hold only optional funding, metrics and Hyblock datasets, and kline and mark data are always loaded. 'klines_1m' was removed and 'metrics_5m' was kept because the diagnostic profiles p09 and p10 read it through ctx.metric().",
+    "Hyblock rows are mapped to hourly bars using the harness-provided available_ts column (ts + 60000 ms per the catalog). This matches the spec's avail_ms = ts + 60_000 and the rule that a row counts in the first bar closing at or after available_ts.",
+    "active_start_ms is 2024-06-01T00:00:00Z = 1717200000000 ms plus shift_h hours.",
+    "The economics of the eligible p01 profile are unchanged from the previous submission; only the DATASETS line was changed."
+  ],
+  "data_anomalies": [],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
