@@ -1,0 +1,31 @@
+{
+  "hypothesis_id": "H-0075",
+  "spec_version": 1,
+  "created": "2026-12-05T12:56:14Z",
+  "files": [
+    "research/H-0075/strategy_v1.py"
+  ],
+  "deviations": [
+    "API adaptation, economics unchanged: the entry function is target_weights(ctx, params) instead of strategy(ctx, params).",
+    "API adaptation, economics unchanged: the pseudocode called ctx.hyblock('hb_open_interest', sym, exchange=ex, variant='none'), which the real API does not accept. The code now calls ctx.hyblock('hb_open_interest') once and filters by symbol, exchange and variant=='none' using category codes looked up once per call, with a guard for missing codes (-1).",
+    "API adaptation, economics unchanged: the pseudocode's ctx.metrics(sym) does not exist. The code uses ctx.metric('oi') and ctx.metric('global_account_ls_ratio') for the diagnostic profiles p05 and p09.",
+    "P4A compliance: the module-level PROFILES dict and the _EPOCH_UTC / _ONE_MS Timestamp constants were module-level function calls, which P4A rejects. Profiles are now built by _build_profiles() inside target_weights, and the epoch is built inside _index_to_ms.",
+    "When several Hyblock rows land in the same hour, the last one by available time is now picked explicitly with an np.unique last-occurrence step. The pseudocode relied on duplicate-index assignment, which the contract warns against; the intended hourly value is unchanged.",
+    "Some comparisons that could hit NaN now replace NaN with a neutral placeholder first, so no invalid-value warnings fire. The masks come out identical because those entries are already excluded by finiteness checks."
+  ],
+  "assumptions": [
+    "Implementation note: this is the frozen H-0075 v1 pseudocode moved onto the real harness API. The p01 signal (phi_r[ETH]*max(0,u_oi_pool[ETH]) - phi_r[BTC]*max(0,u_oi_pool[BTC]), EMA with H=8, W_90 RMS Z_eff, entry at |Z_eff|>=1.00, exit at 0.00, gross capped at 0.50x) and all diagnostic profiles p02-p30 keep their frozen math, thresholds, timing and sizing. No tests or backtests were run here; compile, harness and metric results come from the deterministic controller.",
+    "Declaring hb_open_interest@<exchange> five times in DATASETS should make ctx.hyblock('hb_open_interest') return the combined rows of all five declared venues. The code picks each venue and symbol by matching exchange and symbol category codes, so it gives the same result if all exchanges are loaded instead.",
+    "Hyblock row timing is max(ts + 60_000, available_ts). This equals the spec's ts + 60_000 whenever the archive's available_ts = ts + 1 minute. Each row goes to the first 1h bar that closes at or after that time, the same rule on_bars uses.",
+    "ctx.metric(name) is assumed to return a frame indexed by bar-open int64 ms with one column per symbol, where each value was known at that bar's close. For the diagnostic profiles p05 and p09 that value is used as the bar's metrics_5m reading. If the harness forward-fills metrics, gaps in the metric feed could look like flat runs.",
+    "ctx.close.index is assumed to be int64 UTC ms bar opens, as the contract says. Datetime indexes are still converted through pd.to_datetime(utc=True) and epoch floor division, without any forbidden tz or unit calls.",
+    "An unknown params['profile'] raises KeyError, exactly like the pseudocode's PROFILES[prof]. If no profile is given, p01 is used."
+  ],
+  "data_anomalies": [
+    "The spec itself notes that hb_open_interest is a vendor-fetched recorded series, so any passing result is qualified_historical and historical_only.",
+    "The binance_perp_coin open interest series starts on 2023-12-13, so its 720h-2880h gamma estimate only fills in during 2024. Until then the venue drops out of the quorum on its own through gamma_snap being NaN."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
