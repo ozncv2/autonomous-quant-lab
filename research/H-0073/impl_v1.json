@@ -1,0 +1,30 @@
+{
+  "hypothesis_id": "H-0073",
+  "spec_version": 1,
+  "created": "2026-12-05T10:31:22Z",
+  "files": [
+    "research/H-0073/strategy_v1.py"
+  ],
+  "deviations": [
+    "The pseudocode's strategy(ctx, params) function is named target_weights(ctx, params), as the harness contract requires. Its logic is unchanged.",
+    "Chunked Hyblock reading slices whole-column numpy arrays (to_numpy(copy=False)) in 2M-row windows instead of using df.iloc chunk DataFrames. The category lookup tables are built once outside the loop, with an explicit codes>=0 mask. Selected rows and results should be identical; this only follows the contract's memory and speed guidance.",
+    "The nested _roll_ann_vol helper became a module-level function with explicit cumulative-sum arguments. The math is unchanged.",
+    "The candidate-venue subset check uses list membership instead of Python sets, to satisfy the P4A rule against iterating over sets. The selection order and logic are unchanged.",
+    "Small guards were added so NaN or inf values don't trigger comparison or abs warnings: comparisons go through np.where with finite substitutes. Corrupt, masked and selected values are the same as in the spec."
+  ],
+  "assumptions": [
+    "Implementation note: this is a straight conversion of the frozen H-0073 v1 pseudocode into the harness module. It sets TIMEFRAME='1h', SYMBOLS=['BTCUSDT','ETHUSDT'] and DATASETS to the three hb_bid_ask_delta@venue entries plus metrics_5m. The entry point is target_weights(ctx, params), and profile defaults to p01, the only eligible variant.",
+    "hb_bid_ask_delta is read once with ctx.hyblock('hb_bid_ask_delta') using the base name. The harness is assumed to merge the three declared @exchange entries under that base name.",
+    "ctx.close.index is assumed to be int64 UTC bar-open milliseconds, so bar close = open + 3,600,000 as the spec states. The datetime fallback parsing from the spec is kept.",
+    "The harness is assumed to supply Hyblock columns as categorical (symbol/exchange/variant), int64 (ts/available_ts) and float64 (bid_ask_delta). For other dtypes, the code falls back to the spec's _series_to_ms and pd.to_numeric parsing on the selected rows only.",
+    "ctx.metric(name) is called only for the Hyblock-free diagnostic profiles p09 and p10, and is reindexed to ctx.close.index as in the spec.",
+    "params is assumed to be dict-like (has .get) or None.",
+    "The code has not been compiled or run here. Syntax, P4A eligibility, memory use, the truncated-data equality check and backtest metrics all still need to be verified by the controller."
+  ],
+  "data_anomalies": [
+    "The binance_perp_coin and bybit_perp_coin venues of hb_bid_ask_delta have never been checked in this archive (0 of 72 hypotheses used them). The code keeps the spec's quorum fallback, freeze guards and Bybit hack quarantine (2025-02-21 to 2025-02-24) unchanged. The spec asks for Research-only pre-flight telemetry on these venues; it isn't produced by this strategy source and must come from the harness or a separate diagnostic run."
+  ],
+  "tests": [
+    "Pending trusted native leakcheck and historical harness"
+  ]
+}
